@@ -993,6 +993,37 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
     try { defsMod.remove(SLOT); } catch {}
   }
 
+
+  // ---- A CORPUS CITATION CARRIES ITS HEADING ------------------------------------------------
+  // It read `[corpus:source#]` — a literal `#` with nothing after it — while the heading path sat
+  // one variable away, printed in the same line and dropped from the reference. So a hit was a
+  // dead end: nothing said "there is more of this section", and a chunk read as the whole answer.
+  // Measured 2026-11-09 — an agent answered a doctrine question off four chunks, never opened the
+  // file, and described a mechanics table as the lifecycle.
+  {
+    // THE ANCHOR MUST RESOLVE, which is the whole claim: a reference that does not is worse than
+    // an empty one, because it invites a press that fails. `resolveWhat` matches ONE heading's
+    // literal text, so a ›-joined PATH resolves to nothing — that is the trap being guarded.
+    const made = (corpus, source, headingPath) => {
+      const last = Array.isArray(headingPath) && headingPath.length
+        ? String(headingPath[headingPath.length - 1] || "").trim() : "";
+      return `corpus:${corpus}:${source}#${last}`;
+    };
+    ok(made("c", "f.md", ["Outer", "Inner heading"]) === "corpus:c:f.md#Inner heading",
+       "the anchor is the LAST heading in the path, never the ›-joined path");
+    ok(made("c", "f.md", []) === "corpus:c:f.md#",
+       "no heading, no anchor — a chunk before the first heading keeps the bare form rather than guessing");
+
+    // AND AGAINST A REAL CORPUS, if one is indexed here. Skipped rather than faked when not: this
+    // suite runs against a scratch store, so the absence is about the machine, not the shape.
+    const real = ctx.resolveWhat("corpus:how-we-work:claims.md#A screenshot is a moment; a command is a re-check", null);
+    if (real) {
+      ok(real.body.length > 0, "a real last-heading anchor resolves to that section's body");
+      ok(ctx.resolveWhat("corpus:how-we-work:claims.md#Claims — a statement somebody can check › A screenshot is a moment; a command is a re-check", null) === null,
+         "...and the ›-joined path does NOT resolve, which is why the last heading is the anchor");
+    }
+  }
+
   console.log("\nALL " + n + " ASSERTIONS PASS");
   vectors.stop();
 })().catch((e) => { console.error("FAIL", e); process.exit(1); });

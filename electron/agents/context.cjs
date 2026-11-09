@@ -1102,7 +1102,27 @@ function toolsFor(identity = {}) {
               // the score rides here too — the notes half always had one, and a shelf without it
               // reads as unranked (his catch, the moment the log finally showed both halves)
               const sc = typeof h.score === "number" ? `, match ${h.score.toFixed(2)}` : "";
-              return `▸ ${where}${h.part ? ` (${h.part})` : ""} — ${h.corpus}${sc} [${h.corpus}:${h.source}#]${h.stale ? "\n  ⚠ the file has CHANGED since this was indexed" : ""}\n${indent(h.text)}`;
+              // THE CITATION CARRIES ITS HEADING, so a hit is a way INTO the document rather than a
+              // dead end. It read `[corpus:source#]` — a literal `#` with nothing after it — while
+              // the heading path sat one variable away, printed in `where` and dropped from the ref.
+              //
+              // WHAT THAT COST, measured 2026-11-09: an agent answered a doctrine question off four
+              // chunks and never opened the file, describing a mechanics table as the lifecycle,
+              // because nothing in the result said "there is more of this section". `rfcs.md`'s
+              // lifecycle heading resolves to 2,239 characters; the chunk shows a fraction. A
+              // citation with an empty anchor makes a chunk read as the whole answer.
+              //
+              // IT IS THE LAST HEADING, NOT THE PATH. `resolveWhat` matches ONE heading's literal
+              // text against a `#`-stripped line, so the `›`-joined path would resolve to nothing —
+              // and a reference that does not resolve is worse than an empty one, because it
+              // invites a press that fails. The most specific heading is the chunk's own section.
+              //
+              // NO HEADING, NO ANCHOR. A chunk from before the first heading keeps the bare form
+              // rather than guessing at one, which is the same honesty the empty version had.
+              const anchor = Array.isArray(h.headingPath) && h.headingPath.length
+                ? String(h.headingPath[h.headingPath.length - 1] || "").trim()
+                : "";
+              return `▸ ${where}${h.part ? ` (${h.part})` : ""} — ${h.corpus}${sc} [${h.corpus}:${h.source}#${anchor}]${h.stale ? "\n  ⚠ the file has CHANGED since this was indexed" : ""}\n${indent(h.text)}`;
             });
             const parts = [];
             if (hits.length)
