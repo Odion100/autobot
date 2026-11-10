@@ -14,6 +14,12 @@
 // endpoints is the estate in a new costume. You do not curate the list down — you QUERY it,
 // and curation stops being maintained labour.
 const vectors = require("../apps/vectors.cjs");
+// THE OTHER WRITER OF THIS COLLECTION. `services.cjs` indexes every whitelisted SystemLynx
+// service's methods into it, and it attaches them in the background — so a search that fires
+// before that warm-up lands would answer "the capability may not exist here" about a service that
+// was coming up as it asked. That is the confident-wrong-answer failure this tool exists to stop,
+// so the search waits for the warm-up it depends on rather than racing it.
+const services = require("./services.cjs");
 const { createSdkMcpServer, tool } = require("@anthropic-ai/claude-agent-sdk");
 const { z } = require("zod");
 
@@ -166,6 +172,7 @@ function serverFor(mcpRecord) {
           if (!servers.length)
             return { content: [{ type: "text", text: "No MCP servers are wired to this agent, so there is nothing to search." }] };
           const built = await ensureIndexed(servers, refresh);
+          await services.ready().catch(() => {});
           // THE FLOOR IS NOT OPTIONAL. Without it `min` defaults to 0 and this tool ALWAYS
           // returns candidates — five least-irrelevant tools, labelled "Candidates", for a
           // question nothing matches. That is precisely the failure the dogfood named

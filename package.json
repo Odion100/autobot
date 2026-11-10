@@ -32,6 +32,7 @@
     "smoke:lanes": "node tests/lanes.js",
     "smoke:board": "node tests/board.js",
     "smoke:origin": "node tests/same-origin.js",
+    "smoke:whitelist": "node tests/whitelist-attaches.js",
     "smoke:caps": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_CAPSMOKE=1 node electron/launch.js",
     "smoke:contract": "node tests/app-contract.js",
     "smoke:lynx": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_LYNXSMOKE=1 node electron/launch.js",

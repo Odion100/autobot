@@ -61,6 +61,93 @@ function whitelist() {
 }
 
 const attached = new Map(); // name -> { url, modules, indexed, mcp }
+const errors = new Map(); // name -> why its last attach failed, so a refusal can say so
+
+// ─── WHITELISTED IS ATTACHED ───────────────────────────────────────────────────────────────────
+//
+// His call: *"I don't think you should be blocking the ability for agents to connect. The
+// whitelist should just automatically load whatever is whitelisted."*
+//
+// And he is right about where the gate was. The whitelist is the security model and it stays
+// exactly as it is — agents pass a NAME, never a URL. But NOTHING was protected by also making an
+// agent discover and call `loadService` first: he had already approved the service by listing it,
+// and the second step only ever produced `"X" is not attached — attach it first`, which blames
+// the caller for a step that protects nobody.
+//
+// SO EVERY WHITELISTED SERVICE ATTACHES ITSELF, and these three rules are what keep that from
+// being worse than the manual step was:
+//
+//   1. NEVER BLOCKING. The warm-up is kicked off, not awaited, when a session's server is built;
+//      every door that needs it awaits the same memoised promise. A service that is down cannot
+//      delay a session's start, and reading a catalog over HTTP is exactly the kind of thing that
+//      hangs rather than fails.
+//   2. A FAILURE IS CARRIED, NEVER SWALLOWED. One dead port must not stop the others attaching,
+//      and the reason it died is kept so the refusal can name it instead of inventing a cause.
+//   3. RETRIED, because a service he starts after the session is the common case. A missing one is
+//      tried again on the next ask, no more often than every 30s so a tight loop cannot hammer a
+//      dead port.
+const RETRY_MS = 30000;
+let warm = null;
+let warmAt = 0;
+let warming = false;
+
+/**
+ * THE REFUSAL, AS A PURE FUNCTION — because the three cases it distinguishes are the whole point
+ * of this change and they must never collapse back into one sentence. Not whitelisted is HIS
+ * decision to change; whitelisted and down is the SERVICE's problem and says which; whitelisted
+ * and not warm yet is nobody's fault and is about to fix itself.
+ */
+function whyNot(service, { list = [], errs = new Map() } = {}) {
+  if (!list.some((x) => x.name === service)) {
+    const names = list.map((x) => x.name).join(", ");
+    return `"${service}" is not whitelisted — ${names ? `whitelisted: ${names}` : "nothing is"} (${WHITELIST})`;
+  }
+  const why = errs.get(service);
+  if (why) return `"${service}" is whitelisted but did not come up — ${why}`;
+  return `"${service}" is whitelisted and has not finished attaching — ask again, or loadService to read it now`;
+}
+
+/** Attach everything whitelisted that is not attached yet. Never throws; reports what failed. */
+async function attachAll() {
+  const list = whitelist();
+  const done = [];
+  const failed = [];
+  await Promise.all(
+    list.map(async (entry) => {
+      if (attached.has(entry.name)) return;
+      try {
+        await attach(entry.name);
+        errors.delete(entry.name);
+        done.push(entry.name);
+      } catch (e) {
+        // CARRIED, NOT SWALLOWED — one dead port must not stop the others, and the reason is what
+        // lets a later refusal say what actually happened.
+        errors.set(entry.name, e.message);
+        failed.push({ name: entry.name, why: e.message });
+      }
+    }),
+  );
+  return { attached: done, failed, whitelisted: list.length };
+}
+
+/**
+ * The memoised warm-up. Await it before answering anything about what is attached.
+ *
+ * THE CLOCK IS A PARAMETER so the retry window can be PROVED WITHOUT WAITING FOR IT. A test that
+ * sleeps 30 real seconds to watch a 30-second window expire is a test nobody runs twice, and the
+ * window is a rule about elapsed time rather than about sleeping. Production calls `ready()`.
+ */
+function ready({ now = Date.now(), retryMs = RETRY_MS } = {}) {
+  if (warming) return warm;
+  const missing = whitelist().filter((x) => !attached.has(x.name));
+  if (warm && (!missing.length || now - warmAt < retryMs)) return warm;
+  warmAt = now;
+  warming = true;
+  warm = attachAll().finally(() => {
+    warming = false;
+  });
+  return warm;
+}
 
 async function getJSON(url, init) {
   const res = await fetch(url, init);
@@ -209,8 +296,11 @@ function jarFor(who, service) {
 }
 
 async function call(service, namespace, args, { headers = {}, who = null } = {}) {
+  // WARM FIRST. Nothing asks an agent to attach anything any more, so a call on a cold server
+  // waits for the warm-up rather than refusing and sending it off to run a verb.
+  await ready().catch(() => {});
   const rec = attached.get(service);
-  if (!rec) throw new Error(`"${service}" is not attached — attach it first`);
+  if (!rec) throw new Error(whyNot(service, { list: whitelist(), errs: errors }));
   const [moduleName, fn] = String(namespace).split(".");
   if (!moduleName || !fn) throw new Error(`namespace must be Module.method, got "${namespace}"`);
   const url = `${rec.url.replace(/\/+$/, "")}/${moduleName}/${fn}`;
@@ -273,24 +363,35 @@ async function call(service, namespace, args, { headers = {}, who = null } = {})
 function serverFor(identity = {}) {
   // the jar key: the agent's slot when defined, else the project — per-agent isolation (his call)
   const who = identity.slot || identity.projectCode || null;
+  // KICKED, NOT AWAITED. By the time the agent asks anything the index is usually already warm,
+  // and a service that hangs on its catalog read cannot delay a session coming up.
+  ready().catch(() => {});
   return createSdkMcpServer({
     name: SERVER,
     version: "1.0.0",
     tools: [
       tool(
         "services",
-        "List the SystemLynx services you can attach and the ones already attached. " +
-          "Attached services have all their methods searchable through the findTool tool.",
+        "List the SystemLynx services on this machine and what happened to each one. Every " +
+          "whitelisted service is attached automatically, so their methods are already searchable " +
+          "through findTool and callable through call — there is nothing to load first. A service " +
+          "that did not come up says why here.",
         {},
         async () => {
           const wl = whitelist();
           if (!wl.length)
             return { content: [{ type: "text", text: `No services are whitelisted. They are listed in ${WHITELIST}.` }] };
+          // ASK THE WARM-UP FIRST — a listing that said "available" about a service that is
+          // actually down would be the old lie wearing a new word.
+          await ready().catch(() => {});
           const lines = wl.map((s) => {
             const a = attached.get(s.name);
-            return a
-              ? `  ${s.name} — ATTACHED · ${a.methods} methods across ${a.modules.join(", ")} (${a.described} with schemas)`
-              : `  ${s.name} — available · ${s.url}`;
+            if (a)
+              return `  ${s.name} — ATTACHED · ${a.methods} methods across ${a.modules.join(", ")} (${a.described} with schemas)`;
+            const why = errors.get(s.name);
+            return why
+              ? `  ${s.name} — DID NOT COME UP · ${s.url} · ${why}`
+              : `  ${s.name} — attaching · ${s.url}`;
           });
           return { content: [{ type: "text", text: `Services:\n${lines.join("\n")}` }] };
         },
@@ -298,10 +399,10 @@ function serverFor(identity = {}) {
       ),
       tool(
         "loadService",
-        "Attach a whitelisted SystemLynx service so every one of its methods becomes " +
-          "searchable through findTool and callable through the call tool. Reads the service's " +
-          "own catalog and MCP schemas — nothing needs to be configured. Takes a service NAME " +
-          "from the services tool, never a URL.",
+        "RE-READ a whitelisted SystemLynx service's catalog and MCP schemas. You do not need " +
+          "this to use a service: everything whitelisted attaches itself. Reach for it when a " +
+          "service was down and is now up, or when its methods changed while this session has " +
+          "been running. Takes a service NAME, never a URL.",
         { name: z.string().describe("the service name, as listed by the services tool") },
         async ({ name }) => {
           try {
@@ -354,4 +455,4 @@ function serverFor(identity = {}) {
   });
 }
 
-module.exports = { SERVER, COLLECTION, WHITELIST, serverFor, attach, call, whitelist, attached, TOOL_NAMES: ["services", "loadService", "call"].map(TOOL_NAME) };
+module.exports = { SERVER, COLLECTION, WHITELIST, serverFor, attach, attachAll, ready, whyNot, call, whitelist, attached, errors, RETRY_MS, TOOL_NAMES: ["services", "loadService", "call"].map(TOOL_NAME) };
