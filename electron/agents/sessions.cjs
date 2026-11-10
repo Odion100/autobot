@@ -1455,6 +1455,39 @@ function maybeNudgeSubagent(s, ctxPct) {
   return subagent;
 }
 
+// THE DEFAULT LIST HAS GONE STILL WHILE THE AGENT IS WORKING — the delivery half. The decision is
+// `nudge.pickStaleList`, pure and tested; this pushes the turn and stamps the record so it does not
+// repeat until the list moves.
+//
+// IT STAMPS THE PLAN'S OWN RECORD, not a run's. `markNudged` carries `updatedAt` through so the
+// stamp cannot read as movement — which is what lets the selector say "already told, and it has not
+// moved since" instead of firing every tick forever.
+function maybeNudgeStaleList(s, quietMin, ctxPct) {
+  const picked = nudge.pickStaleList({
+    lists: worklist.all(),
+    session: s.worklistOwner,
+    quietMin,
+    ctxPct,
+  });
+  if (!picked) return null;
+  const { plan, text, stillMs } = picked;
+  try {
+    s.input.push({
+      type: "user",
+      message: { role: "user", content: [{ type: "text", text }] },
+      parent_tool_use_id: null,
+      session_id: "",
+    });
+    s.nextTurnFromHook = true;
+    worklist.markNudged(plan.owner);
+    emit(s, { kind: "list.still", run: plan.owner || "", stillMin: Math.floor(stillMs / 60000), text });
+    logLife(s, `the default list has stood ${Math.floor(stillMs / 60000)}m — said so`);
+    return { told: true, stillMs };
+  } catch {
+    return null;
+  }
+}
+
 function maybeNudge(s, quietMin) {
   const cfg = nudge.readSettings();
   if (!cfg.on) return null;
@@ -1470,6 +1503,13 @@ function maybeNudge(s, quietMin) {
   // turn and the cooldown would hide whichever lost.
   const sub = maybeNudgeSubagent(s, ctxPct);
   if (sub) return sub;
+  // THEN THE DEFAULT LIST, BEFORE THE RUNS — and the order holds for the same reason the subagent
+  // goes first. A run nudge points at one procedure; this one says what the top-level list IS, so
+  // if both are due the reorientation is the more useful thing to arrive. It also cannot race the
+  // run nudge in practice: this one is BLOCKED by idle and the run nudge REQUIRES it, so the two
+  // are mutually exclusive on the same tick by construction rather than by ordering.
+  const still = maybeNudgeStaleList(s, quietMin, ctxPct);
+  if (still) return still;
   const picked = nudge.pickNudge({
     runs: worklist.all(),
     // THE RUN'S OWN SPELLING OF WHERE IT RAN — `session:<projectCode>:<sessionId>`, the exact
@@ -2299,6 +2339,33 @@ async function pump(s) {
           if (inj) {
             s.input.push(inj);
             emit(s, { kind: "context.injected", moment: "post-compaction", chars: inj.message.content[0].text.length, text: inj.message.content[0].text });
+          }
+        } catch {}
+        // AND THE WORKLIST SAYS WHAT IT IS, HERE, WITHOUT RENTING A LINE IN THE SYSTEM CONTEXT.
+        //
+        // His design, 2026-11-10: the claim about the default list is one sentence, so paying for it
+        // in a layer every session loads is the wrong trade — *"it can just go into the worklist,
+        // and then the worklist can be designed to… still behave like system context by injecting
+        // the context at the right message besides the regular nudge."* One definition, owned by the
+        // feature, delivered at the moments that need it.
+        //
+        // IT IS NOT A SUBSCRIPTION, deliberately. `postCompactionInjection` above answers from the
+        // agent's own shelf, which would mean a row per agent for a fact true of every agent — and
+        // a shelf is capped, so this would be competing for space against notes an author chose.
+        //
+        // AND IT CARRIES THE LIST, not just the sentence. This is the moment the agent holds a
+        // summary instead of its reasoning, and the list is the one record that survived — so the
+        // useful block is the claim plus where it stands, which is the whole reorientation.
+        try {
+          const block = worklist.compactionBlock(s.worklistOwner);
+          if (block) {
+            s.input.push({
+              type: "user",
+              message: { role: "user", content: [{ type: "text", text: block }] },
+              parent_tool_use_id: null,
+              session_id: "",
+            });
+            emit(s, { kind: "context.injected", moment: "post-compaction", source: "worklist", chars: block.length, text: block });
           }
         } catch {}
       } else if (m.type === "system" && m.subtype === "status") {

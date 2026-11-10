@@ -432,5 +432,65 @@ console.log("the countdown is the selector's answer — the door ships the pick"
   ok("the nudge receipt cannot reset the clock it measures — the second nudge stays possible");
 }
 
+// ─── THE DEFAULT LIST GOING STILL ──────────────────────────────────────────────────────────────
+//
+// Two inversions of the run chaser, and both are the point rather than details.
+{
+  const NOW = 1_794_400_000_000;
+  const cfg = { ...nudge.readSettings(), on: true, planStaleMin: 90, cooldownMin: 5, idleMin: 20, ctxCeilingPct: 65 };
+  const plan = (over = {}) => ({ source: "", session: "session:p:abc", updatedAt: NOW - 4 * 3600000, done: 6, total: 6, ...over });
+  const pick = (over = {}, c = cfg) =>
+    nudge.pickStaleList({ lists: [plan(over.plan || {})], session: "session:p:later", now: NOW, quietMin: 1, settings: c, ...over });
+
+  // ALL-DONE IS NOT AN EXEMPTION — the case the whole thing exists for. `pickNudge` would drop this
+  // record at `done >= total`; a complete plan is not finished, it is out of date.
+  const hit = pick();
+  assert.ok(hit, "a complete list that has not moved in four hours still speaks");
+  assert.match(hit.text, /Nothing finishes it/, "it carries the claim, not a prod");
+  assert.match(hit.text, /not moved in 4 hours/, "and how long it has stood");
+  assert.match(hit.text, /reads 6 of 6 done/, "and says the count even when complete — that IS the finding");
+  // IT DOES NOT INSTRUCT ABOUT CONTENT. The module can see a timestamp and a count, so an
+  // instruction built on those would be a guess about work it has no access to. ("should" is fine
+  // and is the claim's own word — *it should match where you actually are* — which is a statement
+  // about what the list IS, not a demand about what to put on it.)
+  assert.ok(
+    !/\b(update|add|mark|rewrite|revise|square)\b/i.test(hit.text),
+    "it never tells the agent what to put on the list",
+  );
+
+  // IDLE BLOCKS IT, which is the exact inverse of the run chaser. An idle agent has no stale
+  // record — it has no record, because it is not working.
+  assert.equal(pick({ quietMin: cfg.idleMin }), null, "at the idle threshold it holds");
+  assert.equal(pick({ quietMin: 600 }), null, "and long idle holds it — he might just be asleep");
+  assert.ok(pick({ quietMin: cfg.idleMin - 1 }), "one minute short of idle it still speaks");
+
+  assert.equal(pick({ plan: { updatedAt: NOW - 60000 } }), null, "a list that moved a minute ago is not still");
+  assert.equal(pick({}, { ...cfg, planStaleMin: 0 }), null, "0 means never say it");
+  assert.equal(pick({}, { ...cfg, on: false }), null, "the master switch still governs it");
+  assert.equal(pick({ ctxPct: 90 }), null, "and it never spends context the agent needs to finish");
+  // A SOURCED RUN IS NOT THE PLAN, however still it is.
+  assert.equal(
+    nudge.pickStaleList({ lists: [plan({ source: "skill:x" })], session: "session:p:later", now: NOW, quietMin: 1, settings: cfg }),
+    null,
+    "a run is not the default list",
+  );
+  // MATCHED BY AGENT, not session string — a later session of the same agent still sees its list.
+  assert.equal(
+    nudge.pickStaleList({ lists: [plan()], session: "session:somebody-else:s1", now: NOW, quietMin: 1, settings: cfg }),
+    null,
+    "and never another agent's list",
+  );
+
+  // IT DOES NOT REPEAT UNTIL THE LIST MOVES. A still list stays still, so a cooldown alone would
+  // fire forever on a list the agent has decided is correct.
+  const told = { nudges: { count: 1, lastAt: NOW - 3 * 3600000 } };
+  assert.equal(pick({ plan: told }), null, "already told, and the list has not moved since — silent");
+  assert.ok(
+    pick({ plan: { ...told, updatedAt: NOW - 2 * 3600000 } }),
+    "but a list that moved AFTER the last telling, and went still again, speaks again",
+  );
+  ok("the default list speaks when it goes still while the agent is WORKING — complete is no exemption, and idle holds it");
+}
+
 console.log(`\n  ${pass} assertions, all green — an unfinished run nudges its agent\n`);
 fs.rmSync(scratch, { recursive: true, force: true });

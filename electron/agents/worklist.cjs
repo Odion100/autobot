@@ -656,9 +656,113 @@ function runIdForLane(projectCode, branch) {
 // the only door. What keeps that honest is `announceLaneRemoved` in sessions.cjs — a lane cleared by
 // anyone announces itself, so his strip drops the row whether or not he was the one who pressed.
 // Scoped to run files by construction: the owner is minted from the id, so no path escapes DIR.
-function deleteRun(id) {
+// WHAT THE DEFAULT LIST IS — WRITTEN ONCE, HERE, BECAUSE THIS MODULE OWNS THE LIST.
+//
+// It does not go in the system context. His design, 2026-11-10: if the claim is one sentence then
+// renting it a permanent line in a layer every session loads is the wrong trade — the worklist owns
+// the sentence and DELIVERS it at the moments it matters, which is the same effect without the
+// standing cost. *"It can just go into the worklist, and then the worklist can be designed to… have
+// control about a worklist and still behave like system context by injecting the context at the
+// right message besides the regular nudge."*
+//
+// TWO FORMS OF ONE CLAIM, never two claims. `LONG` is for the moment an agent has lost the thread
+// and is being reoriented; `SHORT` is the same thing for a reader who has already met it. Nothing
+// else may say this in its own words — a second phrasing is a second definition.
+//
+// THE LOAD-BEARING CLAUSE IS "nothing finishes it", and it is what makes the stale clock legible
+// rather than wrong. A sourced run is a procedure and completing it is the end; the default list is
+// the agent's own movement and a complete one is not done, it is OUT OF DATE. Measured 2026-11-10:
+// a session plan sat at 6/6 about work finished hours earlier while three unrelated pieces landed,
+// and nothing anywhere was watching — the run nudge could not see it, because the runs were all
+// legitimately closed.
+const DEFAULT_LIST = {
+  LONG:
+    "This is your top-level list. It tracks where you are across the whole session: every sourced " +
+    "run is one procedure you opened, and this is the movement they hang off. It is yours — nothing " +
+    "grades it, and nothing finishes it. It should look like wherever you actually are.",
+  SHORT:
+    "Your top-level list. It tracks where you are overall, above every run you have opened. " +
+    "Nothing finishes it; it should match where you actually are.",
+};
+
+// WHAT MEETS AN AGENT ON THE FAR SIDE OF A COMPACTION — the claim, then where the list stands.
+//
+// The long form here rather than the short one: this is the moment the agent holds a summary
+// instead of its reasoning, so it is the one reading where the explanation earns its words. The
+// nudge uses SHORT, because by then the agent has already met the long one.
+//
+// IT CARRIES THE ITEMS. A sentence about what the list is, next to a list the agent cannot see, is
+// half a reorientation — and `get` is a call it may not think to make while it is confidently
+// wrong. Capped, because this rides the input queue on a turn nobody asked for.
+//
+// GOVERNED BY ITS OWN KNOB (`planAfterCompaction`). It is a real thing to want off: an agent whose
+// work genuinely has no top-level shape should be able to stop paying for the reminder.
+// `settings` IS AN OVERRIDE FOR A CALLER THAT ALREADY HAS THEM — and for a test, which must not
+// depend on whatever is in his nudge.json today. Absent, it reads the live ones, which is what the
+// session does.
+function compactionBlock(owner, { settings } = {}) {
+  let cfg = settings || null;
   try {
-    fs.unlinkSync(fileFor(runOwner(String(id || ""))));
+    if (!cfg) cfg = require("./nudge.cjs").readSettings();
+  } catch {}
+  if (cfg && cfg.planAfterCompaction === false) return "";
+  const o = String(owner || "");
+  if (!o) return "";
+  let rec = null;
+  try {
+    rec = readFile(o);
+  } catch {
+    return "";
+  }
+  const items = (rec && Array.isArray(rec.items) ? rec.items : []).filter(Boolean);
+  const mark = (st) => (st === "done" ? "\u2713" : st === "active" ? "\u25b8" : "\u00b7");
+  // AN EMPTY LIST STILL GETS THE CLAIM, and says it is empty. "There is nothing here" is the state
+  // most worth naming at this moment: a session that came through a compaction with no top-level
+  // list has no record of itself at all, which is exactly what the sentence is for.
+  const body = items.length
+    ? items.slice(0, 40).map((i) => `${mark(i.state)} ${String(i.text || "").slice(0, 300)}`).join("\n")
+    : "(nothing on it)";
+  const more = items.length > 40 ? `\n\u2026 and ${items.length - 40} more` : "";
+  return `${DEFAULT_LIST.LONG}\n\n${body}${more}`;
+}
+
+// THE DEFAULT LIST IS NOT DELETABLE, AND THE REFUSAL LIVES HERE RATHER THAN IN THE BUTTON.
+//
+// A run record is a procedure's remains and clearing one is housekeeping. The session's own list is
+// the spine the runs hang off, so offering to delete it is offering to delete the session's memory
+// of itself — and a UI that merely hides the button leaves every other caller able to do it. His
+// ruling: *"the default worklist shouldn't be deleteable. It should always show right there and
+// runs at the top."*
+//
+// IT ANSWERS BY NAME rather than returning false, because `false` here already means "there was no
+// such record" and a refusal that reads as an absence teaches the caller the wrong thing.
+// WHAT IDENTIFIES THE DEFAULT LIST IS THAT IT HAS NO SOURCE, never its id. `runOwner` prefixes
+// whatever it is handed, so a `run:` test can never tell them apart — and the window keys the row
+// the literal "default" (bandTabs.js), which is the other shape a caller arrives with. Both are
+// refused: the id the UI uses, and a record that turns out to be sourceless whatever it was called.
+const DEFAULT_LIST_ID = "default";
+const refuseDefault = {
+  error:
+    "the default list is not deletable — it is the session's own list and the runs hang off it. " +
+    "Only a sourced run has a record to clear.",
+};
+
+function deleteRun(id) {
+  const key = String(id || "");
+  if (!key) return false;
+  if (key === DEFAULT_LIST_ID) return refuseDefault;
+  const owner = runOwner(key);
+  let rec = null;
+  try {
+    rec = readFile(owner);
+  } catch {
+    rec = null;
+  }
+  // A RECORD WITH NO SOURCE IS THE PLAN. Checked before the unlink, because afterwards there is
+  // nothing left to ask.
+  if (rec && rec.items && !String(rec.source || "")) return refuseDefault;
+  try {
+    fs.unlinkSync(fileFor(owner));
     return true;
   } catch {
     return false;
@@ -1344,4 +1448,4 @@ function serverFor(...wiring) {
 // joins them to an agent's chore lines. `stampClosed` is exported for the test, which has to be
 // able to put an OLD close on the record without a time machine; nothing else should call it, the
 // close in writeRun is the only writer.
-module.exports = { KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markNudged, stampClosed, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
+module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markNudged, stampClosed, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };

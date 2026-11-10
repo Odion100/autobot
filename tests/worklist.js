@@ -1165,6 +1165,66 @@ await sessions.kill(s.key, { forget: false }).catch(() => sessions.kill(s.key));
   ok("a restart-orphaned run is still attachable and declarable — and the recovery is declared");
 }
 
+// ─── THE DEFAULT LIST IS THE TOP-LEVEL ONE ─────────────────────────────────────────────────────
+//
+// His ruling, 2026-11-10: *"the default worklist shouldn't be deleteable. It should always show
+// right there and runs at the top."* A run record is a procedure's remains and clearing one is
+// housekeeping; the session's own list is the spine the runs hang off.
+{
+  // ONE DEFINITION, TWO FORMS. Nothing else may phrase this — a second wording is a second claim.
+  assert.match(worklist.DEFAULT_LIST.LONG, /top-level list/, "the long form names what it is");
+  assert.match(worklist.DEFAULT_LIST.SHORT, /top-level list/, "and so does the short");
+  // THE LOAD-BEARING CLAUSE, in both. Without it a complete list reads as done and the stale nudge
+  // sounds wrong when it fires; with it, complete-but-still is obviously the failure it is.
+  assert.match(worklist.DEFAULT_LIST.LONG, /nothing finishes it/i, "the long form says nothing finishes it");
+  assert.match(worklist.DEFAULT_LIST.SHORT, /nothing finishes it/i, "and the short form keeps that clause");
+
+  // THE REFUSAL IS AT THE HOST, not in the button. A UI that hides the delete leaves every other
+  // caller able to do it, and the refusal says WHY rather than returning a bare false — `false`
+  // here already means "no such record", and a refusal that reads as an absence misleads.
+  const no = worklist.deleteRun("default");
+  assert.ok(no && no.error, "deleting the default list is refused, not silently ignored");
+  assert.match(no.error, /not deletable/, "and the refusal says so");
+  assert.match(no.error, /runs hang off it/, "with the reason, so a caller learns the shape");
+
+  // A SOURCED RUN STILL DELETES. The guard must not have widened into "nothing deletes".
+  const owner = "session:p-default:s1";
+  const r = worklist.newRunId();
+  worklist.writeRun(r, owner, [{ id: "1", text: "a step", state: "done" }], "skill:x");
+  assert.equal(worklist.deleteRun(r), true, "a sourced run is still a record anybody can clear");
+  assert.equal(worklist.deleteRun(r), false, "and deleting it twice is an absence, not a refusal");
+
+  // WHAT MEETS THE AGENT AFTER A COMPACTION: the claim AND the list. A sentence beside a list the
+  // agent cannot see is half a reorientation.
+  worklist.write(owner, [
+    { id: "1", text: "the first thing", state: "done" },
+    { id: "2", text: "what I am on", state: "active" },
+  ]);
+  const ON = { ...require("../electron/agents/nudge.cjs").readSettings(), planAfterCompaction: true };
+  const block = worklist.compactionBlock(owner, { settings: ON });
+  assert.match(block, /top-level list/, "the block carries the claim");
+  assert.match(block, /nothing finishes it/i, "including the clause that makes a complete list legible");
+  assert.match(block, /what I am on/, "and the list itself, so the agent can see where it stands");
+  assert.equal(worklist.compactionBlock("", { settings: ON }), "", "no owner, nothing to say");
+  // THE KNOB IS REAL, and off is the default — his caution: an injection arrives as a turn nobody
+  // asked for, mid-way through whatever the agent was doing, so it is switched ON deliberately.
+  assert.equal(
+    worklist.compactionBlock(owner, { settings: { ...ON, planAfterCompaction: false } }),
+    "",
+    "switched off, it says nothing at all",
+  );
+
+  // AN EMPTY LIST STILL GETS IT, and says it is empty — a session through a compaction with no
+  // top-level list has no record of itself, which is the state most worth naming here.
+  const bare = "session:p-default-bare:s1";
+  worklist.write(bare, []);
+  const empty = worklist.compactionBlock(bare, { settings: ON });
+  assert.match(empty, /top-level list/, "an empty list is still told what it is");
+  assert.match(empty, /nothing on it/, "and told that it is empty");
+  ok("the default list is undeletable by name, carries one claim in two forms, and says what it is after a compaction");
+}
+
+
 fs.rmSync(scratch, { recursive: true, force: true });
 console.log(`\n${pass} assertions held — the agent worklist\n`);
 process.exit(0);

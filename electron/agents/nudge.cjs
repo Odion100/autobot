@@ -42,6 +42,22 @@ const DEFAULTS = Object.freeze({
   // Quiet minutes before the first nudge. Deliberately longer than the shortest idle hook here
   // (chore-round at 20) is not required — this is its own listener and sets its own floor.
   idleMin: 20,
+  // THE DEFAULT LIST'S OWN CLOCK, measuring a different thing from every number around it. `idleMin`
+  // is how long a session may go QUIET; this is how long the session's own list may go UNCHANGED —
+  // and being complete is not an exemption, which is the whole reason it exists. His ask: *"it could
+  // be all completed now, but it's just not on the same timeline as the other ones."* 0 turns it off.
+  planStaleMin: 90,
+  // WHETHER THE SAME SENTENCE MEETS THE AGENT AFTER A COMPACTION. The worklist owns the claim and
+  // delivers it rather than renting a permanent line in the system context, and the far side of a
+  // compaction is the sharpest moment for it: the list is the only surviving record of the session.
+  //
+  // OFF BY DEFAULT, AND THAT IS HIS CAUTION RATHER THAN A WEAK FEATURE: *"this injection might
+  // throw off the regular flow… as long as it remains the option, then I can control it."* An
+  // injection arrives as a turn nobody asked for, in the middle of whatever the agent was mid-way
+  // through — so it is a thing to switch ON after deciding you want it, not a thing to discover.
+  // The stale nudge is the other half and has its own knob; either, both or neither is a real
+  // configuration.
+  planAfterCompaction: false,
   // Between nudges FOR THE SAME RUN. The cooldown he asked for by name.
   cooldownMin: 30,
   // THE CYCLE LENGTH, not a stopping point — the name is older than the rule. Reaching it is the
@@ -143,6 +159,11 @@ function normalizeSettings(raw) {
     // Same bounds as the other minute fields: a floor of 1 because 0 would mean "idle the instant
     // it stops talking", which every thinking subagent is.
     subagentIdleMin: clampInt(r.subagentIdleMin, 1, 24 * 60, DEFAULTS.subagentIdleMin),
+    // 0 IS A REAL SETTING — "never tell me the list has gone stale" — so the floor is 0, the same
+    // shape `giveUpAfter` uses for the same reason.
+    planStaleMin: clampInt(r.planStaleMin, 0, 24 * 60, DEFAULTS.planStaleMin),
+    planAfterCompaction:
+      typeof r.planAfterCompaction === "boolean" ? r.planAfterCompaction : DEFAULTS.planAfterCompaction,
     // An EMPTY list is not the same as an absent one: [] means nothing qualifies, which is a way
     // to turn this off that survives somebody flipping `on` back.
     sources: sources ? sources : DEFAULTS.sources.slice(),
@@ -448,4 +469,84 @@ const isManager = (slot, settings) => {
   return !!me && (cfg.managers || []).includes(me);
 };
 
-module.exports = { DEFAULTS, FILE, normalizeSettings, readSettings, writeSettings, sourceCounts, nudgeText, pickNudge, pickSubagentNudge, cycleOf, excusedOf, sameAgent, managerList, isManager };
+// THE DEFAULT LIST HAS GONE STILL — and two things make this selector unlike every other one here.
+//
+// ONE: ALL-DONE IS NOT AN EXEMPTION. `pickNudge` drops a run the moment `done >= total`, correctly —
+// a procedure that finished is finished. The session's own list is not a procedure. It is the
+// agent's record of where it is, so a complete one is not done, it is OUT OF DATE, and nothing else
+// that watches can see that. Measured 2026-11-10: a plan sat at 6/6 about work closed hours earlier
+// while three unrelated pieces landed on top of it, every run legitimately shut.
+//
+// TWO: IDLE BLOCKS THIS NUDGE RATHER THAN TRIGGERING IT, and that is the inverse of the run chaser.
+// His reasoning, 2026-11-10: *"idle might be a reason to not send you a message when it comes to the
+// default list. You might just be sleeping, and you might just be not working… I think it should
+// only nudge you when you actually active and not using that list."* An idle agent has no stale
+// record — it has no record because it is not working. The failure worth naming is the agent that is
+// BUSY and has stopped writing down what it is doing, so the condition is stillness of the LIST
+// while the SESSION moves.
+//
+// SO THE CLOCK IS MOVEMENT, NOT QUIET. `updatedAt` means "when did somebody move this" — the chaser
+// carries it through its own nudges so a chased run cannot read as fresh — which makes it exactly
+// the stamp for "has this list stopped matching reality".
+//
+// HOW LONG, IN WORDS NOBODY HAS TO CONVERT: minutes under an hour, then hours, FLOORED. "2 hours"
+// about 1h58m is a number the reader can check and find generous.
+const stoodFor = (ms) => {
+  const mins = Math.floor(Math.max(0, Number(ms) || 0) / 60000);
+  if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"}`;
+  const hrs = Math.floor(mins / 60);
+  return `${hrs} hour${hrs === 1 ? "" : "s"}`;
+};
+
+// THE CLAIM, THEN THE FACT, THEN NOTHING ELSE. The sentence is `DEFAULT_LIST.SHORT` — one
+// definition, owned by the worklist, never re-phrased here (his design: the worklist owns it and
+// delivers it, instead of a copy living in the system context). It does NOT say what the agent
+// should have written: this module can see a timestamp and a count, and an instruction built on
+// those two would be a guess about work it has no access to.
+//
+// IT SAYS THE COUNT EVEN WHEN COMPLETE, because that is the case it exists for. "6 of 6 done" read
+// beside "nothing finishes it" is the whole finding in one line.
+function staleListText(plan, stillMs) {
+  let claim = "Your top-level list. It tracks where you are overall, above every run you have opened. Nothing finishes it; it should match where you actually are.";
+  try {
+    claim = require("./worklist.cjs").DEFAULT_LIST.SHORT || claim;
+  } catch {}
+  const total = Number(plan && plan.total) || 0;
+  const done = Number(plan && plan.done) || 0;
+  const stands = total ? `${done} of ${total} done` : "nothing on it";
+  return `${claim} It has not moved in ${stoodFor(stillMs)} and currently reads ${stands}.`;
+}
+
+function pickStaleList({ lists = [], session = "", now = Date.now(), quietMin = 0, ctxPct = null, settings } = {}) {
+  const cfg = settings || readSettings();
+  if (!cfg.on) return null;
+  if (!cfg.planStaleMin) return null;
+  // IDLE HOLDS IT. Same threshold the run chaser uses to MEAN idle, read the other way round.
+  if (Number(quietMin) >= cfg.idleMin) return null;
+  // Absent context must not read as full — a session that has not reported yet is early.
+  if (ctxPct != null && Number(ctxPct) > cfg.ctxCeilingPct) return null;
+
+  // THE SOURCELESS RECORD IS THE PLAN, one per agent. Matched by AGENT and not session string, the
+  // rule `openRunsFor` follows, so a later session of the same agent still sees its own list.
+  const plan = (lists || []).find((l) => l && !String(l.source || "") && sameAgent(l.session, session));
+  if (!plan) return null;
+
+  const movedAt = Number(plan.updatedAt) || 0;
+  if (!movedAt) return null; // never written: no list to have gone still
+  const stillMs = now - movedAt;
+  if (stillMs < cfg.planStaleMin * 60000) return null;
+
+  const n = plan.nudges && typeof plan.nudges === "object" ? plan.nudges : null;
+  const lastAt = Number(n && n.lastAt) || 0;
+  if (lastAt && now - lastAt < cfg.cooldownMin * 60000) return null;
+  // AND IT DOES NOT REPEAT UNTIL THE LIST MOVES. A still list stays still by definition, so a
+  // cooldown alone would fire forever on a list the agent has decided is correct — which is how a
+  // reorientation becomes noise.
+  if (lastAt && lastAt > movedAt) return null;
+
+  return { plan, stillMs, text: staleListText(plan, stillMs) };
+}
+
+module.exports = { DEFAULTS, FILE, normalizeSettings, readSettings, writeSettings, sourceCounts, nudgeText, pickNudge, pickSubagentNudge,
+  pickStaleList,
+  staleListText, cycleOf, excusedOf, sameAgent, managerList, isManager };
