@@ -1111,6 +1111,51 @@ await sessions.kill(s.key, { forget: false }).catch(() => sessions.kill(s.key));
   ok("`get` answers with EVERY open run this agent owns, read off disk, stalest first, declarations said");
 }
 
+// ─── A RESTART MUST NOT MAKE A RUN UNCLOSEABLE ────────────────────────────────────────────────
+// `get` was taught to read disk; `attach` and `status` were not, and they are the two verbs that
+// are the ONLY honest way to close a run the doctrine cannot finish — attach the account, then say
+// "abandoned". A harness restart empties the in-memory slot, so after one the run file survives,
+// the chaser goes on nudging it, and both verbs answered "no run is open" about a run `get`
+// rendered one line above. Measured 2026-11-10 on a live orphaned run.
+{
+  const owner = "session:p-restart:s1";
+  const r1 = worklist.newRunId();
+  worklist.writeRun(r1, owner, [{ id: "1", text: "opened before the restart", state: "active" }], "skill:orphaned");
+
+  // THE SLOT IS EMPTY — exactly the post-restart state — and the run is still reachable.
+  const picked = worklist.runToActOn(() => null, () => owner);
+  assert.equal(picked.run && picked.run.id, r1, "with the slot empty the run is recovered off disk");
+  assert.equal(picked.named, true, "and the recovery is declared rather than silent");
+  assert.match(worklist.recoveredNote(picked), /recovered off disk \(skill:orphaned\)/, "the note names the source it landed on");
+
+  // THE LIVE SLOT STILL WINS when there is one, so nothing changes in the ordinary case.
+  const live = worklist.runToActOn(() => ({ id: "in-memory", source: "skill:live" }), () => owner);
+  assert.equal(live.run.id, "in-memory", "a live slot is still authoritative");
+  assert.equal(worklist.recoveredNote(live), "", "and says nothing about recovery, because none happened");
+
+  // MOST-RECENTLY-TOUCHED, not the chaser's stalest-first: these verbs act on the run you are
+  // standing on — and when several are open the pick is SAID, because a silent one-of-three is how
+  // an account lands on the wrong procedure.
+  const r2 = worklist.newRunId();
+  worklist.writeRun(r2, owner, [{ id: "1", text: "opened after", state: "active" }], "skill:newest");
+  const many = worklist.runToActOn(() => null, () => owner);
+  assert.equal(many.run.id, r2, "the most recently touched run is the one acted on");
+  assert.match(worklist.recoveredNote(many), /2 runs were open/, "and the caller is told it was one of several");
+
+  // AND THE DOOR ITSELF — attach, with no slot, must land and name the run.
+  const tools = worklist.toolsFor(() => {}, () => [], null, () => "", () => null, null, null, {}, () => owner);
+  const res = await tools.find((t) => t.name === worklist.TOOL_ATTACH).handler({ kind: "report", ref: "an account" }, {});
+  assert.match(res.content[0].text, /attached report an account on run/, "attach lands after a restart instead of refusing");
+  assert.match(res.content[0].text, /recovered off disk/, "and says the run came off disk");
+  const rec = worklist.all().find((x) => x.owner === `run:${r2}`);
+  assert.equal(worklist.attachmentsOf(rec).some((a) => a.ref === "an account"), true, "the attachment is really on the run record");
+
+  // NO OPEN RUN AT ALL is still a refusal — the fix must not invent one.
+  const none = worklist.runToActOn(() => null, () => "session:p-nothing-open:s1");
+  assert.equal(none.run, null, "an agent with no open run still gets nothing to act on");
+  ok("a restart-orphaned run is still attachable and declarable — and the recovery is declared");
+}
+
 fs.rmSync(scratch, { recursive: true, force: true });
 console.log(`\n${pass} assertions held — the agent worklist\n`);
 process.exit(0);

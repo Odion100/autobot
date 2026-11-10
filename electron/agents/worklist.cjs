@@ -402,6 +402,46 @@ const lastClosed = (source, place = "") => lastClosedBySource(place)[sourceOf(so
 let runSeq = 0;
 const newRunId = () => `r${Date.now().toString(36)}${(runSeq++ % 1296).toString(36).padStart(2, "0")}`;
 const runOwner = (id) => `run:${id}`;
+// THE RUN A VERB ACTS ON, RESOLVED THE SAME WAY `get` RESOLVES IT — off disk, by agent.
+//
+// `attach` and `status` both read the in-memory `currentRun` slot, and a HARNESS RESTART empties
+// it. The run file survives, the chaser goes on nudging it, and the two verbs that are the only
+// honest way to CLOSE a run — attach the account, then say "abandoned" — answer "no run is open"
+// about a run `get` renders one line above. Measured 2026-11-10: a run opened before a shell
+// restart could be read and advanced but could not be accounted for, so the doctrine's second
+// ending was unreachable by the exact event that makes it necessary.
+//
+// MOST-RECENTLY-TOUCHED, not the chaser's stalest-first: these verbs act on the run you are
+// STANDING on, where `get` is trying to show you the one you forgot. And the caller is told which
+// run it landed on, because picking silently among several is how an attachment ends up on the
+// wrong procedure with nothing on screen to say so.
+function runToActOn(getRun, getOwner) {
+  const live = getRun ? getRun() : null;
+  if (live && live.id) return { run: live, named: false };
+  const owner = getOwner ? String(getOwner() || "") : "";
+  const open = owner ? openRunsFor(owner) : [];
+  if (!open.length) return { run: null, named: false };
+  const newest = open.slice().sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0))[0];
+  return {
+    run: { id: newest.owner.replace(/^run:/, ""), source: newest.source || "" },
+    source: newest.source || "",
+    named: true,
+    count: open.length,
+  };
+}
+
+// WHAT THE REPLY OWES WHEN THE RUN CAME OFF DISK. Recovering a run the slot had lost is the right
+// behaviour and a SILENT recovery is not: the caller believed it was acting on the run it opened,
+// and after a restart that belief is the thing being repaired. So say which source it landed on,
+// and when more than one was open, say that too — a one-of-three pick the caller cannot see is how
+// an account ends up filed against the wrong procedure.
+const recoveredNote = (picked) =>
+  !picked.named
+    ? ""
+    : picked.count > 1
+      ? ` — recovered off disk (${picked.source || "no source"}); ${picked.count} runs were open, this was the most recently touched`
+      : ` — recovered off disk (${picked.source || "no source"})`;
+
 const allDone = (items) => items.length > 0 && items.every((i) => i.state === "done");
 
 // The comeback: a harness restart mid-run must not orphan the run. The newest unfinished run
@@ -1127,7 +1167,8 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
             .describe("take it off — the attachment was wrong, or is no longer what this run produced"),
         },
         async ({ kind, ref, project, remove: off }) => {
-          const run = getRun ? getRun() : null;
+          const picked = runToActOn(getRun, getOwner);
+          const run = picked.run;
           if (!run || !run.id)
             return {
               content: [{
@@ -1147,7 +1188,7 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
               type: "text",
               text: r && r.error
                 ? r.error
-                : `${off ? "removed" : "attached"} ${kind} ${ref}${project ? ` (${project})` : ""} on run ${run.id}`,
+                : `${off ? "removed" : "attached"} ${kind} ${ref}${project ? ` (${project})` : ""} on run ${run.id}${recoveredNote(picked)}`,
             }],
           };
         },
@@ -1174,7 +1215,8 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
             ),
         },
         async ({ text: say }) => {
-          const run = getRun ? getRun() : null;
+          const picked = runToActOn(getRun, getOwner);
+          const run = picked.run;
           if (!run || !run.id)
             return {
               content: [{
@@ -1192,8 +1234,8 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
               text: !res
                 ? "the run record would not take it"
                 : res.cleared
-                  ? `status cleared on run ${run.id}`
-                  : `status on run ${run.id}: ${res.text}`,
+                  ? `status cleared on run ${run.id}${recoveredNote(picked)}`
+                  : `status on run ${run.id}: ${res.text}${recoveredNote(picked)}`,
             }],
           };
         },
@@ -1293,4 +1335,4 @@ function serverFor(...wiring) {
 // joins them to an agent's chore lines. `stampClosed` is exported for the test, which has to be
 // able to put an OLD close on the record without a time machine; nothing else should call it, the
 // close in writeRun is the only writer.
-module.exports = { KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markNudged, stampClosed, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
+module.exports = { KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markNudged, stampClosed, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
