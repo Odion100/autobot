@@ -1221,6 +1221,13 @@ await sessions.kill(s.key, { forget: false }).catch(() => sessions.kill(s.key));
   const empty = worklist.compactionBlock(bare, { settings: ON });
   assert.match(empty, /top-level list/, "an empty list is still told what it is");
   assert.match(empty, /nothing on it/, "and told that it is empty");
+  // THREE ANSWERS, AND THE REFUSAL IS AN OBJECT — which is TRUTHY. The delete path announces a
+  // removal to every session in the project and tested its result loosely, so refusing to delete
+  // the default list would have announced its removal and dropped a row that is still there.
+  // Caught in maintenance the same day it was written; the caller now tests `=== true`.
+  assert.equal(typeof worklist.deleteRun("default"), "object", "a refusal is an object");
+  assert.equal(worklist.deleteRun("default") === true, false, "and must never pass a === true gate");
+  assert.equal(worklist.deleteRun("no-such-run-anywhere"), false, "an absence is false, not an object");
   ok("the default list is undeletable by name, carries one claim in two forms, and says what it is after a compaction");
 }
 

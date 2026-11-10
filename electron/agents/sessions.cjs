@@ -3221,7 +3221,11 @@ const deleteLaneRun = (_key, id) => {
   const run = worklist.all().find((r) => r.owner === `run:${String(id || "")}`);
   const branch = run && String(run.source || "").startsWith("lane:") ? String(run.source).slice(5) : String(id || "");
   const gone = worklist.deleteRun(id);
-  if (gone) {
+  // `=== true`, NOT TRUTHY. `deleteRun` answers three ways: `true` deleted, `false` no such record,
+  // and an `{error}` OBJECT when it refuses — the default list is not deletable. An object is
+  // truthy, so a loose test would announce a removal for the one case where nothing was removed,
+  // and every watcher would drop a row that is still there.
+  if (gone === true) {
     try { announceLaneRemoved(projectCode, branch); } catch {}
   }
   return gone;
