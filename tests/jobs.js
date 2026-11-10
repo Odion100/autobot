@@ -345,6 +345,60 @@ try {
   ok("a record with no reports answers empty rather than throwing");
 }
 
+
+  // ---- `optional:` — OFFERED, NOT DEMANDED (2026-11-10) --------------------------------------
+  // `requires:` was one list doing two jobs: making a field APPEAR in the hook form meant making
+  // it MANDATORY. So the moment arc-development stopped demanding its inputs, the `project` and
+  // `arc` controls vanished from his window — "I see those options went away" — and focusing a
+  // run on one arc became hand-editing a hook file.
+  {
+    const BOTH = `---\nrequires: ["period"]\noptional: ["project", "arc"]\n---\n\n# two lists\n`;
+    // SAVED rather than written straight to disk: an earlier case removes the job, so the dir may
+    // not exist and a bare writeFileSync fails with ENOENT. save() is also the door a real author
+    // goes through, which makes the projection half of this exercised too.
+    jobs.save({ id: ID, name: "two lists", doc: BOTH });
+    assert.deepEqual(jobs.get(ID).requires, ["period"], "the demanded list is unchanged");
+    assert.deepEqual(jobs.get(ID).optional, ["project", "arc"], "and the offered list is its own");
+    ok("a job declares two input lists, and they are read apart");
+
+    // THE TRAP, AND THE WHOLE REASON THIS IS A SEPARATE LIST. `check()` computes `missing` from
+    // `declared`, and the convenient move is to merge both lists into one array. That would make
+    // every hook with a blank optional field refuse on EVERY match — the silent-dead-hook failure
+    // this feature exists to prevent, caused by the feature.
+    const gate = jobs.check(ID, { period: "today" });
+    assert.equal(gate.ok, true, "a required input supplied and both optional ones blank → the run opens");
+    assert.deepEqual(gate.missing, [], "an absent OPTIONAL name is never missing");
+    assert.deepEqual(gate.declared, ["period"], "`declared` is the demanded list — the refusal names only what it can refuse for");
+    // ...and a genuinely missing REQUIRED one still refuses, by name.
+    const refused = jobs.check(ID, { project: "sv" });
+    assert.equal(refused.ok, false, "a missing required input still refuses");
+    assert.deepEqual(refused.missing, ["period"], "...naming only the required one");
+    assert.ok(!/project|arc/.test(refused.refusal), "and the refusal never mentions an optional name — it was not owed");
+    ok("the gate ignores `optional:` entirely — a blank offered field refuses nothing, a blank required one still does");
+
+    // SUPPLYING AN OPTIONAL ONE IS ACCEPTED, which is the point of declaring it.
+    assert.equal(jobs.check(ID, { period: "today", arc: "ARC-001" }).ok, true, "an optional value rides along");
+    // AND AN UNDECLARED KEY IS NOT AN ERROR — the gate asks what is MISSING, never what is extra.
+    assert.equal(jobs.check(ID, { period: "today", nonsense: "x" }).ok, true, "the gate never objects to an extra key");
+    ok("an optional value is accepted, and the gate never refuses for a key it did not ask about");
+
+    // A JOB THAT DECLARES NO SECOND LIST reads [] — an older document must behave exactly as before.
+    fs.writeFileSync(path.join(jobs.dirOf(ID), "job.md"), `---\nrequires: ["period"]\n---\n\n# one list\n`);
+    assert.deepEqual(jobs.get(ID).optional, [], "no `optional:` key is an empty list, never undefined");
+    assert.equal(jobs.check(ID, { period: "x" }).ok, true, "and the old shape still opens");
+    // AND IT IS LIVE FROM THE DOCUMENT, the same rule `requires` follows: a job that gains an
+    // offerable input this morning offers it this afternoon with no re-save.
+    fs.writeFileSync(path.join(jobs.dirOf(ID), "job.md"), `---\nrequires: []\noptional: ["arc"]\n---\n\n# gained one\n`);
+    assert.deepEqual(jobs.get(ID).optional, ["arc"], "an input added to the document is offered immediately");
+    assert.deepEqual(jobs.get(ID).requires, [], "...and dropping the demand takes effect the same way");
+    ok("`optional:` is read live from the document, and its absence is the old behaviour exactly");
+
+    // THE PARSER IS THE SAME ONE, so the forgiving forms `requires:` accepts work here too.
+    assert.deepEqual(jobs.optionalIn(`---\noptional: project, arc\n---\n`), ["project", "arc"], "a bare comma list parses");
+    assert.equal(jobs.optionalIn(`---\nrequires: ["x"]\n---\n`), null, "no key at all is null, which the caller reads as []");
+    ok("one front-matter parser serves both lists — no second format to keep in step");
+  }
+
   console.log(`\n${pass} assertions held — jobs\n`);
 } finally {
   try { jobs.remove(ID); } catch {}

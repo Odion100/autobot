@@ -1603,8 +1603,9 @@ function toolsFor(identity = {}) {
           "not think to ask for because the moment arrives from outside. A skill hook holds no " +
           "content — it carries a POINTER, so it can never drift from the procedure. `do` names a " +
           "SKILL (`skill:<name>`, offered — the agent decides), a JOB (`job:<name>`, GIVEN — and " +
-          "then `with:` must supply every input that job's document declares, or it refuses on " +
-          "every match), or CONTENT (\"note:<id>@<scope>\", " +
+          "then `with:` must supply every input in that job's `requires:`, or it refuses on every " +
+          "match; its `optional:` names may be supplied too and a blank one refuses nothing), or " +
+          "CONTENT (\"note:<id>@<scope>\", " +
           "\"corpus:<name>:<source>#<heading>\"), which is INJECTED rather than pointed at — use " +
           "that for one paragraph every carrying agent should meet at a moment, and `subscribe` " +
           "for something only YOU need. Call hooksList first: the event must be one the system " +
@@ -1650,11 +1651,13 @@ function toolsFor(identity = {}) {
             .record(z.any())
             .optional()
             .describe(
-              "the inputs a JOB declared in its document's `requires:` — the one thing a hook's " +
+              "the inputs a JOB declared in its document's front matter — the one thing a hook's " +
                 "`when` cannot express, because matching an event says nothing about what to run it " +
-                "WITH. Required in practice for `do: job:<name>`: a hook that cannot supply what the " +
-                "job declares is refused here rather than refusing silently on every match. Ignored " +
-                "for a skill pointer, which takes no inputs"
+                "WITH. TWO LISTS, and only one of them is a condition: every name in `requires:` " +
+                "must be here or this write is refused, by name, rather than refusing silently on " +
+                "every match. A name in `optional:` MAY be here — that is how a job offers a way to " +
+                "AIM it (one arc, one project) without demanding one, and leaving it out refuses " +
+                "nothing. Ignored for a skill pointer, which takes no inputs"
             ),
           until: z
             .string()

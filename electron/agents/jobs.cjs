@@ -73,6 +73,9 @@ function get(id) {
     // stop demanding it the same way. `job.json` carries the same list for a surface that only
     // reads the projection; this is the one that answers.
     requires: requiresIn(text) || [],
+    // Same live-from-the-document rule as `requires` above, and the same reason: a job that gained
+    // an offerable input this morning must offer it this afternoon without a re-save.
+    optional: optionalIn(text) || [],
     worklistOwner: ownerOf(id),
     // THE LIVE LIST, with the same correction as `finishRun` below: the items a run writes land
     // under `run:<runId>`, so reading only the job owner showed a job mid-flight as having no plan.
@@ -139,6 +142,32 @@ function requiresIn(text) {
   // small, documented front matter, and two parsers for one format is one of them being wrong.
   const { meta } = hooks.parseFrontMatter(String(text || ""));
   return toNames(meta.requires);
+}
+
+// AND THE INPUTS A JOB MAY BE GIVEN BUT DOES NOT DEMAND — a SECOND list, because `requires:` was one
+// list doing two jobs and the two have different consequences.
+//
+//   ---
+//   requires: []
+//   optional: ["project", "arc"]
+//   ---
+//
+// WHY A SECOND KEY AND NOT A MARKED-UP FIRST ONE. `requires: ["arc?"]` keeps one list, and that was
+// the tempting version: it overloads a NAME with syntax, so every reader has to know to strip the
+// `?`, and a reader that does not treats `"arc?"` as a literal input name. A hook supplying `arc`
+// then looks correct and satisfies nothing — a plausible wrong answer rather than an error, which is
+// the worse of the two failures by a distance.
+//
+// WHAT IT IS ACTUALLY FOR: a SURFACE. An optional input used to live only in the job's prose, and
+// prose is invisible to a window — so "name one arc to focus this run" was a capability you could
+// only reach by hand-editing a hook file. Declaring it is what turns a paragraph back into a field.
+// The hook already carries arbitrary `with:` values and hands them over at fire time; the plumbing
+// was never the missing half, the declaration was.
+//
+// AND IT IS DELIBERATELY NOT GIVEN TO `check()` — see the comment there. That is the whole trap.
+function optionalIn(text) {
+  const { meta } = hooks.parseFrontMatter(String(text || ""));
+  return toNames(meta.optional);
 }
 
 // An input is MISSING when it is absent or empty. An empty string is not a value a job can act on,
@@ -264,6 +293,9 @@ function save(input = {}) {
     // §2.1's inversion exactly — the projection having become the authority. Every other field here
     // carries forward because its only home is this file; this one has a home that outranks it.
     requires: requiresIn(text) || [],
+    // The offerable half, under the same rule stated above: derived from the document and from
+    // nothing else, so the projection can never outlive what part 2 says.
+    optional: optionalIn(text) || [],
     enabled: input.enabled === false ? false : true,
     createdAt: prev.createdAt || Date.now(),
     updatedAt: Date.now(),
@@ -489,6 +521,7 @@ module.exports = { liveReports, reportExists,
   // given what it declared?"; `given` is the only door that opens a job's run, so a run cannot
   // exist for a job that was given too little; `done` observes the close off the run record.
   requiresIn,
+  optionalIn,
   check,
   given,
   done,
