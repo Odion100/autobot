@@ -857,21 +857,61 @@ await sessions.kill(s.key, { forget: false }).catch(() => sessions.kill(s.key));
   const runsFor = (slot) => worklist.all().filter((r) => worklist.placeOf(r.session) === slot);
 
   // EMPTY AUTHORITY MEANS REFUSED, never "anyone" — the one outcome the field exists to prevent.
-  nudge.writeSettings({ manager: "" });
+  nudge.writeSettings({ managers: [] });
   let d = doorFor("manager");
   let r = await d.call({ for: "bu", items: [{ text: "fix it", state: "pending" }] });
-  assert.match(text(r), /no agent is named as manager/, "with nobody named, even a would-be manager is refused");
+  assert.match(text(r), /no agent is named among the managers/, "with nobody named, even a would-be manager is refused");
   assert.equal(runsFor("bu").length, 0, "…and nothing was written");
   assert.equal(d.said.length, 1, "…and the refusal was SAID, not only returned");
-  ok("an empty manager field refuses everybody — a blank authority is not a permissive one");
+  ok("an empty managers list refuses everybody — a blank authority is not a permissive one");
 
-  // THE NAMED AGENT AND NOBODY ELSE.
-  nudge.writeSettings({ manager: "manager" });
+  // THE OLD SPELLING STILL WORKS. Every settings file on this machine holds `"manager": "manager"`,
+  // and refusing it would silently un-manager the one agent that had the ability.
+  nudge.writeSettings({ managers: undefined, manager: "manager" });
+  assert.deepEqual(nudge.readSettings().managers, ["manager"], "a bare string is read as a list of one");
+  d = doorFor("manager");
+  r = await d.call({ for: "bu", items: [{ text: "from the old spelling", state: "pending" }] });
+  assert.match(text(r), /assigned to bu/, "an agent named by the old singular field can still assign");
+  for (const x of runsFor("bu")) worklist.deleteRun(x.owner.replace(/^run:/, ""));
+  ok("the old `manager: \"name\"` spelling is read as a list of one — nothing he has set breaks");
+
+  // SEVERAL MANAGERS, AND EVERY ONE OF THEM CAN ASSIGN. His ask: the ability is not a role, so one
+  // agent reading work against the doctrine and another sitting above an arc both hold the verb.
+  nudge.writeSettings({ managers: ["manager", "systemview-test"] });
+  for (const who of ["manager", "systemview-test"]) {
+    const dd = doorFor(who);
+    const rr = await dd.call({ for: "bu", items: [{ text: `from ${who}`, state: "pending" }] });
+    assert.match(text(rr), /assigned to bu/, `${who} is on the list, so ${who} can assign`);
+  }
+  assert.equal(runsFor("bu").length, 2, "two managers, two runs in the owing agent's place");
+  for (const x of runsFor("bu")) worklist.deleteRun(x.owner.replace(/^run:/, ""));
+  ok("more than one agent holds the ability, and each one's assign lands");
+
+  // AND AN AGENT OFF THE LIST IS STILL REFUSED — the point of a whitelist.
+  d = doorFor("buapi");
+  r = await d.call({ for: "bu", items: [{ text: "fix it", state: "pending" }] });
+  assert.equal(runsFor("bu").length, 0, "an agent off the list wrote nothing");
+  // THE REFUSAL NAMES WHO CAN, not who it is not. With one manager the old sentence happened to do
+  // both; with several, naming one of them would read as though the others did not exist.
+  assert.match(text(r), /the managers are/, "the refusal speaks in the plural when there are several");
+  assert.match(text(r), /manager, systemview-test/, "…and names all of them");
+  assert.match(text(r), /not buapi/, "…and names who was refused");
+  ok("an agent off the list is refused, and the refusal names every agent that CAN");
+
+  // ONE NAME READS IN THE SINGULAR, because "the managers are manager" is a sentence nobody wrote.
+  nudge.writeSettings({ managers: ["manager"] });
   d = doorFor("systemview-test");
   r = await d.call({ for: "bu", items: [{ text: "fix it", state: "pending" }] });
-  assert.match(text(r), /that is manager/, "an agent that is not the manager is refused BY NAME");
+  assert.match(text(r), /that is manager/, "with exactly one, the refusal reads as it always did");
   assert.equal(runsFor("bu").length, 0, "…and wrote nothing");
-  ok("assigning is the named manager's, and the refusal says whose it is");
+  ok("assigning is a manager's, and the refusal says whose it is — singular when there is one");
+
+  // isManager IS THE ONE DEFINITION, so the gate and anything explaining the gate agree.
+  assert.equal(nudge.isManager("manager"), true, "a named agent is a manager");
+  assert.equal(nudge.isManager("buapi"), false, "an unnamed one is not");
+  assert.equal(nudge.isManager(""), false, "and an unnamed SESSION is never one");
+  assert.equal(nudge.isManager("manager", { managers: [] }), false, "an empty list is nobody, whoever asks");
+  ok("`isManager` answers membership in one place — no second copy to drift");
 
   // THE MANAGER'S OWN CALL LANDS, and the run belongs to the agent that OWES it.
   d = doorFor("manager");

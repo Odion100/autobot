@@ -75,18 +75,25 @@ const DEFAULTS = Object.freeze({
   // as which one counts". A typed list here is how `correction:` came to be chased by the code and
   // called unheld by the door in the same breath.
   sources: Object.freeze(require("./runKinds.cjs").PREFIXES.slice()),
-  // WHO MAY ASSIGN WORK TO ANOTHER AGENT — one slot name, and empty means nobody.
+  // WHO MAY ASSIGN WORK TO ANOTHER AGENT — slot names, and an empty list means nobody.
   //
-  // THE AUTHORITY IS A NAME HERE RATHER THAN A FIELD ON EVERY DEFINITION, and that is his design:
-  // the profile's lever is allow/deny per agent, so gating `assign` that way would mean unchecking
-  // a tool on every agent that must not have it — "most of the tools are already assigned to
-  // everybody". One name in the settings he already opens to control the nudging is the same
-  // control with none of that work, and it sits beside the thing it governs.
+  // IT IS A LIST BECAUSE THE ABILITY IS NOT A ROLE (his ask, 2026-11-10: "we should be able to
+  // assign more than one manager"). It was one name compared with `===`, so exactly one agent on
+  // the machine could put work in anybody's place. What he is describing is a VERB somebody may
+  // use: one agent reading finished work against the doctrine, another sitting above an arc, and
+  // then the general case — handing it to an agent for an afternoon and taking it back. None of
+  // that is a second mechanism. It is this list having more than one name in it.
+  //
+  // THE AUTHORITY IS HERE RATHER THAN A FIELD ON EVERY DEFINITION, and that is his design: the
+  // profile's lever is allow/deny per agent, so gating `assign` that way would mean unchecking a
+  // tool on every agent that must not have it — "most of the tools are already assigned to
+  // everybody". A list in the settings he already opens to control the nudging is the same control
+  // with none of that work, and it sits beside the thing it governs.
   //
   // EMPTY IS THE DEFAULT AND IT MEANS REFUSED, not "anyone". A blank authority that admitted
   // everybody would hand every agent the power to write another agent's list, which is the one
   // outcome this field exists to prevent.
-  manager: "",
+  managers: [],
   // HOW LONG A CLOSED RUN IS KEPT — AND IT IS TWO NUMBERS, because they are two kinds of thing.
   //
   // His ask was about the LISTS: "how quickly the worklist gets deleted should be added to the
@@ -105,6 +112,13 @@ const DEFAULTS = Object.freeze({
   keepHours: 12, // closed SKILL and session lists — the receipts
   keepWorkHours: 24 * 14, // closed JOB and LANE runs — the things with artifacts attached
 });
+
+// ONE ANSWER SHAPE FOR TWO SPELLINGS. Everything downstream asks "is this agent a manager", which
+// is a membership question — so this always answers a list, whatever it was handed.
+const managerList = (v) => {
+  const raw = Array.isArray(v) ? v : typeof v === "string" ? [v] : [];
+  return [...new Set(raw.map((n) => (typeof n === "string" ? n.trim() : "")).filter(Boolean))];
+};
 
 const clampInt = (v, lo, hi, fallback) => {
   const n = Math.round(Number(v));
@@ -132,10 +146,15 @@ function normalizeSettings(raw) {
     // An EMPTY list is not the same as an absent one: [] means nothing qualifies, which is a way
     // to turn this off that survives somebody flipping `on` back.
     sources: sources ? sources : DEFAULTS.sources.slice(),
-    // A SLOT NAME, OR NOTHING. Trimmed, and anything that is not a string becomes empty rather
-    // than being coerced — `manager: true` admitting a caller named "true" is the kind of accident
-    // a whitelist exists to stop.
-    manager: typeof r.manager === "string" ? r.manager.trim() : "",
+    // SLOT NAMES, OR NOBODY. Each one trimmed, and anything that is not a string is dropped rather
+    // than coerced — `true` admitting a caller named "true" is the kind of accident a whitelist
+    // exists to stop.
+    //
+    // A BARE STRING IS READ AS A LIST OF ONE, because that is what every settings file on this
+    // machine already holds (`"manager": "manager"`). Migrating the file would mean a write nobody
+    // asked for, and refusing the old spelling would silently un-manager the one agent that had it —
+    // so the old spelling keeps working and both are answered as a list.
+    managers: managerList(r.managers !== undefined ? r.managers : r.manager),
     // FLOOR OF 1 HOUR, not 0. "Delete closed runs instantly" reads like a tidiness setting and is
     // really a way to lose the record of work that just finished, before anybody has read it — and
     // it is unrecoverable, unlike every other value here.
@@ -421,4 +440,12 @@ function pickSubagentNudge({ subagents = [], session = "", now = Date.now(), ctx
   return { subagent: u, text, mins };
 }
 
-module.exports = { DEFAULTS, FILE, normalizeSettings, readSettings, writeSettings, sourceCounts, nudgeText, pickNudge, pickSubagentNudge, cycleOf, excusedOf, sameAgent };
+// MAY THIS AGENT ASSIGN — the one definition, so the verb's gate and any surface that explains it
+// cannot disagree about who is allowed. An empty list is nobody, never anybody.
+const isManager = (slot, settings) => {
+  const cfg = settings || readSettings();
+  const me = String(slot || "").trim();
+  return !!me && (cfg.managers || []).includes(me);
+};
+
+module.exports = { DEFAULTS, FILE, normalizeSettings, readSettings, writeSettings, sourceCounts, nudgeText, pickNudge, pickSubagentNudge, cycleOf, excusedOf, sameAgent, managerList, isManager };

@@ -992,19 +992,24 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
       // feed's colour map and the profile's badge list — and each one fails silently in a different
       // disguise. Beside `set` it costs none of that.
       //
-      // THE AUTHORITY IS ONE NAME IN THE CHASER'S SETTINGS (his design): `manager` in
+      // THE AUTHORITY IS A LIST IN THE CHASER'S SETTINGS (his design): `managers` in
       // `~/.autobot/nudge.json`, set in the same panel he opens to control the nudging. Not a field
       // on every definition and not the profile's per-agent tool lever, because gating it that way
       // means unchecking a tool on every agent that must not have it — "most of the tools are
       // already assigned to everybody". EMPTY MEANS REFUSED, never "anyone".
+      //
+      // A LIST RATHER THAN A NAME, because the ability is not a role. One agent reading finished
+      // work against the doctrine and another sitting above an arc want the same verb pointed at
+      // different subjects, and an agent handed it for an afternoon wants it taken back after —
+      // all of which is this list changing, not a second mechanism.
       tool(
         TOOL_ASSIGN,
         "Assign work to ANOTHER agent — the verb behind a correction. It opens a RUN owned by the " +
           "agent that owes the work, so it is chased like any other run and survives the session " +
           "you submit it from: the chase matches the SLOT, not the session, so they meet it next " +
           "time they sit down. It closes the way every run closes — every item done, or explicitly " +
-          "abandoned with an account attached. You cannot assign unless you are the agent named as " +
-          "manager in the worklist settings, and the refusal says so.",
+          "abandoned with an account attached. You cannot assign unless you are named among the " +
+          "managers in the worklist settings, and the refusal says so.",
         {
           for: z
             .string()
@@ -1042,12 +1047,21 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
             try { if (identity.onRefused) identity.onRefused({ verb: TOOL_ASSIGN, reason }); } catch {}
             return { content: [{ type: "text", text: `refused — ${reason}` }] };
           };
-          let manager = "";
-          try { manager = String(require("./nudge.cjs").readSettings().manager || ""); } catch {}
-          if (!manager)
-            return refuse("no agent is named as manager in the worklist settings, so nobody may assign work — that field is his to set");
-          if (!me || me !== manager)
-            return refuse(`assigning work is the manager's, and that is ${manager} — not ${me || "an unnamed session"}`);
+          // MEMBERSHIP, NOT EQUALITY. `isManager` is nudge.cjs's one definition, so this gate and
+          // anything that EXPLAINS the gate cannot disagree about who is allowed.
+          let managers = [];
+          let nudgeMod = null;
+          try { nudgeMod = require("./nudge.cjs"); managers = nudgeMod.readSettings().managers || []; } catch {}
+          if (!managers.length)
+            return refuse("no agent is named among the managers in the worklist settings, so nobody may assign work — that field is his to set");
+          if (!me || !nudgeMod.isManager(me))
+            // THE REFUSAL NAMES WHO CAN, not who it is not. With one manager the old sentence
+            // happened to do both; with several, "that is X" would name one of them and read as
+            // though the others did not exist.
+            return refuse(
+              `assigning work is a manager's, and ${managers.length === 1 ? "that is" : "the managers are"} ` +
+                `${managers.join(", ")} — not ${me || "an unnamed session"}`
+            );
           const target = String(owes || "").trim();
           if (!target) return refuse("a run has to name the agent that owes it — `for` is the whole point of the field");
           if (target === me) return refuse("assigning to yourself is `set`, not `assign` — this verb exists to reach another agent");
