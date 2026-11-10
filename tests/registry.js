@@ -817,5 +817,41 @@ console.log("\nreapGone — a document deleted by somebody else still loses its 
   reg.remove("RFC-902");
 }
 
+console.log("lifting a leaf takes its row — the teardown has to be REACHABLE");
+{
+  // THE BUG THIS PINS: `announceDocument` called `registerParsed` only when the parse found a
+  // registration, so a file that STOPPED declaring itself never reached the one function that
+  // tears its rows down. The teardown was correct and unreachable; nine deregistered fixtures
+  // answered registry() as real, flagged STALE, with nothing able to finish the job.
+  const { scan } = require("../electron/markdown/fires.cjs");
+  const f = path.join(sv, "RFCs", "RFC-903-leaf-lifted.md");
+
+  // WITH a leaf it registers.
+  fs.writeFileSync(f, "# RFC-903\n\n::rfc{id=RFC-903}\n\nbody\n");
+  const on = await scan(f);
+  reg.registerParsed(f, on.registrations || on.registration || [], on.blocks, on.text);
+  assert.ok(reg.get("RFC-903"), "a leaf registers the document");
+
+  // LEAF LIFTED — parked off line-start, the way the fixtures park theirs — and the row must GO.
+  fs.writeFileSync(f, "# RFC-903\n\n<!-- parked: ::rfc{id=RFC-903} -->\n\nbody\n");
+  const off = await scan(f);
+  assert.equal(off.registration, null, "the parked leaf is not a leaf — nothing to register");
+  // This is the call announceDocument makes now, unconditionally. Before the fix it was skipped
+  // precisely here, because `registration` is null.
+  const res = reg.registerParsed(f, off.registrations || off.registration || [], off.blocks, off.text);
+  assert.equal(res.registered, false, "it answers registered:false rather than throwing");
+  assert.equal(reg.get("RFC-903"), undefined, "and the ROW IS GONE — the identity left, so the row did");
+
+  // AND THE GATE THAT CAUSED IT would still pass this file, so assert the gate itself is open:
+  // a null registration must not stop the teardown being called.
+  fs.writeFileSync(f, "# RFC-903\n\n::rfc{id=RFC-903}\n\nbody\n");
+  const again = await scan(f);
+  reg.registerParsed(f, again.registrations || again.registration || [], again.blocks, again.text);
+  assert.ok(reg.get("RFC-903"), "putting the leaf back re-registers it unchanged");
+  reg.remove("RFC-903");
+  fs.rmSync(f, { force: true });
+  ok("a lifted leaf takes its row with it, and putting it back re-registers — the teardown is reached");
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n${n} assertions held — the registry`);

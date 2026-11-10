@@ -1138,6 +1138,15 @@ await sessions.kill(s.key, { forget: false }).catch(() => sessions.kill(s.key));
   // an account lands on the wrong procedure.
   const r2 = worklist.newRunId();
   worklist.writeRun(r2, owner, [{ id: "1", text: "opened after", state: "active" }], "skill:newest");
+  // AGE THE FIRST ONE ON DISK. writeRun stamps its own `updatedAt`, so two writes in the same
+  // millisecond TIE — and a tie tests the tiebreak, not the ordering rule this assertion is about.
+  // The suite already ages records this way for exactly this reason.
+  {
+    const f1 = path.join(worklist.DIR, `run-${r1}.json`);
+    const j = JSON.parse(fs.readFileSync(f1, "utf8"));
+    j.updatedAt = Date.now() - 60000;
+    fs.writeFileSync(f1, JSON.stringify(j));
+  }
   const many = worklist.runToActOn(() => null, () => owner);
   assert.equal(many.run.id, r2, "the most recently touched run is the one acted on");
   assert.match(worklist.recoveredNote(many), /2 runs were open/, "and the caller is told it was one of several");

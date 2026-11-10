@@ -421,7 +421,16 @@ function runToActOn(getRun, getOwner) {
   const owner = getOwner ? String(getOwner() || "") : "";
   const open = owner ? openRunsFor(owner) : [];
   if (!open.length) return { run: null, named: false };
-  const newest = open.slice().sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0))[0];
+  // A TIE IS RESOLVED DETERMINISTICALLY, because two runs written in the same millisecond are a
+  // real case (a procedure that opens its list and immediately splits it) and an arbitrary pick is
+  // the silent-pick problem wearing a clock. Falling back to the owner string makes the answer
+  // stable across processes and orderings — it is not MEANINGFUL, which is exactly why the reply
+  // says a pick was made among several.
+  const newest = open
+    .slice()
+    .sort((a, b) =>
+      (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0) || String(b.owner).localeCompare(String(a.owner)),
+    )[0];
   return {
     run: { id: newest.owner.replace(/^run:/, ""), source: newest.source || "" },
     source: newest.source || "",

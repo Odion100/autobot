@@ -1648,9 +1648,22 @@ async function announceDocument(absPath, opts = {}) {
   if (!res.ok) return res;
   // EVERY leaf registers — a document can carry several identities now (the spec fixture holding
   // the mock leaf it exercises); the primary (`res.registration`) still decides fires below.
-  const reg = res.registration
-    ? documents.registerParsed(abs, res.registrations || res.registration, res.blocks, res.text)
-    : null;
+  // A FILE THAT STOPS DECLARING ITSELF IS THE ONE CASE THAT MUST REACH `registerParsed`, AND IT WAS
+  // THE ONE CASE THAT COULD NOT. Gating this on `res.registration` meant a lifted leaf never called
+  // the function whose job explicitly includes the teardown — "a leaf REMOVED from the file takes
+  // its row with it... a file with no leaves left loses every row it had". So the correct code sat
+  // unreachable and the rows outlived the identity: measured 2026-11-10, nine deregistered fixtures
+  // answered `registry()` as real, flagged STALE, with nothing able to finish the job.
+  //
+  // It is safe unconditionally because of the filter above: past that early return this file is
+  // either already registered or carries a leaf in its head, so there is no third case to reach
+  // here. An empty list is exactly what `registerParsed` wants — it answers `registered: false`.
+  //
+  // AND IT FIXES THE REFUSAL REPORT WITH THE SAME LINE. A document whose ONLY leaf is malformed also
+  // has no `res.registration`, so the fault it computed was discarded before the reporter below
+  // could say it — a malformed leaf was indistinguishable from no leaf at the one surface meant to
+  // tell the author apart.
+  const reg = documents.registerParsed(abs, res.registrations || res.registration || [], res.blocks, res.text);
   // THE DOC-REGISTRY KEEPS ITSELF CURRENT (his design, 2026-11-06: the registry was chosen as the
   // feed precisely so the index never goes stale by hand). This parse is the one moment the system
   // observes a registered document change, so any registry-fed corpus covering this project
