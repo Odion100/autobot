@@ -2034,7 +2034,8 @@ function fileChangeOf(name, input = {}) {
 // agent has tools in flight: the same directory is also the user's, and a watcher
 // can't tell whose hand moved a file — tools-in-flight is the honest gate. Paths the
 // schema half just emitted are deduped for a beat so Edit/Write don't double-fire.
-const WATCH_IGNORE = /(^|\/)(\.git|node_modules|dist|build)(\/|$)/;
+// WHICH PATHS THIS PROJECT OWNS — one list, in `watchScope.cjs`, where a test can claim it.
+const { WATCH_IGNORE } = require("./watchScope.cjs");
 // `.systemview` IS NOISE IN THE FEED AND NOT IN THE PARSE, and conflating those cost every report
 // written there its registration. The folder holds the chats, the boards, the comment stores and
 // the manifests — JSON churning constantly, which is why it was ignored outright. But reports live
@@ -3134,7 +3135,30 @@ function laneRuns(key) {
 function stripRuns(key) {
   return worklist.stripRuns(String(key || "").split(":")[0]);
 }
-const deleteLaneRun = (_key, id) => worklist.deleteRun(id);
+// A RUN DELETED BY ID ANNOUNCES ITSELF, the same way one removed by branch already does. The
+// comment under `announceLaneRemoved` makes the argument and the fix only reached the by-branch
+// path: the strip's rows come from run FILES and re-read when something ticks, so a delete that
+// emits nothing leaves the row on every OTHER watcher's screen — the pressing session drops it
+// only because its own callback calls refreshLanes().
+//
+// HIS REPORT, 2026-11-10: he deleted a run and "the status went away" while the row stayed. The
+// status reads off the run file, which is gone; the row is drawn from the last read. That is this
+// hole for every session but the one that pressed.
+//
+// IT REUSES `lane.removed` RATHER THAN MINTING A KIND. `laneTick.js` is the one list of events that
+// mean re-read, and a new kind would reach nothing until that list learned it — an event nobody
+// listens for is worse than none, because it looks handled. The run id rides as `branch` because
+// that is the field the kind already carries and the window uses it only to know something went.
+const deleteLaneRun = (_key, id) => {
+  const projectCode = String(_key || "").split(":")[0];
+  const run = worklist.all().find((r) => r.owner === `run:${String(id || "")}`);
+  const branch = run && String(run.source || "").startsWith("lane:") ? String(run.source).slice(5) : String(id || "");
+  const gone = worklist.deleteRun(id);
+  if (gone) {
+    try { announceLaneRemoved(projectCode, branch); } catch {}
+  }
+  return gone;
+};
 
 // A LANE DISAPPEARING IS AN EVENT — and until now it was the only lifecycle moment that wasn't.
 //

@@ -853,5 +853,38 @@ console.log("lifting a leaf takes its row — the teardown has to be REACHABLE")
   ok("a lifted leaf takes its row with it, and putting it back re-registers — the teardown is reached");
 }
 
+console.log("a nested checkout is not this project — a copy must not take the real row");
+{
+  // WHAT THIS PREVENTS: a delegated agent given an isolated worktree gets it INSIDE the repo, at
+  // `.claude/worktrees/agent-<id>/`, holding a full second copy of every document — usually at a
+  // different commit. The registry keys on `id`, so a copy does not ADD a row, it takes the real
+  // file's row over, path and all. Measured 2026-11-10: fifteen RFC rows re-pointed into one
+  // worktree, approved documents read `draft` again, four deleted or retired ones came back.
+  const { watched, WATCH_IGNORE } = require("../electron/agents/watchScope.cjs");
+
+  assert.equal(watched("RFCs/RFC-900-real.md"), true, "the project's own document is watched");
+  assert.equal(
+    watched(".claude/worktrees/agent-abc123/RFCs/RFC-900-real.md"), false,
+    "the same document inside an agent's worktree is NOT — it is a copy, and it would take the row",
+  );
+  assert.equal(watched(".claude/settings.json"), false, "`.claude` is harness-private, whole");
+  // The three that were already excluded must stay excluded — this change added to the list, and a
+  // regex edit is exactly where a quiet removal hides.
+  assert.equal(watched(".git/COMMIT_EDITMSG"), false, ".git stays out");
+  assert.equal(watched("node_modules/pkg/README.md"), false, "node_modules stays out");
+  assert.equal(watched("build/index.html"), false, "build output stays out — a built copy is the same problem");
+  assert.equal(watched("dist/thing.md"), false, "dist too");
+  // `.systemview` is DELIBERATELY watched: reports live there and a document's identity is its
+  // leaf, never its folder. It is quiet in the FEED and transparent to the PARSE, and conflating
+  // those two once cost every report written there its registration.
+  assert.equal(watched(".systemview/report.systemview-test.a-thing.md"), true, ".systemview is parsed, not ignored");
+  // A path segment that merely CONTAINS a banned name is not banned — the rule is on segments.
+  assert.equal(watched("docs/building-things.md"), true, "'building' is not 'build'");
+  assert.equal(watched("src/node_modules_shim.js"), true, "'node_modules_shim' is not 'node_modules'");
+  assert.equal(watched(""), false, "an empty path is nothing to watch");
+  assert.ok(WATCH_IGNORE instanceof RegExp, "the rule is exported as the value the watcher uses, not a copy of it");
+  ok("a nested checkout and the build output are out; the project's own documents and .systemview are in");
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n${n} assertions held — the registry`);
