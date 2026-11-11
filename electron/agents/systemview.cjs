@@ -1316,14 +1316,44 @@ function toolsFor(identity = {}) {
           "for a slice). Run it on your own work before you report it done.",
         {
           projectCode: z.string(),
-          since: z.number().optional().describe("how many commits back to read (default 200, max 2000)"),
+          since: z
+            .number()
+            .optional()
+            .describe(
+              "how many commits back to read (default 200, max 2000). IT IS A WINDOW, and the answer says so: " +
+                "when the read does not reach the beginning of the repository the reply names the oldest commit it " +
+                "saw, and a clean result is reported as agreement INSIDE the window rather than as a clean project.",
+            ),
         },
         async (a) => {
           try {
             const r = await hub("Agent", "commitLinks", { ...a });
             if (!r || r.ok === false) return text(`no answer: ${(r && r.error) || "the hub said nothing"}`);
-            const head = `${r.checked} commits read · ${r.linked} carry a Serves trailer · ${r.documents} registered documents`;
-            if (r.agreed) return text(`${head}\n\nthe two directions agree — nothing to fix${held(r.unlinked).length ? ` (${held(r.unlinked).length} commits serve nothing, which is only a hole if they landed a slice)` : ""}`);
+            // THE WINDOW IS SAID, OR THE ANSWER IS A SHRUG WITH A NUMBER ON IT. This door reads
+            // `git log --max-count=N`, and its most dangerous output is "the two directions agree"
+            // produced by stopping early — measured on systemview 2026-11-09: two findings at a
+            // window of 200, twenty-four at 300. So the head line says whether the read reached the
+            // beginning of the repository, and when it did not it names the floor it stopped at and
+            // what to do about it.
+            //
+            // AN OLDER HUB SENDS NO `window`, and that is the normal state here rather than an edge
+            // (the shell and the hub restart on their own schedules). With nothing to say, this says
+            // nothing and the line reads exactly as it did before.
+            const w = r.window || null;
+            const scope = !w
+              ? ""
+              : w.exhausted
+              ? " · the whole history"
+              : w.atCap
+              ? ` · THE CAP — older commits exist that this did not read; ask about a narrower subject rather than a wider window`
+              : ` · A WINDOW — older commits exist that this did not read; raise \`since\` past ${w.window} to see them`;
+            const floor = w && !w.exhausted && w.oldest ? `\n  oldest read: ${String(w.oldest.sha).slice(0, 8)} "${w.oldest.subject}"` : "";
+            const head = `${r.checked} commits read · ${r.linked} carry a Serves trailer · ${r.documents} registered documents${scope}${floor}`;
+            // AND THE CLEAN ANSWER IS SCOPED TO WHAT WAS LOOKED AT. "nothing to fix" about a window
+            // is a different sentence from "nothing to fix" about a project, and only one of them
+            // is true here.
+            const agreeLine = w && !w.exhausted ? "the two directions agree INSIDE THIS WINDOW — nothing older was read" : "the two directions agree — nothing to fix";
+            if (r.agreed) return text(`${head}\n\n${agreeLine}${held(r.unlinked).length ? ` (${held(r.unlinked).length} commits serve nothing, which is only a hole if they landed a slice)` : ""}`);
             // A FINDING THE HUB DOES NOT SEND YET IS NOT A CRASH. The shell and the hub restart on
             // their own schedules, so a shell holding a newer renderer against an older hub is the
             // NORMAL state of this system, not an edge: measured 2026-11-07, the crossed section
