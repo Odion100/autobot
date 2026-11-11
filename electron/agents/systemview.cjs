@@ -1359,6 +1359,11 @@ function toolsFor(identity = {}) {
             // could not have named it. Those records are counted here rather than dropped, for the
             // same reason the window is named: a check that narrows itself in silence is the thing
             // this door was built to catch.
+            // WHAT THE BURIAL SCAN COVERED. It reads deleted markdown out of git to tell an expired
+            // document from a typo, and it is capped — so when the cap bites, the door says the
+            // expired/dangling split may be wrong for the oldest ones rather than quietly guessing.
+            const sc = r.retiredScan;
+            const scanLine = sc && sc.capped ? `\nthe burial scan stopped at ${sc.cap} deleted documents — anything older may be reported as dangling when it merely expired` : "";
             const notedLine = held(r.noted).length
               ? `\n${held(r.noted).length} record${held(r.noted).length === 1 ? "" : "s"} on accounts — not checked, because an account records work rather than commissioning it`
               : "";
@@ -1377,13 +1382,19 @@ function toolsFor(identity = {}) {
               // sections, which is how three of them in a row went unnoticed (2026-11-07).
               ...say("CROSSED — the trailer names one document and another carries the sha", r.crossed, (x) => `  ${x.sha.slice(0, 8)} "${x.subject}" says ${x.says}, but ${x.carriedBy} accounts for it (${x.path}) — the trailer is the wrong label`),
               ...say("ONE WAY — the commit names it, the document does not carry the sha", r.oneWay, (x) => `  ${x.sha.slice(0, 8)} serves ${x.id} — add ::commit{sha=${x.sha.slice(0, 8)}} to ${x.path}`),
-              ...say("DANGLING — serves an id nothing registered", r.dangling, (x) => `  ${x.sha.slice(0, 8)} serves ${x.id} — ${x.subject}`),
+              ...say("DANGLING — serves an id this repo has NEVER held", r.dangling, (x) => `  ${x.sha.slice(0, 8)} serves ${x.id} — ${x.subject}`),
+              // EXPIRED IS AN ADDRESS, NOT AN ACCUSATION. A report's normal end of life used to
+              // make every trailer that named it read "serves an id nothing registered" — 49 of
+              // them on systemview at a 400-commit window, burying one real finding. The reasoning
+              // was never lost, so the row carries the way back to it.
+              ...say("EXPIRED — the document ended its life as designed; the reasoning is one `git show` away", r.expired, (x) => `  ${x.sha.slice(0, 8)} serves ${x.id} — git show ${String(x.deletedIn).slice(0, 8)}^:${x.path}`),
               ...say("UNCLAIMED — the document names a sha that does not point back", r.unclaimed, (x) => `  ${x.path} names ${x.sha} — that commit does not serve ${x.id}`),
               // A NEAR-MISS, REPORTED AS ONE. A `Serves:` line outside the trailer block is
               // invisible to the strict parse that must stay strict — so this door used to call the
               // commit unlinked AND the document unclaimed, two false halves of one misplaced line.
               ...say("MISPLACED — a Serves: line that is not in the trailer block, so nothing reads it", r.misplaced, (x) => `  ${x.sha.slice(0, 8)} "${x.subject}" means to serve ${x.ids.join(" · ")} — move the line to the END of the message, on its own last line`),
               notedLine,
+              scanLine,
             ].filter(Boolean).join("\n"));
           } catch (e) { return fail(e); }
         }
