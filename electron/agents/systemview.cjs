@@ -1353,7 +1353,16 @@ function toolsFor(identity = {}) {
             // is a different sentence from "nothing to fix" about a project, and only one of them
             // is true here.
             const agreeLine = w && !w.exhausted ? "the two directions agree INSIDE THIS WINDOW — nothing older was read" : "the two directions agree — nothing to fix";
-            if (r.agreed) return text(`${head}\n\n${agreeLine}${held(r.unlinked).length ? ` (${held(r.unlinked).length} commits serve nothing, which is only a hole if they landed a slice)` : ""}`);
+            // WHAT WAS NOT CHECKED, SAID OUT LOUD. `unclaimed` only asks documents that COMMISSION
+            // work — an arc, an RFC, a gap — because a `Serves:` trailer answers "what asked for
+            // this", and an account asked for nothing: it is written after the work, so its commits
+            // could not have named it. Those records are counted here rather than dropped, for the
+            // same reason the window is named: a check that narrows itself in silence is the thing
+            // this door was built to catch.
+            const notedLine = held(r.noted).length
+              ? `\n${held(r.noted).length} record${held(r.noted).length === 1 ? "" : "s"} on accounts — not checked, because an account records work rather than commissioning it`
+              : "";
+            if (r.agreed) return text(`${head}\n\n${agreeLine}${held(r.unlinked).length ? ` (${held(r.unlinked).length} commits serve nothing, which is only a hole if they landed a slice)` : ""}${notedLine}`);
             // A FINDING THE HUB DOES NOT SEND YET IS NOT A CRASH. The shell and the hub restart on
             // their own schedules, so a shell holding a newer renderer against an older hub is the
             // NORMAL state of this system, not an edge: measured 2026-11-07, the crossed section
@@ -1374,7 +1383,8 @@ function toolsFor(identity = {}) {
               // invisible to the strict parse that must stay strict — so this door used to call the
               // commit unlinked AND the document unclaimed, two false halves of one misplaced line.
               ...say("MISPLACED — a Serves: line that is not in the trailer block, so nothing reads it", r.misplaced, (x) => `  ${x.sha.slice(0, 8)} "${x.subject}" means to serve ${x.ids.join(" · ")} — move the line to the END of the message, on its own last line`),
-            ].join("\n"));
+              notedLine,
+            ].filter(Boolean).join("\n"));
           } catch (e) { return fail(e); }
         }
       ),
