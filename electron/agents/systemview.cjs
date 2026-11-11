@@ -1388,6 +1388,12 @@ function toolsFor(identity = {}) {
               // them on systemview at a 400-commit window, burying one real finding. The reasoning
               // was never lost, so the row carries the way back to it.
               ...say("EXPIRED — the document ended its life as designed; the reasoning is one `git show` away", r.expired, (x) => `  ${x.sha.slice(0, 8)} serves ${x.id} — git show ${String(x.deletedIn).slice(0, 8)}^:${x.path}`),
+              // THE ONE THAT RENDERS AS A VISIBLE FAULT IN HIS WINDOW, so it goes above the rest
+              // of the record findings: a `::commit` naming another repo without `project=` draws
+              // "no such commit" where he is reading. The row carries the exact edit when the sha
+              // can be found elsewhere, because naming the repo is the difference between
+              // reporting a fault and fixing one.
+              ...say("UNRESOLVABLE — the document names a sha that is not a commit in its own project", r.unresolvable, (x) => (x.foundIn ? `  ${x.path} names ${x.sha} — that commit is in ${x.foundIn}; write ::commit{sha=${x.sha} project=${x.foundIn}}` : `  ${x.path} names ${x.sha} — no project this hub knows holds that commit`)),
               ...say("UNCLAIMED — the document names a sha that does not point back", r.unclaimed, (x) => `  ${x.path} names ${x.sha} — that commit does not serve ${x.id}`),
               // A NEAR-MISS, REPORTED AS ONE. A `Serves:` line outside the trailer block is
               // invisible to the strict parse that must stay strict — so this door used to call the
