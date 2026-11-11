@@ -90,6 +90,55 @@ const OLD_HUB = {
   ok("a hub that does send `crossed` still reports it, first, with its count");
 }
 
+// ── 3b · `selfWriting` IS SET ASIDE, NOT SWALLOWED ───────────────────────────────────────────
+// A report cannot hold the sha of the commit that writes it, so those commits are classified out
+// of `oneWay` rather than counted as findings. That is arithmetic, and the door still has to SAY
+// it happened — otherwise the classification made the surface quieter instead of more honest, and
+// a sitting whose only one-ways were self-references would read "nothing to fix" with no sign that
+// anything had been put to one side.
+{
+  ANSWER = {
+    ok: true, checked: 20, linked: 20, documents: 51, agreed: true,
+    selfWriting: [
+      { sha: "b0339032aaa", id: "An account", path: "reports/an-account.md", subject: "docs(report): the account" },
+      { sha: "a12585d9bbb", id: "Another", path: "reports/another.md", subject: "docs(report): another" },
+    ],
+  };
+  const out = said(await commitLinks().handler({ projectCode: "skew-test" }, {}));
+  assert.ok(/the two directions agree/.test(out), out);
+  assert.ok(/2 commits wrote only the document they serve/.test(out), out);
+  assert.ok(/a report cannot hold the sha of the commit that writes it/.test(out), out);
+  assert.ok(!/undefined/.test(out), out);
+  ok("an AGREEING answer still says how many self-references were set aside, and why");
+
+  // ONE reads as one. A count that says "1 commits" is a surface nobody wrote on purpose.
+  ANSWER = { ...ANSWER, selfWriting: [ANSWER.selfWriting[0]] };
+  const one = said(await commitLinks().handler({ projectCode: "skew-test" }, {}));
+  assert.ok(/1 commit wrote only the document it serves/.test(one), one);
+  ok("...and it reads as English for one as well as for several");
+}
+
+// ── 3c · THE SAME LINE ON THE FINDINGS PATH, which returns through a different branch ─────────
+{
+  ANSWER = { ...OLD_HUB, selfWriting: [{ sha: "b0339032aaa", id: "An account", path: "reports/an-account.md", subject: "x" }] };
+  const out = said(await commitLinks().handler({ projectCode: "skew-test" }, {}));
+  assert.ok(/ONE WAY/.test(out), "the real findings are still reported");
+  assert.ok(/1 commit wrote only the document it serves/.test(out), out);
+  ok("the findings path says it too — the two branches cannot disagree about what was set aside");
+}
+
+// ── 3d · AN OLDER HUB SENDS NO `selfWriting`, AND THE LINE SIMPLY IS NOT THERE ────────────────
+// The same rule this whole file is about, applied to the newest field: absent means nothing to
+// report, never a crash and never an invented zero.
+{
+  ANSWER = OLD_HUB;
+  const out = said(await commitLinks().handler({ projectCode: "skew-test" }, {}));
+  assert.ok(!/wrote only the document/.test(out), "no field, no line");
+  assert.ok(!/undefined/.test(out), out);
+  assert.ok(/ONE WAY/.test(out), "and everything the old hub does send still renders");
+  ok("a hub with no `selfWriting` says nothing about it rather than throwing or guessing a zero");
+}
+
 // ── 4 · THE SAME CLASS, SWEPT — three more renderers that read a list off the hub ─────────────
 // Found by sweeping every `r.<field>.length|map|join` in the file: 23 sites, 20 of them already
 // inside an `Array.isArray(...)` guard, and these three bare. None of them can crash against

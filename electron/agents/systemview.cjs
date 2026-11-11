@@ -1367,7 +1367,25 @@ function toolsFor(identity = {}) {
             const notedLine = held(r.noted).length
               ? `\n${held(r.noted).length} record${held(r.noted).length === 1 ? "" : "s"} on accounts — not checked, because an account records work rather than commissioning it`
               : "";
-            if (r.agreed) return text(`${head}\n\n${agreeLine}${held(r.unlinked).length ? ` (${held(r.unlinked).length} commits serve nothing, which is only a hole if they landed a slice)` : ""}${notedLine}`);
+            // WHAT WAS SET ASIDE, SAID ON BOTH PATHS — the same obligation `notedLine` carries one
+            // line up, for the same reason. A report cannot hold the sha of the commit that writes
+            // it, so those commits are classified out of `oneWay` rather than counted as findings;
+            // that is arithmetic and not a disagreement, and the door still has to SAY it happened.
+            //
+            // Without this line the fix that introduced `selfWriting` made the surface quieter
+            // rather than more honest: the nine entries one night's accounts produced were at least
+            // on screen before, and a sitting whose only one-ways are self-references would read
+            // "nothing to fix" with no sign that anything had been put to one side. Quieter is the
+            // direction this door exists to resist.
+            //
+            // `held` IS NOT DECORATION HERE. A shell holding a newer renderer against an older hub
+            // is the normal state of this system — measured 2026-11-07, when a missing section made
+            // the whole door answer "Cannot read properties of undefined". An older hub sends no
+            // `selfWriting` and this line simply does not appear.
+            const selfLine = held(r.selfWriting).length
+              ? `\n${held(r.selfWriting).length} commit${held(r.selfWriting).length === 1 ? "" : "s"} wrote only the document ${held(r.selfWriting).length === 1 ? "it serves" : "they serve"} — not a finding: a report cannot hold the sha of the commit that writes it`
+              : "";
+            if (r.agreed) return text(`${head}\n\n${agreeLine}${held(r.unlinked).length ? ` (${held(r.unlinked).length} commits serve nothing, which is only a hole if they landed a slice)` : ""}${selfLine}${notedLine}`);
             // A FINDING THE HUB DOES NOT SEND YET IS NOT A CRASH. The shell and the hub restart on
             // their own schedules, so a shell holding a newer renderer against an older hub is the
             // NORMAL state of this system, not an edge: measured 2026-11-07, the crossed section
@@ -1399,6 +1417,7 @@ function toolsFor(identity = {}) {
               // invisible to the strict parse that must stay strict — so this door used to call the
               // commit unlinked AND the document unclaimed, two false halves of one misplaced line.
               ...say("MISPLACED — a Serves: line that is not in the trailer block, so nothing reads it", r.misplaced, (x) => `  ${x.sha.slice(0, 8)} "${x.subject}" means to serve ${x.ids.join(" · ")} — move the line to the END of the message, on its own last line`),
+              selfLine,
               notedLine,
               scanLine,
             ].filter(Boolean).join("\n"));
