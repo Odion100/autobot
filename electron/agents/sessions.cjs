@@ -1146,6 +1146,47 @@ function subagentsOf(s) {
   return s && s.subagents ? [...s.subagents.values()] : [];
 }
 
+/**
+ * THE SECOND EXIT — a subagent whose parent stopped is over, and the record has to say so.
+ *
+ * `noteSubagent` sets `ended` in exactly one place: a tool RESULT for the spawning call. That is
+ * the right rule for a subagent that FINISHES, and it was the only rule, so a subagent that never
+ * produces a result stayed `ended: false` for the life of the session. Three ways that happens, all
+ * three measured on 2026-11-10 in one evening:
+ *
+ *   · THE HUMAN INTERRUPTS the parent mid-turn — the common one, since he interrupts constantly,
+ *     and it kills background subagents too (a reader of mine died at 19:35 on a keystroke).
+ *   · A COMPACTION replaces the parent's stream. Five transcripts stopped writing at 19:07 together.
+ *   · THE STREAM DIES — "API Error: Connection lost mid-response", and once "your computer went to
+ *     sleep mid-response".
+ *
+ * And the cost was not one wrong row. The nudge's candidate filter is `if (u.ended) return false`,
+ * so a stranded entry is nudged every cooldown FOREVER, with nothing the agent can do to satisfy
+ * it: `TaskStop` answers "No task found with ID" because the live task registry has already dropped
+ * what this map still holds. Three firings at 50, 56 and 62 minutes for an agent dead since 19:07.
+ * The window's row is the worse half — it draws `running` with a liveness pill counting up, so a
+ * surface testifies to a state the disk contradicts.
+ *
+ * WHY NOT AT TURN END, which looks like the obvious boundary: a BACKGROUND subagent legitimately
+ * outlives the turn that spawned it and reports in a later one. Ending them at turn end would mark
+ * live work dead — the same lie pointing the other way. So this fires only where the parent itself
+ * stops: an interrupt, a kill, a re-init, or the pump exiting.
+ *
+ * `why` is kept and shown. "died in place" is the record; a silent `ended: true` would merely
+ * replace one wrong row with a less wrong one.
+ */
+function endSubagents(s, why, now = Date.now()) {
+  if (!s || !s.subagents) return 0;
+  let n = 0;
+  s.subagents.forEach((u, id) => {
+    if (u.ended) return;
+    s.subagents.set(id, { ...u, ended: true, endedAt: now, ok: false, why: String(why || "stopped") });
+    n += 1;
+  });
+  if (n) logLife(s, `subagents ended: ${n} (${why})`);
+  return n;
+}
+
 function emit(s, event) {
   event.ts = Date.now();
   // the rule-3 envelope, stamped once here so no emitter can forget it
@@ -2508,6 +2549,9 @@ async function pump(s) {
     logLife(s, `ended: error ${String(err?.message || err)}`);
     emit(s, { kind: "session.ended", reason: "error", error: String(err?.message || err) });
   } finally {
+    // THE SESSION IS OVER, SO EVERY SUBAGENT IS. Reached on done, on error and on an aborted
+    // stream alike, which is what makes a compaction and a dead connection both land here.
+    endSubagents(s, "parent session ended");
     try { s.watcher?.close(); } catch {}
     // A pending flush has nothing to flush into once the pump is done — and a timer holding a dead
     // session is a leak that would deliver a pointer to an input queue nobody is reading.
@@ -3177,7 +3221,13 @@ function answerPermission(key, id, allow, message) {
   return true;
 }
 
-const interrupt = (key) => get(key).query.interrupt();
+// AN INTERRUPT TAKES THE SUBAGENTS WITH IT, and the record says so — see `endSubagents`. This is
+// the path his own keystroke takes, and it is the one that stranded entries all evening.
+const interrupt = (key) => {
+  const s = sessions.get(key);
+  if (s) endSubagents(s, "interrupted");
+  return get(key).query.interrupt();
+};
 
 // THE USER'S WIPE — the whiteboard is a shared surface, so either side may erase it. No
 // notification ceremony on the agent side: its next `get` shows the board empty, which is how
@@ -3348,6 +3398,7 @@ async function kill(key) {
     saveStore((store) => { delete store[key]; });
     return false;
   }
+  endSubagents(s, "parent killed");
   try { s.input.end(); await s.query.interrupt(); } catch {}
   try { s.watcher?.close(); } catch {}
   saveStore((store) => { delete store[key]; }); // kill = the deliberate forget
@@ -3377,6 +3428,10 @@ async function reinit(key) {
   if (!s) throw new Error(`no agent session ${key}`);
   const resume = s.sdkSessionId || loadStore()[key]?.sdkSessionId || undefined;
   const { projectCode, sessionId, cwd, requestedModel, permissionMode, agentId } = s;
+  // A RE-INIT IS A TEARDOWN TOO. The conversation is resumed, but the process holding the
+  // subagents is not — so they end here, rather than being inherited as live by a session that
+  // never spawned them.
+  endSubagents(s, "parent re-initialised");
   try { s.input.end(); await s.query.interrupt(); } catch {}
   try { s.watcher?.close(); } catch {}
   // WAIT FOR THE OLD ONE TO ACTUALLY BE OVER. Ending the input makes the iterator finish, but not
@@ -3633,7 +3688,7 @@ module.exports = {
   // TEST SEAM: a subagent's liveness is kept in SESSION state because a subagent has no run
   // record to keep it in — so the only way to prove the clock starts, ticks, stops at the result
   // and is NOT reset by the nudge's own receipt is to drive these two directly.
-  noteSubagent, subagentsOf,
+  noteSubagent, subagentsOf, endSubagents,
   setThinking, thinkingOf, // the thinking knob — RFC-073's cousin: how much of the reasoning reaches the window
   open, send, answerPermission, interrupt, wipeWhiteboard, laneRuns, stripRuns, deleteLaneRun, removeLaneByBranch, announceLaneRemoved, announceAssigned, recordLaneBroughtIn, models, setModel, subscribe, history, kill, reinit, announceReinit, list, keyOf, noteUsedBy,
   transcriptsFor, transcriptMessages, dismissTranscript, toolSummary,

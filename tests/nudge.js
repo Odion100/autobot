@@ -494,3 +494,63 @@ console.log("the countdown is the selector's answer — the door ships the pick"
 
 console.log(`\n  ${pass} assertions, all green — an unfinished run nudges its agent\n`);
 fs.rmSync(scratch, { recursive: true, force: true });
+
+// ─── THE SECOND EXIT: A SUBAGENT WHOSE PARENT STOPPED IS OVER ─────────────────────────────────
+//
+// `ended` had exactly ONE writer — a tool result for the spawning call — which is right for a
+// subagent that finishes and was the whole story for one that does not. Measured 2026-11-10, three
+// ways in one evening: the human interrupted the parent mid-turn (the common one, and it kills
+// BACKGROUND subagents too), a compaction replaced the parent's stream (five transcripts stopped
+// writing at 19:07 together), and twice the stream simply died — "Connection lost mid-response",
+// and "your computer went to sleep mid-response".
+//
+// The cost was not one wrong row. `pickSubagentNudge` skips a candidate only `if (u.ended)`, so a
+// stranded entry nudges every cooldown forever — three firings at 50, 56 and 62 minutes for an
+// agent dead since 19:07 — and NOTHING the agent can do satisfies it, because `TaskStop` answers
+// "No task found with ID": the live task registry had already dropped what this map still held.
+{
+  const sessions = require("../electron/agents/sessions.cjs");
+  const nudge = require("../electron/agents/nudge.cjs");
+  const T = 2_000_000;
+  const spawn = (s, id, brief) => sessions.noteSubagent(s, { ts: T, kind: "tool.call", name: "Agent", id, input: { prompt: brief } });
+  const tick = (s, id, at) => sessions.noteSubagent(s, { ts: at, kind: "agent.text", parent: id });
+
+  // ONE SURVIVES, THE OTHER DOES NOT — so this cannot pass by ending everything indiscriminately.
+  const s = {};
+  spawn(s, "toolu_live", "the one that finishes");
+  spawn(s, "toolu_lost", "the one the interrupt kills");
+  tick(s, "toolu_live", T + 1000);
+  tick(s, "toolu_lost", T + 1000);
+  sessions.noteSubagent(s, { ts: T + 2000, kind: "tool.result", id: "toolu_live", ok: true });
+
+  const ended = sessions.endSubagents(s, "interrupted", T + 3000);
+  assert.equal(ended, 1, "only the unfinished one is ended — the finished one is left alone");
+
+  const live = sessions.subagentsOf(s).find((u) => u.parent === "toolu_live");
+  const lost = sessions.subagentsOf(s).find((u) => u.parent === "toolu_lost");
+  assert.equal(live.ok, true, "a subagent that really finished keeps its own result");
+  assert.ok(!live.why, "and is not relabelled as stopped");
+  assert.equal(lost.ended, true, "the stranded one is over");
+  assert.equal(lost.ok, false, "and did not succeed");
+  assert.equal(lost.why, "interrupted", "DIED IN PLACE IS THE RECORD — a silent `ended` would just be a less wrong row");
+  assert.equal(lost.endedAt, T + 3000, "stamped with when its parent stopped, not with now");
+
+  // AND THE NUDGE GOES QUIET, which is the whole point: the fault was a loop nothing could close.
+  const settings = { on: true, subagentIdleMin: 10, cooldownMin: 6, ctxCeilingPct: 95 };
+  const before = nudge.pickSubagentNudge({ subagents: sessions.subagentsOf({ subagents: new Map([["toolu_lost", { parent: "toolu_lost", brief: "x", lastTs: T + 1000, ended: false }]]) }), session: "k", now: T + 3_600_000, settings });
+  assert.ok(before, "an unended stranded subagent IS nudged — the fault being fixed");
+  const after = nudge.pickSubagentNudge({ subagents: sessions.subagentsOf(s), session: "k", now: T + 3_600_000, settings });
+  assert.equal(after, null, "once ended, nothing is nudged about it ever again");
+
+  // IDEMPOTENT. Two stop paths can both fire — an interrupt then the pump's finally — and the
+  // second must not restamp a reason over the first, or the record would name the wrong cause.
+  const again = sessions.endSubagents(s, "parent session ended", T + 9000);
+  assert.equal(again, 0, "nothing left to end");
+  assert.equal(sessions.subagentsOf(s).find((u) => u.parent === "toolu_lost").why, "interrupted", "the FIRST cause is the one kept");
+
+  // A session that never spawned anything is not an error.
+  assert.equal(sessions.endSubagents({}, "interrupted"), 0, "no map, nothing to do");
+  assert.equal(sessions.endSubagents(null, "interrupted"), 0, "no session, nothing to do");
+
+  console.log("ok   a subagent whose parent stopped is ended, with the cause, and stops nudging");
+}
