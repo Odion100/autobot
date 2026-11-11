@@ -982,7 +982,7 @@ function toolsFor(identity = {}) {
           removeSettled: z
             .boolean()
             .optional()
-            .describe("take off EVERY card carrying a status, in one motion — every text and its account are handed back. Use after a pass that set statuses as it went; nothing settled answers removed: 0 rather than failing."),
+            .describe("take off every card whose status reads RESOLVED, in one motion — each text and its account are handed back. Narrower than \"has a status\" on purpose, and that gap is the safety: a `partial` or `blocked` card carries an account precisely because work is still outstanding, so it is never touched. The read answers both numbers so you can tell them apart before you call this — `settled` is how many carry an account at all, `done` is how many this would actually take. Nothing resolved answers removed: 0 rather than failing."),
           remove: z
             .union([z.string(), z.number()])
             .optional()
