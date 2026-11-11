@@ -1355,7 +1355,28 @@ function toolsFor(identity = {}) {
               ? ` · THE CAP — older commits exist that this did not read; ask about a narrower subject rather than a wider window`
               : ` · A WINDOW — older commits exist that this did not read; raise \`since\` past ${w.window} to see them`;
             const floor = w && !w.exhausted && w.oldest ? `\n  oldest read: ${String(w.oldest.sha).slice(0, 8)} "${w.oldest.subject}"` : "";
-            const head = `${r.checked} commits read · ${r.linked} carry a Serves trailer · ${r.documents} registered documents${scope}${floor}`;
+            // THE VERDICT LEADS, AND THAT IS WHAT MAKES THIS A LOG ROW RATHER THAN A REPORT.
+            //
+            // His ruling, 2026-11-11: *"then it's a log… that's how I pick up things. Whoever knows
+            // someone's making a mistake — boom, boom, boom. I will start learning what it is if it
+            // was a log and I see it naturally."*
+            //
+            // This answer already renders as a collapsible row in his chat, so the log he asked for
+            // exists. What it did not do was SAY ANYTHING in passing: the first line was three
+            // counts, and counts are what a reader skips. A row he scrolls past has one job — tell
+            // him whether anything is wrong — and the detail is one expand away for the day it is.
+            //
+            // `oneWay` is not in the verdict on purpose: a report cannot carry the sha of the commit
+            // that writes it, so the newest commit is one-way on every finished piece of work.
+            // Leading with it would make the row shout on a normal day, which is the one thing a
+            // log cannot do and stay read.
+            const wrong = [
+              held(r.crossed).length && `${held(r.crossed).length} crossed`,
+              held(r.dangling).length && `${held(r.dangling).length} dangling`,
+              held(r.unclaimed).length && `${held(r.unclaimed).length} unclaimed`,
+            ].filter(Boolean);
+            const verdict = wrong.length ? `⚠ ${wrong.join(" · ")}` : "clean";
+            const head = `${verdict} — ${r.checked} commits read · ${r.linked} carry a Serves trailer · ${r.documents} registered documents${scope}${floor}`;
             // AND THE CLEAN ANSWER IS SCOPED TO WHAT WAS LOOKED AT. "nothing to fix" about a window
             // is a different sentence from "nothing to fix" about a project, and only one of them
             // is true here.
