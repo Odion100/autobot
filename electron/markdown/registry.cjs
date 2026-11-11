@@ -358,16 +358,21 @@ function remove(id) {
   return true;
 }
 
-/**
- * THE DOOR THE TRIGGERS CALL. A file changed — by the watcher, by a tool's schema, by the window's
- * own write — and this decides whether the registry cares. Fire-and-forget on purpose: registration
- * is derived state and must never make a write or an emit fail. Only markdown can carry a leaf, so
- * everything else returns without reading. RFC-073 §3: the write is one cause of a parse.
- */
-function noteFile(absPath) {
-  const abs = String(absPath || "");
-  if (!/\.(md|markdown)$/i.test(abs)) return Promise.resolve({ ok: true, registered: false, skipped: true });
-  return register(abs).catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
-}
+// THE DOOR THE TRIGGERS CALL IS `announceDocument`, IN sessions.cjs — not here.
+//
+// A `noteFile` used to sit at this spot calling itself "the door the triggers call", and no trigger
+// called it. Registration-on-write moved to `announceDocument` (RFC-073 §3), which does strictly
+// more off ONE parse: the same markdown guard, then the registry-is-the-filter head read, every
+// leaf registered, `registerParsed` unconditionally so a LIFTED leaf takes its row with it, and
+// each fire routed through the member router with `told=` stamped for exactly who was reached.
+//
+// The sentence naming the three triggers — the watcher, a tool's schema, his press through
+// files:write — was carried over with it, which is how you can tell this was a supersession and
+// not a second door somebody forgot to wire.
+//
+// IT IS A POINTER AND NOT A WRAPPER ON PURPOSE. This file is where the registry lives, so it is
+// where somebody adding a new trigger looks — and a function here that registered a row would fire
+// nothing, stamp no `told=`, and never reach `registerParsed`: a document that registers silently
+// and reaches nobody, which is the fault RFC-073's fire machinery exists to prevent.
 
-module.exports = { FIELDS, read, upsert, register, registerParsed, setState, noteFile, list, get, byPath, rowsAtPath, reapMissing, reapGone, remove, locate, absPathOf, file: FILE };
+module.exports = { FIELDS, read, upsert, register, registerParsed, setState, list, get, byPath, rowsAtPath, reapMissing, reapGone, remove, locate, absPathOf, file: FILE };

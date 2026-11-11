@@ -112,30 +112,6 @@ console.log("\nrebuildable — delete it and nothing is lost");
   ok("remove says whether it removed anything");
 }
 
-console.log("\nnoteFile — the door the triggers call");
-{
-  const file = path.join(sv, "RFCs", "arcs", "ARC-009-x.md");
-  fs.writeFileSync(file, "::arc{id=ARC-009 owner=systemview}\n\n:::objective{id=O1 owner=systemview state=open}\nx\n:::\n");
-  const r = await reg.noteFile(file);
-  assert.ok(r.ok && r.registered);
-  assert.strictEqual(reg.get("ARC-009").kind, "arc");
-  ok("a markdown write registers through the same door the watcher and files:write call");
-
-  const js = path.join(sv, "src", "thing.js");
-  fs.mkdirSync(path.dirname(js), { recursive: true });
-  fs.writeFileSync(js, "// ::rfc{id=RFC-000} in a comment is not a document\n");
-  const s = await reg.noteFile(js);
-  assert.ok(s.ok && s.skipped && !s.registered);
-  assert.strictEqual(reg.get("RFC-000"), null);
-  ok("anything that is not markdown is skipped without being read");
-
-  // A PATH THAT CANNOT BE READ IS A DOCUMENT THAT IS NOT THERE, and the answer is a reap rather
-  // than a refusal: the one thing it must never do is throw into the emit that called it.
-  const gone = await reg.noteFile(path.join(sv, "RFCs", "never-existed.md"));
-  assert.ok(gone.ok && !gone.registered && Array.isArray(gone.reaped) && !gone.reaped.length);
-  ok("a path that cannot be read answers calmly — nothing registered, nothing reaped, nothing thrown");
-}
-
 console.log("\nstate — derived by the parse alone, wipeable, never identity");
 {
   const file = path.join(sv, "docs", "designs", "RFC-500-stateful.md");

@@ -102,6 +102,17 @@ console.log("\nthe registry is the filter");
   assert.ok(js.ok && js.skipped);
   ok("anything that is not markdown is skipped without a read");
 
+  // A PATH THAT CANNOT BE READ ANSWERS, AND NAMES WHAT IT COULD NOT READ. Announcing is
+  // fire-and-forget at every callsite, so the one thing this must never do is throw into the write
+  // or the emit that called it — and `ok:false` with the path in it is what lets a caller that DOES
+  // look tell "not a document" from "I could not open it". Carried here when registry.cjs's own
+  // `noteFile` was removed: that door answered `{ok:true, registered:false}` for the same input,
+  // and the difference between the two was the one thing its tests covered that nothing else did.
+  const gone = await sessions.announceDocument(path.join(root, "RFCs", "never-existed.md"));
+  assert.strictEqual(gone.ok, false);
+  assert.match(gone.error, /cannot read .*never-existed\.md/);
+  ok("a path that cannot be read answers with the reason instead of throwing into the caller");
+
   const prose = path.join(root, "RFCs", "notes.md");
   fs.writeFileSync(prose, "# Notes\n\nNo leaf anywhere.\n");
   const cheap = await sessions.announceDocument(prose);
