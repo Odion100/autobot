@@ -32,7 +32,13 @@ const os = require("os");
 const vectors = require("../apps/vectors.cjs");
 const docs = require("./docs.cjs");
 const hooks = require("./hooks.cjs");
-const { createSdkMcpServer, tool } = require("@anthropic-ai/claude-agent-sdk");
+// THE SDK IS ESM AND THIS MODULE IS NOT — so the require is DEFERRED into the functions that
+// need it. A top-level one makes the WHOLE module unloadable to any CommonJS caller on a node
+// older than 22.12, and the hub runs v20.11.1 while the shell and the terminal run 22+. The
+// package is `"type": "module"` with no `require` condition in its exports, so this is a fact
+// about the package rather than a precaution. `worklist.cjs` has done it this way since
+// 2026-10-27, when a saved spec in the hub died on ERR_REQUIRE_ESM importing a module that
+// only needed the SDK inside two functions.
 const { z } = require("zod");
 
 const SERVER = "context";
@@ -875,6 +881,7 @@ function nearestJob(want, ids) {
 // `identity` is CLOSED OVER: { projectCode, slot } come from the harness's own knowledge of the
 // session, never from tool arguments.
 function toolsFor(identity = {}) {
+  const { tool } = require("@anthropic-ai/claude-agent-sdk");
   const allowed = [
     "system",
     identity.projectCode ? `project:${identity.projectCode}` : null,
@@ -2176,6 +2183,7 @@ function toolsFor(identity = {}) {
 }
 
 function serverFor(identity = {}) {
+  const { createSdkMcpServer } = require("@anthropic-ai/claude-agent-sdk");
   return createSdkMcpServer({ name: SERVER, version: "1.0.0", tools: toolsFor(identity) });
 }
 

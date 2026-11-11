@@ -8,7 +8,13 @@
 // EVERY OUTPUT IS WRITTEN FOR A READER (his rule: "our logs come out human"). The same words
 // serve the model and the chat feed — the renderer's parseMcpResult knows these shapes, and
 // anything unparseable falls through to the raw block so pretty never loses data.
-const { createSdkMcpServer, tool } = require("@anthropic-ai/claude-agent-sdk");
+// THE SDK IS ESM AND THIS MODULE IS NOT — so the require is DEFERRED into the functions that
+// need it. A top-level one makes the WHOLE module unloadable to any CommonJS caller on a node
+// older than 22.12, and the hub runs v20.11.1 while the shell and the terminal run 22+. The
+// package is `"type": "module"` with no `require` condition in its exports, so this is a fact
+// about the package rather than a precaution. `worklist.cjs` has done it this way since
+// 2026-10-27, when a saved spec in the hub died on ERR_REQUIRE_ESM importing a module that
+// only needed the SDK inside two functions.
 const shot = require("./shot.cjs");
 const { z } = require("zod");
 
@@ -391,6 +397,7 @@ function renderStats(r) {
 // can be deleted, and whether a row tells the truth about where work landed, and both shipped with
 // no claim on them at all because there was no door to hold.
 function toolsFor(identity = {}) {
+  const { tool } = require("@anthropic-ai/claude-agent-sdk");
   const who = identity.slot || identity.projectCode || null;
   // sessions.cjs requires this file, so this file cannot require it back. The git half of clearing a
   // lane is the hub's; the RECORD and the announce are the session host's, and they arrive here as a
@@ -1473,6 +1480,7 @@ function toolsFor(identity = {}) {
 // ONE DEFINITION, TWO READERS: `serverFor` wraps these for the SDK, and a test holds the handler and
 // calls it. Built fresh per call because each carries this identity's injected doors.
 function serverFor(identity = {}) {
+  const { createSdkMcpServer } = require("@anthropic-ai/claude-agent-sdk");
   return createSdkMcpServer({ name: SERVER, version: "1.0.0", tools: toolsFor(identity) });
 }
 

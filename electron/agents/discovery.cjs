@@ -20,7 +20,13 @@ const vectors = require("../apps/vectors.cjs");
 // was coming up as it asked. That is the confident-wrong-answer failure this tool exists to stop,
 // so the search waits for the warm-up it depends on rather than racing it.
 const services = require("./services.cjs");
-const { createSdkMcpServer, tool } = require("@anthropic-ai/claude-agent-sdk");
+// THE SDK IS ESM AND THIS MODULE IS NOT — so the require is DEFERRED into the functions that
+// need it. A top-level one makes the WHOLE module unloadable to any CommonJS caller on a node
+// older than 22.12, and the hub runs v20.11.1 while the shell and the terminal run 22+. The
+// package is `"type": "module"` with no `require` condition in its exports, so this is a fact
+// about the package rather than a precaution. `worklist.cjs` has done it this way since
+// 2026-10-27, when a saved spec in the hub died on ERR_REQUIRE_ESM importing a module that
+// only needed the SDK inside two functions.
 const { z } = require("zod");
 
 const SERVER = "discovery";
@@ -150,6 +156,7 @@ function serversFrom(record) {
 }
 
 function serverFor(mcpRecord) {
+  const { createSdkMcpServer, tool } = require("@anthropic-ai/claude-agent-sdk");
   const servers = serversFrom(mcpRecord);
   return createSdkMcpServer({
     name: SERVER,
