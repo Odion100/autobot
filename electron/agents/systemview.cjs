@@ -397,11 +397,12 @@ function toolsFor(identity = {}) {
   // function rather than an import.
   const onLaneRemoved = typeof identity.onLaneRemoved === "function" ? identity.onLaneRemoved : null;
   const onLaneBroughtIn = typeof identity.onLaneBroughtIn === "function" ? identity.onLaneBroughtIn : null;
-  // A FILED REPORT IS AN EVENT THE SESSION CARES ABOUT (2026-10-08). Same shape and same reason as
-  // the two above: the host knows whether a JOB's run is open in this session and this file must not
-  // require sessions.cjs back to ask. `show` files a document; if that document is a job's account
-  // of itself, the run points at it from then on.
-  const onReportFiled = typeof identity.onReportFiled === "function" ? identity.onReportFiled : null;
+  // A FILED REPORT USED TO BE AN EVENT THE SESSION CARED ABOUT, and the hook that carried it is
+  // gone from here on purpose. It was called from the verb that FILED a document; filing stopped
+  // being a verb — a report registers by its leaf when the file is written — and nothing replaced
+  // the caller, so this capture sat here unused and its comment still described `show`. The stamp
+  // lives at `worklist.attach({kind:"report"})` now, which is the moment a run says what it
+  // produced and is already required before the write that closes a job's run.
   // WHICH LANES ARE REGISTERED. The hub answers from git — `branch --list lane/*` — and the
   // registrations are run records, which live on this side. Injected rather than imported for the
   // same reason as the three above: sessions.cjs requires this file and cannot be required back.

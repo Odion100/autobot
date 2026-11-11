@@ -299,3 +299,67 @@ requires: ["period"]
   try { fs.rmSync(scratch, { recursive: true, force: true }); } catch {}
   process.exit(1);
 });
+
+// ─── ATTACHING A REPORT STAMPS THE JOB'S OWN RUN RECORD ───────────────────────────────────────
+//
+// Two stores hold one fact, and for eleven days only one of them had a writer.
+//
+// `onReportFiled` used to stamp `jobs/<job>/runs/<runId>.json` and was called from the verb that
+// FILED a document. Filing stopped being a verb — a report registers by its leaf when the file is
+// written — and nothing replaced the caller: systemview.cjs went on capturing the hook into a const
+// it never called. Measured 2026-11-10: every job run since 2026-11-06 read no report while the
+// report files sat on disk, including the run that made this fix.
+//
+// `attach({kind:"report"})` is the right caller because it is the moment a run says what it
+// produced, and every job document already requires it before the write that closes the run. The
+// two stores share a run id, which is what lets one write reach both.
+{
+  const os = require("node:os");
+  const fsx = require("node:fs");
+  const px = require("node:path");
+  const worklist = require("../electron/agents/worklist.cjs");
+  const jobs = require("../electron/agents/jobs.cjs");
+
+  const runId = `test-attach-${Date.now()}`;
+  const JOB = "jobs-path-check";
+
+  // a job run record, the shape jobs.cjs writes
+  const runsDir = px.join(os.homedir(), ".autobot", "jobs", JOB, "runs");
+  fsx.mkdirSync(runsDir, { recursive: true });
+  const jobFile = px.join(runsDir, `${runId}.json`);
+  fsx.writeFileSync(jobFile, JSON.stringify({ id: runId, job: JOB, startedAt: Date.now() }, null, 2));
+
+  // and the worklist run that names it as its source
+  worklist.writeRun(runId, `sess-${runId}`, [{ id: "a", text: "x", state: "active" }], `job:${JOB}`);
+
+  assert.ok(!JSON.parse(fsx.readFileSync(jobFile, "utf8")).report, "no report before the attach — the state the regression left every run in");
+
+  const entry = worklist.attach(runId, { kind: "report", ref: "reports/the-account.md", by: "systemview-test" });
+  assert.equal(entry.kind, "report", "the attachment itself still lands");
+
+  const after = JSON.parse(fsx.readFileSync(jobFile, "utf8"));
+  assert.ok(after.report, "THE JOB RUN LEARNED ABOUT IT — the half that had no writer");
+  assert.equal(after.report.path, "reports/the-account.md", "and it is the report that was attached");
+  assert.equal(after.reports.length, 1, "kept as a list, newest winning, so a second filing loses nothing");
+
+  // A NON-REPORT ATTACHMENT MUST NOT STAMP IT. A branch is not an account, and a run whose record
+  // claims a report because a branch was attached is the same lie pointing the other way.
+  const runId2 = `${runId}-b`;
+  const jobFile2 = px.join(runsDir, `${runId2}.json`);
+  fsx.writeFileSync(jobFile2, JSON.stringify({ id: runId2, job: JOB, startedAt: Date.now() }, null, 2));
+  worklist.writeRun(runId2, `sess-${runId2}`, [{ id: "a", text: "x", state: "active" }], `job:${JOB}`);
+  worklist.attach(runId2, { kind: "branch", ref: "lane/whatever", by: "systemview-test" });
+  assert.ok(!JSON.parse(fsx.readFileSync(jobFile2, "utf8")).report, "a branch attachment stamps no report");
+
+  // AND A NON-JOB RUN TOUCHES NOTHING — a skill's or a lane's run has no job record to stamp, and
+  // reaching for one would be a write into a store that does not own the work.
+  const runId3 = `${runId}-c`;
+  worklist.writeRun(runId3, `sess-${runId3}`, [{ id: "a", text: "x", state: "active" }], "skill:context-maintenance");
+  const e3 = worklist.attach(runId3, { kind: "report", ref: "reports/not-a-job.md", by: "systemview-test" });
+  assert.equal(e3.kind, "report", "the attachment still lands for a skill run");
+
+  [jobFile, jobFile2].forEach((f) => { try { fsx.rmSync(f); } catch {} });
+  [runId, runId2, runId3].forEach((r) => { try { worklist.deleteRun(r); } catch {} });
+
+  console.log("ok   attaching a report stamps the job's own run record, and nothing else does");
+}

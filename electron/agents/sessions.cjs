@@ -3032,16 +3032,6 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
       }
       return { ok: true, sent: built.members, arc: built.event.arc || "", path: built.event.path };
     },
-    onReportFiled: ({ path: at, label }) => {
-      // THE STAMP SURVIVES A LANE NOW. It read `currentRun`-if-a-job, else `lastJobRun` — and a
-      // job that cuts lanes (the shape proactive-development REQUIRES) has neither by the time the
-      // report is filed: the lane's run replaced the current slot and then closed it to null, while
-      // `lastJobRun` only fills when a JOB run closes. Measured 2026-10-19: eight reports, six job
-      // runs, every record on disk `report: null`, every card reading "no report".
-      const open = jobRunOf(s);
-      if (!open) return; // a report filed outside a job is just a report, which is most of them
-      try { require("./jobs.cjs").reported(open.job, open.runId, { path: at, label }); } catch {}
-    },
   });
 
   // The agent's default; the header's knob overrides it per session (setThinking). Carried on the

@@ -899,6 +899,34 @@ function attach(id, { kind = "", ref = "", project = "", by = "", ts = 0 } = {})
   if (at === -1) list.push(entry);
   else list[at] = entry;
   save(owner, { attachments: list });
+
+  // AND A JOB'S OWN RUN RECORD LEARNS ABOUT ITS REPORT — the second half of the same fact, in the
+  // other store, which had no writer at all for eleven days.
+  //
+  // `onReportFiled` (sessions.cjs) used to stamp it, called from the verb that FILED a document.
+  // Filing stopped being a verb — a report is registered by writing the file with its leaf — so
+  // when that caller went, nothing replaced it: `electron/agents/systemview.cjs:404` still captures
+  // the hook into a const and never calls it. Measured 2026-11-10: every job run since 2026-11-06
+  // reads no report while the report files sit on disk, including the run making this fix.
+  //
+  // THE RIGHT CALLER IS HERE, and it is not a workaround. `attach({kind:"report"})` is the
+  // session-side moment a run says what it produced, and every job document already requires it
+  // before the write that closes the run — so the signal is already arriving at exactly the point
+  // the stamp was missing. The two stores share a run id (verified: the same id names a file under
+  // `worklists/` and under `jobs/<job>/runs/`), which is what lets one write reach both.
+  //
+  // Lazily required, in a try, for the reason sessions.cjs does the same: jobs.cjs is reachable
+  // from here but this file must not take a hard dependency on it to record an attachment, and a
+  // failed stamp must never lose the attachment that succeeded.
+  if (k === "report") {
+    const source = String(cur.source || "");
+    const job = source.startsWith("job:") ? source.slice(4).trim() : "";
+    if (job) {
+      try {
+        require("./jobs.cjs").reported(job, String(id || ""), { path: r, label: entry.by });
+      } catch {}
+    }
+  }
   return entry;
 }
 
