@@ -153,12 +153,18 @@ function save(owner, patch) {
     // because the chaser's stamp is bookkeeping and not movement: RFC-078's standing judge
     // (run-untouched-for-days) reads this field as "when did somebody move this", which is what
     // the comment above always promised it meant. Every ordinary write still stamps now.
-    const next = { owner, items: cur.items || [], source: cur.source, whiteboard: cur.whiteboard, session: cur.session, broughtIn: cur.broughtIn, status: cur.status, repo: cur.repo, selfDirected: cur.selfDirected, attachments: cur.attachments, nudges: cur.nudges, brief: cur.brief, ...patch, updatedAt: Number(patch && patch.updatedAt) > 0 ? Number(patch.updatedAt) : Date.now() };
+    const next = { owner, items: cur.items || [], source: cur.source, whiteboard: cur.whiteboard, session: cur.session, broughtIn: cur.broughtIn, status: cur.status, muted: cur.muted, repo: cur.repo, selfDirected: cur.selfDirected, attachments: cur.attachments, nudges: cur.nudges, brief: cur.brief, ...patch, updatedAt: Number(patch && patch.updatedAt) > 0 ? Number(patch.updatedAt) : Date.now() };
     if (!next.source) delete next.source;
     if (!next.whiteboard) delete next.whiteboard;
     if (!next.session) delete next.session;
     if (!next.broughtIn) delete next.broughtIn;
     if (!next.status) delete next.status;
+    // MUTED IS A PASSENGER, and the comment above is why it has to be named here by hand: it is
+    // set by his press and every later list write is a write that knows nothing about it. Missing
+    // from this literal, a mute survived exactly until the next time the agent ticked an item —
+    // which is the one moment it most needed to hold, since working on a long list is precisely
+    // what he muted it expecting.
+    if (!next.muted) delete next.muted;
     if (!next.repo) delete next.repo;
     // ABSENT, NEVER EMPTY — the row's tell is whether a brief EXISTS, so "" would draw a quote
     // mark over nothing. It is also a passenger above: the owing agent ticking an item is a write
@@ -1029,6 +1035,69 @@ function markBroughtIn(id, { base = "", repo = "", by = "", how = "", ts = 0 } =
 }
 
 
+// ── MUTED — A LIST THAT IS LONG, WHICH IS NOT A LIST THAT STOPPED ───────────────────────────────
+//
+// His, 2026-11-12: *"I can look at the list and say, oh okay, this is arc development, I know I'm
+// not going to finish this today. This list is going to stay open, I'm going to come back and still
+// want to be working on this list. Right now I have to tell you to abandon it, but there could be a
+// toggle displayed right on the list."*
+//
+// WHY THIS IS A RECORD PROBLEM AND NOT AN ERGONOMICS ONE. A run ends exactly two ways — all done,
+// or declared abandoned with its account. That doctrine is right about what it was built against,
+// work dying invisibly. But it makes ONE WORD DO TWO JOBS: `abandoned` means both *I stopped* and
+// *stop asking me*. A long list that is alive and coming back had no way to be quiet except to
+// declare something false, so the system was extracting a lie in exchange for silence.
+//
+// FOUR THINGS KEEP IT HONEST, and the third is the load-bearing one:
+//
+//   1. MUTED IS A STATE, NOT AN ABSENCE. It is stored, it is on the row, it is countable. Silence
+//      that is itself recorded is not the same as silence — which is the whole reason the nudge
+//      exists, and a mute that simply made rows go quiet would re-open that hole.
+//   2. IT SAYS WHO AND WHEN, like every other mark here, so a muted run nobody remembers muting
+//      can still be accounted for.
+//   3. IT IS HIS PRESS AND NOT AN AGENT'S. There is no MCP verb for this and there deliberately
+//      never will be: the nudge is aimed at the agent, so an agent that can mute its own run has
+//      defeated the thing watching it. The store already carries the general rule — widening the
+//      exit from work is the change an agent benefits from, so it goes to the human. The ONLY
+//      caller is the hub, from his press in the window.
+//   4. MOVEMENT DOES NOT SPEND IT, which is the opposite of how an abandoned declaration behaves.
+//      An abandoned status is cleared by any write, because one old excuse must not cover a new
+//      stall. A mute is a statement about the SHAPE of the work — he muted it knowing it is long —
+//      so working on it is exactly what he said would happen and must not un-mute it.
+//
+// NOT BUILT, AND SAID HERE RATHER THAN DISCOVERED: the mute does not decay. An unbounded mute is
+// the thing most likely to rot, and a horizon ("not this week") was argued for and not asked for.
+// Twelve muted runs nobody has looked at in a month is the tell to watch for.
+function markMuted(id, { muted = true, by = "", ts = 0 } = {}) {
+  // EITHER KIND OF LIST. His words were "on and off for each list", and the session's own plan is a
+  // list with its own chaser (`pickStaleList`) — it is simply not a RUN, so its record is owned by
+  // `session:<pc>:<id>` rather than `run:<id>`. Taking the owner as given when it already names one
+  // is what lets the same toggle serve both rows; anything else is a toggle that works on most of
+  // them, which is the shape of a control nobody trusts.
+  const raw = String(id || "");
+  const owner = raw.startsWith("session:") ? raw : runOwner(raw);
+  try {
+    if (!fs.existsSync(fileFor(owner))) return null;
+  } catch {
+    return null;
+  }
+  if (!muted) {
+    // UN-MUTING CLEARS THE FIELD rather than storing `on: false` — a run that is not muted should
+    // read exactly like a run that never was, or every surface has to learn two spellings of no.
+    save(owner, { muted: null });
+    return { muted: false };
+  }
+  const rec = {
+    ts: Number(ts) > 0 ? Number(ts) : Date.now(),
+    by: String(by || "").trim().slice(0, 80),
+  };
+  save(owner, { muted: rec });
+  return { muted: true, ...rec };
+}
+
+/** Is this run muted — asked of the record, so every reader agrees. */
+const mutedOf = (run) => !!(run && run.muted && typeof run.muted === "object" && Number(run.muted.ts) > 0);
+
 // Every worklist on this machine, newest first — what makes one readable AFTER the fact, by
 // something that is not the session that wrote it.
 function all() {
@@ -1060,6 +1129,11 @@ function all() {
         // the lane strip is drawn from what comes back here. null, never undefined — "no receipt" is
         // an answer the row renders, not a key it has to guess about.
         broughtIn: r.broughtIn && typeof r.broughtIn === "object" ? r.broughtIn : null,
+        // MUTED RIDES THE ROW for the same reason the receipt does, and for one more: the CHASER
+        // reads these rows, so a mute that did not ship here would be written, visible on disk, and
+        // silently ignored by the only thing it exists to stop. null, never undefined — "not muted"
+        // is a value the toggle renders rather than a key it has to guess about.
+        muted: r.muted && typeof r.muted === "object" ? r.muted : null,
         // THE HEADLINE, when one was set. null — never undefined — so a surface can render the
         // ABSENCE of a statement, which is the ordinary case for a lane nobody has spoken about.
         status: r.status && typeof r.status === "object" && r.status.text ? r.status : null,
@@ -1476,4 +1550,4 @@ function serverFor(...wiring) {
 // joins them to an agent's chore lines. `stampClosed` is exported for the test, which has to be
 // able to put an OLD close on the record without a time machine; nothing else should call it, the
 // close in writeRun is the only writer.
-module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markNudged, stampClosed, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
+module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markMuted, mutedOf, markNudged, stampClosed, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };

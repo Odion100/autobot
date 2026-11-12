@@ -267,6 +267,14 @@ function excusedOf(run) {
   return atts.some((a) => a && ACCOUNT_KINDS.has(String(a.kind || "")));
 }
 
+// IS THIS RUN MUTED — a list that is LONG, which is not a list that stopped.
+//
+// Read here rather than imported, the way `excusedOf` reads the status shape: this file is the
+// chaser and must answer about a run record without pulling worklist.cjs in at module scope. The
+// WRITER is `worklist.markMuted`, and the whole argument for the field — why it is his press and
+// never an agent's, and why movement must not spend it — lives there, in one place.
+const mutedOf = (run) => !!(run && run.muted && typeof run.muted === "object" && Number(run.muted.ts) > 0);
+
 // IS THIS RUN DECLARED AND UNACCOUNTED — the state his instruction is about. The word is said, the
 // report is not there, and the nudging therefore continues; a nudge that did not SAY why would read
 // as the declaration being ignored.
@@ -387,6 +395,12 @@ function pickNudge({ runs = [], session = "", now = Date.now(), quietMin = 0, ct
     // return false`, a silent timeout that left runs standing at 7/9 forever with nothing anyone
     // could read about why). The only excuse is the DECLARED one: abandoned + the account attached.
     if (excusedOf(r)) return false;
+    // MUTED — a list that is LONG, which is not a list that stopped. His press and never an
+    // agent's; the record and the reasoning are in worklist.cjs (markMuted). It sits beside the
+    // declared excuse rather than above it because the two mean different things and a reader of
+    // this filter has to be able to tell them apart: `excusedOf` is *this is over*, muted is
+    // *this is alive and slow, and I know it is open*.
+    if (mutedOf(r)) return false;
     const n = r.nudges && typeof r.nudges === "object" ? r.nudges : null;
     const lastAt = Number(n && n.lastAt) || 0;
     if (lastAt && now - lastAt < cfg.cooldownMin * 60000) return false; // cooling down
@@ -530,6 +544,10 @@ function pickStaleList({ lists = [], session = "", now = Date.now(), quietMin = 
   // rule `openRunsFor` follows, so a later session of the same agent still sees its own list.
   const plan = (lists || []).find((l) => l && !String(l.source || "") && sameAgent(l.session, session));
   if (!plan) return null;
+  // MUTED REACHES THE PLAN TOO — his words were "on and off for each list", and the session's own
+  // plan is a list with a row like any other. A toggle that quieted sourced runs and left the plan
+  // chaser firing would read as the toggle not working.
+  if (mutedOf(plan)) return null;
 
   const movedAt = Number(plan.updatedAt) || 0;
   if (!movedAt) return null; // never written: no list to have gone still
@@ -549,4 +567,4 @@ function pickStaleList({ lists = [], session = "", now = Date.now(), quietMin = 
 
 module.exports = { DEFAULTS, FILE, normalizeSettings, readSettings, writeSettings, sourceCounts, nudgeText, pickNudge, pickSubagentNudge,
   pickStaleList,
-  staleListText, cycleOf, excusedOf, sameAgent, managerList, isManager };
+  staleListText, cycleOf, excusedOf, mutedOf, sameAgent, managerList, isManager };

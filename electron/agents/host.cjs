@@ -74,6 +74,10 @@ function register(surfaceOf) {
   ipcMain.handle("agent:lane-runs", (_e, key) => sessions.laneRuns(key));
   ipcMain.handle("agent:strip-runs", (_e, key) => sessions.stripRuns(key));
   ipcMain.handle("agent:lane-run-delete", (_e, key, id) => sessions.deleteLaneRun(key, id));
+  // MUTING A LIST IS HIS PRESS AND REACHES THE HARNESS ONLY THROUGH HERE — no MCP verb exists for
+  // it, because the nudge is aimed at the agent and an agent that can silence its own chase has
+  // defeated it.
+  ipcMain.handle("agent:run-mute", (_e, key, id, muted) => sessions.muteRun(key, id, muted));
   // model switching — setModel is a request; truth arrives on the next re-init
   ipcMain.handle("agent:models", (_e, key) => sessions.models(key));
   ipcMain.handle("agent:setModel", (_e, key, model) => sessions.setModel(key, model));

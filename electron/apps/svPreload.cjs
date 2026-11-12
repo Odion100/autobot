@@ -233,6 +233,7 @@ const FULL = {
         laneRuns: () => ipcRenderer.invoke("agent:lane-runs", key),
         stripRuns: () => ipcRenderer.invoke("agent:strip-runs", key),
         deleteLaneRun: (id) => ipcRenderer.invoke("agent:lane-run-delete", key, id),
+        muteRun: (id, muted) => ipcRenderer.invoke("agent:run-mute", key, id, muted),
         // model switching — SDK menu + a request whose truth is the next re-init
         models: () => ipcRenderer.invoke("agent:models", key),
         setModel: (model) => ipcRenderer.invoke("agent:setModel", key, model),

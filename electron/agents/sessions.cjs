@@ -3271,6 +3271,29 @@ const deleteLaneRun = (_key, id) => {
   return gone;
 };
 
+// MUTE A LIST — his press, and the only caller of `worklist.markMuted` there is.
+//
+// His, 2026-11-12: *"I know I'm not going to finish this today. This list is going to stay open...
+// right now I have to tell you to abandon it, but there could be a toggle displayed right on the
+// list."* The reasoning for the field — why it is not abandonment, and why movement must not spend
+// it — is in worklist.cjs; what belongs HERE is the one rule this layer enforces.
+//
+// THERE IS NO MCP VERB FOR THIS AND THERE DELIBERATELY NEVER WILL BE. The nudge is aimed at the
+// agent, so an agent that can mute its own run has defeated the thing watching it. This path is the
+// window's IPC — a press in his hand — and that is the whole access control.
+//
+// It reuses `lane.removed` to say re-read, exactly as the delete above does and for the same
+// reason: `laneTick.js` is the one list of events that mean re-read, and a new kind would reach
+// nothing until that list learned it.
+const muteRun = (_key, id, muted = true) => {
+  const projectCode = String(_key || "").split(":")[0];
+  const res = worklist.markMuted(String(id || ""), { muted: !!muted, by: "you" });
+  if (res) {
+    try { announceLaneRemoved(projectCode, String(id || "")); } catch {}
+  }
+  return res;
+};
+
 // A LANE DISAPPEARING IS AN EVENT — and until now it was the only lifecycle moment that wasn't.
 //
 // The strip's rows come from run FILES, and `refreshLanes()` re-reads only when something ticks:
@@ -3680,7 +3703,7 @@ module.exports = {
   // and is NOT reset by the nudge's own receipt is to drive these two directly.
   noteSubagent, subagentsOf, endSubagents,
   setThinking, thinkingOf, // the thinking knob — RFC-073's cousin: how much of the reasoning reaches the window
-  open, send, answerPermission, interrupt, wipeWhiteboard, laneRuns, stripRuns, deleteLaneRun, removeLaneByBranch, announceLaneRemoved, announceAssigned, recordLaneBroughtIn, models, setModel, subscribe, history, kill, reinit, announceReinit, list, keyOf, noteUsedBy,
+  open, send, answerPermission, interrupt, wipeWhiteboard, laneRuns, stripRuns, deleteLaneRun, muteRun, removeLaneByBranch, announceLaneRemoved, announceAssigned, recordLaneBroughtIn, models, setModel, subscribe, history, kill, reinit, announceReinit, list, keyOf, noteUsedBy,
   transcriptsFor, transcriptMessages, dismissTranscript, toolSummary,
   // ONE READER FOR THE RUN STORE. host.cjs and files-host.cjs each opened this
   // file by path; with the name changing, a missed caller reads an empty object

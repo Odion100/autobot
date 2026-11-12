@@ -554,3 +554,81 @@ fs.rmSync(scratch, { recursive: true, force: true });
 
   console.log("ok   a subagent whose parent stopped is ended, with the cause, and stops nudging");
 }
+
+// ---- MUTED — A LIST THAT IS LONG, WHICH IS NOT A LIST THAT STOPPED ------------------------------
+//
+// His, 2026-11-12: "I know I'm not going to finish this today. This list is going to stay open...
+// right now I have to tell you to abandon it." The system was extracting a FALSE declaration in
+// exchange for silence, because `abandoned` was doing two jobs: *I stopped* and *stop asking me*.
+{
+  const muted = { ts: 123, by: "you" };
+  assert.equal(nudge.mutedOf({ muted }), true);
+  assert.equal(nudge.mutedOf({}), false, "absent is not muted");
+  assert.equal(nudge.mutedOf({ muted: {} }), false, "a shape with no stamp is not a mute");
+  assert.equal(nudge.mutedOf({ muted: true }), false, "nor is a bare boolean — the record carries who and when");
+  assert.equal(nudge.mutedOf(null), false);
+
+  assert.ok(pick(), "the control: this run IS nudge-worthy");
+  assert.equal(pick({ muted }), null, "a muted run is not chased");
+  ok("a muted run stops being nudged — without a word of it being abandoned");
+
+  // AND IT IS NOT ABANDONMENT. The two states must stay tellable apart, which is the whole reason
+  // this exists rather than being folded into the declared excuse.
+  assert.equal(nudge.excusedOf({ muted }), false, "muted is NOT excused — nothing was declared");
+  ok("muted and abandoned are different facts, and neither is read as the other");
+}
+
+// THE WRITER, AND THE RULE THAT MAKES IT DIFFERENT FROM AN ABANDONED STATUS -----------------------
+{
+  worklist.writeRun("m1", "session:sv:1", [{ text: "a", state: "active" }, { text: "b", state: "pending" }], "job:arc-development");
+  const got = worklist.markMuted("m1", { by: "you" });
+  assert.equal(got.muted, true);
+  assert.ok(Number(got.ts) > 0 && got.by === "you", "it says who and when, like every other mark");
+
+  const r = worklist.all().find((x) => x.owner === "run:m1");
+  assert.equal(worklist.mutedOf(r), true, "all() ships it, so the chaser and the strip read one fact");
+  assert.equal(nudge.pickNudge({ runs: [r], session: "session:sv:1", quietMin: 99, now: 1e6, settings: CFG }), null);
+
+  // MOVEMENT DOES NOT SPEND IT — the opposite of an abandoned declaration, and deliberately so: he
+  // muted it KNOWING it is long, so working on it is what he said would happen.
+  worklist.writeRun("m1", "session:sv:1", [{ text: "a", state: "done" }, { text: "b", state: "active" }], "job:arc-development");
+  const moved = worklist.all().find((x) => x.owner === "run:m1");
+  assert.equal(worklist.mutedOf(moved), true, "working on a muted list does NOT un-mute it");
+  ok("movement spends an abandoned declaration and does NOT spend a mute");
+
+  // HIS PRESS BOTH WAYS. Un-muting clears the field rather than storing a false, so a run that is
+  // not muted reads exactly like one that never was.
+  assert.equal(worklist.markMuted("m1", { muted: false }).muted, false);
+  const un = worklist.all().find((x) => x.owner === "run:m1");
+  assert.equal(un.muted, null, "un-muting leaves no second spelling of 'no' behind");
+  assert.equal(worklist.mutedOf(un), false);
+  assert.ok(nudge.pickNudge({ runs: [un], session: "session:sv:1", quietMin: 99, now: 1e6, settings: CFG }), "and the chase resumes");
+  ok("un-muting clears the field and the run is chased again");
+
+  assert.equal(worklist.markMuted("nope-not-a-run", { by: "you" }), null, "a run that does not exist takes nothing");
+}
+
+// THE PLAN IS A LIST TOO — "on and off for each list", and the session's own plan has its own
+// chaser. A toggle that quieted sourced runs and left this one firing would read as not working.
+{
+  const plan = { owner: "session:sv:1", session: "session:sv:1", source: "", updatedAt: 1000, nudges: null, done: 1, total: 3 };
+  const call = (over) =>
+    nudge.pickStaleList({ lists: [{ ...plan, ...over }], session: "session:sv:1", quietMin: 0, now: 1000 + CFG.planStaleMin * 60000 + 1, settings: CFG });
+  assert.ok(call({}), "the control: a still plan is chased");
+  assert.equal(call({ muted: { ts: 5, by: "you" } }), null, "a muted plan is not");
+  ok("muting reaches the session's own plan, not only its sourced runs");
+}
+
+// AND THE PLAN IS MUTABLE TOO, not only chaseable-when-muted. Its record is owned by
+// `session:<pc>:<id>` rather than `run:<id>`, so the writer has to take an owner it is given.
+{
+  const owner = "session:sv:plan-mute";
+  const wl = require("../electron/agents/worklist.cjs");
+  wl.write(owner, [{ text: "a", state: "active" }]);
+  assert.equal(wl.markMuted(owner, { by: "you" }).muted, true);
+  const plan = wl.all().find((r) => r.owner === owner);
+  assert.equal(wl.mutedOf(plan), true, "the session's own plan can be muted by the same toggle");
+  assert.equal(wl.markMuted(owner, { muted: false }).muted, false);
+  assert.equal(wl.all().find((r) => r.owner === owner).muted, null);
+  ok("the toggle reaches the session's own plan, whose record is not a run");
+}
