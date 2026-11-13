@@ -122,12 +122,19 @@ that is thinking.
 ::commit{sha=7de6eb5 project=autobot}
 :::
 
+**The proof is pressable.** It is a `:::cmd` and not a `::test` because the check has no service
+namespace to live at — it is a node suite over an in-process module, so there is nothing for a test
+chip to address. Ten of its assertions are this gap: the depth-2 ending, the parent's clock, the
+inner-result guard that was always doing the real work, the cascade reaching two generations with
+its reason kept, and the text refusing *has not finished* alongside *stalled / stuck / hung / dead*.
+
+:::cmd
+cd ~/autobot && node tests/nudge.js
+:::
+
 **Proved** by the repro this gap describes, driven through the live module: before the fix a
 grandchild whose result came back at T+3000 read `ended: false` and nudged at 29 minutes, carrying
-*"no result has come back for it"* one line after its result came back. Ten assertions in
-`tests/nudge.js` pin it — the depth-2 ending, the parent's clock, the inner-result guard that was
-always doing the real work, the cascade reaching two generations with its reason, and the text
-refusing *has not finished* alongside *stalled / stuck / hung / dead*. Suite green at 43.
+*"no result has come back for it"* one line after its result came back. The suite above is green at 43 assertions.
 
 **What this does NOT reach.** The ghosts already stranded in a running session live in memory, so
 they keep nudging until the shell restarts; nothing in this fix can reach them. And a parent is
