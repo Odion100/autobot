@@ -434,10 +434,10 @@ function deriveState(blocks, kind, source) {
   // landed: zero of the four registered gaps carried one, including the two that had already
   // reached `done` on evidence alone.
   //
-  // WHO WROTE IT IS NOT A CONDITION, AND NOTHING HERE ASKS. Best is the filer, because a sentence
-  // written before the fix cannot be fitted to what shipped — but a gap filed without one still
-  // has to close, and nobody is chasing the filer down to get it. The resolver writing it is a
-  // claim being made, which is all a claim ever is. The rule is that one EXISTS.
+  // THE CONDITION IS THAT A CLAIM EXISTS — this counts them and asks nothing about who wrote it. A
+  // sentence written before the fix cannot be fitted to what shipped, which is why filing it with
+  // the gap gets the most out of it; a gap that arrives without one closes on a claim its resolver
+  // writes.
   const hasClaim = claims.length > 0;
   const done =
     kind === "arc"
