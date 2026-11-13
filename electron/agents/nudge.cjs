@@ -461,17 +461,32 @@ function pickSubagentNudge({ subagents = [], session = "", now = Date.now(), ctx
   const mins = Math.floor((now - (Number(u.lastTs) || 0)) / 60000);
   const named = String(u.brief || "").trim();
   const which = named ? `"${named}"` : `the one spawned by ${u.parent}`;
+  // WHAT THIS MESSAGE MAY SAY IS BOUNDED BY WHAT THE RECORD KNOWS, and the line that used to sit
+  // here — "It has not finished: no result has come back for it" — broke that bound. It read the
+  // same `ended` flag the filter above reads, and asserted a fact about the SUBAGENT from it. G-16
+  // is what that costs when the flag is wrong: eighteen repeats of a sentence that was false on
+  // every one of them, each arriving a turn after the result it denied. The flag is fixed now, and
+  // the sentence is still not one the host can make — "it has not finished" is the same class of
+  // claim as "it is stuck", which the comment at the top of this file already forbids.
+  //
+  // So it reports the RECORD and names the ADDRESS instead. The address is the half that was
+  // missing: the nudge carried no id, and by the time it fires the parent is usually reaped, so
+  // `TaskStop` answers "No task found" and there is nothing to stop. The spawning call id is the
+  // only handle there is, and the transcript mtime is the only check that separates a ghost from
+  // an agent that is thinking — neither was ever offered, so the message asked for action and
+  // supplied no way to take it.
   const text =
     `⏰ A SUBAGENT HAS GONE QUIET — from the harness, not the human. ${which} has emitted nothing ` +
     `for ${mins} minute(s), past the ${cfg.subagentIdleMin}-minute threshold in your worklist settings. ` +
-    `It has not finished: no result has come back for it.\n\n` +
-    `THIS IS NOT A DIAGNOSIS, AND THE HARNESS IS NOT ABLE TO MAKE ONE. A subagent thinking for ` +
-    `several minutes emits nothing and is perfectly alive, so all that has been measured is the ` +
-    `silence — what it means is yours to find out by looking, and the answer is as likely to be ` +
-    `"still working" as anything else. What IS true either way: work you spawned is spending ` +
-    `tokens with nobody watching it. So check on it, or say in the chat what it was for and what ` +
-    `you intend to do about it. Work pushed out to a subagent is brought back in by whoever sent ` +
-    `it out.`;
+    `Its spawning call is ${u.parent}, and no result for that call has reached this record.\n\n` +
+    `THAT LAST PART IS A FACT ABOUT THE RECORD, NOT ABOUT THE SUBAGENT — and this is not a ` +
+    `diagnosis, because the harness is not able to make one. A subagent thinking for several ` +
+    `minutes emits nothing and is perfectly alive, so all that has been measured is the silence. ` +
+    `The one check that separates the two is on disk: compare the newest write under this ` +
+    `session's \`subagents/\` transcripts against the clock — an agent that is working is still ` +
+    `writing. What IS true either way: work you spawned is spending tokens with nobody watching ` +
+    `it. So check on it, or say in the chat what it was for and what you intend to do about it. ` +
+    `Work pushed out to a subagent is brought back in by whoever sent it out.`;
   return { subagent: u, text, mins };
 }
 

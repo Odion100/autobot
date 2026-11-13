@@ -432,6 +432,108 @@ console.log("the countdown is the selector's answer — the door ships the pick"
   ok("the nudge receipt cannot reset the clock it measures — the second nudge stays possible");
 }
 
+// ─── G-16 · A SUBAGENT SPAWNED BY A SUBAGENT (2026-11-13) ──────────────────────────────────────
+//
+// Filed from BUApp launch planning: three `general-purpose` research agents finished and returned,
+// and the idle nudge chased one of them for two hours afterwards — roughly eighteen firings, each
+// billing a full turn of the parent's context, with the human away and nothing able to satisfy it.
+//
+// A `general-purpose` subagent carries the Agent tool, so it spawns its own. A grandchild's
+// spawning call happens INSIDE a subagent, so both its `tool.call` and its `tool.result` carry
+// `event.parent` — and the two branches guarded that asymmetrically. Register never checked it;
+// end required `!event.parent`. So depth 2 registered fine and could never end.
+{
+  const sessions = require("../electron/agents/sessions.cjs");
+  const T = 2_000_000;
+  const feed = (fn) => { const s = {}; fn((e, ts) => sessions.noteSubagent(s, { ts: ts || T, ...e })); return s; };
+  const of = (s, id) => sessions.subagentsOf(s).find((x) => x.parent === id);
+
+  // THE GAP'S OWN CASE: a grandchild returns normally. Its result arrives inside the parent's
+  // stream, which is the ONLY thing that used to distinguish it from a depth-1 result.
+  const deep = feed((ev) => {
+    ev({ kind: "tool.call", name: "Agent", id: "P", input: { prompt: "research launch requirements" } });
+    ev({ kind: "tool.call", name: "Agent", id: "G", parent: "P", input: { prompt: "Apple store requirements" } }, T + 1000);
+    ev({ kind: "assistant.text", parent: "G" }, T + 2000);
+    ev({ kind: "tool.result", id: "G", parent: "P", ok: true }, T + 3000);
+  });
+  assert.equal(of(deep, "G").ended, true, "a grandchild's result ends it, even though it arrived inside its parent's stream");
+  assert.equal(of(deep, "G").spawnedBy, "P", "and the record says who spawned it");
+  assert.equal(of(deep, "P").ended, false, "the parent is untouched by its child finishing");
+
+  // THE REGRESSION THAT WOULD NOT HAVE BEEN CAUGHT: with the end branch returning early, a parent
+  // whose children's events are its ONLY recent events reads silent for as long as they run — the
+  // same false nudge pointing at the other generation. The clock has to tick before the branches.
+  const waiting = feed((ev) => {
+    ev({ kind: "tool.call", name: "Agent", id: "P", input: { prompt: "research" } });
+    ev({ kind: "tool.call", name: "Agent", id: "G", parent: "P", input: { prompt: "a child" } }, T + 9000);
+  });
+  assert.equal(of(waiting, "P").lastTs, T + 9000, "spawning a child is a sign of life from the parent, not only a registration");
+  assert.equal(of(deep, "P").lastTs, T + 3000, "…and so is the child's result coming back");
+
+  // AND THE GUARD THAT WAS ALWAYS DOING THE REAL WORK still does it: an INNER tool result carries
+  // its own call id, which was never registered, so it cannot be mistaken for an ending.
+  const inner = feed((ev) => {
+    ev({ kind: "tool.call", name: "Agent", id: "P", input: { prompt: "research" } });
+    ev({ kind: "tool.call", name: "Read", id: "r1", parent: "P" }, T + 1000);
+    ev({ kind: "tool.result", id: "r1", parent: "P", ok: true }, T + 2000);
+  });
+  assert.equal(of(inner, "P").ended, false, "an inner tool result is work, not an ending — `has(event.id)` is the guard, not `!event.parent`");
+  assert.equal(of(inner, "P").lastTs, T + 2000, "…and it still ticks the clock");
+  ok("G-16 — a depth-2 subagent's result ends it, and the parent's clock no longer stops while its children run");
+
+  // THE CASCADE. The same defect one level down: a grandchild whose own result NEVER comes back —
+  // the parent was interrupted, compacted, or its stream died — was stranded with nothing able to
+  // reach it. A subagent cannot outlive the one that spawned it, and the parent's ending is the
+  // last fact that will ever arrive about either of them.
+  const orphaned = feed((ev) => {
+    ev({ kind: "tool.call", name: "Agent", id: "P", input: { prompt: "research" } });
+    ev({ kind: "tool.call", name: "Agent", id: "G", parent: "P", input: { prompt: "privacy law" } }, T + 1000);
+    ev({ kind: "tool.call", name: "Agent", id: "GG", parent: "G", input: { prompt: "deeper still" } }, T + 1500);
+    ev({ kind: "assistant.text", parent: "G" }, T + 2000);
+    ev({ kind: "tool.result", id: "P", ok: true }, T + 4000);
+  });
+  assert.equal(of(orphaned, "G").ended, true, "the parent ending ends the child whose own result never came");
+  assert.equal(of(orphaned, "GG").ended, true, "…and it reaches all the way down, not one generation");
+  assert.equal(of(orphaned, "G").why, "the subagent that spawned it ended", "died-in-place is the record — a silent `ended: true` is a quieter wrong row, not a right one");
+  assert.equal(of(orphaned, "G").ok, false, "a cascade is not a clean finish and must not claim to be");
+  ok("a subagent that ends takes its descendants with it, with the reason kept");
+
+  // AND THE WHOLE POINT, END TO END: none of them nudges.
+  const cfg2 = nudge.normalizeSettings({ on: true, subagentIdleMin: 10, cooldownMin: 30 });
+  const later = T + 2 * 3600000;
+  // `deep` never ends P, deliberately — P is genuinely still open and SHOULD be chased. The claim
+  // is about G, and asserting null here would have been asserting the fixture rather than the fix.
+  const stillOpen = nudge.pickSubagentNudge({ subagents: sessions.subagentsOf(deep), now: later, settings: cfg2 });
+  assert.equal(stillOpen.subagent.parent, "P", "the parent, which really has not reported, is still chased");
+  assert.equal(nudge.pickSubagentNudge({ subagents: [of(deep, "G")], now: later, settings: cfg2 }), null, "the grandchild that returned is not");
+  assert.equal(nudge.pickSubagentNudge({ subagents: sessions.subagentsOf(orphaned), now: later, settings: cfg2 }), null, "and neither is the one its parent took down");
+  ok("two hours on, the case that produced eighteen firings produces none");
+}
+
+// ─── WHAT THE NUDGE MAY CLAIM ──────────────────────────────────────────────────────────────────
+//
+// The sharper half of G-16. The message asserted "It has not finished: no result has come back for
+// it" — read off the same flag that was broken, and false on all eighteen repeats. It is the same
+// class of claim as "it is stuck", which this file's own comments already forbid.
+{
+  const cfg = nudge.normalizeSettings({ on: true, subagentIdleMin: 10, cooldownMin: 30 });
+  const MIN = 60000;
+  const now = 3_000_000_000;
+  const { text } = nudge.pickSubagentNudge({ subagents: [{ parent: "toolu_abc123", brief: "Apple store requirements", lastTs: now - 29 * MIN }], now, settings: cfg });
+
+  assert.doesNotMatch(text, /has not finished/i, "the host cannot say a subagent has not finished — it can only say what reached the record");
+  for (const word of ["stalled", "stuck", "hung", "dead"]) assert.doesNotMatch(text, new RegExp(word, "i"), `and still never says ${word}`);
+  assert.match(text, /no result for that call has reached this record/i, "what it says instead is about the RECORD, which is the only thing it can see");
+
+  // THE ADDRESS, which was the missing half. The nudge carried no id at all, and by the time it
+  // fires the parent is usually reaped — so `TaskStop` answers "No task found" and there is
+  // nothing to stop. The spawning call id is the only handle that exists.
+  assert.match(text, /toolu_abc123/, "the spawning call id is in the message, so there is something to act on");
+  assert.match(text, /subagents\//, "and the one check that separates a ghost from a thinker — the transcript's newest write");
+  assert.match(text, /29 minute/, "the elapsed silence is still the measurement");
+  ok("the subagent nudge reports the record and hands over an address — it never diagnoses");
+}
+
 // ─── THE DEFAULT LIST GOING STILL ──────────────────────────────────────────────────────────────
 //
 // Two inversions of the run chaser, and both are the point rather than details.

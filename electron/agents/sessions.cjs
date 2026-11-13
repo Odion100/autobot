@@ -1118,27 +1118,68 @@ const SPAWNS_SUBAGENT = (name) => /^(agent|task)$/i.test(String(name || ""));
 function noteSubagent(s, event) {
   if (!s.subagents) s.subagents = new Map();
   const at = Number(event.ts) || Date.now();
-  // THE SPAWN. Recorded with the prompt, so the nudge can name which subagent it means — an id
-  // alone is visible without being legible.
-  if (event.kind === "tool.call" && SPAWNS_SUBAGENT(event.name) && event.id) {
-    const brief = String((event.input && (event.input.prompt || event.input.description)) || "").trim();
-    const prev = s.subagents.get(event.id) || {};
-    s.subagents.set(event.id, { ...prev, parent: event.id, brief: brief.split("\n").find(Boolean) || "", spawnedAt: at, lastTs: prev.lastTs || 0, ended: false });
-    return;
-  }
-  // THE END. A result for the spawning call is the subagent's own ending, and it is the ONLY thing
-  // that sets `ended` — see the doc comment above.
-  if (event.kind === "tool.result" && event.id && s.subagents.has(event.id) && !event.parent) {
-    const u = s.subagents.get(event.id);
-    s.subagents.set(event.id, { ...u, ended: true, endedAt: at, ok: event.ok !== false });
-    return;
-  }
-  // THE CLOCK. Anything from inside a subagent — its text, its thinking, its tool calls and their
-  // results — carries the spawning call's id as `parent`.
+  // THE CLOCK COMES FIRST, because one event is routinely two facts about two different subagents.
+  // A depth-2 spawn — a `general-purpose` subagent carries the Agent tool, so it spawns its own —
+  // arrives as a call that REGISTERS the grandchild and, by carrying `parent`, is also the only
+  // sign of life its parent emits while it waits. Running the clock inside the fall-through branch
+  // made those two mutually exclusive: the spawn and the end both returned early, so a parent whose
+  // children were its only recent events read silent for as long as they ran, and got nudged for it.
   if (event.parent) {
     const u = s.subagents.get(event.parent) || { parent: event.parent, brief: "", ended: false };
     if (!u.ended) s.subagents.set(event.parent, { ...u, lastTs: at });
   }
+  // THE SPAWN. Recorded with the prompt, so the nudge can name which subagent it means — an id
+  // alone is visible without being legible. `spawnedBy` is who spawned it: empty at depth 1, and
+  // the parent's spawning call deeper down, which is what the cascade below walks.
+  if (event.kind === "tool.call" && SPAWNS_SUBAGENT(event.name) && event.id) {
+    const brief = String((event.input && (event.input.prompt || event.input.description)) || "").trim();
+    const prev = s.subagents.get(event.id) || {};
+    s.subagents.set(event.id, { ...prev, parent: event.id, spawnedBy: event.parent || prev.spawnedBy || "", brief: brief.split("\n").find(Boolean) || "", spawnedAt: at, lastTs: prev.lastTs || 0, ended: false });
+    return;
+  }
+  // THE END. A result for the spawning call is the subagent's own ending, and it is the ONLY thing
+  // that sets `ended` here — see the doc comment above.
+  //
+  // IT DOES NOT MATTER WHOSE STREAM THE RESULT ARRIVED IN, and requiring `!event.parent` was G-16.
+  // The register branch has never checked `parent`, so a grandchild registers like any other
+  // subagent; the end branch did, so nothing could ever set its flag and `pickSubagentNudge` —
+  // whose filter is `if (u.ended) return false` — chased it every cooldown for the life of the
+  // session, with no task id to stop and the live registry answering "No task found". Eighteen
+  // firings over two hours in BUApp on 2026-11-13, every one of them billing a full turn.
+  //
+  // `s.subagents.has(event.id)` is the guard `!event.parent` was standing in for, and it is the
+  // better one: a subagent's INTERNAL tool result carries its own call id, which was never
+  // registered, so it cannot collide with a spawning call's.
+  if (event.kind === "tool.result" && event.id && s.subagents.has(event.id)) {
+    const u = s.subagents.get(event.id);
+    s.subagents.set(event.id, { ...u, ended: true, endedAt: at, ok: event.ok !== false });
+    endDescendants(s, event.id, at);
+    return;
+  }
+}
+
+/**
+ * A SUBAGENT CANNOT OUTLIVE THE ONE THAT SPAWNED IT, so when a parent ends its children are over.
+ *
+ * This is the second exit (see `endSubagents`) one level down, and it is the same defect wearing a
+ * different hat: a grandchild whose own result never comes back — because the parent was
+ * interrupted, compacted, or its stream died — is stranded `ended: false` with nothing able to
+ * reach it. The parent's ending is the fact that settles it, and it is the last one that will ever
+ * arrive, so this is the only place it can be read.
+ *
+ * `why` is kept and shown for the same reason it is there: died-in-place is the record, and a
+ * silent `ended: true` would replace one wrong row with a quieter one.
+ */
+function endDescendants(s, id, now = Date.now(), seen = new Set()) {
+  if (!s || !s.subagents || !id || seen.has(id)) return 0;
+  seen.add(id);
+  let n = 0;
+  [...s.subagents.entries()].forEach(([kid, u]) => {
+    if (u.ended || u.spawnedBy !== id) return;
+    s.subagents.set(kid, { ...u, ended: true, endedAt: now, ok: false, why: "the subagent that spawned it ended" });
+    n += 1 + endDescendants(s, kid, now, seen);
+  });
+  return n;
 }
 
 /** The liveness map as the selector wants it — a plain list, nothing derived. */
