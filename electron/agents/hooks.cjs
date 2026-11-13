@@ -51,8 +51,8 @@ const EVENTS = [
   // mentions a deploy, point at the deploy skill" — which is the capability a subscription's fixed
   // vocabulary of three moments could never express.
   { name: "turn.started", what: "a turn is beginning — `text` is what the human just said. Fired to hooks only, never to the feed (`user.prompt` is the feed's row for the same moment)", fields: ["text"] },
-  { name: "assistant.text", what: "the agent spoke", fields: ["text", "done"] },
-  { name: "assistant.thinking", what: "the agent thought out loud", fields: ["text", "done"] },
+  { name: "assistant.text", what: "the agent spoke", fields: ["text", "done"], values: { done: [true, false] } },
+  { name: "assistant.thinking", what: "the agent thought out loud", fields: ["text", "done"], values: { done: [true, false] } },
   { name: "tool.call", what: "the agent called a tool", fields: ["tool", "summary", "input.command", "input.file_path"] },
   { name: "tool.result", what: "a tool answered", fields: ["tool", "ok", "output"], values: { ok: [true, false] } },
   { name: "file.changed", what: "a file under the session's cwd changed", fields: ["path"] },
@@ -64,7 +64,7 @@ const EVENTS = [
   // the prompt, before the turn has spent anything) and the receipt at the yield. A hook does not
   // have to choose between them any more (RFC-012 holds session-level pointers for the boundary
   // and takes the freshest match), but the description must not claim a precision it never had.
-  { name: "usage", what: "token usage was reported — per assistant message (`snapshot: true`, mid-turn) and once at the yield with the turn's cost; a hook on it is delivered at the turn's end either way", fields: ["pct", "contextTokens", "contextWindow", "inputTokens", "outputTokens", "snapshot"] },
+  { name: "usage", what: "token usage was reported — per assistant message (`snapshot: true`, mid-turn) and once at the yield with the turn's cost; a hook on it is delivered at the turn's end either way", fields: ["pct", "contextTokens", "contextWindow", "inputTokens", "outputTokens", "snapshot"], values: { snapshot: [true, false] } },
   // IDLE IS NOT END-OF-TURN, AND THE DIFFERENCE IS THE HUMAN (his catch). A turn ending means he
   // has just been answered and may be mid-sentence; `idle` means nobody has come back. That is the
   // only moment a LONG procedure — doc maintenance, an audit — competes with nothing at all. The
