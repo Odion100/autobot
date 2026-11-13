@@ -70,6 +70,21 @@ discipline and this line breaks it:
 "It has not finished" is the same class of claim as "it is stuck". Reporting the elapsed silence and
 stopping there would be consistent with the rest of the message.
 
+## What has to become true
+
+::::claim[a subagent that has returned its result stops being nudged as idle]{id=g1 state=met by=autobot at=1794590000000 note="a grandchild's result now ends it whatever stream it arrived in, and an ended subagent takes its descendants with it. The repro in this document nudged at 29 minutes before the fix and returns null after."}
+
+:::cmd
+cd ~/autobot && node tests/nudge.js
+:::
+::::
+
+Written as the OUTCOME rather than the mechanism, deliberately, and this gap is its own worked
+example. The sentence that was nearly filed here named a branch — *"a tool.result should end it
+regardless of whether that result arrived inside another subagent's stream"* — and the fix did that
+**and** cascaded endings to descendants **and** moved the clock ahead of both branches. A mechanism
+sentence would have read met while two thirds of what landed went unclaimed.
+
 **Repro.** Spawn a `general-purpose` subagent whose prompt tells it to spawn its own research
 subagents. Let the parent finish and return. The grandchildren stay `ended: false` in the session's
 liveness map, and `pickSubagentNudge` emits for the quietest one every cooldown thereafter.
@@ -122,15 +137,13 @@ that is thinking.
 ::commit{sha=7de6eb5 project=autobot}
 :::
 
-**The proof is pressable.** It is a `:::cmd` and not a `::test` because the check has no service
-namespace to live at — it is a node suite over an in-process module, so there is nothing for a test
-chip to address. Ten of its assertions are this gap: the depth-2 ending, the parent's clock, the
-inner-result guard that was always doing the real work, the cascade reaching two generations with
-its reason kept, and the text refusing *has not finished* alongside *stalled / stuck / hung / dead*.
-
-:::cmd
-cd ~/autobot && node tests/nudge.js
-:::
+**The proof sits inside the claim**, where the mark can rest on it — a `:::cmd` rather than a
+`::test` because the check has no service namespace to live at: it is a node suite over an
+in-process module, so there is nothing for a test chip to address. That makes the claim honestly
+`met` and not `spec'd`, which is a real state rather than a failure to try. Ten of its assertions
+are this gap: the depth-2 ending, the parent's clock, the inner-result guard that was always doing
+the real work, the cascade reaching two generations with its reason kept, and the text refusing
+*has not finished* alongside *stalled / stuck / hung / dead*.
 
 **Proved** by the repro this gap describes, driven through the live module: before the fix a
 grandchild whose result came back at T+3000 read `ended: false` and nudged at 29 minutes, carrying
