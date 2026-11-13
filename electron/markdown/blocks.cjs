@@ -426,13 +426,23 @@ function deriveState(blocks, kind, source) {
   // to prevent — so the reason is carried onto the row for the surfaces to insist on.
   const rejectedGap = !!(leaf && String((leaf.attrs || {}).rejected || "").trim());
   const rejectedWhy = rejectedGap ? String((leaf.attrs || {}).why || "").trim() : "";
+  // AND THE THIRD HALF — A GAP CARRIES A CLAIM, which `claims.md` has said all along and nothing
+  // enforced. His ruling, 2026-11-13: *"a claim should be in a gap and it should have a proof."*
+  //
+  // THE CLAIM IS WHY A GAP CAN BE CLOSED BY SOMEBODY OTHER THAN ITS AUTHOR. It is the one claim in
+  // this system whose SENTENCE and PROOF have different authors: the filer owns neither the code
+  // nor a suite, so they write what they NEEDED; the owner proves it. Without one, the resolver's
+  // account is prose and a sha — they showed their work, and nobody else has a surface to check it
+  // off. Measured the day this landed: zero of the four registered gaps carried one, including the
+  // two that had already reached `done` on evidence alone.
+  const hasClaim = claims.length > 0;
   const done =
     kind === "arc"
       ? objectives.length > 0 && objDone === objectives.length
       : kind === "rfc"
         ? !!verdict
         : kind === "gap"
-          ? resolvedDeclared && hasProof
+          ? resolvedDeclared && hasProof && hasClaim
           : false; // a report is never done — it is a view, it only gets old
   const state = { done, approvals: waiting, parsed: Date.now() };
   if (verdict) state.verdict = verdict;
@@ -478,6 +488,15 @@ function deriveState(blocks, kind, source) {
   if (kind === "gap") {
     if (resolvedDeclared) state.resolvedDeclared = true;
     if (hasProof) state.hasProof = true;
+    // THE CLAIM COUNT RIDES THE ROW FOR THE SAME REASON THE OTHER TWO HALVES DO — a surface that
+    // can only see `done: false` says "not resolved" and stops; one that can see WHICH half is
+    // missing can offer to add it. And it is on the row from the moment the gap is FILED, which is
+    // the half that makes the requirement fair: the obligation is the filer's, so the hole has to
+    // be visible where the filer is standing. Gate it only at closing time and the person blocked
+    // is the owner who just did the work — who then writes the sentence themselves, which is the
+    // self-grading the claim exists to prevent.
+    state.claims = { total: claims.length, met: claimsMet };
+    if (claimsMarked !== claimsMet) state.claims.unproved = claimsMarked - claimsMet;
     if (rejectedGap) state.rejected = true;
     if (rejectedWhy) state.rejectedWhy = rejectedWhy;
   }

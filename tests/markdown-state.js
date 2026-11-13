@@ -218,7 +218,7 @@ const stateOf = async (...verdicts) => {
   assert.strictEqual(st.settled, true, "it is still exactly what it says it is");
   ok("c33 · a document older than every window that used to exist is not retired by anything");
 
-  const oldGap = `# old gap\n\n::gap{id=G-1 resolved=2019-01-01}\n\n:::cmd\nyarn test\n:::\n`;
+  const oldGap = `# old gap\n\n::gap{id=G-1 resolved=2019-01-01}\n\n::claim[the thing works]{id=g1}\n\n:::cmd\nyarn test\n:::\n`;
   const g = deriveState(await parse(oldGap), "gap", oldGap);
   assert.strictEqual(g.retired, undefined);
   assert.strictEqual(g.done, true, "a seven-year-old resolved gap is resolved, not swept");
@@ -480,6 +480,61 @@ console.log("\nas=spec owes a RUNNABLE block — the kind consumed by being run,
   const bare = await st('::report{id="R" as=spec}\n\nwords\n');
   assert.strictEqual(bare.invalid, "no retention, no spec");
   ok("the missing declarations are reported together, not one at a time");
+}
+
+// ─── A GAP CARRIES A CLAIM (2026-11-13) ────────────────────────────────────────────────────────
+//
+// `claims.md` has said all along that a gap carries one, "as the statement its fix is checked
+// against" — and nothing enforced it, in either gate. The control refuses a PRESS with no proof
+// (`needs: "proof"`), but an agent writing `resolved=` into the leaf by hand never meets the
+// control; the derivation is the only thing every path passes through. So a gap could reach `done`
+// on a declaration plus any runnable block, with no claim anywhere. Measured the day this landed:
+// zero of the four registered gaps carried one, and two of them had already reached `done`.
+//
+// His ruling: *"a claim should be in a gap and it should have a proof."* The claim is what lets
+// somebody OTHER than the resolver check the work off — it is the one claim here whose sentence
+// and proof have different authors.
+{
+  const gap = (body) => `# g\n\n::gap{id=G-50 resolved=2026-11-13}\n\n${body}`;
+  const row = async (body) => deriveState(await parse(gap(body)), "gap", gap(body));
+
+  const CLAIM = "::claim[a subagent that returned stops being nudged]{id=g1}\n\n";
+  const CMD = ":::cmd\nnode tests/nudge.js\n:::\n";
+
+  const whole = await row(CLAIM + CMD);
+  assert.strictEqual(whole.done, true, "declaration, claim and evidence — that is a resolved gap");
+
+  // EACH HALF MISSING, SEPARATELY, because the whole value of deriving this is saying WHICH.
+  const noClaim = await row(CMD);
+  assert.strictEqual(noClaim.done, false, "evidence without a claim is somebody showing their work with nobody able to check it off");
+  assert.strictEqual(noClaim.hasProof, true, "…and the row still says the evidence is there");
+  assert.strictEqual(noClaim.claims.total, 0, "…and names the half that is missing, rather than only reporting not-done");
+
+  const noProof = await row(CLAIM);
+  assert.strictEqual(noProof.done, false, "a claim with nothing runnable is a sentence nobody can check");
+  assert.strictEqual(noProof.hasProof, undefined, "…and that half is absent from the row, not false-y by accident");
+  assert.strictEqual(noProof.claims.total, 1, "…while the claim it does have is counted");
+
+  const neither = await row("just prose about what went wrong\n");
+  assert.strictEqual(neither.done, false);
+  assert.strictEqual(neither.resolvedDeclared, true, "the declaration is still recorded — a declaration is not a lie, it is half a fact");
+  ok("a gap is done on three things: the declaration, a claim, and evidence — and the row says which is missing");
+
+  // THE HALF THAT MAKES THE REQUIREMENT FAIR. The obligation is the FILER's and the penalty would
+  // land on the resolver, so the count is on the row from the moment the gap is filed — before
+  // anybody declares anything — which is where the filer is standing.
+  const fresh = `# g\n\n::gap{id=G-51}\n\nwhat broke\n`;
+  const open = deriveState(await parse(fresh), "gap", fresh);
+  assert.strictEqual(open.done, false);
+  assert.strictEqual(open.resolvedDeclared, undefined, "nothing is declared yet — this gap is open");
+  assert.strictEqual(open.claims.total, 0, "and the missing claim is visible AT FILING, not sprung on the resolver later");
+  ok("the claim count rides the row from `open`, so the filer owns the hole rather than the owner who fixed it");
+
+  // AND IT IS NOT AN RFC'S COUNT WEARING A GAP'S NAME. A gap's claim is unmarked and unproved for
+  // as long as it stands open — that is the normal state, not a defect, because the person who
+  // could mark it has not done the work yet.
+  assert.strictEqual((await row(CLAIM + CMD)).claims.met, 0, "an unmarked claim is the gap's ordinary state — the filer cannot mark their own");
+  ok("a gap's claim starts unmarked, and `done` does not ask it to be met — evidence is what closes a gap");
 }
 
 console.log(`\n${n} assertions held — what a row says about a decision, and what a mark rests on`);

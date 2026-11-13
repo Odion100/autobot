@@ -242,15 +242,28 @@ console.log("\ngap — the fourth kind, written into another project's repo");
 
   // Add something runnable and change nothing else. The proof block is unrestricted: a test chip
   // counts where the fix landed in the suite, a run block where it did not.
-  fs.writeFileSync(
-    file,
-    "::gap{id=G-12 resolved=2026-10-25}\n\nthe parse drops karaoke marks on fenced lines\n\n" +
-      ":::cmd\nyarn test --testPathPattern=karaoke\n:::\n"
-  );
+  //
+  // THE EVIDENCE IS NOT THE LAST HALF — a gap also carries a CLAIM, the statement its fix is
+  // checked against, and evidence with nothing to be evidence OF leaves the resolver's account as
+  // prose and a sha. So this step adds the proof and still reads NOT done, which is the assertion
+  // that would have caught G-16 resolving on evidence alone.
+  const body = "the parse drops karaoke marks on fenced lines";
+  const PROOF = ":::cmd\nyarn test --testPathPattern=karaoke\n:::\n";
+  fs.writeFileSync(file, `::gap{id=G-12 resolved=2026-10-25}\n\n${body}\n\n${PROOF}`);
   await reg.register(file);
   assert.strictEqual(reg.get("G-12").state.hasProof, true);
+  assert.strictEqual(reg.get("G-12").state.claims.total, 0, "the row names the half that is still missing");
+  assert.strictEqual(reg.get("G-12").state.done, false, "evidence without a claim is not a closed gap");
+  ok("evidence alone does NOT complete a gap — the row says the claim is the half still missing");
+
+  fs.writeFileSync(
+    file,
+    `::gap{id=G-12 resolved=2026-10-25}\n\n${body}\n\n::claim[karaoke marks survive a fenced line]{id=g1}\n\n${PROOF}`
+  );
+  await reg.register(file);
+  assert.strictEqual(reg.get("G-12").state.claims.total, 1);
   assert.strictEqual(reg.get("G-12").state.done, true);
-  ok("and a proof in the document is what completes it — declaration plus evidence (§4.5)");
+  ok("declaration, claim and evidence together are what complete it (§4.5, and the claim half 2026-11-13)");
 
   // The fork: rejected shares no term with resolved, and it carries its reason or it is
   // indistinguishable from a gap nobody looked at.
@@ -266,13 +279,13 @@ console.log("\ngap — the fourth kind, written into another project's repo");
   // `:::run` shapes had been probed and nothing held them. A blind review caught it. One gap whose
   // only evidence is a test chip, another whose only evidence is a command, both resolved.
   const byTest = path.join(sv, "GAPS", "G-20.md");
-  fs.writeFileSync(byTest, "::gap{id=G-20 resolved=2026-10-28}\n\nthe fix landed in the suite\n\n::test[systemview/karaoke]{ns=Specs.run}\n");
+  fs.writeFileSync(byTest, "::gap{id=G-20 resolved=2026-10-28}\n\nthe fix landed in the suite\n\n::claim[karaoke marks survive]{id=g1}\n\n::test[systemview/karaoke]{ns=Specs.run}\n");
   await reg.register(byTest);
   assert.strictEqual(reg.get("G-20").state.hasProof, true);
   assert.strictEqual(reg.get("G-20").state.done, true);
 
   const byRun = path.join(sv, "GAPS", "G-21.md");
-  fs.writeFileSync(byRun, "::gap{id=G-21 resolved=2026-10-28}\n\nthe suite cannot see this one\n\n:::run{ns=Math.add}\nx\n:::\n");
+  fs.writeFileSync(byRun, "::gap{id=G-21 resolved=2026-10-28}\n\nthe suite cannot see this one\n\n::claim[the sum is right]{id=g1}\n\n:::run{ns=Math.add}\nx\n:::\n");
   await reg.register(byRun);
   assert.strictEqual(reg.get("G-21").state.done, true);
   ok("c10 · a test chip and a run block each close a gap on their own — the proof block is unrestricted");
