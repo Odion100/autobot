@@ -110,7 +110,16 @@ const EVENTS = [
   // `changed` is the keys that moved, pipe-wrapped like `members` (`|done|hasProof|`); `first` is
   // a first registration and `gone` a row that went away. A re-parse that moved nothing does not
   // fire at all, which is what keeps the startup sweep from waking every hook in the system.
-  { name: "document.changed", what: "a registered document's row moved — newly registered, a state change, or the leaf lifted out. `state` is the state now, `was` a moment ago", fields: ["id", "docKind", "project", "path", "arc", "members", "by", "state", "was", "changed", "first", "gone"] },
+  //
+  // THE DOTTED FIELDS ARE LISTED INDIVIDUALLY RATHER THAN AS `state` AND `was`, because the picker
+  // offers this list verbatim and a CONTAINER is not a choice: somebody selecting `state` has
+  // picked an object, and no operator does anything useful with one. The matcher has always read
+  // dotted paths, so the only thing missing was saying which paths are worth asking about. They
+  // span kinds on purpose — a row's keys depend on its kind, and the hook is matched on `docKind`
+  // beside them, so an irrelevant pair is simply a condition that never matches rather than a
+  // wrong one. `values` is what stops a closed set — four kinds, two verdicts — being typed from
+  // memory into a free-text box.
+  { name: "document.changed", what: "a registered document's row moved — newly registered, a state change, or the leaf lifted out. `state` is the state now, `was` a moment ago", fields: ["id", "docKind", "project", "path", "arc", "members", "by", "first", "gone", "changed", "state.done", "was.done", "state.verdict", "was.verdict", "state.resolvedDeclared", "state.hasProof", "state.claims.total", "state.objectives.done", "state.objectives.total", "state.retired"], values: { docKind: ["arc", "rfc", "report", "gap"], first: [true, false], gone: [true, false], "state.done": [true, false], "was.done": [true, false], "state.verdict": ["approved", "rejected"], "was.verdict": ["approved", "rejected"], "state.resolvedDeclared": [true], "state.hasProof": [true], "state.retired": [true] } },
   { name: "page.navigated", what: "a tab went somewhere — fires on every tab, watched or not", fields: ["url", "title", "from", "tabId"] },
   { name: "page.value-changed", what: "a value someone asked us to watch is no longer what it was", fields: ["watch", "label", "from", "to", "url", "selector"] },
   // Ambient like page.* — the HOST samples its own processes (a page that could report its own
