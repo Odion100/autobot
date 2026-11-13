@@ -39,7 +39,7 @@ const DIR = path.join(os.homedir(), ".autobot", "hooks");
 // a hook copies instead of guessing.
 const EVENTS = [
   { name: "session.started", what: "a session opened — `origin` is cold | reinit | resumed", fields: ["origin", "model"], values: { origin: ["cold", "reinit", "resumed"] } },
-  { name: "session.thinking", what: "how much of its reasoning this session shows was changed — his knob in the chat header; `display` is summarized | highlights | omitted | null (the raw stream), `budget` its thinking tokens", fields: ["display", "budget"] },
+  { name: "session.thinking", what: "how much of its reasoning this session shows was changed — his knob in the chat header; `display` is summarized | highlights | omitted | null (the raw stream), `budget` its thinking tokens", fields: ["display", "budget"], values: { display: ["summarized", "highlights", "omitted", null] } },
   { name: "session.reinit", what: "the session was re-initialized on current docs", fields: ["resumedFrom", "agentId"] },
   { name: "session.ended", what: "the session finished or was interrupted", fields: ["reason"], values: { reason: ["finished", "interrupted", "error"] } },
   { name: "user.prompt", what: "a turn arrived from the human (or a visiting agent)", fields: ["text"] },
@@ -126,7 +126,7 @@ const EVENTS = [
   // performance could also lie about it), and a sustained burn becomes a moment instead of a
   // machine that mysteriously crawls. Born from 2026-10-28: one CSS animation held the GPU at
   // ~110% for an evening, through two reboots, and nothing said so.
-  { name: "perf.hot", what: "a shell process has been burning CPU — hot for ~45s of consecutive samples, announced once per process per cooldown; `pct` is of one core, `type` is gpu-process | renderer | utility | browser", fields: ["pct", "type", "pid", "sustainedSec"] },
+  { name: "perf.hot", what: "a shell process has been burning CPU — hot for ~45s of consecutive samples, announced once per process per cooldown; `pct` is of one core, `type` is gpu-process | renderer | utility | browser", fields: ["pct", "type", "pid", "sustainedSec"], values: { type: ["gpu-process", "renderer", "utility", "browser"] } },
   // NOT LISTED: `hook.fired`. It is emitted (the receipt every hook writes to the feed) but it is
   // deliberately not hookable — a hook on it would deliver a pointer, which writes a receipt,
   // which fires the hook, at input-queue speed. hooks.fire() refuses the kind; leaving it out of

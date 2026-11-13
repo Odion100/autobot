@@ -784,5 +784,51 @@ try {
   for (const n of [HOOK, HOOK2]) { try { hooks.remove(n); } catch {} }
 }
 
+// ─── THE CATALOG KEEPS ITS OWN PROMISES (2026-11-13) ──────────────────────────────────────────
+//
+// An event declaration feeds the `when` builder directly: the field list becomes the dropdown, and
+// a field's `values` become ITS dropdown. So a declaration that is merely incomplete produces a
+// surface that is unusable rather than one that is missing something — and nothing noticed, because
+// every assertion in this file was about hooks FIRING rather than about hooks being WRITABLE.
+//
+// Both faults below were found in `document.changed` an hour after it shipped, by him opening the
+// builder and asking what he was supposed to choose. These derive the rule from the catalog itself
+// so the next event cannot repeat either one.
+console.log("\nthe event catalog is a writing surface, and these are its promises");
+{
+  // A `what` THAT SPELLS OUT A CLOSED SET MUST DECLARE IT. `session.thinking`'s display modes and
+  // `perf.hot`'s process types were both written in prose and offered as free text.
+  const undeclared = [];
+  for (const e of hooks.EVENTS) {
+    for (const hit of String(e.what || "").match(/`(\w+)` is ([a-z0-9-]+(?: \| [a-z0-9-]+)+)/g) || []) {
+      const f = hit.match(/`(\w+)`/)[1];
+      if (!(e.values && e.values[f])) undeclared.push(`${e.name}.${f}`);
+    }
+  }
+  eq("a closed set written in an event's prose is DECLARED, so the builder offers it instead of a text box", undeclared, []);
+
+  // NO FIELD MAY BE A CONTAINER. `state` and `was` were offered whole, and selecting one picks an
+  // object — `String({})` is "[object Object]", so every operator silently compares against that.
+  // Asserted against the DOTTED path depth rather than a live payload, because the catalog is what
+  // the builder reads and a nested field is only reachable by naming its leaf.
+  const nested = {};
+  for (const e of hooks.EVENTS)
+    for (const f of e.fields || [])
+      if (f.includes(".")) (nested[e.name] = nested[e.name] || new Set()).add(f.split(".")[0]);
+  const containersOffered = [];
+  for (const e of hooks.EVENTS)
+    for (const f of e.fields || [])
+      if (!f.includes(".") && nested[e.name] && nested[e.name].has(f)) containersOffered.push(`${e.name}.${f}`);
+  eq("a field with dotted children is never ALSO offered whole — a container is not a choice", containersOffered, []);
+
+  // AND EVERY DECLARED VALUE IS FOR A DECLARED FIELD, which is the typo that would make a dropdown
+  // silently empty.
+  const orphans = [];
+  for (const e of hooks.EVENTS)
+    for (const f of Object.keys(e.values || {}))
+      if (!(e.fields || []).includes(f)) orphans.push(`${e.name}.${f}`);
+  eq("every `values` key names a field the event actually declares", orphans, []);
+}
+
 console.log(failed ? `\n✗ ${failed} failed\n` : "\n✓ hooks smoke passed\n");
 process.exit(failed ? 1 : 0);
