@@ -409,6 +409,86 @@ console.log("a lifted leaf takes its row — THROUGH THIS DOOR, which is where t
   ok("a lifted leaf takes its row with it through the announce door, and restoring it re-registers");
 }
 
+// ─── `document.changed` — THE REGISTRY ANNOUNCES ITSELF (2026-11-13) ───────────────────────────
+//
+// His design: the hook does not fire because something NEEDS a claim; it fires because something
+// CHANGED, and the `when` does the selecting. So one dumb event for every kind, and everything a
+// hook wants to ask lives in the condition — which is why the PRIOR state has to travel with the
+// new one. Without `was`, every condition is a level test and re-fires forever.
+console.log("\ndocument.changed — one dumb event, and the `when` does the selecting");
+{
+  const gapFile = path.join(root, "gaps", "G-900.md");
+  fs.mkdirSync(path.dirname(gapFile), { recursive: true });
+  const changed = () => events.filter((x) => x.kind === "document.changed");
+  const since = () => { const n = changed().length; return () => changed().slice(n); };
+
+  // FIRST REGISTRATION.
+  let next = since();
+  fs.writeFileSync(gapFile, "::gap{id=G-900}\n\nthe thing is broken\n");
+  await sessions.announceDocument(gapFile, { by: "buapi" });
+  let [e] = next();
+  assert.ok(e, "a first registration is a change");
+  assert.strictEqual(e.first, true, "…and says so, so a hook can ask for new documents only");
+  assert.strictEqual(e.docKind, "gap", "the document's kind is on the event — the envelope's own `kind` is taken");
+  assert.strictEqual(e.by, "buapi", "and who wrote it travels, so a hook can skip its own writes");
+  assert.strictEqual(e.gone, false);
+  ok("a document registering for the first time fires, and the event says it is the first");
+
+  // A RE-PARSE THAT MOVED NOTHING IS NOT A CHANGE. This is the one that keeps a cold start from
+  // waking every hook in the system: the startup sweep re-announces every registered row for
+  // every resuming session.
+  next = since();
+  await sessions.announceDocument(gapFile, { by: "buapi" });
+  assert.strictEqual(next().length, 0, "re-announcing an unchanged document fires nothing");
+  ok("an unchanged re-parse is silent — the startup sweep cannot wake every hook in the system");
+
+  // A STATE CHANGE, WITH THE PRIOR BESIDE IT. This is the whole reason the event is usable.
+  next = since();
+  fs.writeFileSync(
+    gapFile,
+    "::gap{id=G-900 resolved=2026-11-13}\n\nthe thing is broken\n\n::::claim[it works now]{id=g1}\n\n:::cmd\nnode x.js\n:::\n::::\n",
+  );
+  await sessions.announceDocument(gapFile, { by: "systemview-test" });
+  [e] = next();
+  assert.ok(e, "a state change fires");
+  assert.strictEqual(e.state.done, true);
+  assert.strictEqual(e.was.done, false, "the PRIOR state travels with it — this is what makes a transition expressible");
+  assert.match(e.changed, /\|done\|/, "and `changed` names the keys that moved, pipe-wrapped so one matches exactly");
+  ok("a state change carries what it WAS, so `{state.done: true, was.done: false}` is 'just became done'");
+
+  // AND THE CONDITION LANGUAGE ALREADY EXPRESSES IT — no new operator, no `rate:` papering over a
+  // level test. Asserted through the real matcher rather than by reading the event by eye.
+  const hooks = require("../electron/agents/hooks.cjs");
+  const transition = { docKind: "gap", "state.done": true, "was.done": false };
+  const level = { docKind: "gap", "state.done": true };
+  assert.strictEqual(hooks.matchesWhen(transition, e), true, "the transition matches the moment it happened");
+  assert.strictEqual(hooks.matchesWhen(level, e), true, "and so does the level test, on this one event");
+
+  // The difference shows on the NEXT write: an unrelated edit to an already-done document.
+  next = since();
+  fs.writeFileSync(
+    gapFile,
+    "::gap{id=G-900 resolved=2026-11-13}\n\nthe thing is broken, with more detail\n\n::::claim[it works now]{id=g1}\n\n:::cmd\nnode x.js\n:::\n::::\n\n::claim[and this too]{id=g2}\n",
+  );
+  await sessions.announceDocument(gapFile, { by: "systemview-test" });
+  const later = next()[0];
+  assert.ok(later, "the later edit did move the row, so it fires");
+  assert.strictEqual(hooks.matchesWhen(level, later), true, "the LEVEL test matches again — it would nudge about a week-old resolution");
+  assert.strictEqual(hooks.matchesWhen(transition, later), false, "the TRANSITION does not: it already became done, and it is not becoming done again");
+  ok("a transition fires once where a level test fires forever — the reason the prior state travels");
+
+  // DEREGISTRATION: the leaf lifted out. The row goes away and the event says so, rather than the
+  // document simply going quiet — which is indistinguishable from nothing happening.
+  next = since();
+  fs.writeFileSync(gapFile, "just prose now, no leaf\n");
+  await sessions.announceDocument(gapFile, { by: "systemview-test" });
+  const bye = next()[0];
+  assert.ok(bye, "a document that stops declaring itself is a change");
+  assert.strictEqual(bye.gone, true, "…and the event says the row went away");
+  assert.strictEqual(bye.was.done, true, "…carrying what it was, so a hook can tell a resolved gap being un-filed from an open one");
+  ok("deregistration fires too — a row going away is a change, not a silence");
+}
+
 off();
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n${n} assertions held — the announce door`);

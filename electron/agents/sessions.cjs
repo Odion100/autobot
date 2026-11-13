@@ -1682,6 +1682,79 @@ function nudgePicks() {
   return out;
 }
 
+// ─── `document.changed` — THE REGISTRY ANNOUNCES ITSELF ────────────────────────────────────────
+//
+// His design, 2026-11-13: *"shouldn't we just add a hook that reaches from the registry… the hooks
+// aren't fired because something NEEDS a claim, the hooks are fired because something CHANGED, and
+// then we have the configurations on the hook."*
+//
+// THAT SPLIT IS THE WHOLE DESIGN AND IT IS WHY THERE IS ONE EVENT RATHER THAN A FAMILY. The event
+// stays dumb — a registered document's row moved — and every question anybody wants to ask lives in
+// the hook's `when`, which already reads dotted paths: `{kind: "gap", "state.done": true}`. An event
+// per question (`document.needs-claim`, `document.resolved`, …) would mean the next question needs
+// a code change, and the vocabulary a hook can express would be whatever somebody thought of first.
+//
+// IT FIRES AT THE ONE SEAM EVERY REGISTERED WRITE PASSES THROUGH. `registerParsed` is reached by a
+// first registration, a state change, a leaf lifted out, and a file that stopped declaring itself —
+// all of it. A future caller cannot forget to announce, because there is nothing else to call.
+//
+// AND IT CARRIES THE PRIOR STATE, WHICH IS WHAT MAKES IT USABLE RATHER THAN NOISE. With only the
+// current row every `when` is a LEVEL test: `{"state.done": true}` matches again on every later
+// edit of a document that has been done for a week, and the only lever against that is `rate:`,
+// which is the wrong instrument — a throttle suppresses the fires you wanted just as readily as the
+// ones you did not. With `was` beside `state`, a transition is expressible in the vocabulary that
+// already exists — `{"state.done": true, "was.done": false}` is "just became done" — and no new
+// operator is needed. `page.value-changed` already carries `from`/`to` for exactly this reason.
+//
+// `changed` IS PIPE-WRAPPED, the same convention `members` uses, so `{changed: {contains: "|done|"}}`
+// matches one key exactly rather than any key containing that word.
+const stateKeys = (st) => Object.keys(st || {}).filter((k) => k !== "parsed");
+const sameState = (a, b) => {
+  const A = a || {}, B = b || {};
+  const keys = new Set([...stateKeys(A), ...stateKeys(B)]);
+  for (const k of keys) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) return false;
+  return true;
+};
+const movedKeys = (a, b) => {
+  const A = a || {}, B = b || {};
+  const keys = [...new Set([...stateKeys(A), ...stateKeys(B)])];
+  return keys.filter((k) => JSON.stringify(A[k]) !== JSON.stringify(B[k]));
+};
+
+function announceRegistry(abs, wasRows, by = "") {
+  const before = new Map((wasRows || []).map((r) => [r.id, r]));
+  const after = new Map((documents.rowsAtPath(abs) || []).map((r) => [r.id, r]));
+  const { project, rel } = documents.locate(abs);
+  for (const id of new Set([...before.keys(), ...after.keys()])) {
+    const was = before.get(id);
+    const now = after.get(id);
+    // A RE-PARSE THAT MOVED NOTHING IS NOT A CHANGE. The startup sweep re-announces every
+    // registered row for every resuming session, so without this a cold start would wake every
+    // hook in the system about documents nobody touched.
+    if (was && now && sameState(was.state, now.state)) continue;
+    const row = now || was;
+    emitAmbient({
+      kind: "document.changed",
+      id,
+      by: by || "",
+      docKind: row.kind || "",
+      project: row.project || project || "",
+      path: row.path || rel || abs,
+      arc: row.arc || "",
+      // PIPE-WRAPPED like document.updated's, so `contains: "|buapi|"` cannot also match `buapi2`.
+      members: row.members && row.members.length ? `|${[].concat(row.members).join("|")}|` : "",
+      state: (now && now.state) || {},
+      was: (was && was.state) || {},
+      first: !was,
+      gone: !now,
+      changed: movedKeys(was && was.state, now && now.state).length
+        ? `|${movedKeys(was && was.state, now && now.state).join("|")}|`
+        : "",
+      text: `${row.kind || "document"} ${id}${!was ? " registered" : !now ? " deregistered" : " changed"} in ${row.project || project || "?"}`,
+    });
+  }
+}
+
 function emitAmbient(event = {}) {
   const e = { ...event, ts: Date.now(), ambient: true };
   ambient.push(e);
@@ -1785,7 +1858,12 @@ async function announceDocument(absPath, opts = {}) {
   // has no `res.registration`, so the fault it computed was discarded before the reporter below
   // could say it — a malformed leaf was indistinguishable from no leaf at the one surface meant to
   // tell the author apart.
+  // THE REGISTRY'S OWN MOMENT, CAPTURED EITHER SIDE OF THE ONE WRITE THAT MAKES IT. Read before,
+  // read after, and `registryChanged` below says what moved — see its doc comment for why the
+  // event carries the PRIOR state rather than only the current one.
+  const wasRows = documents.rowsAtPath(abs);
   const reg = documents.registerParsed(abs, res.registrations || res.registration || [], res.blocks, res.text);
+  try { announceRegistry(abs, wasRows, opts.by); } catch {}
   // THE DOC-REGISTRY KEEPS ITSELF CURRENT (his design, 2026-11-06: the registry was chosen as the
   // feed precisely so the index never goes stale by hand). This parse is the one moment the system
   // observes a registered document change, so any registry-fed corpus covering this project
