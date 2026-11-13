@@ -88,13 +88,29 @@ const EVENTS = [
   // with people on it, and an update reaches them through THIS system rather than a second one
   // ("at the end of the day, these are hooks, right?"). Ambient, like the page events: it belongs
   // to no session, so it fans out to hooks and never into somebody's feed. `members` is the list
-  // the document itself carries, so an agent's standing hook is one line — `when: { members:
-  // { contains: "<its own project code>" } }` — and membership is edited by editing the file.
-  { name: "document.updated", what: "a document someone is a member of was updated — he pressed send, or it auto-updates. `members` is PIPE-WRAPPED (`|buapi|systemlynx|`) so a hook matches one exactly with `contains: \"|buapi|\"` — a bare `contains: \"bu\"` would also match `buapi`, which is how an agent ends up woken for somebody else's document. `arc` is present ONLY when the document carries an `::arc{id=…}` block, so `arc: {exists: true}` is how a hook asks \"is this an arc update?\" and `arc: \"ARC-001\"` aims at one arc — the id travels because the kebab title after it gets renamed and a path-matching hook would break silently on that", fields: ["path", "project", "members", "by", "summary", "threads", "thread", "arc"] },
+  // the document itself carries, and membership is edited by editing the file.
+  //
+  // IT IS PIPE-WRAPPED — `|buapi|systemlynx|` — so a standing hook matches one member exactly:
+  // `{ members: { contains: "|buapi|" } }`. Without the bars a bare `contains: "bu"` also matches
+  // `buapi`, which is how an agent ends up woken for somebody else's document.
+  //
+  // `arc` IS PRESENT ONLY when the document carries an `::arc{id=…}` block, so `{ arc: { exists:
+  // true } }` asks "is this an arc update?" and `{ arc: "ARC-001" }` aims at one. The id travels
+  // rather than the path because the kebab title after it gets renamed, and a path-matching hook
+  // would break silently on that.
+  { name: "document.updated", what: "a document someone is a member of was updated — he pressed send, or it auto-updates", fields: ["path", "project", "members", "by", "summary", "threads", "thread", "arc"] },
   // THE REGISTRY ANNOUNCES ITSELF — one event, deliberately dumb, because the `when` is where the
   // questions live. See `announceRegistry` in sessions.cjs for why it carries `was` as well as
   // `state`: without the prior, every condition is a LEVEL test and re-fires on every later edit.
-  { name: "document.changed", what: "a REGISTERED document's row moved — first registration, a state change, a leaf lifted out, or the file no longer declaring itself. One event for every kind, because the `when` is what picks: `docKind` is arc | rfc | report | gap (the event's own `kind` is taken by the envelope), `state` is the derived state now and `was` is what it was a moment ago — so a TRANSITION is `{\"state.done\": true, \"was.done\": false}` (\"just became done\") where a bare `{\"state.done\": true}` would match again on every later edit of a document that has been done for a week. `changed` is the pipe-wrapped list of keys that moved (`|done|hasProof|`), `first` is true on a first registration and `gone` true when the row went away. `members` is pipe-wrapped like document.updated's. A re-parse that moved nothing does NOT fire, which is what keeps the startup sweep from waking every hook in the system", fields: ["id", "docKind", "project", "path", "arc", "members", "by", "state", "was", "changed", "first", "gone"] },
+  //
+  // `docKind` is arc | rfc | report | gap — the event's own `kind` is taken by the envelope, which
+  // names the event rather than the document. `state` and `was` are the derived state now and a
+  // moment ago, so a TRANSITION is `{ "state.done": true, "was.done": false }` where a bare
+  // `{ "state.done": true }` matches again on every later edit of a document done for a week.
+  // `changed` is the keys that moved, pipe-wrapped like `members` (`|done|hasProof|`); `first` is
+  // a first registration and `gone` a row that went away. A re-parse that moved nothing does not
+  // fire at all, which is what keeps the startup sweep from waking every hook in the system.
+  { name: "document.changed", what: "a registered document's row moved — newly registered, a state change, or the leaf lifted out. `state` is the state now, `was` a moment ago", fields: ["id", "docKind", "project", "path", "arc", "members", "by", "state", "was", "changed", "first", "gone"] },
   { name: "page.navigated", what: "a tab went somewhere — fires on every tab, watched or not", fields: ["url", "title", "from", "tabId"] },
   { name: "page.value-changed", what: "a value someone asked us to watch is no longer what it was", fields: ["watch", "label", "from", "to", "url", "selector"] },
   // Ambient like page.* — the HOST samples its own processes (a page that could report its own
