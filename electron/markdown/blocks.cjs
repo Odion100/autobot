@@ -429,12 +429,15 @@ function deriveState(blocks, kind, source) {
   // AND THE THIRD HALF — A GAP CARRIES A CLAIM, which `claims.md` has said all along and nothing
   // enforced. His ruling, 2026-11-13: *"a claim should be in a gap and it should have a proof."*
   //
-  // THE CLAIM IS WHY A GAP CAN BE CLOSED BY SOMEBODY OTHER THAN ITS AUTHOR. It is the one claim in
-  // this system whose SENTENCE and PROOF have different authors: the filer owns neither the code
-  // nor a suite, so they write what they NEEDED; the owner proves it. Without one, the resolver's
-  // account is prose and a sha — they showed their work, and nobody else has a surface to check it
-  // off. Measured the day this landed: zero of the four registered gaps carried one, including the
-  // two that had already reached `done` on evidence alone.
+  // THE CLAIM IS WHAT GIVES A RESOLUTION A SURFACE SOMEBODY CAN CHECK OFF. Without one the account
+  // is prose and a sha — work was shown, and there is nothing to mark. Measured the day this
+  // landed: zero of the four registered gaps carried one, including the two that had already
+  // reached `done` on evidence alone.
+  //
+  // WHO WROTE IT IS NOT A CONDITION, AND NOTHING HERE ASKS. Best is the filer, because a sentence
+  // written before the fix cannot be fitted to what shipped — but a gap filed without one still
+  // has to close, and nobody is chasing the filer down to get it. The resolver writing it is a
+  // claim being made, which is all a claim ever is. The rule is that one EXISTS.
   const hasClaim = claims.length > 0;
   const done =
     kind === "arc"
