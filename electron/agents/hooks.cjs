@@ -98,7 +98,7 @@ const EVENTS = [
   // true } }` asks "is this an arc update?" and `{ arc: "ARC-001" }` aims at one. The id travels
   // rather than the path because the kebab title after it gets renamed, and a path-matching hook
   // would break silently on that.
-  { name: "document.updated", what: "a document someone is a member of was updated — he pressed send, or it auto-updates", fields: ["path", "project", "members", "by", "summary", "threads", "thread", "arc"] },
+  { name: "document.updated", what: "a document someone is a member of was updated — he pressed send, or it auto-updates. `members` is pipe-wrapped: match one with contains `|buapi|`", fields: ["path", "project", "members", "by", "summary", "threads", "thread", "arc"] },
   // THE REGISTRY ANNOUNCES ITSELF — one event, deliberately dumb, because the `when` is where the
   // questions live. See `announceRegistry` in sessions.cjs for why it carries `was` as well as
   // `state`: without the prior, every condition is a LEVEL test and re-fires on every later edit.
@@ -119,7 +119,7 @@ const EVENTS = [
   // beside them, so an irrelevant pair is simply a condition that never matches rather than a
   // wrong one. `values` is what stops a closed set — four kinds, two verdicts — being typed from
   // memory into a free-text box.
-  { name: "document.changed", what: "a registered document's row moved — newly registered, a state change, or the leaf lifted out. `state` is the state now, `was` a moment ago", fields: ["id", "docKind", "project", "path", "arc", "members", "by", "first", "gone", "changed", "state.done", "was.done", "state.verdict", "was.verdict", "state.resolvedDeclared", "state.hasProof", "state.claims.total", "state.objectives.done", "state.objectives.total", "state.retired"], values: { docKind: ["arc", "rfc", "report", "gap"], first: [true, false], gone: [true, false], "state.done": [true, false], "was.done": [true, false], "state.verdict": ["approved", "rejected"], "was.verdict": ["approved", "rejected"], "state.resolvedDeclared": [true], "state.hasProof": [true], "state.retired": [true] } },
+  { name: "document.changed", what: "a registered document's row moved — newly registered, a state change, or the leaf lifted out. Ask a field with `is`, or what it WAS a moment ago with `was`. `members` and `changed` are pipe-wrapped", prior: true, fields: ["id", "docKind", "project", "path", "arc", "members", "by", "first", "gone", "changed", "state.done", "state.verdict", "state.resolvedDeclared", "state.hasProof", "state.claims.total", "state.objectives.done", "state.objectives.total", "state.retired"], values: { docKind: ["arc", "rfc", "report", "gap"], first: [true, false], gone: [true, false], "state.done": [true, false], "state.verdict": ["approved", "rejected"], "state.resolvedDeclared": [true], "state.hasProof": [true], "state.retired": [true] } },
   { name: "page.navigated", what: "a tab went somewhere — fires on every tab, watched or not", fields: ["url", "title", "from", "tabId"] },
   { name: "page.value-changed", what: "a value someone asked us to watch is no longer what it was", fields: ["watch", "label", "from", "to", "url", "selector"] },
   // Ambient like page.* — the HOST samples its own processes (a page that could report its own
@@ -140,6 +140,7 @@ const EVENTS = [
 // API has reported a limit event; nothing here is invented.
 const AMBIENT = [
   { name: "ctxPct", what: "context window fill % of the session the event belongs to" },
+  { name: "quietMin", what: "minutes this session has been quiet, 0 while a turn is in flight — so \"only while I am free\" is sayable on any event. It FILTERS: a match arriving mid-turn is dropped, not held. To hold one until the quiet comes, set the hook's `deliver` to `idle`" },
   { name: "quotaStatus", what: "last account quota status the API reported (e.g. rejected) — absent until one arrives" },
   { name: "quotaType", what: "which limit that report named — five_hour | weekly — absent until one arrives" },
   { name: "quotaResetsInMin", what: "minutes until that limit resets, at fire time — absent until one arrives" },
@@ -246,6 +247,11 @@ function testOne(value, cond) {
     switch (op) {
       case "equals": if (s !== String(arg)) return false; break;
       case "not": if (s === String(arg)) return false; break;
+      // The prior pair compares exactly like equals/not — matchesWhen has already pointed `s` at
+      // the previous snapshot, so there is nothing different to do here. One definition of what
+      // equality means, whichever snapshot is being asked about.
+      case "was": if (s !== String(arg)) return false; break;
+      case "wasNot": if (s === String(arg)) return false; break;
       // SUBSTRING MATCHING IS CASE-INSENSITIVE, and that is a decision, not a shortcut. These
       // operators are overwhelmingly pointed at HUMAN text — a trigger word in a message, a
       // fragment of a command — and a human typing "hookTest" means the same thing they meant when
@@ -276,7 +282,10 @@ function testOne(value, cond) {
 // `when: {}` means "always, for this event" — the common case, and it reads right.
 function matchesWhen(when, event) {
   if (!when || typeof when !== "object") return true;
-  return Object.entries(when).every(([field, cond]) => testOne(at(event, field), cond));
+  return Object.entries(when).every(([field, cond]) => {
+    const op = cond && typeof cond === "object" && !Array.isArray(cond) ? Object.keys(cond)[0] : "";
+    return testOne(at(event, PRIOR_OPS.has(op) ? priorField(field) : field), cond);
+  });
 }
 
 // THE OPERATORS, NAMED ONCE. testOne's default case refuses an operator it does not know, which is
@@ -284,17 +293,41 @@ function matchesWhen(when, event) {
 // TYPO into a condition that is false forever: a hook that looks correct, lists correctly, and
 // never fires. So the same vocabulary is checkable at a writing door, where somebody is watching.
 // Derived from the switch by hand and kept beside it on purpose; a test asserts they agree.
-const OPS = ["equals", "not", "contains", "startsWith", "endsWith", "matches", "in", "gt", "gte", "lt", "lte", "exists"];
+const OPS = ["equals", "not", "contains", "startsWith", "endsWith", "matches", "in", "gt", "gte", "lt", "lte", "exists", "was", "wasNot"];
+
+// `was` / `wasNot` — THE OPERATOR READS A DIFFERENT SNAPSHOT, which is the only operator pair here
+// that changes WHICH value is tested rather than how. His design: one field with `is | is not | was
+// | was not` beside it, instead of a field list doubled into `state.x` and `was.x`. A transition is
+// then two ordinary rows — `done is true`, `done was false` — which is what anybody would write.
+//
+// THE FIELD NAME IS THE SAME EITHER WAY: `state.done` under `was` reads `was.done`. The `state.`
+// prefix is stripped because the prior is stored as a sibling of the current state, not inside it.
+//
+// AND IT IS ONLY OFFERED WHERE THE EVENT DECLARES A PRIOR (`prior: true`). Two of the twenty-five
+// carry one. An operator offered where there is nothing to read is a condition that is FALSE
+// FOREVER — a hook that writes correctly, lists correctly and never fires, which is the exact
+// failure `checkWhen` exists to catch at the writing door rather than at 3am.
+const PRIOR_OPS = new Set(["was", "wasNot"]);
+const priorField = (field) => "was." + String(field).replace(/^state\./, "");
 
 // "" when the condition is usable, otherwise the sentence to refuse with.
-function checkWhen(when) {
+//
+// `on` IS TAKEN SO THE PRIOR PAIR CAN BE CHECKED AGAINST THE EVENT. `was` is the one operator whose
+// usability is not a property of the condition alone — it reads a snapshot only some events carry,
+// and on the rest it is false forever in exactly the way an unknown operator is. Refusing it here
+// is the same discipline, at the same door, for the same reason.
+function checkWhen(when, on = "") {
   if (when == null || when === "") return "";
   if (typeof when !== "object" || Array.isArray(when)) return "a condition is an object of field -> test, like {\"trigger\": \"auto\"}";
+  const ev = String(on || "") ? EVENTS.find((e) => e.name === String(on)) : null;
   for (const [field, cond] of Object.entries(when)) {
     if (cond === null || typeof cond !== "object" || Array.isArray(cond)) continue; // a bare value is an equality test
-    for (const op of Object.keys(cond))
+    for (const op of Object.keys(cond)) {
       if (!OPS.includes(op))
         return `"${op}" is not an operator (on field "${field}"). A condition with an operator I do not know is false forever — the hook would list correctly and never fire. Operators: ${OPS.join(" ")}`;
+      if (PRIOR_OPS.has(op) && ev && !ev.prior)
+        return `"${op}" asks what "${field}" WAS, and ${ev.name} carries no previous value — the condition would be false forever. Events that do: ${EVENTS.filter((e) => e.prior).map((e) => e.name).join(", ") || "none"}`;
+    }
   }
   return "";
 }
@@ -337,9 +370,19 @@ const eventForMoment = (m) => MOMENTS[String(m || "").trim()] || "";
 const IN_TURN_EVENTS = new Set(["tool.call", "tool.result", "permission.request", "file.changed"]);
 
 // "now" | "turn-end"
+// THREE MOMENTS, AND THE THIRD IS NOT A LONGER SECOND. `now` lands beside the action. `turn-end`
+// waits for the turn's edge, because a pointer on the input queue competes with what the human just
+// asked for. `idle` waits for the session to go genuinely QUIET — because a turn boundary inside an
+// hour of work is still an interruption, and "always tell me, just not now" had no way to be said.
+//
+// IT IS A SCHEDULE, NOT A FILTER, and that is the whole distinction from `{quietMin: {gte: 10}}` in
+// a `when`: the condition DROPS a match that arrives while you are busy, this one KEEPS it and
+// hands it over when the quiet comes. Both are legitimate and they are not alternatives — his
+// words: *"I knew what I was doing with idle and if you missed the event, that was okay. That's
+// still a valid thing. But deferring it is also a valid thing."*
 function deliverAt(hook = {}) {
   const d = String(hook.deliver || "").trim();
-  if (d === "now" || d === "turn-end") return d;
+  if (d === "now" || d === "turn-end" || d === "idle") return d;
   return IN_TURN_EVENTS.has(String(hook.on || "")) ? "now" : "turn-end";
 }
 
@@ -984,7 +1027,7 @@ function save(rec = {}) {
   // and the event name: testOne() correctly refuses an unknown operator at fire time, which turns a
   // typo into a hook that is false forever and looks perfect in every list.
   {
-    const bad = checkWhen(rec.when);
+    const bad = checkWhen(rec.when, rec.on);
     if (bad) throw new Error(bad);
   }
   // A CONTENT POINTER IS CHECKED AGAINST THE SAME GATE A SUBSCRIPTION IS — it must resolve, and it

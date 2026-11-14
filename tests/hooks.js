@@ -155,10 +155,13 @@ try {
   // list that the switch does not implement would fall through to `default: return false` and the
   // door would be blessing a condition that can never be true.
   {
-    const PASSES = { equals: "x", not: "y", contains: "x", startsWith: "x", endsWith: "x", matches: "^x$", in: ["x"], gt: 1, gte: 5, lt: 9, lte: 5, exists: true };
+    const PASSES = { equals: "x", not: "y", contains: "x", startsWith: "x", endsWith: "x", matches: "^x$", in: ["x"], gt: 1, gte: 5, lt: 9, lte: 5, exists: true, was: "x", wasNot: "y" };
+    // THE FIXTURE CARRIES A PRIOR, because `was`/`wasNot` are the one pair that changes WHICH value
+    // is read rather than how it is compared — against an event with no `was`, they would read
+    // undefined and this check would report them unimplemented when they work exactly as designed.
     const unimplemented = hooks.OPS.filter((op) => {
       const field = ["gt", "gte", "lt", "lte"].includes(op) ? "n" : "f";
-      return !hooks.matchesWhen({ [field]: { [op]: PASSES[op] } }, { f: "x", n: 5 });
+      return !hooks.matchesWhen({ [field]: { [op]: PASSES[op] } }, { f: "x", n: 5, was: { f: "x", n: 5 } });
     });
     eq("every operator the door accepts is one the matcher implements", unimplemented, []);
     ok("...and the list is not quietly short of the switch", hooks.OPS.length === Object.keys(PASSES).length);
@@ -794,6 +797,55 @@ try {
 // Both faults below were found in `document.changed` an hour after it shipped, by him opening the
 // builder and asking what he was supposed to choose. These derive the rule from the catalog itself
 // so the next event cannot repeat either one.
+console.log("\nwas / was not — the operator reads an earlier snapshot");
+{
+  const ev = { kind: "document.changed", docKind: "gap", state: { done: true }, was: { done: false }, quietMin: 12 };
+
+  // A TRANSITION IS TWO ORDINARY ROWS, which is the whole point of the operator form: one field
+  // list instead of one doubled into `state.x` and `was.x`.
+  ok("`done is true` matches the row as it stands now", hooks.matchesWhen({ "state.done": true }, ev));
+  ok("`done was false` matches what it was a moment ago", hooks.matchesWhen({ "state.done": { was: false } }, ev));
+  ok("…and together they are 'just became done'", hooks.matchesWhen({ "state.done": true }, ev) && hooks.matchesWhen({ "state.done": { was: false } }, ev));
+  ok("`done was true` does not — it was false", !hooks.matchesWhen({ "state.done": { was: true } }, ev));
+  ok("`wasNot` is the negation of the same snapshot", hooks.matchesWhen({ "state.done": { wasNot: true } }, ev));
+
+  // THE PREFIX IS STRIPPED, because the prior is a SIBLING of the current state rather than inside
+  // it — so the field a human picks is the same name under either operator.
+  ok("a dotted field reads the same leaf off the prior", hooks.matchesWhen({ "state.claims.total": { was: 0 } },
+    { kind: "document.changed", state: { claims: { total: 1 } }, was: { claims: { total: 0 } } }));
+
+  // AND IT IS REFUSED AT THE WRITING DOOR where the event carries no prior — the same treatment an
+  // unknown operator gets, for the same reason: false forever, and perfect in every list.
+  ok("`was` is allowed on an event that declares a prior", hooks.checkWhen({ "state.done": { was: false } }, "document.changed") === "");
+  const refused = hooks.checkWhen({ quietMin: { was: 5 } }, "idle");
+  ok("…and refused on one that does not, by name", /carries no previous value/.test(refused) && /idle/.test(refused));
+  ok("…and the refusal says which events DO carry one", /document\.changed/.test(refused));
+  eq("every event declaring a prior actually ships a `was` field in its payload",
+    hooks.EVENTS.filter((e) => e.prior).map((e) => e.name).filter((n) => {
+      const d = hooks.EVENTS.find((e) => e.name === n);
+      return !(d.fields || []).some((f) => f.startsWith("state.")) && !(d.fields || []).includes("to");
+    }), []);
+}
+
+console.log("\nthe three delivery moments — and the one that is a schedule, not a filter");
+{
+  ok("`idle` is honoured as a delivery moment", hooks.deliverAt({ deliver: "idle", on: "document.changed" }) === "idle");
+  ok("a session-level event with nothing set still defaults to turn-end", hooks.deliverAt({ on: "document.changed" }) === "turn-end");
+  ok("an in-turn event with nothing set still defaults to now", hooks.deliverAt({ on: "tool.call" }) === "now");
+  ok("an unreadable deliver falls back to the event's default rather than being honoured", hooks.deliverAt({ deliver: "whenever", on: "tool.call" }) === "now");
+
+  // THE DISTINCTION, ASSERTED. `quietMin` in a `when` is a FILTER — a match arriving mid-turn is
+  // dropped. `deliver: "idle"` is a SCHEDULE — the match counts and waits. Both are legitimate and
+  // they are not alternatives, which is why the condition cannot express the second one.
+  const busy = { kind: "document.changed", docKind: "gap", quietMin: 0 };
+  const free = { kind: "document.changed", docKind: "gap", quietMin: 12 };
+  ok("the filter drops a match that arrives while the session works", !hooks.matchesWhen({ quietMin: { gte: 10 } }, busy));
+  ok("…and passes the same match once it is quiet", hooks.matchesWhen({ quietMin: { gte: 10 } }, free));
+  ok("the schedule does not look at the condition at all — it is about WHEN the pointer lands",
+    hooks.deliverAt({ deliver: "idle", on: "document.changed", when: { quietMin: { gte: 10 } } }) === "idle");
+  ok("`quietMin` is declared ambient, so it is sayable on any event", (hooks.AMBIENT || []).some((a) => a.name === "quietMin"));
+}
+
 console.log("\nthe event catalog is a writing surface, and these are its promises");
 {
   // A `what` THAT SPELLS OUT A CLOSED SET MUST DECLARE IT. `session.thinking`'s display modes and

@@ -756,8 +756,13 @@ function idleWakeMs(s) {
   if (!carries.length) return mins.length ? Math.min(...mins) * 60000 : 0;
   try {
     for (const h of hooks.list()) {
-      if (h.on !== "idle" || h.enabled === false) continue;
+      if (h.enabled === false) continue;
       if (!carries.includes(h.name)) continue;
+      // A HOOK HELD FOR THE QUIET IS A LISTENER WHATEVER EVENT IT WATCHES. `deliver: "idle"` on a
+      // `document.changed` hook needs this clock running or its pointer waits for a quiet nobody
+      // is measuring — the same dead-verb shape the nudge floor above exists to prevent.
+      const waits = hooks.deliverAt(h) === "idle";
+      if (h.on !== "idle" && !waits) continue;
       const q = (h.when || {}).quietMin || {};
       const n = Number(q.gte != null ? q.gte : q.gt);
       // a hook that names no duration wants any quiet at all, so it sets the floor
@@ -788,9 +793,26 @@ function armIdle(s) {
     const quietMin = Math.floor((Date.now() - (s.quietSince || Date.now())) / 60000);
     if (quietMin < 1) return;
     try { fireHooks(s, { kind: "idle", quietMin }); } catch {}
+    // AND THE DEFERRED POINTERS GO NOW, because this is the moment they were waiting for. After
+    // fireHooks, so a `deliver: "idle"` hook on the `idle` event itself is handed over in the same
+    // tick it matched rather than the next one.
+    try { flushIdleHooks(s); } catch {}
     try { maybeNudge(s, quietMin); } catch {}
   }, every);
   if (s.idleTimer.unref) s.idleTimer.unref();
+}
+
+// WHAT WAS HELD FOR THE QUIET, handed over now. Drained before delivering so a pointer whose own
+// turn starts mid-flush cannot be handed over twice, and cleared on the way out either way — a
+// pointer that failed to deliver is not re-tried forever, which would make one bad hook permanent.
+function flushIdleHooks(s) {
+  if (!s.idleHooks || !s.idleHooks.size) return 0;
+  const held = [...s.idleHooks.values()];
+  s.idleHooks.clear();
+  for (const { hook, event } of held) {
+    try { deliverHook(s, hook, event); } catch {}
+  }
+  return held.length;
 }
 
 // Called from the pump the moment the SDK yields. The counter is what makes "at most once per
@@ -847,8 +869,27 @@ function fireHooks(s, event) {
   // kind. Stamped on a copy — the emitted event that feeds/history see stays exactly what
   // happened. Absent means unknown: the quota trio exists only after the API reported a limit.
   const win = contextWindowOf(s.model);
+  // `quietMin` IS AMBIENT TOO, so "only while I am free" is sayable on ANY event rather than only
+  // on `idle`. His ask: *"could we make idle one of the query values in when… say document change,
+  // and also when idle, so even if the document changed while you work it wouldn't interrupt you."*
+  //
+  // AND IT IS A FILTER, WHICH IS THE HALF WORTH KNOWING. A `when` decides whether this fire counts,
+  // so `{quietMin: {gte: 10}}` on a busy session DROPS the match — it does not hold it. That is a
+  // legitimate thing to want (his words: *"if you missed the event, that was okay"*) and it is not
+  // the same thing as waiting: holding a pointer until the quiet arrives is `deliver: "idle"`.
+  //
+  // DERIVED FROM THE CLOCK, never an accumulator, the same rule `armIdle` states: a throttled or
+  // slept timer must not be able to make this lie. Zero while a turn is in flight, because quiet
+  // during work is not quiet. Never CLOBBERS an event that carries its own — `idle` computes the
+  // same number from the same field, and an ambient stamp overwriting an event's own fact would be
+  // the surface testifying over the thing that happened.
+  const quiet =
+    s.turnActive || s.toolsInFlight > 0 || !s.quietSince
+      ? 0
+      : Math.floor((Date.now() - s.quietSince) / 60000);
   const ev = {
     ...event,
+    ...(event.quietMin == null ? { quietMin: quiet } : {}),
     ...(win && s.lastCtxSnapshot ? { ctxPct: Math.round((s.lastCtxSnapshot / win) * 100) } : {}),
     ...(lastQuota
       ? {
@@ -883,6 +924,18 @@ function fireHooks(s, event) {
     // to the action. A session-level pointer is HELD for the yield: pushing it now would put it on
     // the input queue beside the request the human just made, where it competes with the thing he
     // asked for and loses.
+    // HELD FOR THE QUIET, not for the turn's edge. `turn-end` waits for a boundary, and a boundary
+    // inside an hour of work is still an interruption — so this is the third moment: always tell
+    // me, just not now. Keyed by name like the turn-end holder, so a hook matching repeatedly
+    // while the session works hands over ONE pointer carrying the freshest match.
+    //
+    // THE IDLE TICK IS WHAT FLUSHES IT, and `idleWakeMs` counts these hooks as listeners for
+    // exactly that reason: an agent carrying one but no `on: idle` hook would otherwise run no
+    // clock, and the pointer would wait for a quiet nobody is measuring.
+    if (hooks.deliverAt(h) === "idle") {
+      s.idleHooks.set(h.name, { hook: h, event });
+      continue;
+    }
     if (hooks.deliverAt(h) === "turn-end") {
       // Keyed by name, so a hook that matched three events inside one turn is ONE pointer. The
       // newest match wins the payload — for a threshold hook that is the freshest reading, which
@@ -2766,6 +2819,8 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
     turnEndTimer: null,
     idleTimer: null,
     quietSince: 0,
+    idleHooks: new Map(), // pointers held for the quiet — see flushIdleHooks
+
     // THE CARRY LIST AT BIRTH — kept as the fallback only. `carriesOf()` below is what the fire
     // path and the idle clock actually ask, because this snapshot going stale is the whole bug.
     carriesHooks: (agent && Array.isArray(agent.def && agent.def.hooks) ? agent.def.hooks : []),
