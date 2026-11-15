@@ -825,7 +825,8 @@ body {
   cursor: zoom-in;
 }
 
-/* FIND IN PAGE — the chrome's bar, floated over the strip's right end, above every view. */
+/* FIND IN PAGE — the chrome's bar, floated over the strip's right end, above every view.
+   Themed with the chrome's own variables so light and dark are both honest. */
 .findbar {
   position: fixed;
   top: 6px;
@@ -836,35 +837,36 @@ body {
   gap: 6px;
   padding: 5px 8px;
   border-radius: 8px;
-  background: #171b22;
-  border: 1px solid #2b313c;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  background: var(--sv-surface);
+  border: 1px solid var(--sv-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
   -webkit-app-region: no-drag;
 }
 .findbar input {
   -webkit-app-region: no-drag;
   width: 200px;
-  background: #0f1319;
-  border: 1px solid #2b313c;
+  background: var(--sv-bg);
+  border: 1px solid var(--sv-border);
   border-radius: 5px;
-  color: #d6dbe4;
+  color: var(--sv-text-strong);
   font-size: 12px;
   padding: 4px 7px;
   outline: none;
 }
-.findbar input:focus { border-color: #4a5468; }
-.findbar-count { min-width: 44px; text-align: right; font-size: 11px; color: #8b93a3; font-variant-numeric: tabular-nums; }
+.findbar input::placeholder { color: var(--sv-text-faint); }
+.findbar input:focus { border-color: var(--sv-blue); }
+.findbar-count { min-width: 44px; text-align: right; font-size: 11px; color: var(--sv-text-muted); font-variant-numeric: tabular-nums; }
 .findbar button {
   -webkit-app-region: no-drag;
   background: none;
   border: none;
-  color: #aab2c0;
+  color: var(--sv-text-muted);
   font-size: 14px;
   cursor: pointer;
   padding: 2px 5px;
   border-radius: 4px;
 }
-.findbar button:hover { background: #242a34; color: #e6eaf1; }
+.findbar button:hover { background: var(--sv-hover); color: var(--sv-text-strong); }
 .findbar-x { font-size: 11px; }
 
 /* The active tab's zoom, only when it is not 100% — press to reset, like Chrome's bubble but standing. */
@@ -874,12 +876,12 @@ body {
   right: 240px;
   z-index: 59;
   font-size: 11px;
-  color: #aab2c0;
-  background: #171b22;
-  border: 1px solid #2b313c;
+  color: var(--sv-text-muted);
+  background: var(--sv-surface);
+  border: 1px solid var(--sv-border);
   border-radius: 10px;
   padding: 2px 8px;
   cursor: pointer;
   -webkit-app-region: no-drag;
 }
-.zoom-chip:hover { color: #e6eaf1; }
+.zoom-chip:hover { color: var(--sv-text-strong); }

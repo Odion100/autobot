@@ -67,7 +67,8 @@ function FindBar({ activeId }) {
   useEffect(() => {
     const offOpen = window.autobot.find.onOpen(() => {
       setOpen(true);
-      setTimeout(() => { inputRef.current?.focus(); inputRef.current?.select(); }, 0);
+      // two beats: at mount, and after main's delayed focus-claim has landed
+      for (const ms of [0, 120]) setTimeout(() => { window.focus(); inputRef.current?.focus(); inputRef.current?.select(); }, ms);
     });
     const offClose = window.autobot.find.onClose(() => close());
     const offResult = window.autobot.find.onResult((r) => setHit(r));
@@ -91,7 +92,7 @@ function FindBar({ activeId }) {
   // chrome focus, then the input takes it.
   const claimFocus = () => {
     window.autobot.tabs("focusChrome", {});
-    setTimeout(() => inputRef.current?.focus(), 0);
+    for (const ms of [0, 120]) setTimeout(() => { window.focus(); inputRef.current?.focus(); }, ms);
   };
   return (
     <div className="findbar" onPointerDown={claimFocus}>

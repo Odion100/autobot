@@ -272,6 +272,15 @@ function zoomActive(dir) {
   broadcast();
 }
 
+// Pulling the macOS first responder off a page view takes more than webContents.focus() — the
+// window focuses first, then the chrome's webContents, and again a beat later so a React render
+// that was mid-mount (the find bar opening) cannot lose the race.
+function claimChromeFocus() {
+  const grab = () => { try { win.focus(); win.webContents.focus(); } catch {} };
+  grab();
+  setTimeout(grab, 80);
+}
+
 // ⌘= / ⌘- / ⌘0 and ⌘F — wired on the chrome's webContents AND every tab's, because focus can sit
 // in either and a shortcut that only works in one reads as broken. Escape reaches the chrome so an
 // open find bar can close from wherever it was pressed.
@@ -285,7 +294,8 @@ function wireFindZoomKeys(wc) {
     if (mod && k === "0") { e.preventDefault(); zoomActive("reset"); return; }
     if (mod && k.toLowerCase() === "f" && !input.alt && !input.shift) {
       e.preventDefault();
-      try { win.webContents.send("autobot:find-open"); win.webContents.focus(); } catch {}
+      try { win.webContents.send("autobot:find-open"); } catch {}
+      claimChromeFocus();
       return;
     }
     if (k === "Escape") { try { win.webContents.send("autobot:find-close"); } catch {} }
@@ -478,7 +488,7 @@ ipcMain.handle("tabs", (_e, action, payload = {}) => {
     broadcastTheme();
     return { dark: themeDark };
   }
-  if (action === "focusChrome") { try { win.webContents.focus(); } catch {} return state(); }
+  if (action === "focusChrome") { claimChromeFocus(); return state(); }
   if (action === "zoom") { zoomActive(payload.dir === "out" ? "out" : payload.dir === "reset" ? "reset" : "in"); return state(); }
   if (action === "find") {
     const wc = activeWc();
