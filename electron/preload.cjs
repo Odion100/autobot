@@ -4,6 +4,13 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("autobot", {
   tabs: (action, payload) => ipcRenderer.invoke("tabs", action, payload),
+  // Find-in-page: the bar lives in the chrome; open/close arrive from shortcuts pressed anywhere,
+  // results from whichever tab is being searched.
+  find: {
+    onOpen: (cb) => { const l = () => cb(); ipcRenderer.on("autobot:find-open", l); return () => ipcRenderer.removeListener("autobot:find-open", l); },
+    onClose: (cb) => { const l = () => cb(); ipcRenderer.on("autobot:find-close", l); return () => ipcRenderer.removeListener("autobot:find-close", l); },
+    onResult: (cb) => { const l = (_e, r) => cb(r); ipcRenderer.on("autobot:find", l); return () => ipcRenderer.removeListener("autobot:find", l); },
+  },
   onState: (cb) => {
     const listener = (_e, s) => cb(s);
     ipcRenderer.on("autobot:state", listener);

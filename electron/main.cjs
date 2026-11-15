@@ -91,6 +91,7 @@ function state() {
       loading: t.view.webContents.isLoading(),
       canGoBack: history(t.view.webContents).canGoBack(),
       canGoForward: history(t.view.webContents).canGoForward(),
+      zoom: Math.round((t.view.webContents.getZoomFactor() || 1) * 100),
     })),
     // registry.current(), not the require-time APPS snapshot — a freshly added app has to
     // appear without a restart, or "+ add app" writes a file and looks like it did nothing.
@@ -259,6 +260,38 @@ function wireContextMenu(wc) {
   });
 }
 
+const activeWc = () => { const t = tabs.find((x) => x.id === activeId); return t ? t.view.webContents : null; };
+
+// Browser-level zoom, Chrome's levels: ±0.5 zoom-level steps on the ACTIVE tab, whichever surface
+// the keys landed in. Reset is 0. The page never sees these — the shell owns them, like a browser.
+function zoomActive(dir) {
+  const wc = activeWc();
+  if (!wc) return;
+  if (dir === "reset") wc.setZoomLevel(0);
+  else wc.setZoomLevel(Math.max(-8, Math.min(9, wc.getZoomLevel() + (dir === "in" ? 0.5 : -0.5))));
+  broadcast();
+}
+
+// ⌘= / ⌘- / ⌘0 and ⌘F — wired on the chrome's webContents AND every tab's, because focus can sit
+// in either and a shortcut that only works in one reads as broken. Escape reaches the chrome so an
+// open find bar can close from wherever it was pressed.
+function wireFindZoomKeys(wc) {
+  wc.on("before-input-event", (e, input) => {
+    if (input.type !== "keyDown") return;
+    const mod = input.meta || input.control;
+    const k = String(input.key || "");
+    if (mod && (k === "=" || k === "+")) { e.preventDefault(); zoomActive("in"); return; }
+    if (mod && k === "-") { e.preventDefault(); zoomActive("out"); return; }
+    if (mod && k === "0") { e.preventDefault(); zoomActive("reset"); return; }
+    if (mod && k.toLowerCase() === "f" && !input.alt && !input.shift) {
+      e.preventDefault();
+      try { win.webContents.send("autobot:find-open"); win.webContents.focus(); } catch {}
+      return;
+    }
+    if (k === "Escape") { try { win.webContents.send("autobot:find-close"); } catch {} }
+  });
+}
+
 function addTab({ url, kind = "web", title = "", appId = null, activate = true }) {
   // Local-app tabs get the host bridge (window.systemview.terminal per RFC-001's
   // frozen transport contract); the landing page gets its few verbs; plain web
@@ -299,6 +332,11 @@ function addTab({ url, kind = "web", title = "", appId = null, activate = true }
     try { wc.send("autobot:theme", { dark: themeDark }); } catch {}
   });
   wireContextMenu(wc);
+  wireFindZoomKeys(wc);
+  // find-in-page results belong to the chrome's find bar — counts, not positions
+  wc.on("found-in-page", (_e, r) => {
+    try { win.webContents.send("autobot:find", { tabId: tab.id, matches: r.matches, active: r.activeMatchOrdinal }); } catch {}
+  });
   wc.loadURL(url);
   if (activate) setActive(tab.id);
   else { layout(); broadcast(); }
@@ -440,6 +478,17 @@ ipcMain.handle("tabs", (_e, action, payload = {}) => {
     broadcastTheme();
     return { dark: themeDark };
   }
+  if (action === "zoom") { zoomActive(payload.dir === "out" ? "out" : payload.dir === "reset" ? "reset" : "in"); return state(); }
+  if (action === "find") {
+    const wc = activeWc();
+    if (wc && payload.text) wc.findInPage(String(payload.text), { forward: payload.forward !== false, findNext: payload.findNext === true });
+    return state();
+  }
+  if (action === "findStop") {
+    const wc = activeWc();
+    if (wc) wc.stopFindInPage(payload.keep ? "keepSelection" : "clearSelection");
+    return state();
+  }
   const tab = tabs.find((t) => t.id === (payload.id ?? activeId));
   switch (action) {
     case "state": return state();
@@ -550,6 +599,7 @@ app.whenReady().then(async () => {
   // force them back if some window state (Split View, Stage Manager) hid them; calling it
   // with true is a no-op when they were already visible, so it costs nothing to be sure.
   try { win.setWindowButtonVisibility(true); } catch {}
+  wireFindZoomKeys(win.webContents);
   // the reserve follows the bands, so the chrome has to hear about the transition
   for (const ev of ["enter-full-screen", "leave-full-screen"]) win.on(ev, broadcast);
 

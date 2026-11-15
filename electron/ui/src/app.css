@@ -824,3 +824,60 @@ body {
   margin: 0 0 6px;
   cursor: zoom-in;
 }
+
+/* FIND IN PAGE — the chrome's bar, floated over the strip's right end, above every view. */
+.findbar {
+  position: fixed;
+  top: 6px;
+  right: 16px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #171b22;
+  border: 1px solid #2b313c;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  -webkit-app-region: no-drag;
+}
+.findbar input {
+  width: 200px;
+  background: #0f1319;
+  border: 1px solid #2b313c;
+  border-radius: 5px;
+  color: #d6dbe4;
+  font-size: 12px;
+  padding: 4px 7px;
+  outline: none;
+}
+.findbar input:focus { border-color: #4a5468; }
+.findbar-count { min-width: 44px; text-align: right; font-size: 11px; color: #8b93a3; font-variant-numeric: tabular-nums; }
+.findbar button {
+  background: none;
+  border: none;
+  color: #aab2c0;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+.findbar button:hover { background: #242a34; color: #e6eaf1; }
+.findbar-x { font-size: 11px; }
+
+/* The active tab's zoom, only when it is not 100% — press to reset, like Chrome's bubble but standing. */
+.zoom-chip {
+  position: fixed;
+  top: 12px;
+  right: 240px;
+  z-index: 59;
+  font-size: 11px;
+  color: #aab2c0;
+  background: #171b22;
+  border: 1px solid #2b313c;
+  border-radius: 10px;
+  padding: 2px 8px;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+.zoom-chip:hover { color: #e6eaf1; }

@@ -51,6 +51,61 @@ function Md({ text }) {
 // The shell chrome. Left corner = the app you're IN (logo + name, click to open the
 // switcher). Arrows, then the address as subtle text. Brand rides the far right.
 // Web content renders in native views the main process positions beside the chrome.
+// FIND IN PAGE — the bar is the chrome's, the matches are the active tab's. Opened by ⌘F from
+// anywhere (main sends find-open whichever surface had focus), closed by Escape the same way.
+// Find-as-you-type, Enter walks forward, ⇧Enter back, and the count is the tab's own answer via
+// found-in-page. Switching tabs closes it: a query aimed at one page has no meaning on the next.
+function FindBar({ activeId }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [hit, setHit] = useState(null); // {matches, active}
+  const inputRef = useRef(null);
+  const close = React.useCallback(() => {
+    setOpen(false); setQ(""); setHit(null);
+    window.autobot.tabs("findStop", { keep: false });
+  }, []);
+  useEffect(() => {
+    const offOpen = window.autobot.find.onOpen(() => {
+      setOpen(true);
+      setTimeout(() => { inputRef.current?.focus(); inputRef.current?.select(); }, 0);
+    });
+    const offClose = window.autobot.find.onClose(() => close());
+    const offResult = window.autobot.find.onResult((r) => setHit(r));
+    return () => { offOpen(); offClose(); offResult(); };
+  }, [close]);
+  // the query belongs to the page it was typed over
+  useEffect(() => { if (open) close(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [activeId]);
+  // find as you type, lightly debounced so a fast typist is one search, not eight
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => {
+      if (q) window.autobot.tabs("find", { text: q });
+      else { setHit(null); window.autobot.tabs("findStop", { keep: false }); }
+    }, 120);
+    return () => clearTimeout(t);
+  }, [q, open]);
+  if (!open) return null;
+  const step = (forward) => q && window.autobot.tabs("find", { text: q, forward, findNext: true });
+  return (
+    <div className="findbar">
+      <input
+        ref={inputRef}
+        value={q}
+        placeholder="find in page"
+        onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") { e.preventDefault(); step(!e.shiftKey); }
+          if (e.key === "Escape") { e.preventDefault(); close(); }
+        }}
+      />
+      <span className="findbar-count">{q ? (hit ? `${hit.active}/${hit.matches}` : "…") : ""}</span>
+      <button type="button" onClick={() => step(false)} title="previous (⇧↵)">‹</button>
+      <button type="button" onClick={() => step(true)} title="next (↵)">›</button>
+      <button type="button" className="findbar-x" onClick={close} title="close (esc)">✕</button>
+    </div>
+  );
+}
+
 export default function App() {
   const [state, setState] = useState({ tabs: [], apps: [], activeId: null, agentsOpen: false });
   const [urlDraft, setUrlDraft] = useState(null);
@@ -205,8 +260,16 @@ export default function App() {
     return { left: dockW, right: rightInset, top: y, height: 6, cursor: "row-resize" };
   })();
 
+  const activeTab = state.tabs.find((t) => t.id === state.activeId);
   return (
     <div className={`chrome ${dockOpen ? "" : "dock-closed"} ${state.fullScreen ? "fullscreen" : ""}`}>
+      <FindBar activeId={state.activeId} />
+      {activeTab && activeTab.zoom && activeTab.zoom !== 100 ? (
+        <button type="button" className="zoom-chip" title="⌘0 resets"
+                onClick={() => window.autobot.tabs("zoom", { dir: "reset" })}>
+          {activeTab.zoom}%
+        </button>
+      ) : null}
       {dragTab !== null && (
         <div className="split-overlay">
           <div className={`drop-zone right ${dropSide === "right" ? "hot" : ""}`}>◨ side by side</div>
