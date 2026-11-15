@@ -86,8 +86,15 @@ function FindBar({ activeId }) {
   }, [q, open]);
   if (!open) return null;
   const step = (forward) => q && window.autobot.tabs("find", { text: q, forward, findNext: true });
+  // A click is not enough: with WebContentsViews present, keyboard focus stays on the page view
+  // until the window's own webContents claims it — so pressing into the bar asks main to hand the
+  // chrome focus, then the input takes it.
+  const claimFocus = () => {
+    window.autobot.tabs("focusChrome", {});
+    setTimeout(() => inputRef.current?.focus(), 0);
+  };
   return (
-    <div className="findbar">
+    <div className="findbar" onPointerDown={claimFocus}>
       <input
         ref={inputRef}
         value={q}

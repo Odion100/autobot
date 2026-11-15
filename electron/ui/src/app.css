@@ -842,6 +842,7 @@ body {
   -webkit-app-region: no-drag;
 }
 .findbar input {
+  -webkit-app-region: no-drag;
   width: 200px;
   background: #0f1319;
   border: 1px solid #2b313c;
@@ -854,6 +855,7 @@ body {
 .findbar input:focus { border-color: #4a5468; }
 .findbar-count { min-width: 44px; text-align: right; font-size: 11px; color: #8b93a3; font-variant-numeric: tabular-nums; }
 .findbar button {
+  -webkit-app-region: no-drag;
   background: none;
   border: none;
   color: #aab2c0;

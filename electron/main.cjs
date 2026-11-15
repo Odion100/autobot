@@ -478,6 +478,7 @@ ipcMain.handle("tabs", (_e, action, payload = {}) => {
     broadcastTheme();
     return { dark: themeDark };
   }
+  if (action === "focusChrome") { try { win.webContents.focus(); } catch {} return state(); }
   if (action === "zoom") { zoomActive(payload.dir === "out" ? "out" : payload.dir === "reset" ? "reset" : "in"); return state(); }
   if (action === "find") {
     const wc = activeWc();
