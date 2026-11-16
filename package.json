@@ -45,6 +45,7 @@
     "smoke:app": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_APPSMOKE=1 node electron/launch.js",
     "smoke:shot": "node tests/shot.js",
     "smoke:documents": "node tests/documents.js",
+    "smoke:arcnest": "node tests/arc-nesting.js",
     "smoke:wake": "node tests/wake.js",
     "smoke:voice": "node tests/voice.js",
     "smoke:attachments": "node tests/attachments.js",

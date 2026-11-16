@@ -11,7 +11,12 @@
 // an RFC is the one relationship the registry holds, because "what is being built for this arc" is
 // a question the system should answer without a grep.
 const REGISTRATION = {
-  arc: { kind: "arc", id: "id" },
+  // AN ARC CAN SERVE AN OBJECTIVE TOO (his design, 2026-11-16): a child arc carries
+  // `arc=<PARENT>-O-<name>` on its own leaf and attaches as a PLAN, exactly as an RFC does —
+  // decomposition of one multi-piece objective, the same derivation one level up. Without the
+  // relation here the attr is parsed and thrown away, so the attachment never reaches the row
+  // and nothing downstream can see it.
+  arc: { kind: "arc", id: "id", relation: "arc" },
   rfc: { kind: "rfc", id: "id", relation: "arc" },
   report: { kind: "report", id: "id" },
   // A gap is written INTO ANOTHER PROJECT'S repo by the agent who hit it there — a bug, or a
@@ -570,7 +575,12 @@ function deriveState(blocks, kind, source) {
  * arc at large and claims no objective, which is the answer, not a parse failure.
  */
 const arcOfAddress = (addr) => {
-  const m = /^(.+)-O\d+$/i.exec(String(addr || "").trim());
+  // `O<digits>` or `O-<name>` — the objective id is a name, not a position (his rule, 2026-11-16),
+  // and this was the third parser holding the old digits-only shape after the window and the hub
+  // widened: a plan at `arc=MOCK-ARC-O-feed-rows` stripped to nothing here, so `planned` stayed 0
+  // and the arc read honestly unplanned about an attachment that existed. Greedy, last `-O` wins —
+  // the same one rule as the other two.
+  const m = /^(.+)-(O(?:\d+|-[a-z0-9][\w-]*))$/i.exec(String(addr || "").trim());
   return m ? m[1].toUpperCase() : "";
 };
 
@@ -600,7 +610,7 @@ const arcOfAddress = (addr) => {
  */
 function deriveArc(blocks, arcId, rows) {
   const objectives = (blocks || []).filter((b) => b.name === "objective");
-  if (!objectives.length || !arcId) return { planned: 0, complete: 0 };
+  if (!objectives.length || !arcId) return { planned: 0, complete: 0, claims: { met: 0, total: 0 } };
   // The plans grouped by the address each one claims. A plan whose `arc=` names only the ARC (the
   // old way) lands under `ARC-004`, which matches no objective address — so it plans nothing, and
   // that is the honest answer rather than crediting it to all of them.
@@ -608,20 +618,50 @@ function deriveArc(blocks, arcId, rows) {
   for (const r of rows || []) {
     const addr = String((r && r.arc) || "").trim().toUpperCase();
     if (!addr) continue;
+    // A DOCUMENT IS NEVER ITS OWN PLAN. An arc leaf pointing `arc=` at one of its own objectives
+    // would otherwise count the document as serving itself — a free `planned` with no work behind
+    // it, and the smallest cycle there is.
+    if (String((r && r.id) || "").toUpperCase() === String(arcId).toUpperCase()) continue;
     if (!plansAt.has(addr)) plansAt.set(addr, []);
     plansAt.get(addr).push(r);
   }
+  // SETTLED, IN THE PLAN'S OWN KIND'S VOCABULARY. An rfc row carries `state.settled` as a flag; an
+  // arc row never does — its settled is DERIVED (every objective planned and complete, under a
+  // granted verdict), which is exactly what makes it the one state nothing can press into place.
+  // Reading only the flag would hold a parent objective open forever over a child arc that finished.
+  const settledOf = (p) => {
+    const st = (p && p.state) || {};
+    if (p && p.kind === "arc") {
+      const v = String(st.verdict || "").toLowerCase();
+      if (!v || v === "rejected") return false;
+      const o = st.objectives || {};
+      const total = Number(o.total) || 0;
+      return total > 0 && Number(o.planned) === total && Number(o.complete) === total;
+    }
+    return !!st.settled;
+  };
   let planned = 0;
   let complete = 0;
+  // THE CLAIMS ROLL UP (2026-11-16): the sum over every plan serving this arc's objectives rides
+  // the arc's own row as `state.claims`, so a child arc contributes its claims to ITS parent the
+  // same way an rfc does — the composition is data, re-derived bottom-up by the climb, never a
+  // recursive walk here. Without this a parent's bar reads 0/0 over a child arc full of met claims,
+  // which is the bar lying in the direction of nothing-happened.
+  const claims = { met: 0, total: 0 };
   for (const o of objectives) {
     const id = String((o.attrs || {}).id || "").trim();
     if (!id) continue;
     const plans = plansAt.get(`${String(arcId).toUpperCase()}-${id.toUpperCase()}`) || [];
     if (!plans.length) continue;
     planned += 1;
-    if (plans.every((p) => !!(p.state && p.state.settled))) complete += 1;
+    if (plans.every(settledOf)) complete += 1;
+    for (const p of plans) {
+      const c = ((p && p.state) || {}).claims || {};
+      claims.met += Number(c.met) || 0;
+      claims.total += Number(c.total) || 0;
+    }
   }
-  return { planned, complete };
+  return { planned, complete, claims };
 }
 
 module.exports = {

@@ -251,7 +251,11 @@ function registerParsed(absPath, reg, blocks, text) {
     // RFC-076 §4.4 slice 4 — `planned` NEEDS THE REGISTRY, folded in here where both the blocks
     // and the rows are in hand.
     if (g.kind === "arc" && state && state.objectives) {
-      state.objectives = { ...state.objectives, ...deriveArc(blocks, g.id, read()) };
+      const folded = deriveArc(blocks, g.id, read());
+      state.objectives = { ...state.objectives, planned: folded.planned, complete: folded.complete };
+      // THE ROLLED-UP CLAIMS RIDE THE ARC'S ROW (2026-11-16) — what lets a child arc count toward
+      // its parent's bar the way an rfc's own claims already do.
+      if (folded.claims && folded.claims.total) state.claims = folded.claims;
     }
     // THE SPEC INVENTORY, recorded by the parse that is already in hand — so that nothing
     // downstream has to parse markdown to find out what a document can run. Per FILE, not per
@@ -260,9 +264,10 @@ function registerParsed(absPath, reg, blocks, text) {
     const row = setState(g.id, state, specsOf(blocks)) || r.row;
     if (!first) first = { row, updated: r.updated };
     // AND A PLAN'S OWN PARSE MOVES ITS ARC (§4.4 point 3) — both ends of a move, per leaf.
-    if (g.kind !== "arc") {
-      new Set([String(g.arc || "").trim(), served].filter(Boolean)).forEach(reparseArcOf);
-    }
+    // AN ARC IS A PLAN TOO (2026-11-16): a child arc carrying `arc=<PARENT>-O-<name>` moves its
+    // parent exactly as an rfc does, so the old `kind !== "arc"` gate is gone. The guard against
+    // an arc moving ITSELF lives in `reparseArcOf`, which refuses a cycle by id.
+    new Set([String(g.arc || "").trim(), served].filter(Boolean)).forEach((a) => reparseArcOf(a, new Set([g.id.toUpperCase()])));
   }
   return { ok: true, registered: true, row: first.row, updated: first.updated, rows: regs.length, refused };
 }
@@ -275,9 +280,18 @@ function registerParsed(absPath, reg, blocks, text) {
  * unreadable arc is not a reason to fail the plan's registration, and a stale `planned` is a
  * smaller wrong than a document that would not register.
  */
-function reparseArcOf(address) {
+function reparseArcOf(address, seen = new Set()) {
   const arcId = arcOfAddress(address);
   if (!arcId) return;
+  // THE CYCLE GUARD, AND IT REFUSES LOUDLY. Arcs can nest (a child arc is a plan of a parent
+  // objective), so a re-derivation CLIMBS: child settles → parent recounts → grandparent recounts.
+  // A→B→A would climb forever; a visited set ends it, and the console says so rather than the
+  // chain quietly stopping — a cycle is a fact about the documents somebody has to fix.
+  if (seen.has(arcId)) {
+    console.warn(`[registry] arc cycle refused: ${[...seen].join(" -> ")} -> ${arcId} — derivation stops here`);
+    return;
+  }
+  seen.add(arcId);
   const arcRow = get(arcId);
   if (!arcRow || arcRow.kind !== "arc") return;
   const abs = absPathOf(arcRow);
@@ -287,8 +301,16 @@ function reparseArcOf(address) {
   Promise.resolve(parse(text))
     .then((blocks) => {
       const st = deriveState(blocks, "arc", text);
-      if (st && st.objectives) st.objectives = { ...st.objectives, ...deriveArc(blocks, arcId, read()) };
+      if (st && st.objectives) {
+        const folded = deriveArc(blocks, arcId, read());
+        st.objectives = { ...st.objectives, planned: folded.planned, complete: folded.complete };
+        if (folded.claims && folded.claims.total) st.claims = folded.claims;
+      }
       setState(arcId, st);
+      // AND THE CLIMB — this arc may itself be a plan of a parent objective. Its state just
+      // changed, so the parent's `complete` count is stale until it recounts.
+      const parent = String((get(arcId) || {}).arc || "").trim();
+      if (parent) reparseArcOf(parent, seen);
       return null;
     })
     .catch(() => null);
