@@ -219,7 +219,11 @@ function registerParsed(absPath, reg, blocks, text) {
     ...new Set(
       (blocks || [])
         .filter((b) => b.name === "objective")
-        .map((b) => String((b.attrs && b.attrs.owner) || "").trim())
+        // ONE OBJECTIVE CAN HAVE SEVERAL HANDS (2026-11-17): `owner=buapi|systemview-test`, the
+        // same pipe/comma list `needs` takes — split, so a member lookup finds EVERY owner, not
+        // an agent nobody is named "buapi|systemview-test".
+        .flatMap((b) => String((b.attrs && b.attrs.owner) || "").split(/[|,]/))
+        .map((s) => s.trim())
         .filter(Boolean),
     ),
   ];

@@ -716,13 +716,16 @@ console.log("\nthe spec inventory — grabbing run blocks without parsing markdo
     "::arc{id=ARC-820 owner=systemview-test title=\"members land on the row\"}\n\n" +
       "::members{who=systemview-test|bu}\n\n" +
       "::objective{id=O1 owner=agentci state=open title=\"somebody else's objective\"}\n" +
-      "::objective{id=O2 owner=systemview-test state=open title=\"mine\"}\n",
+      "::objective{id=O2 owner=systemview-test|buapi state=open title=\"shared — two hands on one objective\"}\n",
   );
   await reg.register(arc);
   const row = reg.get("ARC-820");
   assert.deepEqual(row.members, ["systemview-test", "bu"], "the document's members are on the row");
-  assert.deepEqual(row.owners.sort(), ["agentci", "systemview-test"], "every objective owner counts as on it");
-  ok("an arc's members and its objective owners are recorded on the registry row");
+  // ONE OBJECTIVE, SEVERAL HANDS (2026-11-17): `owner=a|b` is a list, and the row carries every
+  // name — a lookup for either member finds the arc, where the unsplit string named an agent
+  // nobody is.
+  assert.deepEqual(row.owners.sort(), ["agentci", "buapi", "systemview-test"], "every objective owner counts as on it — a shared objective counts both");
+  ok("an arc's members and its objective owners are recorded on the registry row, pipe lists split");
 
   // A RELATION THAT ENDED HAS TO BE SAYABLE. A field merely absent from the next registration is
   // kept by the merge, so somebody removed from `::members` would stay on the row forever — the
