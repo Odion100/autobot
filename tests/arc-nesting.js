@@ -86,4 +86,29 @@ const ok = (what) => { n += 1; console.log("  ok  " + what); };
   ok("a serving plan's claims ride the parent arc's row, whichever kind the plan is");
 }
 
-console.log(`\n${n} assertions held — a child arc is a plan, derived in its own vocabulary, claims rolled up`);
+
+// ── 5 · a GAP serves an objective too (2026-11-17) — the third kind through the same door ──────
+{
+  const leaf = `# g\n\n::gap{id=G-9 title="a bug that must die" arc=ARC-P-O-one}\n\nwhat broke\n`;
+  const regs = registrationsOf(await parse(leaf));
+  assert.strictEqual(regs[0].arc, "ARC-P-O-one", "a gap's arc= relation is KEPT on its row");
+
+  const parentSrc = `# parent\n\n::arc{id=ARC-P owner=sv}\n\n:::objective{id=O-one owner=sv state=open}\nthe piece\n:::\n`;
+  const blocks = await parse(parentSrc);
+  const gapRow = (state) => ({ id: "G-9", kind: "gap", arc: "ARC-P-O-one", state: { claims: { met: 1, total: 1 }, ...state } });
+
+  const open = deriveArc(blocks, "ARC-P", [gapRow({ done: false })]);
+  assert.strictEqual(open.planned, 1, "an open gap PLANS the objective");
+  assert.strictEqual(open.complete, 0, "…and completes nothing — filing a problem is not fixing it");
+
+  const resolved = deriveArc(blocks, "ARC-P", [gapRow({ done: true })]);
+  assert.strictEqual(resolved.complete, 1, "a RESOLVED gap completes it — done already gates on declaration, proof and claim");
+
+  const rejected = deriveArc(blocks, "ARC-P", [gapRow({ done: false, rejected: true })]);
+  assert.strictEqual(rejected.complete, 0, "a rejected gap is an ending, never a completion");
+
+  assert.deepStrictEqual(resolved.claims, { met: 1, total: 1 }, "a gap's claims roll up like any plan's");
+  ok("a gap attaches as a plan — resolved is its settled, and its claims count");
+}
+
+console.log(`\n${n} assertions held — a child arc or a gap is a plan, derived in its own vocabulary, claims rolled up`);

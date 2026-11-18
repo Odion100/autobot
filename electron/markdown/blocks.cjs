@@ -23,7 +23,10 @@ const REGISTRATION = {
   // feature that project is missing, found doing work that needed it. Not the owner's own note
   // (that is the board); a message from outside, filed where the fix lives. The body may be one
   // line: a gap needs only its leaf and its completion (`resolved=`).
-  gap: { kind: "gap", id: "id" },
+  // AND A GAP CAN SERVE AN OBJECTIVE (2026-11-17, the third kind through the same door): some
+  // objectives are mostly a bug that needs to die, so `arc=<ARC>-O-<name>` on a gap's leaf
+  // attaches it as a plan — resolved is its settled.
+  gap: { kind: "gap", id: "id", relation: "arc" },
 };
 
 // WHAT DONE MEANS, PER KIND (RFC-073 §1.4). The parse yields done-ness like any other answer;
@@ -629,6 +632,9 @@ function deriveArc(blocks, arcId, rows) {
   // arc row never does — its settled is DERIVED (every objective planned and complete, under a
   // granted verdict), which is exactly what makes it the one state nothing can press into place.
   // Reading only the flag would hold a parent objective open forever over a child arc that finished.
+  // A GAP'S SETTLED IS RESOLVED — `done` on its row, which the derivation already gates on the
+  // declaration AND a proof AND a claim. A rejected or retired gap is an ending, not a completion:
+  // declined work on a live objective is a question for a hand, the same rule a retired rfc rides.
   const settledOf = (p) => {
     const st = (p && p.state) || {};
     if (p && p.kind === "arc") {
@@ -638,6 +644,7 @@ function deriveArc(blocks, arcId, rows) {
       const total = Number(o.total) || 0;
       return total > 0 && Number(o.planned) === total && Number(o.complete) === total;
     }
+    if (p && p.kind === "gap") return !!st.done;
     return !!st.settled;
   };
   let planned = 0;
