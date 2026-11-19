@@ -513,7 +513,22 @@ ipcMain.handle("tabs", async (_e, action, payload = {}) => {
   switch (action) {
     case "state": return state();
     case "create": addTab({ ...payload, url: payload.url || HOME_URL }); break;
-    case "switch": setActive(payload.id); break;
+    case "switch": {
+      // PERF PROBE (tab-switch delay): measure the main-process half — select + layout + broadcast.
+      // If this is small, the felt delay is the renderer re-render or the native view's repaint on
+      // show, not the swap itself. Written to userData/logs/tabswitch.log so it can be read after a
+      // few switches. Remove once the delay is located and fixed.
+      const t0 = process.hrtime.bigint();
+      const fromView = tabs.find((t) => t.id === activeId)?.view?.webContents;
+      const toTab = tabs.find((t) => t.id === payload.id);
+      setActive(payload.id);
+      try {
+        const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+        const logp = path.join(app.getPath("userData"), "logs", "tabswitch.log");
+        fs.appendFileSync(logp, `${new Date().toISOString()} switch->${payload.id} main=${ms.toFixed(1)}ms tabs=${tabs.length} kind=${toTab?.kind} url=${(toTab?.view?.webContents?.getURL()||"").slice(0,60)} hadFrom=${!!fromView}\n`);
+      } catch {}
+      break;
+    }
     case "close": closeTab(payload.id); break;
     case "openApp": openApp(payload.appId); break;
     // + add app — writes ~/.autobot/apps.json (the same file an install lands in) and

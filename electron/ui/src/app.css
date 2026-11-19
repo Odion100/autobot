@@ -944,6 +944,10 @@ body {
 /* ── the dock "manage" button ── */
 .dock-label { display: flex; align-items: center; justify-content: space-between; }
 .dock-manage {
+  /* THE DOCK IS A TITLE-BAR DRAG REGION; without this the OS eats the click and the button reads
+     as dead text ("it doesn't click… it's just like a label"). Every clickable thing in the dock
+     carries no-drag — the cards do; this one was missed. */
+  -webkit-app-region: no-drag;
   border: 1px solid rgba(255, 255, 255, 0.16); background: none; color: inherit;
   font: inherit; font-size: 10px; text-transform: none; letter-spacing: 0;
   border-radius: 6px; padding: 2px 8px; cursor: pointer; opacity: 0.8;
