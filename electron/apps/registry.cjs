@@ -54,6 +54,8 @@ const BUILTINS = [
       // what its OWN list here asks for — the table alone grants nothing, and the cog renders "no
       // door" against a shell that has one.
       "compaction",
+      // The configured voice engines — same cog, same one-home rule (voice-engines plan).
+      "voiceEngines",
     ],
   },
 ];

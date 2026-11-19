@@ -65,6 +65,12 @@ const FULL = {
     read: () => ipcRenderer.invoke("nudge:settings"),
     write: (patch) => ipcRenderer.invoke("nudge:settings-write", patch),
   },
+  // THE CONFIGURED VOICE ENGINES (voice-engines plan) — rows in ~/.autobot/voice-engines.json,
+  // read by the voice capability and the dictation slot; this door is the settings surface's.
+  voiceEngines: {
+    read: () => ipcRenderer.invoke("voice-engines:read"),
+    write: (cfg) => ipcRenderer.invoke("voice-engines:write", cfg),
+  },
   // AUTO-COMPACTION — the release valve's knobs, same one-home rule as the nudge's: the harness
   // reads these on every usage tick, so a copy the window owned would be a setting that does nothing.
   compaction: {

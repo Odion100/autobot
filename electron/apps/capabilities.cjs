@@ -26,6 +26,9 @@ const GRANTS = {
   // app that transcribes does not thereby get to make the machine talk, and one that reads text
   // aloud has no business with the microphone.
   voice: { voice: "*" },
+  // The configured engines behind the voice — its settings door, granted separately because
+  // editing where the machine's speech COMES FROM is a different power from making it talk.
+  voiceEngines: { voiceEngines: "*" },
   terminal: { terminal: "*" },
   // The nudge's settings — read and write the knobs the harness consults on every idle tick. Its
   // own word in the table because the lane that built the door forgot this line, and the gate

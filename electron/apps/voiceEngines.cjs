@@ -191,4 +191,33 @@ async function speak(text, voice) {
   return { sampleRate, audio: Buffer.from(samples.buffer, samples.byteOffset, samples.byteLength).toString("base64") };
 }
 
-module.exports = { config, externalVoices, isExternal, speak, wavToFloat32, normalizeVoices, FILE };
+/**
+ * Persist a whole config — the settings surface sends the complete object, this validates through
+ * the same normalization every reader uses and writes it pretty (the file is user-editable on
+ * disk, like apps.json). Returns what a reader now sees, so the surface repaints from the truth.
+ */
+function write(raw) {
+  const f = FILE();
+  const engines = Array.isArray(raw && raw.engines) ? raw.engines : [];
+  const out = {
+    engines: engines
+      .filter((e) => e && typeof e === "object" && String(e.id || "").trim())
+      .map((e) => ({
+        id: String(e.id).trim(),
+        name: String(e.name || e.id).trim(),
+        url: String(e.url || "").trim().replace(/\/+$/, ""),
+        key: String(e.key || "local"),
+        kinds: Array.isArray(e.kinds) && e.kinds.length ? e.kinds.map(String) : ["tts"],
+        voices: Array.isArray(e.voices) ? e.voices.map(String).filter(Boolean) : [],
+      })),
+    transcriber: String((raw && raw.transcriber) || "native"),
+  };
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, JSON.stringify(out, null, 2) + "\n");
+  _mtime = -1; // the next config() re-reads what was just written
+  _alive.clear();
+  _voices.clear();
+  return config();
+}
+
+module.exports = { config, write, externalVoices, isExternal, speak, wavToFloat32, normalizeVoices, FILE };
