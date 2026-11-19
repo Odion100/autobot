@@ -459,7 +459,7 @@ ipcMain.handle("apps:components", (e, surface) => {
 // wrong one until the next toggle.
 ipcMain.on("app:theme", (e) => { e.returnValue = { dark: themeDark }; });
 
-ipcMain.handle("tabs", (_e, action, payload = {}) => {
+ipcMain.handle("tabs", async (_e, action, payload = {}) => {
   // ---- split verbs ----------------------------------------------------------------------------
   if (action === "split") {
     const id = Number(payload.id);
@@ -514,6 +514,30 @@ ipcMain.handle("tabs", (_e, action, payload = {}) => {
       const r = registry.addApp(payload || {});
       broadcast();
       return r;
+    }
+    // ADD-APP IS POINTING (voice-engines plan §2.6): point at an address and the form OFFERS what
+    // it found — the page's own title, its favicon, a conventional /health if one answers. Probed
+    // from the main process (the renderer's origin cannot fetch across), best-effort with short
+    // timeouts: an unreachable page offers nothing and the human types, which is the same form.
+    case "probeApp": {
+      const addr = String(payload?.url || "").trim();
+      if (!/^https?:\/\//i.test(addr)) return { error: "an app needs an http(s) address" };
+      const out = { url: addr };
+      try {
+        const r = await fetch(addr, { signal: AbortSignal.timeout(2500) });
+        const html = await r.text();
+        const t = html.match(/<title[^>]*>([^<]*)<\/title>/i);
+        if (t && t[1].trim()) out.title = t[1].trim();
+        const ic = html.match(/<link[^>]+rel=["'][^"']*icon[^"']*["'][^>]*href=["']([^"']+)["']/i)
+          || html.match(/<link[^>]+href=["']([^"']+)["'][^>]*rel=["'][^"']*icon[^"']*["']/i);
+        out.icon = new URL(ic ? ic[1] : "/favicon.ico", addr).href;
+      } catch { /* unreachable offers nothing */ }
+      try {
+        const h = new URL("/health", addr).href;
+        const r = await fetch(h, { signal: AbortSignal.timeout(1500) });
+        if (r.ok) out.health = h;
+      } catch { /* no conventional health — not an error */ }
+      return out;
     }
     case "navigate": tab?.view.webContents.loadURL(payload.url); break;
     case "back": history(tab?.view.webContents ?? {}).goBack?.(); break;

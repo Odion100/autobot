@@ -85,7 +85,7 @@ const APPS = [...BUILTINS, ...userApps().filter((u) => !BUILTINS.some((b) => b.i
 // A MISSING `capabilities` IS NOT AN UNKNOWN FIELD — it is a security decision with a default,
 // and the default is NONE (§2.1). Absent = all would preserve the total-grant hole forever and
 // nobody would notice, because everything would keep working.
-function addApp({ title, url, capabilities, components, start, agent, autostart, icon }) {
+function addApp({ title, url, capabilities, components, start, agent, autostart, icon, health }) {
   const name = String(title || "").trim();
   const addr = String(url || "").trim();
   if (!name) return { error: "an app needs a name" };
@@ -98,6 +98,9 @@ function addApp({ title, url, capabilities, components, start, agent, autostart,
   entry.capabilities = Array.isArray(capabilities) ? capabilities.map(String) : [];
   if (Array.isArray(components)) entry.components = components;
   if (start && typeof start === "object") entry.start = start;
+  // The health URL — how the shell tells up from down for an app it can start. Resolved against
+  // the app's own address like the icon, so a bare "/health" works.
+  if (health) { try { entry.health = new URL(String(health), addr).href; } catch {} }
   if (agent && typeof agent === "object") entry.agent = agent;
   // AN APP GETS A FACE. Served by the app itself like its components are (§3.3) — resolved
   // against its own url, so the browser never holds a copy that can go stale.

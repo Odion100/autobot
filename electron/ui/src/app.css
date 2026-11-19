@@ -885,3 +885,36 @@ body {
   -webkit-app-region: no-drag;
 }
 .zoom-chip:hover { color: var(--sv-text-strong); }
+
+/* ── the add-app pointing form (voice-engines plan §2.6) ── */
+.add-app-veil {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(10, 12, 18, 0.45);
+  display: flex; align-items: center; justify-content: center;
+}
+.add-app {
+  width: 420px; max-width: calc(100vw - 40px);
+  background: var(--panel, #1d2026); color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.add-app-head { display: flex; align-items: center; gap: 8px; }
+.add-app-head img { width: 18px; height: 18px; border-radius: 4px; }
+.add-app-head em { font-size: 11px; opacity: 0.6; font-style: normal; }
+.add-app label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; opacity: 0.95; }
+.add-app label small { opacity: 0.55; font-size: 10.5px; }
+.add-app input[type="text"] {
+  padding: 5px 8px; border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05); color: inherit; font: inherit; font-size: 12px;
+}
+.add-app-row { flex-direction: row !important; align-items: center; gap: 6px !important; }
+.add-app-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+.add-app-actions button {
+  padding: 5px 12px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.16);
+  background: none; color: inherit; cursor: pointer; font-size: 12px;
+}
+.add-app-actions button.primary { background: #3b6fd4; border-color: #3b6fd4; color: #fff; }
+.add-app-actions button:disabled { opacity: 0.45; cursor: default; }

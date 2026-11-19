@@ -241,18 +241,48 @@ export default function App() {
 
   const pick = (fn) => { fn(); setUrlDraft(null); toggleDock(false); };
 
-  // + ADD APP — name and address, written to ~/.autobot/apps.json (the same file an install
-  // lands in). The error comes BACK and gets shown: a door that fails silently is the exact
-  // shape we spent today removing. Cancel at either prompt is a no-op, not an error.
-  const addApp = async () => {
-    const title = prompt("App name");
-    if (!title) return;
-    const url = prompt(`Address for ${title}`, "http://localhost:");
-    if (!url) return;
-    const r = await window.autobot.tabs("addApp", { title, url });
-    if (r?.error) alert(r.error);
-    else toggleDock(true);
+  // + ADD APP IS POINTING, never installing (voice-engines plan §2.6) — whatever the app is, it
+  // was installed and licensed in its own world; this form points the browser at it. Point at an
+  // address and the form OFFERS what it found there — the page's own title, its favicon, a
+  // conventional /health — typed over freely. A local app that needs launching takes a start
+  // command, and opening it is what runs it (apps are available, not running). Errors come BACK
+  // and get shown; cancel is a no-op.
+  const [addDraft, setAddDraft] = useState(null);
+  const probeApp = async (url) => {
+    if (!/^https?:\/\//i.test(url)) return;
+    setAddDraft((d) => d && { ...d, probing: true });
+    const r = await window.autobot.tabs("probeApp", { url });
+    setAddDraft((d) => {
+      if (!d) return d;
+      const next = { ...d, probing: false };
+      if (r && !r.error) {
+        if (r.title && !d.title) next.title = r.title;
+        if (r.icon) next.icon = r.icon;
+        if (r.health) next.health = r.health;
+      }
+      return next;
+    });
   };
+  const submitApp = async () => {
+    const d = addDraft;
+    if (!d || !d.title.trim() || !/^https?:\/\//i.test(d.url)) return;
+    const start = String(d.start || "").trim();
+    const r = await window.autobot.tabs("addApp", {
+      title: d.title.trim(),
+      url: d.url.trim(),
+      icon: d.icon || undefined,
+      health: d.health || undefined,
+      // a start command is whitespace-split — the same shape the built-ins carry
+      start: start ? start.split(/\s+/) : undefined,
+      autostart: !!d.autostart,
+    });
+    if (r?.error) alert(r.error);
+    else {
+      setAddDraft(null);
+      toggleDock(true);
+    }
+  };
+  const addApp = () => setAddDraft({ url: "http://localhost:", title: "", icon: "", health: "", start: "", autostart: false, probing: false });
 
   const dividerStyle = (() => {
     const sp = state.split;
@@ -319,11 +349,63 @@ export default function App() {
           </div>
         ))}
         {/* ADDING AN APP IS A FIRST-CLASS DOOR, not something you find in settings — this is
-            where the next app lands. Registry-backed; the handler is the next piece of work. */}
+            where the next app lands. */}
         <div className="card new" onClick={addApp}>
           + add app
         </div>
       </div>
+
+      {/* THE POINTING FORM — point at an address, it offers what it found, boom: the row pops up
+          in the dock (the registry broadcasts on the write). */}
+      {addDraft && (
+        <div className="add-app-veil" onClick={() => setAddDraft(null)}>
+          <div className="add-app" onClick={(e) => e.stopPropagation()}>
+            <div className="add-app-head">
+              {addDraft.icon ? <img src={addDraft.icon} alt="" /> : <span className="app-dot" />}
+              <b>add an app</b>
+              {addDraft.probing && <em>asking the page…</em>}
+            </div>
+            <label>
+              address
+              <input
+                type="text"
+                autoFocus
+                value={addDraft.url}
+                onChange={(e) => setAddDraft({ ...addDraft, url: e.target.value })}
+                onBlur={(e) => probeApp(e.target.value.trim())}
+                onKeyDown={(e) => e.key === "Enter" && probeApp(addDraft.url.trim())}
+              />
+            </label>
+            <label>
+              name <small>offered from the page — type over it freely</small>
+              <input type="text" value={addDraft.title} placeholder="the app's name"
+                     onChange={(e) => setAddDraft({ ...addDraft, title: e.target.value })} />
+            </label>
+            <label>
+              start command <small>optional — how the shell launches it when you open the app</small>
+              <input type="text" value={addDraft.start} placeholder="/usr/local/bin/thing start 3900"
+                     onChange={(e) => setAddDraft({ ...addDraft, start: e.target.value })} />
+            </label>
+            <label>
+              health <small>offered when /health answered — how the shell tells up from down</small>
+              <input type="text" value={addDraft.health} placeholder="http://localhost:3900/health"
+                     onChange={(e) => setAddDraft({ ...addDraft, health: e.target.value })} />
+            </label>
+            <label className="add-app-row">
+              <input type="checkbox" checked={addDraft.autostart}
+                     onChange={(e) => setAddDraft({ ...addDraft, autostart: e.target.checked })} />
+              start it when the shell starts
+            </label>
+            <div className="add-app-actions">
+              <button type="button" onClick={() => setAddDraft(null)}>cancel</button>
+              <button type="button" className="primary" disabled={!addDraft.title.trim() || !/^https?:\/\//i.test(addDraft.url)}
+                      onClick={submitApp}>
+                add app
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* THE STRIP, REDESIGNED (his mandate, 2026-09-09: none of it was written in stone —
           it was scaffolding to host SystemView). Measured first: of 1728px, tabs got 156px
