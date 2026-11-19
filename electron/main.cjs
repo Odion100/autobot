@@ -54,6 +54,7 @@ let agentsW = AGENTS_W;
 let win = null;
 const tabs = []; // { id, kind: "web" | "app", appId?, title, favicon, view }
 let activeId = null;
+let warmId = null; // the one tab kept rendered-but-off-screen, so returning to it is instant (see layout)
 let nextId = 1;
 
 // ---- SPLIT VIEW (his ask, 2026-09-17: drag a tab out, see two things side by side, resize) ----
@@ -148,10 +149,19 @@ function layout() {
   // A split whose other tab died is no split; drag mode blanks everything (see dragMode above).
   if (split && (split.other === activeId || !tabs.some((t) => t.id === split.other))) split = null;
   const { a, b } = paneRects(box, split);
+  // KEEP-WARM (tab-switch delay). Measured: the switch itself is ~0.1ms — the felt delay is a hidden
+  // page REPAINTING when shown, because setVisible(false) drops its rendered surface. So the tab you
+  // just left is kept visible but parked OFF-SCREEN: its surface stays warm, and returning to it is
+  // a reposition, not a re-raster. Exactly ONE tab is kept warm (warmId), not all of them — keeping
+  // everything warm would burn idle CPU, which is the opposite of what he asked for. dragMode still
+  // blanks everything (the add form / apps page need the chrome clear).
+  const WARM = { x: -20000, y: 0, width: Math.max(600, box.width), height: Math.max(400, box.height) };
   for (const t of tabs) {
-    const pane = dragMode ? null : t.id === activeId ? a : split && t.id === split.other ? b : null;
-    t.view.setVisible(!!pane);
-    if (pane) t.view.setBounds(pane);
+    if (dragMode) { t.view.setVisible(false); continue; }
+    if (t.id === activeId) { t.view.setVisible(true); t.view.setBounds(a); }
+    else if (split && t.id === split.other) { t.view.setVisible(true); t.view.setBounds(b); }
+    else if (t.id === warmId) { t.view.setVisible(true); t.view.setBounds(WARM); }
+    else t.view.setVisible(false);
   }
 }
 
@@ -159,6 +169,8 @@ function setActive(id) {
   // In a split, clicking pane B's tab PROMOTES it to A and demotes the old A to B — both stay on
   // screen. Activating a third tab replaces pane A and leaves B standing.
   if (split && id === split.other) split = { ...split, other: activeId };
+  // The tab we are leaving becomes the one warm tab — flipping back to it is then instant.
+  if (activeId && activeId !== id) warmId = activeId;
   activeId = id;
   layout();
   broadcast();
@@ -369,6 +381,7 @@ function closeTab(id) {
   win.contentView.removeChildView(tab.view);
   tab.view.webContents.close();
   if (activeId === id) activeId = tabs[Math.min(i, tabs.length - 1)]?.id ?? null;
+  if (warmId === id) warmId = null; // the warm tab was closed — don't park a destroyed view
   layout();
   broadcast();
 }
