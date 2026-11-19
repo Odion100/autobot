@@ -284,6 +284,14 @@ export default function App() {
   };
   const addApp = () => setAddDraft({ url: "http://localhost:", title: "", icon: "", health: "", start: "", autostart: false, probing: false });
 
+  // THE MODAL LIVES IN THE DOM; APP PAGES ARE NATIVE VIEWS LAYERED ABOVE IT. So the veil covered
+  // the dock and the title bar — the DOM — and stopped at the app's page, which floats on top of
+  // the whole DOM regardless of z-index (his report: "it covers the side and the top but not the
+  // page the app is on"). Same cure as a tab drag: blank every native view while the modal is open,
+  // so the chrome and the form on it are all there is. layout() restores the views on close.
+  const addOpen = !!addDraft; // a boolean, so this fires on open/close — not on every keystroke
+  useEffect(() => { window.autobot.tabs("dragMode", { on: addOpen }); }, [addOpen]);
+
   const dividerStyle = (() => {
     const sp = state.split;
     if (!sp) return null;
