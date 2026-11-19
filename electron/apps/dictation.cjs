@@ -11,6 +11,9 @@
 // with the project's key.
 const { ipcMain } = require("electron");
 const { execFile } = require("child_process");
+// The configured engines (voice-engines plan) — the transcriber slot reads the same file the
+// voice capability does.
+const engines = require("./voiceEngines.cjs");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
@@ -97,7 +100,40 @@ async function transcribeOpenAI(bytes, mimeType) {
   return { text };
 }
 
+// THE TRANSCRIBER SLOT (voice-engines plan) — the FINAL pass can route to a configured engine's
+// OpenAI-compatible endpoint; the same multipart this file already speaks, at a configurable
+// address. Generalizing the remote path that exists rather than adding a second one.
+async function transcribeEngine(engine, bytes, mimeType) {
+  const form = new FormData();
+  const ext = (mimeType.split("/")[1] || "webm").split(";")[0];
+  form.append("file", new Blob([bytes], { type: mimeType }), `dictation.${ext}`);
+  form.append("model", "whisper-1");
+  const res = await fetch(engine.url + "/audio/transcriptions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${engine.key}` },
+    body: form,
+    signal: AbortSignal.timeout(120000),
+  });
+  if (!res.ok) throw new Error(`${engine.name} transcription failed: ${res.status}`);
+  const { text } = await res.json();
+  return { text: String(text || "").trim() };
+}
+
 async function transcribe(bytes, mimeType = "audio/webm", opts = {}) {
+  // DRAFTS NEVER LEAVE THE NATIVE CHAIN. A draft is a latency product the final pass redoes —
+  // shipping every half-second buffer to an engine of unknown speed would make the live line
+  // stutter to improve text that gets thrown away.
+  if (!opts.draft) {
+    const cfg = engines.config();
+    const chosen = cfg.transcriber !== "native" && cfg.engines.find((e) => e.id === cfg.transcriber && e.kinds.includes("asr"));
+    if (chosen) {
+      try {
+        return await transcribeEngine(chosen, bytes, mimeType);
+      } catch {
+        // A DEAD ENGINE COSTS ACCURACY, NEVER WORDS — the native chain answers in the same call.
+      }
+    }
+  }
   if (localAvailable()) return transcribeLocal(bytes, mimeType, opts);
   return transcribeOpenAI(bytes, mimeType);
 }
@@ -112,4 +148,4 @@ function register() {
   );
 }
 
-module.exports = { register, transcribe, transcribeLocal, localAvailable };
+module.exports = { register, transcribe, transcribeLocal, transcribeEngine, localAvailable };

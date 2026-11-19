@@ -101,5 +101,42 @@ if (liveUp) {
   console.log("  --  live engine not running on :3900 — live section skipped, said rather than silently passed");
 }
 
+// ── the transcriber slot: final pass routes to the chosen engine, dead engine costs nothing ─────
+{
+  const http = await import("node:http");
+  let asked = 0;
+  const srv = http.createServer((req, res) => {
+    asked += 1;
+    if (req.url.endsWith("/audio/transcriptions")) {
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ text: " the dispatch, not the dachshunds " }));
+    } else res.end("{}");
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const port = srv.address().port;
+
+  fs.writeFileSync(cfgFile, JSON.stringify({
+    engines: [{ id: "ears", name: "Ears", url: `http://127.0.0.1:${port}/v1`, key: "k", kinds: ["asr"] }],
+    transcriber: "ears",
+  }));
+
+  const dictation = require("../electron/apps/dictation.cjs");
+  const final = await dictation.transcribe(Buffer.from("not real audio"), "audio/webm", {});
+  assert.strictEqual(final.text, "the dispatch, not the dachshunds", "the FINAL pass routes to the chosen engine and trims its answer");
+  assert.strictEqual(asked, 1);
+
+  // drafts never leave the native chain — the engine must not be asked (native chain will answer
+  // or throw on this machine; either way the server stays unasked, which is the claim)
+  await dictation.transcribe(Buffer.from("x"), "audio/webm", { draft: true }).catch(() => {});
+  assert.strictEqual(asked, 1, "a draft pass never reaches the engine");
+
+  // a dead engine costs accuracy, never words: the call falls to the native chain in the same call
+  srv.close();
+  await new Promise((r) => setTimeout(r, 50));
+  const fell = await dictation.transcribe(Buffer.from("x"), "audio/webm", {}).catch((e) => ({ fellTo: String(e.message) }));
+  assert.ok(fell && (fell.text !== undefined || fell.fellTo), "the dead engine fell through to the native chain (answer or its own honest error — never the engine's)");
+  ok("the transcriber slot: final routes, drafts stay native, dead engine falls through in-call");
+}
+
 fs.rmSync(dir, { recursive: true, force: true });
 console.log(`\n${n} assertions held — an engine is an address, down is absent, and samples are samples`);

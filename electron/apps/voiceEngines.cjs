@@ -112,8 +112,11 @@ async function externalVoices() {
   for (const e of config().engines) {
     if (!e.kinds.includes("tts")) continue;
     if (!(await alive(e))) continue; // down means absent, silently
+    // `local` is the "nothing leaves the machine" claim, per voice — true only when the engine's
+    // address is this machine; a LAN box or a paid API is honestly not local.
+    const local = /^https?:\/\/(localhost|127\.0\.0\.1)([:/]|$)/i.test(e.url);
     for (const v of await voicesOf(e)) {
-      out.push({ id: `${e.id}:${v.id}`, name: v.name || v.id, lang: "", gender: "", grade: "", tag: e.name, engine: e.id });
+      out.push({ id: `${e.id}:${v.id}`, name: v.name || v.id, lang: "", gender: "", grade: "", tag: e.name, engine: e.id, local });
     }
   }
   return out;
