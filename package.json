@@ -60,7 +60,8 @@
     "smoke:skillstale": "node tests/skill-staleness.js",
     "smoke:text-blocks": "node tests/text-blocks.js",
     "smoke:scripts": "node tests/scripts.js",
-    "smoke:skew": "node tests/hub-skew.js"
+    "smoke:skew": "node tests/hub-skew.js",
+    "smoke:voiceengines": "node tests/voice-engines.js"
   },
   "repository": {
     "type": "git",

@@ -23,6 +23,9 @@ const { fork } = require("child_process");
 
 const ROOT = path.join(os.homedir(), ".autobot");
 const MODELS = path.join(ROOT, "models", "voice");
+// The configured half — external engines from ~/.autobot/voice-engines.json (pure node, like this
+// file: provable without electron).
+const engines = require("./voiceEngines.cjs");
 const MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
 const WORKER = path.join(__dirname, "voice-worker.cjs");
 
@@ -115,11 +118,26 @@ function stop() {
 // answer cannot change without the model changing. It is also the cheapest possible warm-up: the
 // first `voices()` loads the model, so a panel opening is what pays for the first sentence.
 let _voices = null;
-async function voices() {
+async function nativeVoices() {
   if (_voices) return _voices;
   const { voices: list } = await ask({ op: "voices" });
   _voices = list;
   return list;
+}
+
+// NATIVES FIRST, THEN EVERY CONFIGURED ENGINE'S — one list, each external row tagged with its
+// engine's name and addressed `<engineId>:<voiceId>` so speak() routes with no second registry
+// (the voice-engines plan). A down engine's voices are simply absent; the natives always stand,
+// and an external probe failing must never cost the native list — hence the catch.
+async function voices() {
+  const native = await nativeVoices();
+  let external = [];
+  try {
+    external = await engines.externalVoices();
+  } catch {
+    external = [];
+  }
+  return [...native, ...external];
 }
 
 /**
@@ -130,6 +148,10 @@ async function voices() {
 async function speak(text, { voice = "af_heart", speed = 1 } = {}) {
   const body = String(text == null ? "" : text).trim();
   if (!body) return { sampleRate: 0, audio: "" };
+  // AN EXTERNAL ADDRESS ROUTES TO ITS ENGINE — `<engineId>:<voiceId>`, recognized only when that
+  // engine is actually configured, so a native voice whose id ever carried a colon could not be
+  // hijacked. The answer shape is identical; the renderer cannot tell who spoke.
+  if (engines.isExternal(voice)) return engines.speak(body, voice);
   const r = await ask({ op: "speak", text: body, voice, speed });
   return { sampleRate: r.sampleRate, audio: r.audio };
 }
