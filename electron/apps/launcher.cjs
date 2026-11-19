@@ -17,6 +17,7 @@ const isUp = (health) => fetch(health).then((r) => r.ok).catch(() => false);
 // not ours to kill by guessing at a port. The map is the honest boundary between the two.
 const launched = new Map();
 const wasLaunched = (id) => launched.has(id);
+const pidOf = (id) => launched.get(id) || null;
 
 // Stop an app the shell launched: kill the detached process group it leads. Refuses — by saying so,
 // not silently — for an app we did not start, because killing a process we don't own by inferring
@@ -100,4 +101,4 @@ async function ensureApp(entry) {
   return "failed";
 }
 
-module.exports = { ensureApp, isUp, stopApp, wasLaunched };
+module.exports = { ensureApp, isUp, stopApp, wasLaunched, pidOf };

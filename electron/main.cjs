@@ -11,6 +11,7 @@ const path = require("path");
 const fs = require("fs");
 const { APPS } = require("./apps/registry.cjs");
 const registry = require("./apps/registry.cjs");
+const appmetrics = require("./apps/appmetrics.cjs");
 const { ensureApp, isUp, stopApp, wasLaunched } = require("./apps/launcher.cjs");
 const termHost = require("./terminal/host.cjs");
 const agentHost = require("./agents/host.cjs");
@@ -553,6 +554,13 @@ ipcMain.handle("tabs", async (_e, action, payload = {}) => {
       const r = registry.removeApp(payload.id);
       broadcast();
       return r;
+    }
+    case "appMetrics": {
+      // The Apps page polls this while it is open — CPU and memory per app, by the pid listening
+      // on its port. Best-effort and concurrent; an app that is down comes back running:false.
+      const out = {};
+      await Promise.all(registry.current().map(async (a) => { out[a.id] = await appmetrics.metricsFor(a); }));
+      return out;
     }
     case "appConfig": {
       const a = registry.current().find((x) => x.id === payload.id);

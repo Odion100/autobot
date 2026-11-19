@@ -43,3 +43,26 @@ test("app registry: add → auto-open → reconfigure → remove, and built-ins 
   assert.strictEqual(read().length, 0, "the line is gone from disk too");
   assert.ok(reg.removeApp("voice-studio").error, "removing what is already gone is a refusal, not a silent ok");
 });
+
+test("app metrics: a listening port reads running with a pid; a dead port reads stopped", async () => {
+  const http = require("node:http");
+  const metrics = require("../electron/apps/appmetrics.cjs");
+  const srv = http.createServer((_q, s) => s.end("ok"));
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const port = srv.address().port;
+
+  const up = await metrics.metricsFor({ url: `http://127.0.0.1:${port}` });
+  assert.strictEqual(up.running, true, "a port with a listener reads running");
+  assert.ok(Number.isInteger(up.pid), "and resolves to the listener's pid");
+  assert.ok(up.cpu === null || typeof up.cpu === "number", "cpu is a number or an honest null, never a fake zero");
+
+  srv.close();
+  await new Promise((r) => setTimeout(r, 50));
+  const down = await metrics.metricsFor({ url: `http://127.0.0.1:${port}` });
+  assert.strictEqual(down.running, false, "a dead port reads stopped");
+  assert.strictEqual(down.cpu, null, "and its cpu is null, not zero");
+
+  // a non-http address resolves no port and never throws
+  const none = await metrics.metricsFor({ url: "not-a-url" });
+  assert.strictEqual(none.running, false);
+});

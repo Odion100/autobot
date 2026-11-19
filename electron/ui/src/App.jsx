@@ -289,8 +289,26 @@ export default function App() {
   // the whole DOM regardless of z-index (his report: "it covers the side and the top but not the
   // page the app is on"). Same cure as a tab drag: blank every native view while the modal is open,
   // so the chrome and the form on it are all there is. layout() restores the views on close.
-  const addOpen = !!addDraft; // a boolean, so this fires on open/close — not on every keystroke
-  useEffect(() => { window.autobot.tabs("dragMode", { on: addOpen }); }, [addOpen]);
+  // THE APPS PAGE — a full surface (not a menu) listing every app with its status, CPU and memory
+  // and its full lifecycle, opened from a button (his: "it deserves its own page… you could even
+  // see the CPU"). Like the add form, it is DOM over blanked native views.
+  const [appsPage, setAppsPage] = useState(false);
+  const [metrics, setMetrics] = useState({});
+  useEffect(() => {
+    if (!appsPage) return undefined;
+    let alive = true;
+    const tick = () => window.autobot.tabs("appMetrics").then((m) => { if (alive && m) setMetrics(m); }).catch(() => {});
+    tick();
+    const h = setInterval(tick, 2500); // only while the page is open — nothing polls at rest
+    return () => { alive = false; clearInterval(h); };
+  }, [appsPage]);
+
+  const addOpen = !!addDraft;
+  // BLANK THE NATIVE VIEWS for any full DOM surface — the add form OR the apps page — or it renders
+  // behind whatever app page is showing. Keyed on the boolean so it fires on open/close, not per
+  // keystroke. layout() restores the views when both are closed.
+  const chromeModal = addOpen || appsPage;
+  useEffect(() => { window.autobot.tabs("dragMode", { on: chromeModal }); }, [chromeModal]);
 
   // THE APP LIFECYCLE MENU — right-click an app in the dock to start/stop/restart/reconfigure/remove
   // it, and to turn its auto-open off (his ask: an app you can only add was half a feature). Holds
@@ -356,7 +374,11 @@ export default function App() {
           couldn't act on. Tabs belong in the strip (his call: you shouldn't open a sidebar to
           navigate tabs). This is the door to apps, and where a new one gets added. */}
       <div className="dock">
-        <div className="dock-label">apps</div>
+        <div className="dock-label">
+          apps
+          <button type="button" className="dock-manage" title="manage apps — status, CPU, memory"
+                  onClick={() => setAppsPage(true)}>manage</button>
+        </div>
         {state.apps.map((a) => (
           <div
             key={a.id}
@@ -414,6 +436,57 @@ export default function App() {
           </div>
         );
       })()}
+
+      {/* THE APPS PAGE — every app, its live status/CPU/memory, and its whole lifecycle in one
+          place. A surface, not a menu. Metrics poll only while it is open. */}
+      {appsPage && (
+        <div className="apps-page">
+          <div className="apps-page-head">
+            <b>Apps</b>
+            <span className="apps-page-sub">status · CPU · memory — live</span>
+            <button type="button" className="apps-page-close" onClick={() => setAppsPage(false)}>done</button>
+          </div>
+          <div className="apps-grid">
+            {state.apps.map((a) => {
+              const m = metrics[a.id] || {};
+              const open = a.tabId != null;
+              const act = (action, payload) => window.autobot.tabs(action, payload);
+              return (
+                <div key={a.id} className="apps-card">
+                  <div className="apps-card-top">
+                    {a.icon || a.favicon ? <img className="card-logo" src={a.icon || a.favicon} alt="" /> : <span className="app-dot" />}
+                    <span className="apps-card-title">{a.title}</span>
+                    <span className={`apps-stat ${m.running ? "up" : "down"}`}>{m.running ? "running" : "stopped"}</span>
+                    {a.builtin && <span className="apps-badge">built-in</span>}
+                  </div>
+                  <div className="apps-card-metrics">
+                    <span><em>{m.cpu == null ? "—" : `${m.cpu}%`}</em> cpu</span>
+                    <span><em>{m.memMB == null ? "—" : `${m.memMB} MB`}</em> mem</span>
+                    {open && <span className="apps-open-pill">open in a tab</span>}
+                  </div>
+                  <div className="apps-card-actions">
+                    {open
+                      ? <button type="button" onClick={() => act("close", { id: a.tabId })}>Close</button>
+                      : <button type="button" onClick={() => act("openApp", { appId: a.id })}>Start</button>}
+                    {a.launchable && <button type="button" onClick={() => act("restartApp", { id: a.id })}>Restart</button>}
+                    {a.shellRan && <button type="button" onClick={() => act("stopApp", { id: a.id })}>Stop service</button>}
+                    {!a.builtin && <>
+                      <button type="button" onClick={() => reconfigure(a.id)}>Reconfigure</button>
+                      <button type="button" className="danger" onClick={() => act("removeApp", { id: a.id })}>Remove</button>
+                      <label className="apps-autoopen">
+                        <input type="checkbox" checked={a.autoOpen}
+                               onChange={(e) => act("setAutoOpen", { id: a.id, on: e.target.checked })} />
+                        auto-open
+                      </label>
+                    </>}
+                  </div>
+                </div>
+              );
+            })}
+            <div className="apps-card apps-card-add" onClick={addApp}>+ add an app</div>
+          </div>
+        </div>
+      )}
 
       {/* THE POINTING FORM — point at an address, it offers what it found, boom: the row pops up
           in the dock (the registry broadcasts on the write). */}
