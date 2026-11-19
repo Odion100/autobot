@@ -56,7 +56,7 @@ async function transcribeLocal(bytes, mimeType, { draft = false } = {}) {
       execFile(FFMPEG, ["-i", wav, "-af", "volumedetect", "-f", "null", "-"], (_e, _o, stderr) => resolve(stderr || ""))
     );
     const mean = Number(stats.match(/mean_volume:\s*(-?[\d.]+) dB/)?.[1] ?? 0);
-    if (mean < -45) return { text: "" };
+    if (mean < -45) return { text: "", by: "native" };
 
     const model = draft && fs.existsSync(MODEL_DRAFT) ? MODEL_DRAFT : MODEL;
     const out = await run(WHISPER, ["-m", model, "-f", wav, "--no-timestamps", "--no-prints"]);
@@ -65,7 +65,7 @@ async function transcribeLocal(bytes, mimeType, { draft = false } = {}) {
     const text = out
       .replace(/[\[(](?:BLANK_AUDIO|SILENCE|NOISE|MUSIC|INAUDIBLE|typing|clicking)[\])]/gi, "")
       .trim();
-    return { text };
+    return { text, by: "native" };
   } finally {
     fs.rmSync(src, { force: true });
     fs.rmSync(wav, { force: true });
@@ -97,7 +97,7 @@ async function transcribeOpenAI(bytes, mimeType) {
   });
   if (!res.ok) throw new Error(`transcription failed: ${res.status} ${await res.text()}`);
   const { text } = await res.json();
-  return { text };
+  return { text, by: "openai" };
 }
 
 // THE TRANSCRIBER SLOT (voice-engines plan) — the FINAL pass can route to a configured engine's
@@ -116,7 +116,10 @@ async function transcribeEngine(engine, bytes, mimeType) {
   });
   if (!res.ok) throw new Error(`${engine.name} transcription failed: ${res.status}`);
   const { text } = await res.json();
-  return { text: String(text || "").trim() };
+  // `by` is the ENGINE'S OWN NAME, measured from which call answered — never the configured
+  // choice. The window reports this, so a silent fall-through to native reads as "native" and the
+  // fallback stops being invisible.
+  return { text: String(text || "").trim(), by: engine.name };
 }
 
 async function transcribe(bytes, mimeType = "audio/webm", opts = {}) {

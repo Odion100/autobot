@@ -124,6 +124,9 @@ if (liveUp) {
   const final = await dictation.transcribe(Buffer.from("not real audio"), "audio/webm", {});
   assert.strictEqual(final.text, "the dispatch, not the dachshunds", "the FINAL pass routes to the chosen engine and trims its answer");
   assert.strictEqual(asked, 1);
+  // the result names the engine that ANSWERED — this is what the window's transcriber tell reads,
+  // and it must be the engine's own name, never the configured id
+  assert.strictEqual(final.by, "Ears", "the final result carries the engine that actually answered");
 
   // drafts never leave the native chain — the engine must not be asked (native chain will answer
   // or throw on this machine; either way the server stays unasked, which is the claim)
@@ -135,6 +138,9 @@ if (liveUp) {
   await new Promise((r) => setTimeout(r, 50));
   const fell = await dictation.transcribe(Buffer.from("x"), "audio/webm", {}).catch((e) => ({ fellTo: String(e.message) }));
   assert.ok(fell && (fell.text !== undefined || fell.fellTo), "the dead engine fell through to the native chain (answer or its own honest error — never the engine's)");
+  // and if it answered, it says so as native — never still claiming the dead engine, which is the
+  // whole reason the tell exists: a silent fall-through must be visible as native
+  if (fell && fell.text !== undefined) assert.notStrictEqual(fell.by, "Ears", "a fallen-through answer never still claims the dead engine");
   ok("the transcriber slot: final routes, drafts stay native, dead engine falls through in-call");
 }
 
