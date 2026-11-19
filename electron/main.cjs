@@ -11,7 +11,7 @@ const path = require("path");
 const fs = require("fs");
 const { APPS } = require("./apps/registry.cjs");
 const registry = require("./apps/registry.cjs");
-const { ensureApp, isUp } = require("./apps/launcher.cjs");
+const { ensureApp, isUp, stopApp, wasLaunched } = require("./apps/launcher.cjs");
 const termHost = require("./terminal/host.cjs");
 const agentHost = require("./agents/host.cjs");
 const supervisor = require("./agents/supervisor.cjs");
@@ -100,7 +100,15 @@ function state() {
       // `icon` is the app's OWN face, declared in its manifest and served from its own address;
       // `favicon` is whatever its page happens to be showing right now and only exists once a tab
       // is open. The declared icon wins, so an app in the dock looks like itself before you open it.
-      return { id: a.id, title: a.title, tabId: t?.id ?? null, favicon: t?.favicon ?? null, icon: a.icon ?? null };
+      return {
+        id: a.id, title: a.title, tabId: t?.id ?? null, favicon: t?.favicon ?? null, icon: a.icon ?? null,
+        // what the dock's app menu needs: whether it is the shell's to manage, whether it opens
+        // itself at boot, whether it can be launched, and whether the shell is the one running it.
+        builtin: registry.isBuiltin(a.id),
+        autoOpen: !!(a.autostart || a.adopt !== false),
+        launchable: !!a.start,
+        shellRan: wasLaunched(a.id),
+      };
     }),
   };
 }
@@ -515,6 +523,45 @@ ipcMain.handle("tabs", async (_e, action, payload = {}) => {
       broadcast();
       return r;
     }
+    // THE APP LIFECYCLE FROM THE DOCK (his ask: "start it, stop it, restart it, reconfigure it").
+    // start = open (openApp launches if needed); stop = close the tab AND kill the service if the
+    // shell is the one running it; restart = stop then start; reconfigure reuses addApp, which
+    // upserts by id, so the add form prefilled is the editor. appConfig hands the form that entry.
+    case "stopApp": {
+      const t = tabs.find((x) => x.appId === payload.id);
+      if (t) closeTab(t.id);
+      const r = stopApp(payload.id); // {ok} if ours; {error} if adopted/external — the UI says which
+      broadcast();
+      return r;
+    }
+    case "restartApp": {
+      const t = tabs.find((x) => x.appId === payload.id);
+      if (t) closeTab(t.id);
+      stopApp(payload.id); // best effort — may be adopted; openApp re-adopts or relaunches
+      await openApp(payload.id, { activate: true });
+      broadcast();
+      return state();
+    }
+    case "setAutoOpen": {
+      const r = registry.setAutoOpen(payload.id, payload.on === true);
+      broadcast();
+      return r;
+    }
+    case "removeApp": {
+      const t = tabs.find((x) => x.appId === payload.id);
+      if (t) closeTab(t.id);
+      const r = registry.removeApp(payload.id);
+      broadcast();
+      return r;
+    }
+    case "appConfig": {
+      const a = registry.current().find((x) => x.id === payload.id);
+      if (!a) return { error: `no app "${payload.id}"` };
+      // the shape the add form takes back — start rejoined to the string the field shows
+      const start = Array.isArray(a.start) ? a.start.join(" ")
+        : a.start && typeof a.start === "object" ? a.start.cmd || "" : "";
+      return { title: a.title, url: a.url, icon: a.icon || "", health: a.health || "", start, autostart: !!a.autostart };
+    }
     // ADD-APP IS POINTING (voice-engines plan §2.6): point at an address and the form OFFERS what
     // it found — the page's own title, its favicon, a conventional /health if one answers. Probed
     // from the main process (the renderer's origin cannot fetch across), best-effort with short
@@ -736,7 +783,11 @@ app.whenReady().then(async () => {
   addTab({ url: process.env.AUTOBOT_START_URL || HOME_URL });
   for (const a of APPS) {
     if (a.autostart) openApp(a.id, { activate: false });
-    else isUp(a.health ?? a.url).then((up) => { if (up) openApp(a.id, { activate: false }); else broadcast(); });
+    // ADOPT a service that is already up — UNLESS the user turned auto-open off (adopt:false). This
+    // is the door his VoiceStudio came through: its backend outlived a shell restart, the shell
+    // found it up and opened it, and autostart being off did nothing because adopt is the other way.
+    else if (a.adopt !== false) isUp(a.health ?? a.url).then((up) => { if (up) openApp(a.id, { activate: false }); else broadcast(); });
+    else broadcast();
   }
 
   // End-to-end terminal-lane smoke: prove the preload bridge inside the REAL app tab.

@@ -292,6 +292,23 @@ export default function App() {
   const addOpen = !!addDraft; // a boolean, so this fires on open/close — not on every keystroke
   useEffect(() => { window.autobot.tabs("dragMode", { on: addOpen }); }, [addOpen]);
 
+  // THE APP LIFECYCLE MENU — right-click an app in the dock to start/stop/restart/reconfigure/remove
+  // it, and to turn its auto-open off (his ask: an app you can only add was half a feature). Holds
+  // the clicked app's live flags so the menu offers only what applies: no "remove" on a built-in,
+  // no "stop" label when it is not running.
+  const [appMenu, setAppMenu] = useState(null); // { app, x, y }
+  useEffect(() => {
+    if (!appMenu) return undefined;
+    const close = () => setAppMenu(null);
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("resize", close);
+    return () => { window.removeEventListener("pointerdown", close); window.removeEventListener("resize", close); };
+  }, [appMenu]);
+  const reconfigure = async (id) => {
+    const r = await window.autobot.tabs("appConfig", { id });
+    if (r && !r.error) setAddDraft({ ...r, probing: false }); // the add form IS the editor (upsert by id)
+  };
+
   const dividerStyle = (() => {
     const sp = state.split;
     if (!sp) return null;
@@ -345,6 +362,7 @@ export default function App() {
             key={a.id}
             className={`card app ${a.tabId != null && a.tabId === state.activeId ? "active" : ""} ${a.tabId == null ? "closed" : ""}`}
             onClick={() => pick(() => window.autobot.tabs("openApp", { appId: a.id }))}
+            onContextMenu={(e) => { e.preventDefault(); setAppMenu({ app: a, x: e.clientX, y: e.clientY }); }}
           >
             {a.icon || a.favicon
               ? <img className="card-logo" src={a.icon || a.favicon} />
@@ -362,6 +380,40 @@ export default function App() {
           + add app
         </div>
       </div>
+
+      {/* THE APP LIFECYCLE MENU — right-click on an app card. Runs at the pointer; the window-level
+          pointerdown listener closes it. Only the actions that apply to this app are shown. */}
+      {appMenu && (() => {
+        const a = appMenu.app;
+        const run = (fn) => { fn(); setAppMenu(null); };
+        return (
+          <div className="app-menu" style={{ left: appMenu.x, top: appMenu.y }}
+               onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+            <div className="app-menu-head">{a.title}</div>
+            {a.tabId == null
+              ? <button type="button" onClick={() => run(() => window.autobot.tabs("openApp", { appId: a.id }))}>Start</button>
+              : <button type="button" onClick={() => run(() => window.autobot.tabs("close", { id: a.tabId }))}>Close tab</button>}
+            {a.shellRan && (
+              <button type="button" onClick={() => run(() => window.autobot.tabs("stopApp", { id: a.id }))}>Stop service</button>
+            )}
+            {a.launchable && (
+              <button type="button" onClick={() => run(() => window.autobot.tabs("restartApp", { id: a.id }))}>Restart</button>
+            )}
+            {!a.builtin && (
+              <>
+                <div className="app-menu-sep" />
+                <label className="app-menu-check">
+                  <input type="checkbox" checked={a.autoOpen}
+                         onChange={(e) => run(() => window.autobot.tabs("setAutoOpen", { id: a.id, on: e.target.checked }))} />
+                  Open automatically
+                </label>
+                <button type="button" onClick={() => run(() => reconfigure(a.id))}>Reconfigure…</button>
+                <button type="button" className="danger" onClick={() => run(() => window.autobot.tabs("removeApp", { id: a.id }))}>Remove app</button>
+              </>
+            )}
+          </div>
+        );
+      })()}
 
       {/* THE POINTING FORM — point at an address, it offers what it found, boom: the row pops up
           in the dock (the registry broadcasts on the write). */}

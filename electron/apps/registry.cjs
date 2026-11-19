@@ -10,7 +10,10 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 
-const USER_APPS = path.join(os.homedir(), ".autobot", "apps.json");
+// AUTOBOT_APPS redirects the file for tests and headless runs — the same escape hatch
+// voice-engines and projects carry, so a test can exercise add/remove/auto-open without
+// writing the real dock.
+const USER_APPS = process.env.AUTOBOT_APPS || path.join(os.homedir(), ".autobot", "apps.json");
 
 const BUILTINS = [
   {
@@ -115,6 +118,50 @@ function addApp({ title, url, capabilities, components, start, agent, autostart,
   }
   cache = null; checkedAt = 0; // the write just changed the answer — show it now, not in a second
   return { app: entry };
+}
+
+const isBuiltin = (id) => BUILTINS.some((b) => b.id === id);
+
+// REMOVING AN APP is deleting its line from ~/.autobot/apps.json — the opposite of addApp, the
+// same file. A built-in is code, not a line, so it cannot be removed (the dock offers no such
+// control for one). This is what makes an added app un-stuck: before it, the only way out was
+// hand-editing the file (his: "that's stuck permanently unless you just delete it").
+function removeApp(id) {
+  if (isBuiltin(id)) return { error: `"${id}" is a built-in app` };
+  const list = userApps();
+  const i = list.findIndex((a) => a.id === id);
+  if (i < 0) return { error: `no app "${id}"` };
+  list.splice(i, 1);
+  try {
+    fs.writeFileSync(USER_APPS, JSON.stringify(list, null, 2) + "\n");
+  } catch (e) {
+    return { error: `could not write ${USER_APPS}: ${e.message}` };
+  }
+  cache = null; checkedAt = 0;
+  return { ok: true, id };
+}
+
+// WHETHER THE SHELL OPENS THIS APP ON ITS OWN AT BOOT — one control over both ways that happens:
+// `autostart` (launch even if down) and `adopt` (open its tab if its service is already up). His
+// case was adopt — VoiceStudio's backend outlived a shell restart, the shell found it up and
+// opened it, and "autostart off" did nothing because adopt is the other door. Turning auto-open
+// OFF closes both; ON restores the default (adopt when running), which is what most apps want.
+function setAutoOpen(id, on) {
+  if (isBuiltin(id)) return { error: `"${id}" is a built-in app` };
+  const list = userApps();
+  const i = list.findIndex((a) => a.id === id);
+  if (i < 0) return { error: `no app "${id}"` };
+  const next = { ...list[i] };
+  if (on) delete next.adopt; // default is adopt-when-running; absence means yes
+  else { next.autostart = false; next.adopt = false; } // never auto-open
+  list[i] = next;
+  try {
+    fs.writeFileSync(USER_APPS, JSON.stringify(list, null, 2) + "\n");
+  } catch (e) {
+    return { error: `could not write ${USER_APPS}: ${e.message}` };
+  }
+  cache = null; checkedAt = 0;
+  return { app: next };
 }
 
 // APPS is read at require time, so a freshly added app needs the live list, not the snapshot.
@@ -240,4 +287,4 @@ function componentsFor(surface, hostAppId = null) {
   });
 }
 
-module.exports = { APPS, USER_APPS, addApp, current, components, componentsFor };
+module.exports = { APPS, USER_APPS, addApp, removeApp, setAutoOpen, isBuiltin, current, components, componentsFor };

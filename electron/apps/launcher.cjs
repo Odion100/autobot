@@ -11,6 +11,28 @@ const fs = require("fs");
 
 const isUp = (health) => fetch(health).then((r) => r.ok).catch(() => false);
 
+// WHAT THE SHELL ITSELF SPAWNED THIS SESSION — appId -> pid. Only these can be STOPPED from the
+// dock: a process we started is ours to end. An ADOPTED service (already up when we looked — the
+// VoiceStudio case, launched by the user) is never in here, and stopping it is the app's own job,
+// not ours to kill by guessing at a port. The map is the honest boundary between the two.
+const launched = new Map();
+const wasLaunched = (id) => launched.has(id);
+
+// Stop an app the shell launched: kill the detached process group it leads. Refuses — by saying so,
+// not silently — for an app we did not start, because killing a process we don't own by inferring
+// it from a port is exactly the irreversible guess to never make.
+function stopApp(id) {
+  const pid = launched.get(id);
+  if (!pid) return { error: "the shell did not launch this app — stop it in the app itself" };
+  try {
+    process.kill(-pid); // the group: detached spawn made the child its leader
+  } catch {
+    try { process.kill(pid); } catch (e) { return { error: `could not stop: ${e.message}` }; }
+  }
+  launched.delete(id);
+  return { ok: true, id };
+}
+
 // -> "adopted" | "launched" | "failed" | "no-start"
 async function ensureApp(entry) {
   if (await isUp(entry.health ?? entry.url)) return "adopted";
@@ -62,7 +84,9 @@ async function ensureApp(entry) {
   // the spawn stamp and the exit stamp beside it turn a silent respawn into a readable timeline:
   // when it came up, when it died, with what code or signal, and what it printed last.
   fs.writeSync(out, `[launcher] ${entry.id}: spawned pid ${child.pid} at ${new Date().toISOString()}\n`);
+  launched.set(entry.id, child.pid); // ours to stop from the dock
   child.on("exit", (code, signal) => {
+    launched.delete(entry.id);
     try {
       fs.writeSync(out, `[launcher] ${entry.id}: pid ${child.pid} EXITED code=${code} signal=${signal} at ${new Date().toISOString()} — if nobody killed it, read the lines above this one\n`);
     } catch {}
@@ -76,4 +100,4 @@ async function ensureApp(entry) {
   return "failed";
 }
 
-module.exports = { ensureApp, isUp };
+module.exports = { ensureApp, isUp, stopApp, wasLaunched };

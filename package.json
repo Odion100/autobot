@@ -33,6 +33,7 @@
     "smoke:whitelist": "node tests/whitelist-attaches.js",
     "smoke:caps": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_CAPSMOKE=1 node electron/launch.js",
     "smoke:contract": "node tests/app-contract.js",
+    "smoke:appregistry": "node tests/app-registry.js",
     "smoke:lynx": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_LYNXSMOKE=1 node electron/launch.js",
     "smoke:context": "node tests/context.js",
     "smoke:docs": "node tests/docs.js",
