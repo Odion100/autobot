@@ -79,11 +79,15 @@ module.exports = (ipcRenderer) => ({
           const bytes = new Uint8Array(await blob.arrayBuffer());
           const res = await ipcRenderer.invoke("dictation:transcribe", bytes, blob.type);
           const text = (res?.text ?? "").trim();
+          // WHICH ENGINE ANSWERED rides the segment to the surface — the window's recording bar
+          // reports it. This is the FINAL pass (drafts carry by:"native" and are never forwarded),
+          // so a fall-through to native is visible rather than silent.
+          const by = res?.by;
           // A CANCELLED SESSION DELIVERS NOTHING LATE. Send takes the visible words and cancels;
           // a transcription already in flight then finished and handed the SAME words to the input
           // anyway (his repro: "it did send, and then it landed in the input anyway"). `cancelled`
           // — not `stopped` — because stop()'s tail commit is the stop button's whole point.
-          if (text && !silent && !cancelled) onSegment?.(text);
+          if (text && !silent && !cancelled) onSegment?.(text, by);
           return text;
         } catch {
           // ONE FAILED TRANSCRIPTION MUST NOT WEDGE THE SESSION (found live, systemview-test:
