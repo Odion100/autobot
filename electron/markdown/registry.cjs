@@ -362,8 +362,16 @@ function readFile(abs) {
 }
 
 function list({ kind, project, arc } = {}) {
+  // `arc` matches an OBJECTIVE address exactly (`ARC-001-O-storage`) OR an arc id against the arc
+  // component of every row's address (`arc: "ARC-001"` → every plan serving any of its objectives).
+  // The bare-exact form alone was the whole filter and silently returned nothing for an arc id,
+  // because rows store the objective address they serve, never the arc on its own — so the tool's
+  // own "this arc or objective" was half true. arcOfAddress("") is "", so a null row.arc never matches.
   return read().filter(
-    (r) => (!kind || r.kind === kind) && (!project || r.project === project) && (!arc || r.arc === arc),
+    (r) =>
+      (!kind || r.kind === kind) &&
+      (!project || r.project === project) &&
+      (!arc || r.arc === arc || arcOfAddress(r.arc) === arc),
   );
 }
 

@@ -80,6 +80,15 @@ console.log("\nregister — from the document itself");
   assert.deepStrictEqual(reg.list({ arc: "ARC-004" }).map((r) => r.id), ["RFC-073"]);
   ok("\"what is being built for this arc\" is a read of the registry");
 
+  // A real plan serves an OBJECTIVE address, never a bare arc — the case the filter shipped broken on.
+  const objFile = path.join(sv, "RFCs", "RFC-073b-serves-an-objective.md");
+  fs.writeFileSync(objFile, "# Serves an objective\n\n::rfc{id=RFC-073B arc=ARC-004-O2}\n\nbody\n");
+  await reg.register(objFile);
+  assert.strictEqual(reg.get("RFC-073B").arc, "ARC-004-O2");
+  assert.deepStrictEqual(reg.list({ arc: "ARC-004" }).map((r) => r.id).sort(), ["RFC-073", "RFC-073B"]);
+  assert.deepStrictEqual(reg.list({ arc: "ARC-004-O2" }).map((r) => r.id), ["RFC-073B"]);
+  ok("an arc id finds every plan serving any of its objectives; a full objective address still matches exactly");
+
   const plain = path.join(sv, "RFCs", "RFC-999-no-leaf.md");
   fs.writeFileSync(plain, "# Looks like an RFC by its path\n\nbut says nothing.\n");
   const p = await reg.register(plain);
