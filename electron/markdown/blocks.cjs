@@ -299,21 +299,34 @@ function isMarkedMet(claim) {
 }
 
 /**
- * WHAT A CLAIM'S PROOF OWES, by its own declaration.
+ * WHAT A CLAIM'S PROOF OWES, by its own declaration — AND THE RULE IS NOT THIS FILE'S.
  *
- * `kind=experiential` stopped being an exemption from PROOF and became an exemption from SPEC
- * only (his ruling): a claim the human's eye settles still owes evidence — a cmd, a shot, the
- * branch — it just does not owe something that re-runs. Everything else, silence included, is
- * behavioural and owes a spec, which may be an existing test, an edited one, or a new one.
+ * It is shared with the window, which draws the `::claims` bar over the buffer being edited while
+ * this derives the registry row off the file on disk. Same question, two runtimes — and when the
+ * rule was typed in both places it drifted: the bar read `4/7 met` while the row honestly said `2`.
+ * One definition now, in `systemview-plugin/claimKinds`, which belongs to neither side.
+ *
+ * Three kinds, differing by who answers and how the answer rots: CONTRACTUAL owes a test or run the
+ * system re-runs on its own; PROGRAMMATIC owes at least a cmd somebody presses; EXPERIENTIAL owes
+ * anything shown, because a claim the human's eye settles still owes evidence — it just does not
+ * owe something that re-runs. Silence reads CONTRACTUAL, the strictest, so an author declares their
+ * way down in a visible edit and nothing lands in the weak tier by writing nothing.
+ */
+const { normalizeKind, kindOf } = require("systemview-plugin/claimKinds");
+
+/**
+ * Which half of the vocabulary this claim's kind asks for — kept because callers read it, and
+ * DERIVED rather than decided, so there is still one rule. "spec" is the contractual kind alone:
+ * the only one that promised a defence the change loop re-runs.
  */
 function proofOwed(claim) {
-  return String((claim.attrs || {}).kind || "").trim() === "experiential" ? "shown" : "spec";
+  return kindOf((claim.attrs || {}).kind).defended ? "spec" : "shown";
 }
 
 /** True when this claim carries the proof its kind owes. */
 function claimProved(claim, blocks) {
-  const got = proofInside(blocks, claim);
-  return proofOwed(claim) === "spec" ? got.spec > 0 : got.spec + got.shown > 0;
+  const accepts = kindOf((claim.attrs || {}).kind).proof;
+  return insideOf(blocks, claim).some((b) => accepts.includes(b.name));
 }
 
 /**
@@ -540,9 +553,9 @@ function deriveState(blocks, kind, source) {
     ).length;
     state.claims = { total: claims.length, met: claimsMet };
     if (claimsMarked !== claimsMet) state.claims.unproved = claimsMarked - claimsMet;
-    // SAID AS A FRACTION OF WHAT OWES ONE, because an experiential claim owes no spec and counting
-    // it in the denominator would report a hole that doctrine says is not there.
-    if (owesSpec.length) state.claims.behavioral = owesSpec.length;
+    // SAID AS A FRACTION OF WHAT OWES ONE, because only a contractual claim promised a spec and
+    // counting the other two kinds in the denominator would report a hole that is not there.
+    if (owesSpec.length) state.claims.contractual = owesSpec.length;
     if (owesSpec.length) state.claims.specd = specd;
   }
   return state;

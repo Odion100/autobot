@@ -253,7 +253,7 @@ const stateOf = async (...verdicts) => {
   // them — one claim is enough to exist, and no claim is met for free.
   assert.deepStrictEqual(
     one.claims,
-    { total: 1, met: 0, unproved: 1, behavioral: 1, specd: 0 },
+    { total: 1, met: 0, unproved: 1, contractual: 1, specd: 0 },
     "marked is not met",
   );
   ok("c12 · one claim clears the floor however it is marked — and a bare mark is not met");
@@ -286,7 +286,7 @@ const stateOf = async (...verdicts) => {
   // difference is visible rather than discovered later as a surprise.
   const unmet = await rowOf(base(`::claim[do a thing → a thing happens]{id=c1 state=unmet by=x note="it does not"}\n\n`));
   assert.strictEqual(unmet.settled, true, "the floor is presence, not met-ness — §2's full gate is unbuilt");
-  assert.deepStrictEqual(unmet.claims, { total: 1, met: 0, behavioral: 1, specd: 0 });
+  assert.deepStrictEqual(unmet.claims, { total: 1, met: 0, contractual: 1, specd: 0 });
   ok("the floor is presence and not met-ness — §2's full settled condition is NOT built, and says so");
 }
 
@@ -360,14 +360,14 @@ const stateOf = async (...verdicts) => {
 
   // A leaf claim has no body, so it has nowhere to PUT its proof — it cannot be met until grown.
   const bare = await claimsOf(`::claim[press it → it happens]{id=c1 state=met by=sv note="saw it"}\n`);
-  assert.deepStrictEqual(bare, { total: 1, met: 0, unproved: 1, behavioral: 1, specd: 0 });
+  assert.deepStrictEqual(bare, { total: 1, met: 0, unproved: 1, contractual: 1, specd: 0 });
   ok("a one-line claim marked met is UNPROVED — there is nowhere in it for evidence to live");
 
   // Behavioural (the default, and silence counts as it) owes a SPEC: something that presses.
   const spec = await claimsOf(
     `::::claim[press it → it happens]{id=c1 state=met by=sv note="saw it"}\n::test[systemview/lifecycleState]{ns=Specs.run}\n::::\n`
   );
-  assert.deepStrictEqual(spec, { total: 1, met: 1, behavioral: 1, specd: 1 });
+  assert.deepStrictEqual(spec, { total: 1, met: 1, contractual: 1, specd: 1 });
   ok("a behavioural claim with an embedded test is met, and the row stops reporting an unproved one");
 
   // THE CASE THAT SEPARATES THE TWO HALVES. A picture is real evidence and it is not a spec, so it
@@ -375,7 +375,7 @@ const stateOf = async (...verdicts) => {
   const shownOnly = await claimsOf(
     `::::claim[press it → it happens]{id=c1 state=met by=sv note="saw it"}\n::image[RFCs/proofs/x.png]{caption="it happened"}\n::::\n`
   );
-  assert.deepStrictEqual(shownOnly, { total: 1, met: 0, unproved: 1, behavioral: 1, specd: 0 });
+  assert.deepStrictEqual(shownOnly, { total: 1, met: 0, unproved: 1, contractual: 1, specd: 0 });
   ok("a behavioural claim backed only by a picture is NOT met — shown evidence is not a spec");
 
   const experiential = await claimsOf(
@@ -396,22 +396,37 @@ const stateOf = async (...verdicts) => {
   // RFC-075's rule, now load-bearing: an agent's mark with no statement was never a mark, so it is
   // not even in the unproved count — it is unchecked, which is a different and honest answer.
   const noStatement = await claimsOf(`::claim[press it → it happens]{id=c1 state=met by=sv}\n`);
-  assert.deepStrictEqual(noStatement, { total: 1, met: 0, behavioral: 1, specd: 0 });
+  assert.deepStrictEqual(noStatement, { total: 1, met: 0, contractual: 1, specd: 0 });
   ok("an agent's mark with no note is UNCHECKED, not unproved — it never counted as a mark");
 
-  // A run block and a cmd block both press, so both are PROOF. His words: *"embedded, run blocks,
-  // whatever, we already know."* — and they part company on the contract question, which is the
-  // other half of the same ruling: *"the CMDs are not really specs. It's only run blocks and test
-  // blocks."* So `met` is identical for the two and `specd` is not, and that difference is the
-  // whole reason the row carries a spec count.
-  for (const [block, label, specd] of [
-    [":::run{ns=Math.add}\nx\n:::", "a run block", 1],
-    [":::cmd\nyarn test --testPathPattern=lifecycle\n:::", "a cmd block", 0],
+  // A RUN BLOCK AND A CMD BLOCK ARE NOT INTERCHANGEABLE, and the three kinds are what made the
+  // difference answerable. The ruling behind it: *"the CMDs are not really specs. It's only run
+  // blocks and test blocks."* A claim that says nothing reads CONTRACTUAL — the strictest — so a
+  // cmd under it is evidence of the wrong level and the claim is unproved. Declaring the claim
+  // PROGRAMMATIC is what makes a cmd the right proof, and that declaration is a visible edit.
+  for (const [block, kind, label, met, specd] of [
+    [":::run{ns=Math.add}\nx\n:::", "", "a run block under a silent (contractual) claim", 1, 1],
+    [":::cmd\nyarn test --testPathPattern=lifecycle\n:::", "", "a cmd block under a silent (contractual) claim", 0, 0],
+    [":::cmd\nyarn test --testPathPattern=lifecycle\n:::", " kind=programmatic", "the same cmd under a PROGRAMMATIC claim", 1, 0],
+    [":::run{ns=Math.add}\nx\n:::", " kind=programmatic", "a run block is stronger than programmatic owed — declaring DOWN still proves", 1, 0],
   ]) {
-    const r = await claimsOf(`::::claim[press it → it happens]{id=c1 state=met by=sv note="ran it"}\n${block}\n::::\n`);
-    assert.deepStrictEqual(r, { total: 1, met: 1, behavioral: 1, specd }, label);
+    const r = await claimsOf(
+      `::::claim[press it → it happens]{id=c1${kind} state=met by=sv note="ran it"}\n${block}\n::::\n`,
+    );
+    assert.strictEqual(r.met, met, label);
+    // `specd` is omitted when nothing owes one — a fraction of a zero denominator is not reported.
+    assert.strictEqual(r.specd || 0, specd, `${label} — specd`);
   }
-  ok("a run block and a cmd block each count as PROOF — and only the run block is a spec the loop re-runs");
+  ok("a cmd proves a PROGRAMMATIC claim and not a contractual one — and only test/run is a spec the loop re-runs");
+
+  // The old spelling keeps meaning what it meant, so documents written before the rename do not
+  // silently change what they assert.
+  const renamed = await claimsOf(
+    `::::claim[a → b]{id=c1 kind=behavioral state=met by=sv note="x"}\n::test[t]{ns=S.r}\n::::\n`,
+  );
+  assert.strictEqual(renamed.met, 1, "kind=behavioral still resolves to contractual");
+  assert.strictEqual(renamed.specd, 1, "and still counts as spec'd");
+  ok("kind=behavioral still reads as contractual — the rename does not rewrite old documents");
 
   // The mixed document, which is the real shape: the row has to say how many are testimony.
   const mixed = await claimsOf(
@@ -420,7 +435,7 @@ const stateOf = async (...verdicts) => {
       `::claim[e → f]{id=c3 state=unmet by=sv note="it does not"}\n\n` +
       `::claim[g → h]{id=c4}\n`
   );
-  assert.deepStrictEqual(mixed, { total: 4, met: 1, unproved: 1, behavioral: 4, specd: 1 });
+  assert.deepStrictEqual(mixed, { total: 4, met: 1, unproved: 1, contractual: 4, specd: 1 });
   ok("the row counts met, and says how many MARKS are resting on nothing — the number nobody could see");
 }
 
