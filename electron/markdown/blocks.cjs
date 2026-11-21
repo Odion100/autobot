@@ -307,10 +307,15 @@ function isMarkedMet(claim) {
  * One definition now, in `systemview-plugin/claimKinds`, which belongs to neither side.
  *
  * Three kinds, differing by who answers and how the answer rots: CONTRACTUAL owes a test or run the
- * system re-runs on its own; PROGRAMMATIC owes at least a cmd somebody presses; EXPERIENTIAL owes
- * anything shown, because a claim the human's eye settles still owes evidence — it just does not
- * owe something that re-runs. Silence reads CONTRACTUAL, the strictest, so an author declares their
- * way down in a visible edit and nothing lands in the weak tier by writing nothing.
+ * system re-runs on its own; BEHAVIOURAL owes a command line or above; EXPERIENTIAL owes anything
+ * shown, because a claim the human's eye settles still owes evidence — it just does not owe
+ * something that re-runs. Silence reads CONTRACTUAL, the strictest, so an author declares their way
+ * down in a visible edit and nothing lands in the weak tier by writing nothing.
+ *
+ * CONTRACTUAL WAS ADDED ABOVE BEHAVIOURAL rather than renamed from it, and the incoherence it ends
+ * is this file's own: behavioural was proved by a cmd here while `owed` below flagged the same claim
+ * for having no spec — one word demanding a test and accepting a command, so a claim could sit
+ * permanently met-but-owed with no way out. Now it is a declaration instead of a trap.
  */
 const { normalizeKind, kindOf } = require("systemview-plugin/claimKinds");
 

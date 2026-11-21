@@ -403,12 +403,12 @@ const stateOf = async (...verdicts) => {
   // difference answerable. The ruling behind it: *"the CMDs are not really specs. It's only run
   // blocks and test blocks."* A claim that says nothing reads CONTRACTUAL — the strictest — so a
   // cmd under it is evidence of the wrong level and the claim is unproved. Declaring the claim
-  // PROGRAMMATIC is what makes a cmd the right proof, and that declaration is a visible edit.
+  // BEHAVIOURAL is what makes a cmd the right proof, and that declaration is a visible edit.
   for (const [block, kind, label, met, specd] of [
     [":::run{ns=Math.add}\nx\n:::", "", "a run block under a silent (contractual) claim", 1, 1],
     [":::cmd\nyarn test --testPathPattern=lifecycle\n:::", "", "a cmd block under a silent (contractual) claim", 0, 0],
-    [":::cmd\nyarn test --testPathPattern=lifecycle\n:::", " kind=programmatic", "the same cmd under a PROGRAMMATIC claim", 1, 0],
-    [":::run{ns=Math.add}\nx\n:::", " kind=programmatic", "a run block is stronger than programmatic owed — declaring DOWN still proves", 1, 0],
+    [":::cmd\nyarn test --testPathPattern=lifecycle\n:::", " kind=behavioral", "the same cmd under a BEHAVIOURAL claim", 1, 0],
+    [":::run{ns=Math.add}\nx\n:::", " kind=behavioral", "a run block is stronger than behavioural owed — contractual supersedes it, so the stronger proof resolves it", 1, 0],
   ]) {
     const r = await claimsOf(
       `::::claim[press it → it happens]{id=c1${kind} state=met by=sv note="ran it"}\n${block}\n::::\n`,
@@ -417,16 +417,16 @@ const stateOf = async (...verdicts) => {
     // `specd` is omitted when nothing owes one — a fraction of a zero denominator is not reported.
     assert.strictEqual(r.specd || 0, specd, `${label} — specd`);
   }
-  ok("a cmd proves a PROGRAMMATIC claim and not a contractual one — and only test/run is a spec the loop re-runs");
+  ok("a cmd proves a BEHAVIOURAL claim and not a contractual one — and only test/run is a spec the loop re-runs");
 
-  // The old spelling keeps meaning what it meant, so documents written before the rename do not
-  // silently change what they assert.
+  // BEHAVIOURAL IS ITS OWN KIND, not contractual renamed — so a document that declared it keeps
+  // asserting the looser thing, and a test or run still resolves it because contractual supersedes.
   const renamed = await claimsOf(
     `::::claim[a → b]{id=c1 kind=behavioral state=met by=sv note="x"}\n::test[t]{ns=S.r}\n::::\n`,
   );
-  assert.strictEqual(renamed.met, 1, "kind=behavioral still resolves to contractual");
-  assert.strictEqual(renamed.specd, 1, "and still counts as spec'd");
-  ok("kind=behavioral still reads as contractual — the rename does not rewrite old documents");
+  assert.strictEqual(renamed.met, 1, "a test resolves a behavioural claim — the stronger proof satisfies it");
+  assert.strictEqual(renamed.specd || 0, 0, "but it is not counted among what OWES a spec — only contractual is");
+  ok("a behavioural claim is resolved by a stronger proof, and never counted as owing a spec");
 
   // The mixed document, which is the real shape: the row has to say how many are testimony.
   const mixed = await claimsOf(
