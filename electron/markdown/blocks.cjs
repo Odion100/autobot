@@ -196,14 +196,14 @@ const PROOF_KINDS = {
 // THE CONTRACT SPECS — the two blocks that assert the published surface, and the ONE definition
 // of that set.
 //
-// NOT `PROOF_KINDS.spec`, which carries `cmd` as well, and the difference is his ruling: "the CMDs
-// are not really specs. It's only run blocks and test blocks. If there is something that a CMD do,
-// you should wrap it in one of those." The line is LEVEL OF CONTRACT: a test asserts the published
-// surface — the highest level of contract, what SystemLynx exists for — while a command line can
-// run anything at any level (a unit test, a grep, a script) and makes no statement about which
-// contract it exercised. So a cmd answers "is there evidence in this claim's fold" (met) and never
-// "what does the change loop re-run" (settled). Collecting cmds into a headless run would also
-// execute shell he never pressed and report it as a passing proof.
+// NOT `PROOF_KINDS.spec`, which carries `cmd` as well, and the line between them is WHO RE-RUNS
+// IT. A test asserts the published surface — the highest level of contract, what SystemLynx
+// exists for — and a run re-runs beside it; both are defences the change loop runs with nobody
+// remembering to. A cmd is the BEHAVIOURAL tier's own proof: a person presses it, it can run
+// anything at any level (a unit test, a grep, a script), and it is true while somebody runs it.
+// So a cmd answers "is there evidence in this claim's fold" (met) and never "what does the change
+// loop re-run" (settled). Collecting cmds into a headless run would also execute shell he never
+// pressed and report it as a passing proof.
 const SPECS = ["test", "run"];
 
 /**
