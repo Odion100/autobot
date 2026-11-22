@@ -553,3 +553,17 @@ console.log("\nas=spec owes a RUNNABLE block — the kind consumed by being run,
 }
 
 console.log(`\n${n} assertions held — what a row says about a decision, and what a mark rests on`);
+
+console.log("\na gap's accepted — the owner taking it on, carried onto the row");
+{
+  const base = "# g\n::gap{id=G-901 accepted=2026-11-22}\n\nprose\n";
+  const derive = async (src) => deriveState(await parse(src), "gap", src);
+  const st = (await derive(base)) || {};
+  assert.strictEqual(st.accepted, true, "accepted= lands on the row");
+  assert.ok(!st.resolvedDeclared, "and it is not an ending");
+  ok("accepted= on a gap leaf reaches the registry row as state.accepted");
+
+  const none = (await derive("# g\n::gap{id=G-902}\n\nprose\n")) || {};
+  assert.ok(!none.accepted, "a gap nobody took on carries nothing");
+  ok("and a gap with no accepted= carries no flag — absence is absence");
+}

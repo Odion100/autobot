@@ -451,6 +451,11 @@ function deriveState(blocks, kind, source) {
   // gap is indistinguishable from a gap nobody looked at, which is the exact failure a gap exists
   // to prevent — so the reason is carried onto the row for the surfaces to insist on.
   const rejectedGap = !!(leaf && String((leaf.attrs || {}).rejected || "").trim());
+  // ACCEPTED — the owning project taking the gap on, and a gap's answer to an RFC's `approved`.
+  // It is the FLOOR rather than an ending: it says somebody picked this up, which is the first
+  // thing a gap could ever show. Without it a gap had one station before an ending, so a gap being
+  // fixed read on every surface exactly like one nobody had opened.
+  const acceptedGap = !!(leaf && String((leaf.attrs || {}).accepted || "").trim());
   const rejectedWhy = rejectedGap ? String((leaf.attrs || {}).why || "").trim() : "";
   // AND THE THIRD HALF — A GAP CARRIES A CLAIM, which `claims.md` has said all along and nothing
   // enforced. His ruling, 2026-11-13: *"a claim should be in a gap and it should have a proof."*
@@ -526,6 +531,7 @@ function deriveState(blocks, kind, source) {
     // self-grading the claim exists to prevent.
     state.claims = { total: claims.length, met: claimsMet };
     if (claimsMarked !== claimsMet) state.claims.unproved = claimsMarked - claimsMet;
+    if (acceptedGap) state.accepted = true;
     if (rejectedGap) state.rejected = true;
     if (rejectedWhy) state.rejectedWhy = rejectedWhy;
   }
