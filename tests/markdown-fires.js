@@ -61,6 +61,25 @@ console.log("the ladder — who hears a fire");
   assert.deepStrictEqual(f[0].audience.sort(), ["buapi", "systemlynx"]);
   assert.deepStrictEqual(f[0].pending.sort(), ["buapi", "systemlynx"]);
   ok("a claim's reviewers= joins its audience IMMEDIATELY — an obligation nobody is told about is not one, so it never waits on a press (RFC-075)");
+
+  // AN OWNER HEARS IT FOR A SHARPER REASON than a reviewer does. A reviewer who misses a fire has
+  // failed to co-sign something that happened; an OWNER who misses it was never told there is work,
+  // so the claim sits unmarked and nothing says why.
+  f = await fires(base + "::claim[x]{id=c4 state=met by=sv at=1 subscribe=buapi owner=systemlynx}");
+  assert.deepStrictEqual(f[0].audience.sort(), ["buapi", "systemlynx"]);
+  assert.deepStrictEqual(f[0].pending.sort(), ["buapi", "systemlynx"]);
+  ok("a claim's owner= joins its audience immediately, the way a reviewer does");
+
+  // BOTH AXES AT ONCE, and neither absorbs the other.
+  f = await fires(base + "::claim[x]{id=c5 state=met by=sv at=1 subscribe=buapi owner=systemlynx reviewers=autobot}");
+  assert.deepStrictEqual(f[0].audience.sort(), ["autobot", "buapi", "systemlynx"]);
+  ok("owner= and reviewers= are separate names on one claim and both are told");
+
+  // And a claim naming NEITHER is unchanged — silence means the document's own project, so there is
+  // nobody extra to union and the ladder's answer stands alone.
+  f = await fires(base + "::claim[x]{id=c6 state=met by=sv at=1 subscribe=buapi}");
+  assert.deepStrictEqual(f[0].audience, ["buapi"]);
+  ok("a claim naming neither owner nor reviewer unions nothing — the ladder's answer stands");
 }
 
 console.log("\nthreads — the audience on the edge");

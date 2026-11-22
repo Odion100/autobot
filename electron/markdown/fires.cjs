@@ -26,9 +26,9 @@ const splitList = (raw) =>
 // A `:::reply` is the one exception: THE THREAD DECIDES who hears a reply, and a reply carrying its
 // own `subscribe=` is ignored (c20) — otherwise one voice in a conversation could re-aim it.
 //
-// And a CLAIM's declared reviewers always hear it (RFC-075 round two, his: "the claim knows who the
-// reviewer is"): `reviewers=` is UNIONED onto whatever the ladder resolves — being named a reviewer
-// is an obligation, and an obligation nobody is told about is not one.
+// And a CLAIM's declared reviewers and its OWNER always hear it (his: "the claim knows who the
+// reviewer is"): both are UNIONED onto whatever the ladder resolves — being named is an obligation,
+// and an obligation nobody is told about is not one.
 //
 // AND THE LADDER ALSO ANSWERS *WHEN* (his ruling, 2026-11-06). An AUTHORED subscription — the
 // block's own `subscribe=`, its thread's, a claim's `reviewers=` — is somebody naming who needs to
@@ -56,11 +56,18 @@ function audienceOf(block, threads, docMembers, autoList) {
     held: base.held.filter((r) => !names.includes(r)),
   });
   if (block.name === "reply") return threadAudience || split(docMembers);
-  const reviewers = block.name === "claim" ? splitList(block.attrs.reviewers) : [];
+  // A CLAIM'S REVIEWERS AND ITS OWNER BOTH HEAR IT, and for the same reason worded two ways: being
+  // named is an obligation, and an obligation nobody is told about is not one. The owner's case is
+  // the harder one — a reviewer who misses a fire has failed to co-sign something that happened,
+  // while an OWNER who misses it has not been told there is work, so the claim sits unmarked and
+  // nobody can see why.
+  const named = block.name === "claim"
+    ? [...splitList(block.attrs.reviewers), ...splitList(block.attrs.owner)]
+    : [];
   const own = splitList(block.attrs.subscribe);
   const base = own.length ? { immediate: own, held: [] } : threadAudience || split(docMembers || []);
-  if (!reviewers.length) return base;
-  return union(base, reviewers);
+  if (!named.length) return base;
+  return union(base, named);
 }
 
 /**
