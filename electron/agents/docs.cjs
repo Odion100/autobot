@@ -192,7 +192,17 @@ function carries(corpus, slot) {
   const who = audienceOf(corpus);
   if (who === "everyone") return true;
   if (!slot) return true;
-  return who.includes(String(slot));
+  if (who.includes(String(slot))) return true;
+  // CARRYING LIVES ON THE AGENT (expert-agents, 2026-11-23) — the hooks pattern: the corpus
+  // exists once, and what an agent carries is part of what the agent IS, so `def.corpora` on the
+  // definition is the other half of this answer. Union, not replacement: a corpus's own audience
+  // keeps working (publishing stays the corpus's), and the def's list is the agent's own.
+  try {
+    const defs = require("./definitions.cjs");
+    const rec = defs.get(String(slot));
+    const carried = rec && rec.def && Array.isArray(rec.def.corpora) ? rec.def.corpora : [];
+    return carried.includes(String((corpus && corpus.name) || ""));
+  } catch { return false; }
 }
 
 // RFC-078 §2.6 — HOW TO READ HITS FROM THIS SHELF. Two layers, one fact. A corpus fed by the

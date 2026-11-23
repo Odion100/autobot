@@ -176,6 +176,12 @@ const FULL = {
     // Creating and retiring are their own verbs — save edits a skill that exists, create refuses
     // one that does. Until these existed the system could read and edit skills but never make one.
     createSkill: (id, name, where, text) => ipcRenderer.invoke("agent:skill-create", id, name, where, text),
+    templates: () => ipcRenderer.invoke("agent:template-list"),
+    getTemplate: (name) => ipcRenderer.invoke("agent:template-get", name),
+    saveTemplate: (name, body) => ipcRenderer.invoke("agent:template-save", name, body),
+    createTemplate: (name, fromAgentId) => ipcRenderer.invoke("agent:template-create", name, fromAgentId),
+    removeTemplate: (name) => ipcRenderer.invoke("agent:template-remove", name),
+    createAgent: (input) => ipcRenderer.invoke("agent:create", input),
     removeSkill: (id, name, where) => ipcRenderer.invoke("agent:skill-remove", id, name, where),
     // page-level HELP — for the humans designing agents, scoped to no agent
     help: () => ipcRenderer.invoke("agent:help"),

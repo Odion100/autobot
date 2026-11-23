@@ -53,7 +53,7 @@ const SERVER = "context";
 // separation at all. So `context` answers with both halves, labelled, and takes `kind` to narrow.
 // What remains here is MANAGEMENT — listing, planning cuts, indexing, dropping — which is not
 // retrieval and has no context-store equivalent to merge with.
-const TOOL_NAMES = ["remember", "context", "list", "forget", "subscribe", "unsubscribe", "subscriptions", "docsList", "docsPlan", "docsIndex", "docsDrop", "hooksList", "hooksWrite", "hooksDrop", "hooksCarry", "jobsList", "jobsLoad", "jobsWrite", "chores"]
+const TOOL_NAMES = ["remember", "context", "list", "forget", "subscribe", "unsubscribe", "subscriptions", "docsList", "docsPlan", "docsIndex", "docsDrop", "hooksList", "hooksWrite", "hooksDrop", "hooksCarry", "jobsList", "jobsLoad", "jobsWrite", "chores", "roster"]
   .map((t) => `mcp__${SERVER}__${t}`);
 const ROOT = path.join(os.homedir(), ".autobot", "context");
 
@@ -1988,6 +1988,42 @@ function toolsFor(identity = {}) {
             return { content: [{ type: "text", text:
               `JOBS that exist (${rows.length}) — the name, and the aim that tells you which one is which:\n${body}\n\n` +
               `Load one with jobsLoad ONCE SOMEBODY HAS NAMED IT. A job is given, not chosen.` }] };
+          } catch (e) {
+            return { content: [{ type: "text", text: e.message }], isError: true };
+          }
+        },
+        { alwaysLoad: true }
+      ),
+      tool(
+        "roster",
+        "EVERY AGENT THIS SYSTEM DEFINES — liveness is a COLUMN, never a filter. One row per " +
+          "agent definition: id, display name, projectCode, cwd, the peer name a live session " +
+          "answers to (the cwd folder, lowercased — how SendMessage addresses it), and whether a " +
+          "session exists right now. An agent with no session is still listed — it is one that " +
+          "can be woken, and addressing an agent must never require knowing its liveness first. " +
+          "This is OUR roster; ListAgents stays beside it for spotting sessions running outside " +
+          "this system.",
+        {},
+        async () => {
+          try {
+            const defs = require("./definitions.cjs");
+            const rows = defs.list();
+            if (!rows.length) return { content: [{ type: "text", text: "No agents defined yet (~/.autobot/agents holds none)." }] };
+            let sessions = [];
+            try { sessions = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".autobot", "sessions.json"), "utf8")); } catch {}
+            if (!Array.isArray(sessions)) sessions = Object.values(sessions || {});
+            const body = rows.map((a) => {
+              const ses = sessions.find((x) => x && (x.agentId === a.id || x.projectCode === a.projectCode));
+              const cwd = (ses && ses.cwd) || a.cwd || "";
+              const peer = cwd ? String(cwd).split("/").filter(Boolean).pop().toLowerCase() : null;
+              return `  ${a.id}${a.name && a.name !== a.id ? ` ("${a.name}")` : ""}` +
+                ` · ${a.projectCode || "no project"}` +
+                (ses ? ` · session up${peer ? ` · peer "${peer}"` : ""}` : " · no session — wakeable") +
+                (cwd ? ` · ${cwd}` : "");
+            }).join("\n");
+            return { content: [{ type: "text", text:
+              `AGENTS (${rows.length}) — every one defined, live or not:\n${body}\n\n` +
+              `A live one is addressed by its peer name via SendMessage; one with no session is opened from the window (or its def is the address for hooks and runs).` }] };
           } catch (e) {
             return { content: [{ type: "text", text: e.message }], isError: true };
           }

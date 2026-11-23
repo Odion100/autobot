@@ -57,6 +57,11 @@ function normalize(input = {}) {
   // enable switch a lie: the UI wrote `hooks`, save() reported success, and normalize() dropped
   // it, so every hook came back disabled after a re-init with nothing to explain why.
   if (Array.isArray(input.hooks)) def.hooks = input.hooks.map(String);
+  // WHICH CORPORA THIS AGENT CARRIES — the context half of the definition (expert-agents,
+  // 2026-11-23). An unscoped context() reads def-carried ∪ published-to-everyone; the corpus
+  // keeps only its `everyone` flag, and per-agent audience lists on corpora retire. Same
+  // whitelist rule as hooks above: a field normalize() drops is a field the profile cannot save.
+  if (Array.isArray(input.corpora)) def.corpora = input.corpora.map(String);
   // THE CHORE BOARD — RFC-067 §4. A per-agent list of lines, each naming a skill or a job and a
   // period. It lives HERE because the list is the whole artifact a chore has: there is no runner,
   // nothing called `chores` to invoke, and so nowhere else for it to be. Listed in this whitelist
@@ -708,4 +713,108 @@ function boardFor(slot, now = Date.now()) {
   });
 }
 
-module.exports = { normalize, list, get, save, remove, resolve, adopt, fromSession, renameProject, idOf, DIR, docs, docPaths, saveDoc, skills, skillSources, saveSkill, createSkill, removeSkill, help, saveHelp, subscriptionsOf, saveSubscriptions, choresOf, boardFor, periodStart, PERIODS };
+// ─── TEMPLATES, AND THE SPAWN (expert-agents, 2026-11-23) ────────────────────────────────────
+//
+// A TEMPLATE IS A DEF WITH THE IDENTITY BLANKED — both halves: the role document's shape, the
+// carried skills/tools/corpora/hooks/chores, minus everything that makes it THIS agent. One
+// template, one JSON document, the def shape verbatim with the blanks marked as empty strings.
+const TDIR = () => path.join(DIR, "templates");
+const tfileOf = (name) => path.join(TDIR(), `${name}.json`);
+const TEMPLATE_NAME = /^[a-z0-9][a-z0-9-]{0,47}$/;
+
+function templates() {
+  try {
+    return fs.readdirSync(TDIR())
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => {
+        try {
+          const body = JSON.parse(fs.readFileSync(path.join(TDIR(), f), "utf8"));
+          return { name: f.replace(/\.json$/, ""), description: (body.def && body.def.description) || body.description || "" };
+        } catch { return { name: f.replace(/\.json$/, ""), description: "(unreadable)" }; }
+      });
+  } catch { return []; }
+}
+
+function getTemplate(name) {
+  try { return JSON.parse(fs.readFileSync(tfileOf(String(name)), "utf8")); } catch { return null; }
+}
+
+function saveTemplate(name, body) {
+  const clean = String(name || "").trim().toLowerCase();
+  if (!TEMPLATE_NAME.test(clean)) return { ok: false, error: `a template name is lowercase letters, digits and dashes: "${name}"` };
+  try {
+    fs.mkdirSync(TDIR(), { recursive: true });
+    fs.writeFileSync(tfileOf(clean), JSON.stringify(body || {}, null, 2));
+    return { ok: true, name: clean };
+  } catch (e) { return { ok: false, error: e.message }; }
+}
+
+// TEMPLATE AN EXISTING AGENT'S SHAPE — the first template is the manager's, by his decision. The
+// identity fields are PRESENT AND EMPTY, because "blanks marked" is the chosen store shape: a
+// reader sees exactly which answers a spawn owes.
+function createTemplate(name, fromAgentId) {
+  const clean = String(name || "").trim().toLowerCase();
+  if (!TEMPLATE_NAME.test(clean)) return { ok: false, error: `a template name is lowercase letters, digits and dashes: "${name}"` };
+  if (getTemplate(clean)) return { ok: false, error: `template "${clean}" already exists — edit it instead` };
+  const src = fromAgentId ? get(fromAgentId) : null;
+  if (fromAgentId && !src) return { ok: false, error: `no agent "${fromAgentId}" to template from` };
+  const body = {
+    template: true,
+    id: "", name: "", projectCode: "", cwd: "",
+    def: src ? { ...(src.def || {}) } : {},
+    permissionMode: (src && src.permissionMode) || undefined,
+  };
+  return saveTemplate(clean, body);
+}
+
+function removeTemplate(name) {
+  try { fs.unlinkSync(tfileOf(String(name))); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; }
+}
+
+const projectsMap = () => {
+  try {
+    const file = process.env.AUTOBOT_PROJECTS_FILE || path.join(os.homedir(), ".autobot", "projects.json");
+    return JSON.parse(fs.readFileSync(file, "utf8")) || {};
+  } catch { return {}; }
+};
+
+// THE SPAWN — def only, never a session (his q-spawn answer: created, not running; the first
+// chat is a choice made at the agent). Refuses a known id (the createSkill symmetry), and
+// validates the projectCode TWICE: it resolves in the shell registry, and nobody already owns it
+// — one agent per project is a rule, not a coincidence of how the first nine were made.
+// `cloneFrom` copies the COMPOSITION layers off an existing agent — corpora, hooks, chores — a
+// new agent that starts with another agent's field, never its identity; the role document still
+// comes from the template.
+function createAgent({ template, id, name, projectCode, cwd, cloneFrom } = {}) {
+  const cleanId = String(id || "").trim().toLowerCase();
+  if (!TEMPLATE_NAME.test(cleanId)) return { ok: false, error: `an agent id is lowercase letters, digits and dashes: "${id}"` };
+  if (get(cleanId)) return { ok: false, error: `agent "${cleanId}" already exists — this is create, not edit` };
+  const projects = projectsMap();
+  const code = String(projectCode || "").trim();
+  if (!code || !projects[code])
+    return { ok: false, error: `projectCode "${code}" does not resolve in ~/.autobot/projects.json — the registry is the one list, read it rather than guessing` };
+  const owner = list().find((a) => a.projectCode === code);
+  if (owner) return { ok: false, error: `project "${code}" already has its agent: ${owner.id}. One agent per project — a spawn claims an UNOWNED one` };
+  const tpl = template ? getTemplate(template) : null;
+  if (template && !tpl) return { ok: false, error: `no template "${template}" in ${TDIR()}` };
+  const src = cloneFrom ? get(cloneFrom) : null;
+  if (cloneFrom && !src) return { ok: false, error: `no agent "${cloneFrom}" to clone from` };
+  const clone = src
+    ? {
+        corpora: Array.isArray(src.def && src.def.corpora) ? [...src.def.corpora] : undefined,
+        hooks: Array.isArray(src.def && src.def.hooks) ? [...src.def.hooks] : undefined,
+        chores: Array.isArray(src.def && src.def.chores) ? [...src.def.chores] : undefined,
+      }
+    : {};
+  const rec = save({
+    ...(tpl ? { ...tpl.def, permissionMode: tpl.permissionMode } : {}),
+    ...Object.fromEntries(Object.entries(clone).filter(([, v]) => v !== undefined)),
+    id: cleanId,
+    name: String(name || "").trim() || cleanId,
+    projectCode: code,
+    cwd: String(cwd || "").trim() || projects[code],
+  });
+  return { ok: true, agent: rec };
+}
+
+module.exports = { normalize, list, get, save, remove, resolve, adopt, fromSession, renameProject, idOf, DIR, docs, docPaths, saveDoc, skills, skillSources, saveSkill, createSkill, removeSkill, help, saveHelp, subscriptionsOf, saveSubscriptions, choresOf, boardFor, periodStart, PERIODS, templates, getTemplate, saveTemplate, createTemplate, removeTemplate, createAgent };

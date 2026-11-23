@@ -200,6 +200,14 @@ function register(surfaceOf) {
   // never make one, so every skill entered through a dotfolder by hand and nothing could see it.
   ipcMain.handle("agent:skill-create", (_e, id, name, where, text) => definitions.createSkill(id, name, where, text));
   ipcMain.handle("agent:skill-remove", (_e, id, name, where) => definitions.removeSkill(id, name, where));
+  // THE TEMPLATE SHELF AND THE SPAWN (expert-agents, 2026-11-23) — same symmetry as the pair
+  // above: create refuses a known id, save edits a known one, and the spawn makes a DEF only.
+  ipcMain.handle("agent:template-list", () => definitions.templates());
+  ipcMain.handle("agent:template-get", (_e, name) => definitions.getTemplate(name));
+  ipcMain.handle("agent:template-save", (_e, name, body) => definitions.saveTemplate(name, body));
+  ipcMain.handle("agent:template-create", (_e, name, fromAgentId) => definitions.createTemplate(name, fromAgentId));
+  ipcMain.handle("agent:template-remove", (_e, name) => definitions.removeTemplate(name));
+  ipcMain.handle("agent:create", (_e, input) => definitions.createAgent(input));
   // PAGE-LEVEL HELP — for the humans designing agents, scoped to no agent (so NOT agent:docs).
   // Lives by the agent list; the defining-agents template/walkthrough is the first one.
   ipcMain.handle("agent:help", () => definitions.help());

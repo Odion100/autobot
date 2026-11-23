@@ -62,7 +62,8 @@
     "smoke:text-blocks": "node tests/text-blocks.js",
     "smoke:scripts": "node tests/scripts.js",
     "smoke:skew": "node tests/hub-skew.js",
-    "smoke:voiceengines": "node tests/voice-engines.js"
+    "smoke:voiceengines": "node tests/voice-engines.js",
+    "smoke:templates": "node tests/agent-templates.js"
   },
   "repository": {
     "type": "git",
