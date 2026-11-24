@@ -128,4 +128,28 @@ console.log("\nnormalizeFences — the platform owns the write rule too");
   ok("fences inside a code block are examples, not structure");
 }
 
+console.log("\nrefusalsOf — prose that QUOTES chip syntax is not a registration attempt");
+{
+  const { refusalsOf } = require("../electron/markdown/blocks.cjs");
+  const doc = [
+    '::report{id="A real report" as=spec retain=30d}',
+    "",
+    "::::claim[a dead ::test embed and a dead :report chip tell their writers]{id=w2 state=met}",
+    ":::cmd",
+    "echo hi",
+    ":::",
+    "::::",
+  ].join("\n");
+  const blocks = await parse(doc);
+  assert.deepStrictEqual(refusalsOf(blocks), [], "an inline :report inside a claim label refuses nothing");
+  ok("quoted chip syntax in a label is prose, not a malformed leaf");
+
+  const bad = ":::report{id=x}\na body\n:::\n";
+  const badBlocks = await parse(bad);
+  const refused = refusalsOf(badBlocks);
+  assert.strictEqual(refused.length, 1, "a CONTAINER report is still the malformed-leaf case");
+  assert.match(refused[0].why, /must be a LEAF/);
+  ok("a container wearing a registration name is still refused, with the author told why");
+}
+
 console.log(`\n${n} assertions held — the platform's parse`);

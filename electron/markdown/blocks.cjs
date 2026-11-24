@@ -152,6 +152,13 @@ function refusalsOf(blocks) {
   for (const b of blocks || []) {
     const def = REGISTRATION[b.name];
     if (!def) continue; // not a registration block at all — nothing was being claimed
+    // An INLINE `:report`/`:gap` is prose — a chip pointing at a document, or syntax being QUOTED
+    // ("a dead :report chip") — never an attempt to register one. Refusing it re-announced a false
+    // fault on every startup sweep: measured 2026-11-24, a spec report whose claim label quoted
+    // chip syntax was refused as a malformed leaf at every one of ~9 resuming sessions' sweeps,
+    // every restart, since the file was written. Only leaf registers; only a CONTAINER wearing a
+    // registration name is the malformed-leaf case worth telling the author about.
+    if (b.kind === "inline") continue;
     if (b.kind !== "leaf")
       out.push({ name: b.name, line: Number(b.line) || 0, why: `::${b.name} must be a LEAF — one line, no body` });
     else if (!String((b.attrs || {})[def.id] || "").trim())
