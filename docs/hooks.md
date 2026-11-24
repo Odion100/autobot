@@ -74,19 +74,31 @@ honestly unknown, never invented. So a long procedure can require room to run in
 hook can back off while an account is throttled.
 
 Operators: `equals · not · contains · startsWith · endsWith · matches · in · gt · gte · lt · lte · exists`.
+The substring operators and `matches` are **case-insensitive** (they point at human text; `equals`
+stays exact), and an unknown operator never silently passes. **Whitespace is not normalised**:
+`contains: hooktest` does not match "hook test" — for a phrase a human will type loosely, use
+`matches` with `\s*`.
 
 ## The fire rate is a different axis from the condition, and it is persisted
 
-Three families, because people mean all three:
+**A rate is a COUNT and a TIME CATEGORY** — `<n>-per-<session|rise|compaction|hour|day|week|month>`,
+with `once-per-X` as the n=1 spelling (the two read identically, so nothing written before the
+count existed changed meaning). `2-per-day` is a BUDGET, and a budget is a different promise from
+spacing: `cooldown:12h` forbids 9am and 10am, `2-per-day` allows them. Zero is refused at the
+writing door. One parse in one place: `parseRate` → `{family, n, cat}`.
 
-- **`cooldown:<duration>`** — sliding: no sooner than N since the last fire. This is how you say
-  "twice weekly" (`cooldown:3d12h`).
-- **`once-per-day` · `once-per-week` · `once-per-month`** — CALENDAR: once within each period, however
-  the periods fall. Fire at 11pm Monday and a sliding day blocks all Tuesday daytime; "once per day"
-  does not, and the calendar one is what the words mean.
-- **`once-per-session`** — scoped to the session, so the session's own memory is the right store.
-- **`once-per-rise`** — EDGE: once per **crossing** of the hook's own `when`, re-armed the moment the
+The categories are not all clock — four families, split by what each one has to keep:
+
+- **`cooldown:<duration>`** — sliding: no sooner than N since the last fire (`cooldown:3d12h`).
+  Keeps only the last fire time.
+- **`<n>-per-hour|day|week|month`** — CALENDAR: n within each period, however the periods fall, in
+  local time. Fire at 11pm Monday and a sliding day blocks all Tuesday daytime; "once per day" does
+  not, and the calendar one is what the words mean. Keeps a count inside the period's bucket.
+- **`<n>-per-session`** — counted in the session's own map, the one store whose scope IS the rate's.
+- **`<n>-per-rise`** — EDGE: n per **crossing** of the hook's own `when`, re-armed the moment the
   condition goes false again. Neither a clock nor a calendar — a fact about the condition's shape.
+  **`<n>-per-compaction` is the same behaviour named in the reader's unit**: for a usage hook the
+  fall IS the compaction, so the two spellings are one family.
 
 ## `once-per-rise` — for a hook on a threshold, which is most of them
 
