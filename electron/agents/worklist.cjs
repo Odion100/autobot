@@ -847,6 +847,42 @@ function markStatus(id, { text = "", tone = "", by = "", ts = 0 } = {}) {
   return status;
 }
 
+// THE `run.abandoned` PAYLOAD — read once off the run record, so a hook on that event can judge the
+// abandonment without re-reading anything (his: "the hook fires and then you read what you want off
+// of it"). Returns null unless the run carries a DECLARED abandonment: a status whose text starts
+// with "abandoned". It does NOT require an account — the suspicious case a watcher most wants is a
+// run dropped with NO account, so `accounted` is a FIELD to read, never a gate that would hide them.
+//   why        the stated reason — was it reasonable?
+//   done/total where it died — dropped too early, or genuinely stuck?
+//   nudges     how many times it was chased before the drop — timely, or ended the moment it stalled?
+//   accounted  did it attach an account at all (false = abandoned with no explanation — the red flag)
+// Pure and hoisted — `runOwner`, `readFile`, `attachmentsOf` are function declarations below.
+function abandonmentOf(id) {
+  const owner = runOwner(String(id || ""));
+  let r;
+  try {
+    if (!fs.existsSync(fileFor(owner))) return null;
+    r = readFile(owner);
+  } catch {
+    return null;
+  }
+  if (!r) return null;
+  const why = String((r.status || {}).text || "");
+  if (!/^\s*abandon/i.test(why)) return null;
+  const items = Array.isArray(r.items) ? r.items : [];
+  const attachments = attachmentsOf(r);
+  return {
+    id: String(id),
+    source: r.source || "",
+    why,
+    done: items.filter((i) => i && i.state === "done").length,
+    total: items.length,
+    nudges: Number(r.nudges && r.nudges.count) || 0,
+    attachments: attachments.length,
+    accounted: attachments.length > 0,
+  };
+}
+
 // ── ATTACHMENTS — RFC-072 §5 ────────────────────────────────────────────────────────────────────
 //
 // ONE MISSING FEATURE, SPECIAL-CASED THREE TIMES. Today a run carries things only if it is the
@@ -1550,4 +1586,4 @@ function serverFor(...wiring) {
 // joins them to an agent's chore lines. `stampClosed` is exported for the test, which has to be
 // able to put an OLD close on the record without a time machine; nothing else should call it, the
 // close in writeRun is the only writer.
-module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markMuted, mutedOf, markNudged, stampClosed, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
+module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, abandonmentOf, markMuted, mutedOf, markNudged, stampClosed, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };

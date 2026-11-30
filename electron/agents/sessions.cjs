@@ -3098,6 +3098,17 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
     // run he watched me declare abandoned "doesn't show any abandoned"). Same seam as
     // whiteboard.updated: write, then say so.
     emit(s, { kind: "run.updated", id, source, what });
+    // run.abandoned — the OTHER ending. `run.finished` fires when a list goes all-done; this fires
+    // when a run is declared abandoned, off the same status write, carrying the signals a hook reads
+    // to judge it (why, done/total, nudges, accounted). A declaration with no account still fires —
+    // that is the case most worth catching, so `accounted:false` rides the payload rather than
+    // silencing it. Null when the status is not an abandonment, so ordinary status edits say nothing.
+    if (what === "status") {
+      try {
+        const ab = worklist.abandonmentOf(id);
+        if (ab) emit(s, { kind: "run.abandoned", ...ab });
+      } catch {}
+    }
   }, {
     // WHO IS CALLING, closed over here and never taken from tool arguments — the same rule the
     // context server's slot follows. `assign` compares this against the manager named in the

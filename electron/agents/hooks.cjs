@@ -75,6 +75,7 @@ const EVENTS = [
   { name: "todo.updated", what: "the worklist changed — `source` says which skill or job these steps are the execution of, `run` which execution", fields: ["source", "run"] },
   { name: "run.started", what: "a procedure's execution opened its own worklist — a skill fired with steps, or a job began", fields: ["source", "id"] },
   { name: "run.finished", what: "an execution's list went all-done — the only thing that marks a procedure complete", fields: ["source", "id"] },
+  { name: "run.abandoned", what: "a run was declared abandoned — the OTHER ending (run.finished is all-done; this is the explicit stop). Read `why` (the stated reason — reasonable?), `done`/`total` (where it died — dropped too early?), `nudges` (how often it was chased first — timely?), `accounted` (true=an account was attached, false=dropped with NO explanation, the case most worth catching)", fields: ["source", "id", "why", "done", "total", "nudges", "attachments", "accounted"], values: { accounted: [true, false] } },
   { name: "message.landed", what: "a cross-session message arrived", fields: ["from", "text"] },
   { name: "status", what: "the session narrated its own state", fields: ["status"] },
   // PAGE EVENTS (RFC-005 §7.1) — the browser already SEES these, so making them triggers is

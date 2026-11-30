@@ -25,6 +25,7 @@
     "smoke:jobpath": "node tests/job-path.js",
     "dev:nowatch": "node electron/dev.js --no-watch",
     "smoke:worklist": "node tests/worklist.js",
+    "smoke:run-abandoned": "node tests/run-abandoned.js",
     "smoke:nudge": "node tests/nudge.js",
     "smoke:compaction": "node tests/compaction.js",
     "smoke:lanes": "node tests/lanes.js",
