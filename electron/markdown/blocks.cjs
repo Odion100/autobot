@@ -512,10 +512,18 @@ function deriveState(blocks, kind, source) {
     // refused, like every other missing declaration here — a surface that refuses the write loses
     // the document, and the agent that wrote it learns nothing.
     const runnable = (blocks || []).some((b) => b && SPECS.includes(b.name));
+    // AND EVERY REPORT OPENS WITH A :::glance — the fixed nine-field header (his ask, 2026-11-11:
+    // *"I want to see the same things across every report"*). It is a BODY fact like `no spec`, not
+    // a leaf attr, so the block never sees it and only the parse can — surfaced on the row and the
+    // leaf, never refused, like every other missing declaration here. This is the half an agent
+    // cannot skip: the instruction could not just "live" in the report-writing skill, because the
+    // skill is skipped for a quick report, so the surface has to testify instead.
+    const hasGlance = (blocks || []).some((b) => b && b.name === "glance");
     const missing = [
       !subtype && "no subtype",
       !retain && "no retention",
       subtype === "spec" && !runnable && "no spec",
+      !hasGlance && "no glance",
     ].filter(Boolean);
     if (missing.length) state.invalid = missing.join(", ");
   }
