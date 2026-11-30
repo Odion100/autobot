@@ -166,19 +166,30 @@ const stateOf = async (...verdicts) => {
   assert.strictEqual(both.retired, true);
   ok("a retired report keeps its subtype AND its reason — two names, two meanings, one line");
 
-  // REQUIRED, BOTH (RFC-076 §2 amendment, c42/c43): a report declares its subtype AND its ending,
-  // and a leaf missing either wears what is missing on the row — surfaced, never lumped under the
-  // bare kind. A fully-declared leaf wears nothing.
-  const noSub = await rowOf(`# R\n\n::report{id=r-bare retain=14d}\n`, "report");
+  // REQUIRED (RFC-076 §2 amendment, c42/c43): a report declares its subtype AND its ending, and
+  // EVERY report opens with a :::glance. A leaf missing any of the three wears what is missing on
+  // the row — surfaced, never lumped under the bare kind. The glance is a BODY fact, so these
+  // subtype/retention fixtures carry one, to name only the leaf attr each is testing.
+  const G = "\n\n:::glance\n- **agent** — me\n:::\n";
+  const noSub = await rowOf(`# R\n\n::report{id=r-bare retain=14d}${G}`, "report");
   assert.strictEqual(noSub.invalid, "no subtype", "a bare as= is named, not lumped");
-  const noEnd = await rowOf(`# R\n\n::report{id=r-open as=notice}\n`, "report");
+  const noEnd = await rowOf(`# R\n\n::report{id=r-open as=notice}${G}`, "report");
   assert.strictEqual(noEnd.invalid, "no retention", "an undeclared ending is named");
-  const neither = await rowOf(`# R\n\n::report{id=r-naked}\n`, "report");
+  const neither = await rowOf(`# R\n\n::report{id=r-naked}${G}`, "report");
   assert.strictEqual(neither.invalid, "no subtype, no retention", "both absences, both named");
-  const declared = await rowOf(`# R\n\n::report{id=r-full as=account retain=permanent}\n`, "report");
-  assert.strictEqual(declared.invalid, undefined, "a declared leaf wears no invalid");
+  const declared = await rowOf(`# R\n\n::report{id=r-full as=account retain=permanent}${G}`, "report");
+  assert.strictEqual(declared.invalid, undefined, "a declared leaf with its glance wears no invalid");
   assert.strictEqual(declared.retain, "permanent", "the explicit forever rides the row");
   ok("a report leaf declares as= and retain= or the row says which is missing (c42, c43)");
+
+  // AND THE GLANCE ITSELF (his ask, 2026-11-11: "I want to see the same things across every
+  // report"): a report missing its fixed header is named like any other missing part — the surface
+  // testifying where the report-writing skill that would have told the author is routinely skipped.
+  const noGlance = await rowOf(`# R\n\n::report{id=r-glanceless as=account retain=7d}\n`, "report");
+  assert.strictEqual(noGlance.invalid, "no glance", "a report without its :::glance header is named");
+  const full = await rowOf(`# R\n\n::report{id=r-complete as=account retain=7d}${G}`, "report");
+  assert.strictEqual(full.invalid, undefined, "subtype + retention + glance = a complete report");
+  ok("every report opens with a :::glance, or the row says 'no glance'");
 
   // The same line on a GAP, where `why=` is already spent on the rejection's reason. All three
   // coexist: the ending it took, why it was declined, and why it was then taken out of service.
@@ -464,7 +475,8 @@ console.log("\nas=spec owes a RUNNABLE block — the kind consumed by being run,
   // prose — or only `:::cmd` blocks — has not met the kind's promise, and until now nothing said
   // so. `SPECS` is `test|run` and that is the line: a cmd is real evidence and may satisfy a
   // CLAIM, it is simply not a thing the headless collector re-runs.
-  const leaf = (as, body) => `::report{id="R" as=${as} retain=30d}\n\n${body}`;
+  // a glance in every fixture, so these name only the SPEC dimension each is testing.
+  const leaf = (as, body) => `::report{id="R" as=${as} retain=30d}\n\n:::glance\n- **agent** — me\n:::\n\n${body}`;
   const st = async (text) => deriveState(await parse(text), "report");
 
   for (const [what, body] of [
@@ -493,8 +505,8 @@ console.log("\nas=spec owes a RUNNABLE block — the kind consumed by being run,
   // AND IT COMPOSES WITH THE OTHER TWO rather than replacing them: a leaf missing everything says
   // everything, in one line, the way a reader can act on.
   const bare = await st('::report{id="R" as=spec}\n\nwords\n');
-  assert.strictEqual(bare.invalid, "no retention, no spec");
-  ok("the missing declarations are reported together, not one at a time");
+  assert.strictEqual(bare.invalid, "no retention, no spec, no glance");
+  ok("the missing declarations are reported together, not one at a time — glance among them");
 }
 
 // ─── A GAP CARRIES A CLAIM (2026-11-13) ────────────────────────────────────────────────────────
