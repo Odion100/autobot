@@ -693,9 +693,29 @@ ipcMain.handle("setup:remove-project", (_e, code) => {
 });
 
 app.whenReady().then(async () => {
+  // BOOT TIMELINE (diagnostic, 2026-11-30) — where the seconds go on a cold start, written to
+  // ~/.autobot/boot-timeline.json, OVERWRITTEN each boot so it never grows. Added to catch a
+  // reported "slow, janky-in-spurts" restart that measurement had already ruled OFF the doc-registry
+  // sweep (103ms), the embedder (~200ms cold) and the origin gate (microseconds). This records the
+  // real main-process phases plus the chrome's first paint, so the next restart localizes the burn
+  // itself — whole-shell (these marks grow) vs page content (they stay small, the tab/hub is it).
+  // Harmless and removable: a Date.now() per phase and one small JSON write in a try/catch.
+  const _bootT0 = Date.now();
+  const _bootMarks = [];
+  const _bootMark = (label) => _bootMarks.push({ at: Date.now() - _bootT0, phase: label });
+  const _bootWrite = () => {
+    try {
+      require("fs").writeFileSync(
+        require("path").join(require("os").homedir(), ".autobot", "boot-timeline.json"),
+        JSON.stringify({ startedAt: new Date(_bootT0).toISOString(), marks: _bootMarks }, null, 2),
+      );
+    } catch {}
+  };
+
   // THE SHELL WATCHES ITS OWN BURNING (perf.cjs) — a process pinned hot for ~45s becomes a
   // `perf.hot` ambient event, so "the machine feels slow" has a detector instead of a victim.
   require("./agents/perf.cjs").start({ app, sessions });
+  _bootMark("perf-watcher-started");
 
   win = new BrowserWindow({
     width: 1360,
@@ -717,6 +737,10 @@ app.whenReady().then(async () => {
   // force them back if some window state (Split View, Stage Manager) hid them; calling it
   // with true is a no-op when they were already visible, so it costs nothing to be sure.
   try { win.setWindowButtonVisibility(true); } catch {}
+  _bootMark("chrome-window-created");
+  // The chrome's own first paint — the gap from here back to boot start is the main-process cost
+  // the user feels as a dead shell; a tab's content load is a SEPARATE, later thing.
+  win.webContents.on("did-finish-load", () => { _bootMark("chrome-did-finish-load"); _bootWrite(); });
   wireFindZoomKeys(win.webContents);
   // the reserve follows the bands, so the chrome has to hear about the transition
   for (const ev of ["enter-full-screen", "leave-full-screen"]) win.on(ev, broadcast);
@@ -760,6 +784,7 @@ app.whenReady().then(async () => {
   }
   else if (fs.existsSync(uiDist)) win.loadFile(uiDist);
   else win.loadFile(path.join(__dirname, "index.html")); // pre-build placeholder
+  _bootMark("chrome-load-called");
 
   win.on("resize", layout);
 
@@ -801,6 +826,8 @@ app.whenReady().then(async () => {
       const touched = r.filter((x) => x.ok && (x.indexed || x.changed)).length;
       const failed = r.filter((x) => !x.ok).length;
       console.log(`[docs] registry corpora: ${r.length} projects${touched ? `, ${touched} (re)indexed` : " current"}${failed ? `, ${failed} unrootable` : ""}`);
+      _bootMark(`doc-registry-sweep-done (${touched} reindexed)`);
+      _bootWrite();
     })
     .catch((e) => console.warn("[docs] ensureRegistryCorpora failed:", (e && e.message) || e));
   // RFC-005 §7.1 — the watch loop. Only tabs that have a watch are read, and only a value that
@@ -809,6 +836,7 @@ app.whenReady().then(async () => {
   pageEvents.watchTabs(() => tabs, sessions.emitAmbient);
   require("./apps/jobs-host.cjs").register(); // RFC-005 §10 — the job API an app reads jobs through
   supervisor.boot(); // hosted agent sessions from ~/.autobot/hosted.json (none by default)
+  _bootMark("hosts-registered");
 
   // THE SHELL AS A SERVICE — in THIS process, because that is the whole point: a separate node has
   // no webContents, which is why `systemview/service.js` (ping/echo/info) could never answer a
@@ -839,6 +867,8 @@ app.whenReady().then(async () => {
     else if (a.adopt !== false) isUp(a.health ?? a.url).then((up) => { if (up) openApp(a.id, { activate: false }); else broadcast(); });
     else broadcast();
   }
+  _bootMark("tabs-and-apps-opened");
+  _bootWrite();
 
   // End-to-end terminal-lane smoke: prove the preload bridge inside the REAL app tab.
   if (process.env.AUTOBOT_TERMSMOKE === "1") {
