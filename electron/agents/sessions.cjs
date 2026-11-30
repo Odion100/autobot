@@ -506,6 +506,19 @@ function sdkOptionsOf(def = {}, ctx = {}) {
     if (Object.keys(record).length) o.mcpServers = record;
   }
   if (def.maxTurns) o.maxTurns = def.maxTurns;
+  // NO HIDDEN MEMORY (gaps/AGENTS_LOAD_HIDDEN_CONTEXT_THE_SYSTEM_CANNOT_SEE — G-17). The SDK's
+  // auto-memory writes a per-project note store at ~/.claude/projects/<slug>/memory/ and injects
+  // its MEMORY.md index into EVERY session's prompt, unasked, labelled "user's auto-memory" — an
+  // always-loaded layer this system has no door onto, cannot curate, and cannot correct. It once
+  // beat presence's own commit rule and won, because the hidden copy loads first and loads always,
+  // so an agent asked leave to commit that its visible documents had already granted. His ruling:
+  // "everything is supposed to be visible — that's hidden context and it's a violation." The
+  // CONTEXT STACK is the memory here (presence, the system context, agent docs, skills, the store,
+  // the corpora, subscriptions, hooks); this turns the competing invisible one OFF for every
+  // session the shell opens. `settings` is the highest-priority user layer (sdk.d.ts: "flag
+  // settings"), so it wins over any settings.json, and auto-dream (background consolidation of that
+  // store) goes off with it. Note it does NOT touch settingSources, so CLAUDE.md still loads.
+  o.settings = { ...(o.settings || {}), autoMemoryEnabled: false, autoDreamEnabled: false };
   return o;
 }
 
@@ -3880,6 +3893,7 @@ function transcriptsFor(cwd, projectCode) {
 
 module.exports = {
   sendContent, startInjection, postCompactionInjection, // RFC-013 test seams
+  sdkOptionsOf, // test seam (G-17): proves every session's options force auto-memory OFF
   composedStamp, skillsStamp, skillMtimes, compositionOf, // test seam: proves which fields staleness watches, and that the hot path is cached
   repoHolding, // test seam: a lane's branch may live in a COUPLED repo, not the session's own folder
   purgeAgent, agentRuns,

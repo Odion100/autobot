@@ -22,6 +22,7 @@
     "smoke:agent": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_AGENTSMOKE=1 node electron/launch.js",
     "smoke:status": "node tests/status-bound.js",
     "smoke:defs": "node tests/agent-definitions.js",
+    "smoke:sdk-options": "node tests/sdk-options.js",
     "smoke:jobpath": "node tests/job-path.js",
     "dev:nowatch": "node electron/dev.js --no-watch",
     "smoke:worklist": "node tests/worklist.js",
