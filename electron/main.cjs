@@ -789,6 +789,20 @@ app.whenReady().then(async () => {
   require("./apps/vectors-host.cjs").register(); // RFC-055 — local semantic retrieval, a harness capability
   require("./apps/voice-host.cjs").register(); // speech OUT, the mirror of dictation — a harness capability
   require("./apps/context-host.cjs").register(); // RFC-055 — the context management surface (his curate verbs)
+  // G-45 — EVERY REGISTERED PROJECT'S DOCUMENTS BECOME SEARCHABLE, AUTOMATICALLY. Registration is
+  // already automatic (leaf → watcher → row → count); the doc-registry corpus was the one step that
+  // waited for an agent to notice it was missing, and the symptom — an empty search — is invisible.
+  // Swept once at boot, AFTER the embedder host (vectors-host, above) is up. Fire-and-forget: the
+  // embedder is out of process and a dead one must never block the shell; idempotent and hash-cheap
+  // after the first build, so running it every boot keeps all projects current for free.
+  require("./agents/docs.cjs")
+    .ensureRegistryCorpora({ as: "system" })
+    .then((r) => {
+      const touched = r.filter((x) => x.ok && (x.indexed || x.changed)).length;
+      const failed = r.filter((x) => !x.ok).length;
+      console.log(`[docs] registry corpora: ${r.length} projects${touched ? `, ${touched} (re)indexed` : " current"}${failed ? `, ${failed} unrootable` : ""}`);
+    })
+    .catch((e) => console.warn("[docs] ensureRegistryCorpora failed:", (e && e.message) || e));
   // RFC-005 §7.1 — the watch loop. Only tabs that have a watch are read, and only a value that
   // actually MOVED is announced. It takes `tabs` as a getter rather than the array, so the module
   // never holds a reference to shell state it does not own.

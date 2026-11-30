@@ -719,12 +719,65 @@ function listCorpora() {
   });
 }
 
+// THE PROJECTS THAT HAVE A REGISTERED DOCUMENT — distinct `project` across the documents registry,
+// read straight off the file the shell owns (same source the hub's registry read uses). A project
+// with no row is not swept: there is nothing to make searchable.
+const DOCS_REGISTRY_FILE = () => process.env.AUTOBOT_DOCUMENTS || path.join(os.homedir(), ".autobot", "documents.json");
+function registryProjects() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(DOCS_REGISTRY_FILE(), "utf8"));
+    const rows = Array.isArray(raw) ? raw : [];
+    return [...new Set(rows.map((r) => r && r.project).filter(Boolean))].sort();
+  } catch {
+    return [];
+  }
+}
+
+// EVERY REGISTERED PROJECT GETS A SEARCHABLE DOC-REGISTRY — gaps/AGENTS…, G-45 (filed by BUApp at
+// his direction). Registration is already automatic: a leaf, the watcher, a row, the band's count.
+// The corpus that makes a project's documents SEARCHABLE was the one step that waited for an agent
+// to notice it was missing — and the symptom is invisible, because an empty search reads exactly
+// like "never decided", which is the failure `context-retrieval` is written to prevent. It names
+// `<project>-doc-registry` as the door every rfc-authoring run opens before designing; for 7 of 8
+// projects that door answered nothing.
+//
+// This sweeps the registry for every project that has a registered document and ensures each has its
+// doc-registry corpus, registry-fed and NAMED-ONLY — carried by nobody, answered only when named.
+// Named-only is the POLICY, not a default: a doc-registry in every agent's unscoped search loads one
+// project's plans onto every other agent (measured — buapp-doc-registry had shipped to `everyone`,
+// 709 chunks, which this sweep corrects back to named-only). Idempotent: unchanged files cost zero
+// embeddings (hash-based), so it is cheap to run at every boot. It dedups by the registry CODE, never
+// the corpus name, so the existing `systemview-doc-registry` (fed by `systemview-test`) is refreshed,
+// never duplicated. A project the projects file cannot root makes `index` throw — caught here, so one
+// unrootable project never stops the rest.
+//
+// `indexFn` / `projectsOf` / `existingOf` are seams: the resolution — which code becomes which corpus,
+// deduped and named-only — is provable without a running embedder.
+async function ensureRegistryCorpora({ as = null, indexFn = index, projectsOf = registryProjects, existingOf = corpora } = {}) {
+  const codes = projectsOf();
+  const existing = existingOf();
+  const out = [];
+  for (const code of codes) {
+    const have = existing.find((c) => c.registry === code);
+    const name = have ? have.name : `${String(code).toLowerCase()}-doc-registry`;
+    try {
+      const r = (await indexFn(name, { registry: code, kind: "permanent", agents: [], as })) || {};
+      out.push({ code, name, ok: true, indexed: r.indexed || 0, skipped: r.skipped || 0, changed: r.changedFiles || 0 });
+    } catch (e) {
+      out.push({ code, name, ok: false, error: String((e && e.message) || e) });
+    }
+  }
+  return out;
+}
+
 module.exports = {
   chunkMarkdown,
   splitLong,
   corpora,
   saveCorpora,
   corpusNamed,
+  registryProjects,
+  ensureRegistryCorpora,
   treatmentOf,
   audienceOf,
   carries,
