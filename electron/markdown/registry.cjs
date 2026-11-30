@@ -34,7 +34,10 @@ const PROJECTS = () => process.env.AUTOBOT_PROJECTS || path.join(os.homedir(), "
 // document's `::members{who=}`; `owners` is the distinct set of `owner=` on an arc's objectives,
 // because being handed one objective is the commonest way to be on an arc without being listed on
 // it. Both are ids, like `arc` — never content.
-const FIELDS = ["id", "kind", "path", "project", "arc", "members", "owners", "at"];
+// `by` is a gap's FILER — the sender of the message (G-46). It is identity like `arc`/`owners`, not
+// content: an id, carried so "which gaps did <project> file" and "which arrived with no sender" are
+// reads rather than a walk of every document. Carried only for kinds whose REGISTRATION `carry`s it.
+const FIELDS = ["id", "kind", "path", "project", "arc", "members", "owners", "at", "by"];
 
 function read() {
   try {
@@ -246,6 +249,9 @@ function registerParsed(absPath, reg, blocks, text) {
       arc: g.arc || null,
       members: members.length ? members : null,
       owners: g.kind === "arc" && owners.length ? owners : null,
+      // `|| null` for the same reason as the others: the parse is the only thing that can say a
+      // filer was REMOVED, and a field merely absent from the new registration is kept by the merge.
+      by: g.by || null,
     });
     if (!r.ok) return r;
     // RFC-073 §1.4 — identity above is written only by registration; this `state` is derived ONLY

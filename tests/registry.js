@@ -300,6 +300,48 @@ console.log("\ngap — the fourth kind, written into another project's repo");
   ok("c10 · a test chip and a run block each close a gap on their own — the proof block is unrestricted");
 }
 
+console.log("\ngap filer — G-46, the by= sender survives onto the row (was dropped before)");
+{
+  // THE BUG G-46 NAMED: a gap is a message from outside and `gap-authoring` MANDATES `by=<filer>`,
+  // but the row dropped it — parsed off the leaf, rendered once in Gap.js, and invisible to every
+  // list, route and audit. These assert the fix through the REAL parse→registerParsed→upsert→FIELDS
+  // path: a filed gap's sender is on its row, a senderless one is identifiable by its absence, and a
+  // removed filer leaves the row rather than lingering.
+  const filed = path.join(sv, "GAPS", "G-46-filer.md");
+  fs.writeFileSync(filed, "::gap{id=G-46F by=BUApp}\n\na gap filed by somebody\n");
+  await reg.register(filed);
+  assert.strictEqual(reg.get("G-46F").by, "BUApp", "the filer is on the row — 'which gaps did BUApp file' is a read");
+  ok("a gap's by= filer lands on the registry row (it was parsed and discarded before G-46)");
+
+  // FILED BY NOBODY is answerable the same way `arc=`-less is: the field is simply absent, so a
+  // filter for `!row.by` finds exactly the gaps that arrived with no sender named.
+  const anon = path.join(sv, "GAPS", "G-46-anon.md");
+  fs.writeFileSync(anon, "::gap{id=G-46A}\n\na gap that names no sender\n");
+  await reg.register(anon);
+  assert.strictEqual(reg.get("G-46A").by, undefined, "no by= means no filer field — absence is the answer");
+  ok("a gap with no by= has no filer on the row — 'filed by nobody' is the rows missing the field");
+
+  // THE RELATION-ENDED CONTRACT, for the filer too: a re-parse that no longer sees `by=` clears it
+  // (the `|| null` gone-path), so a corrected leaf does not leave a stale sender behind.
+  fs.writeFileSync(filed, "::gap{id=G-46F}\n\nthe by= was taken off\n");
+  await reg.register(filed);
+  assert.strictEqual(reg.get("G-46F").by, undefined, "the filer is GONE from the row, not remembered");
+  ok("removing by= from the leaf clears it off the row — no stale sender (the || null path)");
+
+  // THE CARRY IS OPT-IN PER KIND, not a blanket FIELDS leak: only the gap's REGISTRATION carries
+  // `by`, so a stray `by=` on an rfc leaf is parsed and never reaches the row even though FIELDS
+  // now permits the key. This is what keeps the whitelist-widening from becoming a side door.
+  const rfcWithBy = path.join(sv, "RFCs", "RFC-46-stray-by.md");
+  fs.writeFileSync(rfcWithBy, "::rfc{id=RFC-46B by=somebody}\n\nan rfc that stuck a by= on itself\n");
+  await reg.register(rfcWithBy);
+  assert.strictEqual(reg.get("RFC-46B").by, undefined, "an rfc does not carry by= — only kinds whose def opts in do");
+  ok("by= is carried only for kinds that declare it — FIELDS permitting the key is not FIELDS leaking it");
+
+  reg.remove("G-46F");
+  reg.remove("G-46A");
+  reg.remove("RFC-46B");
+}
+
 console.log("\nretirement — saved from outside any window, the reason comes with it (§4.2)");
 {
   // c31, and it is HERE rather than in markdown-state.js on purpose. A blind review of this RFC's
@@ -487,6 +529,10 @@ console.log("\na document may carry several leaves — each one is a row (his de
   fs.writeFileSync(
     f,
     '::report{id=FIX-RFC-FLOW as=spec retain=permanent}\n\n' +
+      // A valid report now opens with a :::glance (blocks.cjs, the 2026-11-11 nine-field header):
+      // without it the row reads invalid="no glance", so a real spec report carries one and so must
+      // this fixture, or it is asserting a validity it no longer has.
+      ':::glance\n- **agent** — systemview-test\n:::\n\n' +
       'the RFC flow, playable\n\n' +
       '::rfc{id=MOCK-RFC-900}\n\n' +
       ':::approval{ask="approve the mock?" verdict=approved}\nthe mock verdict\n:::\n\n' +

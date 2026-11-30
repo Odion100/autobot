@@ -26,7 +26,12 @@ const REGISTRATION = {
   // AND A GAP CAN SERVE AN OBJECTIVE (2026-11-17, the third kind through the same door): some
   // objectives are mostly a bug that needs to die, so `arc=<ARC>-O-<name>` on a gap's leaf
   // attaches it as a plan — resolved is its settled.
-  gap: { kind: "gap", id: "id", relation: "arc" },
+  // `carry` names scalar leaf attributes kept verbatim on the row (beyond `id`/`relation`). `by` is
+  // the FILER — a gap is a message from outside and the receiver answers SOMEBODY; dropping it (as
+  // the row did until G-46) left the sender legible only in `Gap.js` and invisible to every list,
+  // route and audit. A carried attribute reaches the row only if `registry.cjs` FIELDS whitelists it
+  // AND `registerParsed` hands it to `upsert` — the whitelist is the floor, the caller is the door.
+  gap: { kind: "gap", id: "id", relation: "arc", carry: ["by"] },
 };
 
 // WHAT DONE MEANS, PER KIND (RFC-073 §1.4). The parse yields done-ness like any other answer;
@@ -129,6 +134,10 @@ function registrationsOf(blocks) {
     if (!id) continue;
     const reg = { kind: def.kind, id };
     if (def.relation && b.attrs[def.relation]) reg[def.relation] = String(b.attrs[def.relation]).trim();
+    // Scalar carry-throughs (e.g. a gap's `by=` filer) — kept verbatim when the leaf carries them.
+    for (const attr of def.carry || []) {
+      if (b.attrs[attr] != null && String(b.attrs[attr]).trim()) reg[attr] = String(b.attrs[attr]).trim();
+    }
     out.push(reg);
   }
   return out;
