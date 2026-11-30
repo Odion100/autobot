@@ -631,7 +631,17 @@ function choreLine(line) {
   // happened, to change a tick. The run happened; what he wants is for it to stop counting from now
   // on. So the line carries its own floor and the comparison takes whichever is later.
   const resetAt = Number(raw.resetAt) > 0 ? Number(raw.resetAt) : 0;
-  return resetAt ? { what, period, resetAt } : { what, period };
+  // COUNT — how many times per period the line is due: his "twice weekly". 1 is the default and the
+  // field is written ONLY when >1, so every chore ever written stays byte-for-byte what it was and
+  // the board reaches the closes log only for a line that genuinely runs more than once a period.
+  // Clamped to a small ceiling — a cadence nobody schedules by the dozen.
+  const count = Math.min(30, Math.max(1, Math.floor(Number(raw.count) || 1)));
+  return {
+    what,
+    period,
+    ...(count > 1 ? { count } : {}),
+    ...(resetAt ? { resetAt } : {}),
+  };
 }
 
 // One line per pointer: the same skill twice with two periods is two rows that cannot both be the
@@ -696,6 +706,12 @@ function boardFor(slot, now = Date.now()) {
     const resetAt = Number(line.resetAt) || 0;
     const floor = Math.max(since, resetAt);
     const kind = line.what.slice(0, line.what.indexOf(":"));
+    // HOW MANY TIMES IT IS DUE this period, and how many it got. A once-per-period line (every
+    // existing chore) is untouched: `done` stays the `at >= floor` it always was, read off the same
+    // merged last-close. A line due MORE than once reads the closes log — the only record that can
+    // count rather than remember a single newest — and is done when the count clears the need.
+    const need = Number(line.count) > 1 ? Number(line.count) : 1;
+    const doneCount = need > 1 ? (worklist.closesSince(rec.projectCode || "", floor)[line.what] || 0) : (at >= floor ? 1 : 0);
     return {
       what: line.what,
       kind,
@@ -708,7 +724,10 @@ function boardFor(slot, now = Date.now()) {
       at,
       resetAt,
       floor,
-      done: at >= floor,
+      // how many per period, and how many done — a once-per-period line reads need:1, doneCount 0|1
+      need,
+      doneCount,
+      done: need > 1 ? doneCount >= need : at >= floor,
     };
   });
 }

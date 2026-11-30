@@ -339,6 +339,44 @@ function readStamps() {
   }
 }
 
+// THE CLOSES LOG — a SEPARATE file from `.chore-stamps.json`, on purpose: the stamp keeps the last
+// close (all a once-per-period chore needs, and what `lastClosedBySource` merges), and touching its
+// shape would reach every reader of the board. A chore that runs MORE than once a period needs the
+// COUNT, not just the newest, and that is the one thing a single timestamp cannot carry. So closes
+// accumulate here as a short list of timestamps per source+place, and nothing that derives the
+// once-per-period board reads this file — a count>1 chore is the only caller.
+const CLOSES = path.join(DIR, ".chore-closes.json");
+// A MONTH is the longest period the board asks about, so a close older than that can never be
+// inside any live window — dropped on write so the file never grows without bound.
+const CLOSES_KEEP_MS = 40 * 24 * 3600000;
+
+function readCloses() {
+  try {
+    const r = JSON.parse(fs.readFileSync(CLOSES, "utf8"));
+    return r && typeof r === "object" ? r : {};
+  } catch {
+    return {};
+  }
+}
+
+// HOW MANY TIMES each source closed at or after `since`, scoped to one place ("" = every place).
+// The count a "twice weekly" chore is measured against; 0 for a source with no closes in the window.
+function closesSince(place = "", since = 0) {
+  const floor = Number(since) || 0;
+  const out = {};
+  const closes = readCloses();
+  for (const [src, byPlace] of Object.entries(closes)) {
+    if (!byPlace || typeof byPlace !== "object") continue;
+    let n = 0;
+    for (const [p, list] of Object.entries(byPlace)) {
+      if (place && p !== place) continue;
+      if (Array.isArray(list)) n += list.filter((ts) => (Number(ts) || 0) >= floor).length;
+    }
+    if (n) out[src] = n;
+  }
+  return out;
+}
+
 // WHERE a run ran. A run's session owner is `session:<projectCode>:<sessionId>` (the same scheme
 // laneRuns reads), and the project is the only handle a run record carries on whose work it was —
 // nothing on it names an agent. "-" for an owner with no project in it, which is a real case
@@ -363,6 +401,20 @@ function stampClosed(source, session, ts = Date.now()) {
     byPlace[place] = when;
     all[src] = byPlace;
     fs.writeFileSync(STAMPS, JSON.stringify(all, null, 2));
+    // AND THE CLOSE IS LOGGED for a chore that runs more than once a period. Tied to the stamp
+    // ADVANCING (one entry per forward close), pruned to the longest period on write so the file
+    // cannot grow. A failure here never fails the stamp above — the once-per-period board, which
+    // is every existing chore, does not read this file.
+    try {
+      const closes = readCloses();
+      const cp = closes[src] && typeof closes[src] === "object" ? closes[src] : {};
+      const list = (Array.isArray(cp[place]) ? cp[place] : []).map((n) => Number(n) || 0);
+      list.push(when);
+      const floor = when - CLOSES_KEEP_MS;
+      cp[place] = list.filter((n) => n >= floor).sort((a, b) => a - b).slice(-200);
+      closes[src] = cp;
+      fs.writeFileSync(CLOSES, JSON.stringify(closes, null, 2));
+    } catch {}
     return when;
   } catch {
     return null;
@@ -1586,4 +1638,4 @@ function serverFor(...wiring) {
 // joins them to an agent's chore lines. `stampClosed` is exported for the test, which has to be
 // able to put an OLD close on the record without a time machine; nothing else should call it, the
 // close in writeRun is the only writer.
-module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, abandonmentOf, markMuted, mutedOf, markNudged, stampClosed, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
+module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, abandonmentOf, markMuted, mutedOf, markNudged, stampClosed, closesSince, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
