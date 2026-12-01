@@ -81,10 +81,16 @@ const BUILTINS = [
     // tiny static server) depending on nothing else, so opening the app is what launches it and
     // `/health` says when it is up.
     //
-    // NO GRANTS, and that is the honest list rather than an oversight. It serves a self-contained
-    // static page: the chat it displays renders its empty state because no transport is handed to
-    // it, so there is nothing for a capability to be for. A viewer that asked for grants it never
-    // used would be the first crack in "absent, not denied".
+    // TWO GRANTS, and each is USED — the honest list for what this surface actually is. The library
+    // is where you pull up a live component, and the headline one is the chat: it rides
+    // `window.systemview.agent`, so `agents` is what turns the gallery's chat from an empty
+    // "connect a transport" state into a real conversation reachable from here — the whole test of
+    // "pull up your chat anywhere". `components` is its own grant by the capability table's own rule
+    // ("an app that hosts travelling components needs it"): the library IS the component host. It
+    // deliberately does NOT take the hub grants (context/systemlynx/files) — the chat guards
+    // `SystemViewService` absence (RFC-080 slice 3), so the live conversation needs none of them,
+    // and a first-party built-in asking for grants it never uses is the first crack in
+    // "absent, not denied". Same trust class as SystemView's own window, scoped to what it uses.
     id: "library",
     title: "Component Library",
     url: "http://localhost:3700",
@@ -92,7 +98,7 @@ const BUILTINS = [
     // 3700 rather than 3600: that one is taken by relative-scale-sim on this machine.
     start: ["/usr/bin/env", "node", path.join(SYSTEMVIEW_REPO, "gallery", "serve.js"), "3700"],
     autostart: false,
-    capabilities: [],
+    capabilities: ["agents", "components"],
   },
 ];
 
