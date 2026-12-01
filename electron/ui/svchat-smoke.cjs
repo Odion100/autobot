@@ -9,6 +9,7 @@
 // about the surface he works in changes — the visible swap is a separate decision with its own ask.
 // Print the evidence, then the verdict, the way every smoke here does: a failure has to say what
 // the world looked like rather than only that it was wrong.
+const fs = require("fs");
 const path = require("path");
 const { app, BrowserWindow } = require("electron");
 
@@ -25,7 +26,11 @@ const PRELOAD = path.join(__dirname, "..", "preload.cjs");
 app.whenReady().then(async () => {
   // The chrome's preload, because `svHost` reads `window.autobot.agents` — with any other preload
   // this would prove a fixture works, which is not the thing in question.
+  // PANEL-SHAPED, and offscreen. `capturePage` works on a window that was never shown, which is
+  // the whole reason this can answer "what does it LOOK like" without taking his screen.
   const win = new BrowserWindow({
+    width: 440,
+    height: 900,
     show: process.env.AUTOBOT_SHELL_SHOW === "1",
     webPreferences: { preload: PRELOAD, contextIsolation: true, sandbox: false },
   });
@@ -67,6 +72,18 @@ app.whenReady().then(async () => {
   if (!out.shadow) return fail("the element mounted no shadow root", out);
   if (out.emptyState) return fail("the chat stayed on its empty state — the transport never took", out);
   if (!out.defsCount) return fail("the harness reported no agent definitions, so nothing proves it read real ones", out);
+
+  // THE PICTURE, because a structural pass says nothing about whether the thing is usable. An
+  // embedded surface has to be LOOKED at, and the component's author has no live session to look
+  // with — so the capture is the half of this check that crosses the repo boundary.
+  const shot = process.env.AUTOBOT_SVCHAT_SHOT || path.join(require("os").tmpdir(), "svchat.png");
+  try {
+    const img = await win.capturePage();
+    fs.writeFileSync(shot, img.toPNG());
+    console.log("  capture:", shot);
+  } catch (e) {
+    console.log("  capture failed:", (e && e.message) || e);
+  }
 
   console.log(
     `SVCHAT: PASS — the library's chat mounted in a sealed root off the chrome's own bridge and ` +

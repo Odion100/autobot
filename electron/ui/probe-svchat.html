@@ -15,9 +15,19 @@
 <html>
   <head><meta charset="utf-8" /><title>sv-agent-chat probe</title></head>
   <body>
-    <sv-agent-chat id="chat" project-code="autobot"></sv-agent-chat>
+    <style>
+      html, body { margin: 0; height: 100%; background: #14161c; }
+      /* A SIDE-PANEL-SHAPED HOST, because "fills its container" is only answerable against one.
+         Roughly the chrome's agent panel: a tall narrow column, not a page. */
+      #panel { position: absolute; inset: 0 0 0 auto; width: 420px; height: 100%; overflow: hidden; }
+      sv-agent-chat { display: block; height: 100%; }
+    </style>
+    <div id="panel"><sv-agent-chat id="chat"></sv-agent-chat></div>
     <script type="module">
       import { svHost } from "./src/svHost.js";
+
+      // Overridable so the same fixture can be aimed at any agent without being edited.
+      const process_code = () => new URLSearchParams(location.search).get("pc") || "autobot";
 
       const report = (o) => {
         window.__probe = o;
@@ -36,6 +46,10 @@
       try {
 
       const el = document.getElementById("chat");
+      // THE ATTRIBUTE PICKS THE SURFACE (systemview 72b04693): absent → the multi-agent strip,
+      // set → that one agent's chat, embedded to fill its host. The panel is replacing a
+      // single session-attached chat, so this is the surface that has to be judged.
+      el.setAttribute("project-code", process_code());
       const host = svHost();
 
       // The defs the host will actually hand over, read through the chrome's own bridge — so a
@@ -76,6 +90,7 @@
         defsProjects: Array.isArray(defs) ? [...new Set(defs.map((d) => d.projectCode).filter(Boolean))] : null,
         shadow: !!el.shadowRoot,
         painted: !!painted(),
+        projectCode: process_code(),
         emptyState: /Connect a transport to this chat/.test(settled),
         text: settled.slice(0, 400),
       });
