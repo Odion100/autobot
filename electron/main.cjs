@@ -20,6 +20,7 @@ const supervisor = require("./agents/supervisor.cjs");
 // one looking at the page. `sessions` is already loaded through agents/host.cjs; taking it by name
 // here is the same module instance, not a second one.
 const pageEvents = require("./apps/pageEvents.cjs");
+const { nextActiveAfterClose } = require("./tab-activation.cjs");
 const jobs = require("./agents/jobs.cjs");
 const hooks = require("./agents/hooks.cjs");
 const defs = require("./agents/definitions.cjs");
@@ -380,7 +381,7 @@ function closeTab(id) {
   const [tab] = tabs.splice(i, 1);
   win.contentView.removeChildView(tab.view);
   tab.view.webContents.close();
-  if (activeId === id) activeId = tabs[Math.min(i, tabs.length - 1)]?.id ?? null;
+  if (activeId === id) activeId = nextActiveAfterClose(tabs, i); // fall LEFT, not right (Odion)
   if (warmId === id) warmId = null; // the warm tab was closed — don't park a destroyed view
   layout();
   broadcast();

@@ -32,6 +32,7 @@
     "smoke:compaction": "node tests/compaction.js",
     "smoke:lanes": "node tests/lanes.js",
     "smoke:board": "node tests/board.js",
+    "smoke:tabs": "node tests/tabs.js",
     "smoke:origin": "node tests/same-origin.js",
     "smoke:whitelist": "node tests/whitelist-attaches.js",
     "smoke:caps": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_CAPSMOKE=1 node electron/launch.js",
