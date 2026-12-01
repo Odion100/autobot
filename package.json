@@ -19,6 +19,7 @@
     "smoke:terminal": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_TERMSMOKE=1 node electron/launch.js",
     "ui:dev": "vite electron/ui",
     "ui:build": "vite build electron/ui",
+    "ui:components": "node electron/ui/install-components.cjs",
     "smoke:agent": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_AGENTSMOKE=1 node electron/launch.js",
     "smoke:status": "node tests/status-bound.js",
     "smoke:defs": "node tests/agent-definitions.js",

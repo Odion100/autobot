@@ -160,3 +160,7 @@ state.json
 # Playwright MCP session artifacts
 .playwright-mcp/
 electron/ui/dist/
+
+# RFC-080 slice 3 — the component library bundle, installed from the systemview repo as a
+# build input (npm run ui:components). Generated, never edited here.
+electron/ui/vendor/
