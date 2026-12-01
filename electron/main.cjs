@@ -718,6 +718,15 @@ app.whenReady().then(async () => {
   require("./agents/perf.cjs").start({ app, sessions });
   _bootMark("perf-watcher-started");
 
+  // BOOT DIAGNOSTICS (bootdiag.cjs) — the fine-grained recorder perf.cjs is too coarse to be. The
+  // reported fault is a transient "spurt" of the loading/progress cursor at restart; perf samples
+  // every 15s and the boot timeline stops at did-finish-load, so nothing captured it. This records
+  // cursor-changed, per-page load/navigation churn, and per-second CPU for the first 2 minutes to
+  // ~/.autobot/logs/boot-diag-<epoch>.jsonl, so the NEXT restart leaves evidence to read. Wired here,
+  // before the window exists, so web-contents-created fires for the chrome and every tab/app view.
+  require("./agents/bootdiag.cjs").start({ app, t0: _bootT0 });
+  _bootMark("boot-diag-started");
+
   win = new BrowserWindow({
     width: 1360,
     height: 860,
