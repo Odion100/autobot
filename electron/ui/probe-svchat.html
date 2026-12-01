@@ -34,6 +34,13 @@
       // Overridable so the same fixture can be aimed at any agent without being edited.
       const process_code = () => new URLSearchParams(location.search).get("pc") || "autobot";
 
+      // ?display=block reproduces the consumer mistake that used to collapse the chat silently —
+      // a page rule on the tag name beating `:host{display:flex}`. Kept as a switch rather than
+      // deleted, because "the fill survives a hostile host" is a claim worth re-running, not a
+      // thing to take on trust once.
+      const forced = new URLSearchParams(location.search).get("display");
+      if (forced) document.getElementById("chat").style.display = forced;
+
       const report = (o) => {
         window.__probe = o;
       };
@@ -133,6 +140,34 @@
             }
             const r = ta.getBoundingClientRect();
             return { box, hiddenBy, top: Math.round(r.top), offscreen: r.bottom < 0 || r.top > window.innerHeight };
+          })(),
+          // THE CHAIN THE EMBEDDED RULES TARGET, element by element. If the composer still falls
+          // out of the host, the question is which link is missing or not matching — a rule that
+          // ships in the bundle is not the same as a rule that applies to this tree.
+          chain: ["__panel-anchor", "__panel", "__list"].map((part) => {
+            const n = sr.querySelector(`[class*="${part}"]`);
+            if (!n) return `${part}: ABSENT from the tree`;
+            const s = getComputedStyle(n);
+            const r = n.getBoundingClientRect();
+            return `${part}: ${px(n)} pos=${s.position} flex=${s.flex} minH=${s.minHeight} overflowY=${s.overflowY} top=${Math.round(r.top)}`;
+          }),
+          // IS THE PANEL EVEN INSIDE THE EMBEDDED ROOT? Every `--embedded` rule is a DESCENDANT
+          // selector, so a panel rendered through a portal sits in the shadow but outside that
+          // root and every one of those rules misses silently.
+          // AN INLINE STYLE BEATS EVERY CLASS RULE. If the floating placement is applied as a
+          // style attribute by JS, no amount of `--embedded` CSS can undo it — that is a code
+          // change, not a stylesheet one, and the two are not interchangeable.
+          inlineStyles: ["__panel-anchor", "__panel"].map((part) => {
+            const n = sr.querySelector(`[class*="${part}"]`);
+            return n ? `${part}: ${n.getAttribute("style") || "(none)"}`.slice(0, 160) : `${part}: absent`;
+          }),
+          panelIsDescendant: (() => {
+            const root = sr.querySelector("[class*='--embedded']");
+            const panel = sr.querySelector("[class*='__panel-anchor']") || sr.querySelector("[class*='__panel']");
+            if (!root || !panel) return `root=${!!root} panel=${!!panel}`;
+            return root.contains(panel)
+              ? "yes — the embedded rules do reach it"
+              : "NO — the panel is outside the --embedded root, so every descendant rule misses";
           })(),
           collapsedish: Array.from(sr.querySelectorAll("[class]"))
             .map((n) => String(n.className))

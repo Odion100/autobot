@@ -48,7 +48,9 @@ app.whenReady().then(async () => {
   };
 
   try {
-    await win.loadFile(FIXTURE);
+    // AUTOBOT_SVCHAT_QUERY lets one fixture answer more than one question — `display=block`
+    // re-runs the hostile-host case the library now claims to survive.
+    await win.loadFile(FIXTURE, process.env.AUTOBOT_SVCHAT_QUERY ? { search: process.env.AUTOBOT_SVCHAT_QUERY } : undefined);
   } catch (e) {
     return fail(`the fixture would not load: ${(e && e.message) || e}`);
   }
