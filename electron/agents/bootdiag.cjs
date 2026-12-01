@@ -68,7 +68,12 @@ function start({ app, t0 = Date.now(), nowFn = () => Date.now() } = {}) {
 
   // The cursor is the whole point: log only NON-default cursors (progress/wait/etc.), because the
   // default "pointer"/"text" churn as the mouse moves over normal UI would drown the signal.
-  const NOISE = new Set(["default", "pointer", "text", "none", "null", "auto", "move", "grab", "grabbing"]);
+  const NOISE = new Set([
+    "default", "pointer", "hand", "text", "none", "null", "auto", "move", "grab", "grabbing",
+    // resize cursors — the mouse crossing a panel divider, not a page being busy
+    "col-resize", "row-resize", "ew-resize", "ns-resize", "nesw-resize", "nwse-resize",
+    "e-resize", "w-resize", "n-resize", "s-resize",
+  ]);
 
   const attach = (wc) => {
     try {
