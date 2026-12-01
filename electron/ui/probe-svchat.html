@@ -20,7 +20,12 @@
       /* A SIDE-PANEL-SHAPED HOST, because "fills its container" is only answerable against one.
          Roughly the chrome's agent panel: a tall narrow column, not a page. */
       #panel { position: absolute; inset: 0 0 0 auto; width: 420px; height: 100%; overflow: hidden; }
-      sv-agent-chat { display: block; height: 100%; }
+      /* NOT `display:block` — see the audit note. A page rule on the tag name OVERRIDES the
+         component's own `:host{display:flex}`, which leaves `.sv-host{flex:1 1 auto}` with no flex
+         container and collapses the chat to its header height. `:host` is the weakest declaration
+         in the cascade, so the consumer wins by accident. Height only; the component picks its own
+         display. */
+      sv-agent-chat { height: 100%; }
     </style>
     <div id="panel"><sv-agent-chat id="chat"></sv-agent-chat></div>
     <script type="module">
@@ -93,6 +98,11 @@
         const cs = (n, p) => (n ? getComputedStyle(n).getPropertyValue(p).trim() : null);
         const nameEl = sr.querySelector("[class*=name], [class*=label]") || first;
         return {
+          // THE CUSTOM ELEMENT ITSELF, measured separately from the boundary's inner container.
+          // Conflating the two sent its author chasing a height problem on the consumer's side:
+          // `hostBox` below is `.sv-host` INSIDE the shadow, not <sv-agent-chat>.
+          elementBox: px(el),
+          elementHeightStyle: cs(el, "height"),
           rootClasses: first ? first.className : null,
           embeddedClass: !!sr.querySelector("[class*='--embedded']"),
           hostBox: px(host),
@@ -106,6 +116,28 @@
           },
           // the theme-token question, asked of the live cascade rather than of the source
           themeToken: getComputedStyle(document.documentElement).getPropertyValue("--sv-bg").trim() || "(unset on :root)",
+          // WHY THE CONTROLS ARE NOT VISIBLE, if they are not. The nodes exist (counts above), so
+          // the question is whether they are hidden, zero-sized, or simply off-screen — three very
+          // different bugs that look identical in a screenshot.
+          composer: (() => {
+            const ta = sr.querySelector("textarea");
+            if (!ta) return "no textarea in the shadow";
+            const box = px(ta);
+            let hiddenBy = null;
+            for (let n = ta; n && n !== sr; n = n.parentElement) {
+              const s = getComputedStyle(n);
+              if (s.display === "none" || s.visibility === "hidden" || s.opacity === "0") {
+                hiddenBy = `${n.className || n.tagName} (${s.display}/${s.visibility}/${s.opacity})`;
+                break;
+              }
+            }
+            const r = ta.getBoundingClientRect();
+            return { box, hiddenBy, top: Math.round(r.top), offscreen: r.bottom < 0 || r.top > window.innerHeight };
+          })(),
+          collapsedish: Array.from(sr.querySelectorAll("[class]"))
+            .map((n) => String(n.className))
+            .filter((c) => /collapsed|closed|open|expand|minimi/i.test(c))
+            .slice(0, 6),
           nameColor: cs(nameEl, "color"),
           rootBg: cs(first, "background-color"),
           fontFamily: (cs(first, "font-family") || "").slice(0, 40),
