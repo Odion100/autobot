@@ -220,6 +220,44 @@ module.exports = function startShellService({ tabsNow, webContentsFor } = {}) {
   let app = null;
   try {
     const { createApp, createMCPServer } = require("systemlynx");
+
+    // ── G-20: ARBITRARY WRITE THROUGH A NAMESPACE, GATED HERE UNTIL THE FIX SHIPS ──────────────
+    // `SystemViewModule.saveDoc` builds its path as `${specs}/docs/${getName(namespace)}.md`, and
+    // `utils.getName` returns the caller's `serviceId`/`moduleName`/`methodName` with NO
+    // sanitisation — so a namespace of `{ moduleName: "../../../../tmp/PWNED" }` writes outside
+    // the root. Reproduced 2026-12-01 against the PUBLISHED 2.24.0 this repo installs; the file
+    // landed, intact, no error. `fileProviders.safeResolve` is clean and does not cover this path.
+    //
+    // THIS MOUNT IS WHY IT IS OURS TO GATE. The plugin is mounted below into the shell's own
+    // express app with `root: ROOT` and served on the whitelisted AutobotShell port, so
+    // `Plugin.saveDoc` is one localhost POST away from writing anywhere this user can write.
+    // (No CORS headers are installed — a custom app opts out — so a page cannot reach it, but any
+    // local process can.)
+    //
+    // PATCHED BEFORE THE PLUGIN IS REQUIRED, deliberately: `SystemViewModule` does
+    // `const { getName } = require("./utils")` at load, so the destructure takes whatever is on
+    // the exports object at that moment. Patch after, and the module keeps the original.
+    //
+    // The rule mirrors the real fix (systemview-plugin 2.24.2, source-only at time of writing):
+    // every present segment must be a plain identifier, so `Service.Module.method` passes and
+    // anything carrying a separator or a dot-dot is refused before a path is built.
+    // REMOVE THIS once 2.24.2+ is installed and the reproduction refuses against the real fix.
+    const svUtils = require("systemview-plugin/utils.js");
+    if (!svUtils.__g20Gated) {
+      const SAFE_SEGMENT = /^[A-Za-z0-9_$-]+$/;
+      const realGetName = svUtils.getName;
+      svUtils.getName = (namespace = {}) => {
+        for (const key of ["serviceId", "moduleName", "methodName"]) {
+          const v = namespace && namespace[key];
+          if (v == null || v === "") continue;
+          if (!SAFE_SEGMENT.test(String(v)))
+            throw new Error(`autobot: unsafe ${key} in namespace — refused before a path was built (G-20)`);
+        }
+        return realGetName(namespace);
+      };
+      svUtils.__g20Gated = true;
+    }
+
     const plugin = require("systemview-plugin");
 
     app = createApp();
