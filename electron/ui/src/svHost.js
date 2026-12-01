@@ -28,11 +28,20 @@
 //     · `connectedServices` — the legacy webpage model (you "joined" by connecting to a SystemLynx
 //       service through the plugin). There is no such thing in the harness, so it is empty.
 //
-// SO `SystemViewService` IS ABSENT HERE, NOT STUBBED. autobot's own rule for the app bridge
-// (`docs/apps.md`): absent, not denied — a namespace with no granted members is dropped rather than
-// left empty, because a present-but-broken object reads as "supported, currently failing". A stub
-// returning `[]` would make the two optional features look answered and wrong; `null` makes them
-// take the fallbacks the component already wrote for exactly this case.
+// SO `SystemViewService` CARRIES NO MEMBERS — and the empty OBJECT rather than `null` is a
+// correction, measured. autobot's absent-not-denied rule (`docs/apps.md`) governs the bridge
+// autobot itself publishes: a namespace with no granted members is dropped, because
+// present-but-broken reads as "supported, currently failing". Handing `null` here applied that rule
+// to somebody else's context contract, and the contract does not allow it — `AgentChat.js:1998`
+// does `const { SystemView } = SystemViewService` with no guard, so a null service threw
+// "Cannot destructure property 'SystemView' of '_' as it is null" and the chat never rendered. Seen
+// in `npm run smoke:svchat` before the mount, which is what that check is for.
+//
+// `{}` IS STILL ABSENCE, EXPRESSED WHERE THE COMPONENT READS IT. Every other site asks per member
+// (`SystemViewService && SystemViewService.Agent`, `if (!SystemView) return undefined`), so an
+// object with no members takes exactly the fallbacks those guards were written for. What a stub
+// must never do is ANSWER — a `documentsRegistry` returning `[]` would make a missing feature look
+// answered and wrong, and nothing here returns anything.
 
 /**
  * The ServiceContext value for a chat mounted in the harness chrome.
@@ -58,7 +67,7 @@ export function svHost() {
       },
     },
     connectedServices: [],
-    SystemViewService: null,
+    SystemViewService: {},
   };
 }
 

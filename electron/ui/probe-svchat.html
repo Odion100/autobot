@@ -1,0 +1,87 @@
+<!doctype html>
+<!--
+  RFC-080 slice 3 — THE FIXTURE THAT MOUNTS THE LIBRARY'S CHAT WITHOUT TOUCHING HIS PANEL.
+
+  `c-one-definition` is about one definition serving two apps, and proving it does not require
+  swapping the chat he works in: it requires the library's component rendering real harness agents
+  inside the harness. This page is that, and nothing else — it is driven by `svchat-smoke.cjs`,
+  it is not part of the chrome's vite entry (which is index.html), and it ships no UI.
+
+  IT LOADS THE REAL BUNDLE OVER file://, which is the same way the chrome loads. That is deliberate:
+  the heavy chat arrives by dynamic import and a browser would refuse it from an opaque origin —
+  Electron does not, measured before this was written, so the fixture exercises the actual path
+  rather than a bundler's idea of it.
+-->
+<html>
+  <head><meta charset="utf-8" /><title>sv-agent-chat probe</title></head>
+  <body>
+    <sv-agent-chat id="chat" project-code="autobot"></sv-agent-chat>
+    <script type="module">
+      import { svHost } from "./src/svHost.js";
+
+      const report = (o) => {
+        window.__probe = o;
+      };
+
+      try {
+        await import("./vendor/sv-components/lib.entry.js");
+      } catch (e) {
+        report({ stage: "import", error: String((e && e.message) || e) });
+        throw e;
+      }
+
+      // EVERYTHING BELOW REPORTS ITS OWN FAILURE. Anything that throws past here used to leave the
+      // report null, which the driver could only describe as "never reported" — a check that cannot
+      // say why it failed is barely a check.
+      try {
+
+      const el = document.getElementById("chat");
+      const host = svHost();
+
+      // The defs the host will actually hand over, read through the chrome's own bridge — so a
+      // failure here is a real harness failure and not a fixture stub lying about one.
+      let defs = null;
+      try {
+        defs = host ? await host.harness.defs() : null;
+      } catch (e) {
+        defs = { error: String((e && e.message) || e) };
+      }
+
+      el.props = { service: host };
+
+      // The heavy chat is lazy: it is fetched only once a transport attaches, so the assertion has
+      // to wait for the chunk rather than read the frame the property was set on.
+      // WAIT ON RENDERED CONTENT, NOT ON textContent. The boundary injects a <style> into the
+      // shadow root, so `shadowRoot.textContent` is never empty and a wait keyed on it returns on
+      // the first poll having proven nothing — which is exactly what it did the first time this
+      // ran. The signal is a child inside the boundary's own container.
+      const painted = () => {
+        const root = el.shadowRoot && el.shadowRoot.querySelector(".sv-host");
+        return root && root.firstElementChild ? root : null;
+      };
+      let node = null;
+      for (let i = 0; i < 100; i++) {
+        node = painted();
+        if (node && !/Loading chat/.test(node.textContent || "")) break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      const settled = (node && node.textContent) || "";
+
+      report({
+        stage: "mounted",
+        registered: !!customElements.get("sv-agent-chat"),
+        hostBuilt: !!host,
+        bridge: !!(window.autobot && window.autobot.agents),
+        defsCount: Array.isArray(defs) ? defs.length : null,
+        defsProjects: Array.isArray(defs) ? [...new Set(defs.map((d) => d.projectCode).filter(Boolean))] : null,
+        shadow: !!el.shadowRoot,
+        painted: !!painted(),
+        emptyState: /Connect a transport to this chat/.test(settled),
+        text: settled.slice(0, 400),
+      });
+      } catch (e) {
+        report({ stage: "threw", error: String((e && e.stack) || (e && e.message) || e) });
+      }
+    </script>
+  </body>
+</html>
