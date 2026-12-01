@@ -81,8 +81,40 @@
       }
       const settled = (node && node.textContent) || "";
 
+      // WHAT IS ACTUALLY IN THE SHADOW, so a screenshot that reads "empty" can be reported as data
+      // rather than as an impression. The component's author cannot open this window, so the audit
+      // has to travel with the picture.
+      const audit = (() => {
+        const sr = el.shadowRoot;
+        if (!sr) return null;
+        const host = sr.querySelector(".sv-host");
+        const first = host && host.firstElementChild;
+        const px = (n) => (n ? `${Math.round(n.clientWidth)}x${Math.round(n.clientHeight)}` : null);
+        const cs = (n, p) => (n ? getComputedStyle(n).getPropertyValue(p).trim() : null);
+        const nameEl = sr.querySelector("[class*=name], [class*=label]") || first;
+        return {
+          rootClasses: first ? first.className : null,
+          embeddedClass: !!sr.querySelector("[class*='--embedded']"),
+          hostBox: px(host),
+          rootBox: px(first),
+          rootPosition: cs(first, "position"),
+          counts: {
+            buttons: sr.querySelectorAll("button").length,
+            textareas: sr.querySelectorAll("textarea").length,
+            inputs: sr.querySelectorAll("input").length,
+            styleTags: sr.querySelectorAll("style").length,
+          },
+          // the theme-token question, asked of the live cascade rather than of the source
+          themeToken: getComputedStyle(document.documentElement).getPropertyValue("--sv-bg").trim() || "(unset on :root)",
+          nameColor: cs(nameEl, "color"),
+          rootBg: cs(first, "background-color"),
+          fontFamily: (cs(first, "font-family") || "").slice(0, 40),
+        };
+      })();
+
       report({
         stage: "mounted",
+        audit,
         registered: !!customElements.get("sv-agent-chat"),
         hostBuilt: !!host,
         bridge: !!(window.autobot && window.autobot.agents),
