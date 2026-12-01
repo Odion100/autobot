@@ -149,7 +149,7 @@
             if (!n) return `${part}: ABSENT from the tree`;
             const s = getComputedStyle(n);
             const r = n.getBoundingClientRect();
-            return `${part}: ${px(n)} pos=${s.position} flex=${s.flex} minH=${s.minHeight} overflowY=${s.overflowY} top=${Math.round(r.top)}`;
+            return `${part}: ${px(n)} pos=${s.position} margin=${s.margin} width=${s.width} minH=${s.minHeight} top=${Math.round(r.top)}`;
           }),
           // IS THE PANEL EVEN INSIDE THE EMBEDDED ROOT? Every `--embedded` rule is a DESCENDANT
           // selector, so a panel rendered through a portal sits in the shadow but outside that
