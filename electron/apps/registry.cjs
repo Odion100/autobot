@@ -15,6 +15,20 @@ const os = require("os");
 // writing the real dock.
 const USER_APPS = process.env.AUTOBOT_APPS || path.join(os.homedir(), ".autobot", "apps.json");
 
+// A BUILT-IN THAT LIVES IN ANOTHER REPO ASKS THE HARNESS WHERE THAT REPO IS. `~/.autobot/projects.json`
+// is the map the shell already resolves a project code with, so a built-in whose process is a script
+// in a sibling checkout reads it rather than carrying somebody's home directory in a committed file.
+// Falls back to the conventional location, and an entry whose script is missing simply never starts —
+// the app still registers, which is the right failure: visible and inert beats absent and unexplained.
+const projectPath = (code, fallback) => {
+  try {
+    const map = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".autobot", "projects.json"), "utf8")) || {};
+    if (map[code]) return path.resolve(map[code]);
+  } catch {}
+  return fallback;
+};
+const SYSTEMVIEW_REPO = projectPath("systemview-test", path.join(os.homedir(), "Systemly", "systemview"));
+
 const BUILTINS = [
   {
     id: "systemview",
@@ -60,6 +74,25 @@ const BUILTINS = [
       // The configured voice engines — same cog, same one-home rule (voice-engines plan).
       "voiceEngines",
     ],
+  },
+  {
+    // THE COMPONENT LIBRARY (RFC-080 slice 6) — the catalogue made browsable: every component in
+    // its states, with knobs, built from SystemView's component library bundle. Its own process (a
+    // tiny static server) depending on nothing else, so opening the app is what launches it and
+    // `/health` says when it is up.
+    //
+    // NO GRANTS, and that is the honest list rather than an oversight. It serves a self-contained
+    // static page: the chat it displays renders its empty state because no transport is handed to
+    // it, so there is nothing for a capability to be for. A viewer that asked for grants it never
+    // used would be the first crack in "absent, not denied".
+    id: "library",
+    title: "Component Library",
+    url: "http://localhost:3700",
+    health: "http://localhost:3700/health",
+    // 3700 rather than 3600: that one is taken by relative-scale-sim on this machine.
+    start: ["/usr/bin/env", "node", path.join(SYSTEMVIEW_REPO, "gallery", "serve.js"), "3700"],
+    autostart: false,
+    capabilities: [],
   },
 ];
 
