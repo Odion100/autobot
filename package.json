@@ -20,6 +20,7 @@
     "ui:dev": "vite electron/ui",
     "ui:build": "vite build electron/ui",
     "ui:components": "node electron/ui/install-components.cjs",
+    "smoke:home-launch": "AUTOBOT_SHELL_SHOW=0 electron electron/home-launch-smoke.cjs",
     "shots:home": "AUTOBOT_SHELL_SHOW=0 electron electron/home-shots.cjs",
     "smoke:theme": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_THEMESMOKE=1 node electron/launch.js",
     "smoke:sensor": "node --test tests/summon-sensor.js",

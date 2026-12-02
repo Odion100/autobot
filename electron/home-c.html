@@ -531,12 +531,41 @@
         const overflow = document.getElementById("overflow");
         const legend = document.getElementById("legend");
 
+        // THE DEPARTURE HAS TO UNDO ITSELF, and it did not. His report: "it kind of subtly changes
+        // the colours, it mutes them — and the problem is it doesn't reset. I can tell when I open
+        // a new tab, it looks brighter."
+        //
+        // WHY IT STUCK: opening an app does not reload this page. The shell keeps the tab ALIVE and
+        // parks it (main.cjs's keep-warm: the view stays visible and is moved off-screen so coming
+        // back is a reposition rather than a re-raster). So `body.departing` — which is
+        // `.stage { opacity: .4 }` — was still on the body when he came back, and stayed for the
+        // life of the tab. The only branch that cleaned up was the preview one, where there is no
+        // shell to open anything.
+        const settle = () => {
+          document.body.classList.remove("departing");
+          for (const el of document.querySelectorAll(".vessel.engaged")) el.classList.remove("engaged");
+          for (const b of document.querySelectorAll("#beams .beam.on")) b.classList.remove("on");
+        };
+
         const depart = (el, run) => {
           if (reduced) return run();
           document.body.classList.add("departing");
           el.classList.add("engaged");
           setTimeout(run, 340);
+          // Cleared AFTER the app tab has taken the front, not immediately: clearing at `run` time
+          // would snap the chart back to full brightness while it is still the visible tab, which
+          // is the flicker the animation exists to avoid.
+          setTimeout(settle, 900);
         };
+
+        // AND A BELT, because the timeout above assumes the open succeeds and the tab really does
+        // go to the back. If anything leaves this page in front still wearing the class, the next
+        // time it is looked at is the moment to be honest about it. `pageshow` covers a restore,
+        // `visibilitychange` a normal hide/show, and `focus` the parked-tab case where neither
+        // fires because the view was never actually hidden.
+        addEventListener("pageshow", settle);
+        addEventListener("focus", settle);
+        addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") settle(); });
 
         const build = (apps, preview) => {
           const tracked = [];
@@ -593,9 +622,7 @@
                 // Outside the shell there is nothing to open, so the chart simply settles back
                 // rather than leaving the page stuck mid-departure.
                 if (preview) {
-                  document.body.classList.remove("departing");
-                  el.classList.remove("engaged");
-                  if (beam) beam.classList.remove("on");
+                  settle(); // one cleanup, used by both branches
                   return;
                 }
                 window.autobotHome?.openApp(app.id);
