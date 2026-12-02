@@ -587,6 +587,27 @@ ipcMain.on("app:theme", (e) => { e.returnValue = { dark: themeDark }; });
 
 // RFC-083 — the summon overlay's own doors. `spec` is SYNCHRONOUS because the overlay page reads it
 // as its module script runs; an awaited answer is a frame of empty panel on every summon.
+// RFC-083 §3 — THE BROADCAST'S WAY IN. The claim path is shell → hub; this is the return trip,
+// and a summoned page has no route to it of its own (it holds the agent bridge, not a SystemLynx
+// client). One relay in the shell feeds every page that asked, so a chat in an overlay hears the
+// same holder changes as one in SystemView's own window — without a hub client in arbitrary pages.
+const presenceSubs = new Set();
+const presence = require("./agents/presenceRelay.cjs")({
+  log: (m) => console.log(m),
+  deliver: (m) => {
+    for (const wc of [...presenceSubs]) {
+      if (!wc || wc.isDestroyed()) { presenceSubs.delete(wc); continue; }
+      try { wc.send("autobot:presence-holder", m); } catch {}
+    }
+  },
+});
+presence.start();
+ipcMain.on("presence:subscribe", (e) => {
+  presenceSubs.add(e.sender);
+  e.sender.once("destroyed", () => presenceSubs.delete(e.sender));
+});
+ipcMain.handle("presence:holder", (_e, agentCode) => presence.holder(agentCode));
+
 ipcMain.on("overlay:spec", (e) => {
   e.returnValue = (summoner && summoner.specFor(e.sender)) || null;
 });

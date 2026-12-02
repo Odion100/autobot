@@ -18,6 +18,26 @@
 // did not declare.
 module.exports = (ipcRenderer) => (
 {
+  // RFC-083 §3 — THE VOICE LEASE, ON THE BRIDGE RATHER THAN ON A HOST GLOBAL.
+  //
+  // SystemView's own window reads Presence off its loaded hub service. Nothing summoned can: an
+  // overlay or an injected page holds this bridge and no SystemLynx client. Since the chat already
+  // reaches its agent through here and never through host globals, this is the one route that
+  // exists everywhere the chat can go — so the broadcast rides it too.
+  //
+  // `holder()` is a PROMISE here where the hub module's is a direct call, because this one crosses
+  // IPC. A consumer that awaits both is correct against either.
+  presence: {
+    on: (event, cb) => {
+      if (event !== "holder" || typeof cb !== "function") return () => {};
+      ipcRenderer.send("presence:subscribe");
+      const l = (_e, m) => cb(m);
+      ipcRenderer.on("autobot:presence-holder", l);
+      return () => ipcRenderer.removeListener("autobot:presence-holder", l);
+    },
+    holder: (agentCode) => ipcRenderer.invoke("presence:holder", agentCode),
+  },
+
     // Every live agent session in this shell: { key, projectCode, sessionId, cwd,
     // sdkSessionId, startedAt }. Sessions ride the user's Claude Code login.
     sessions: () => ipcRenderer.invoke("agent:list"),
