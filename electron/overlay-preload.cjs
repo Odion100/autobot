@@ -16,6 +16,21 @@ contextBridge.exposeInMainWorld("autobot", {
   agents: require("./agentsBridge.cjs")(ipcRenderer),
 });
 
+// AND THE HOSTED CONTRACT THE COMPONENT ACTUALLY GATES ON. `window.autobot.agents` above is what
+// builds the transport; this is a different question — systemview's `hasAgentHost()` asks
+// specifically whether `typeof window.systemview.agent.open === "function"`, and nothing else.
+// Measured: with the narrow bridge alone the chat mounted, painted, and then reported "this window
+// isn't running inside the browser, so there's nothing to attach to" — a true statement about a
+// gate I had not passed, which read like a transport failure.
+//
+// `open` clears the gate and joins the conversation; `sessions` is what auto-attach matches a
+// projectCode against to decide whether to JOIN a live session rather than start a new one. A
+// subset passes neither, so this is the whole contract — the same object an app tab gets, minus the
+// capability filter, because this page is the shell's rather than the user's.
+contextBridge.exposeInMainWorld("systemview", {
+  agent: require("./apps/agentHostBridge.cjs")(ipcRenderer),
+});
+
 contextBridge.exposeInMainWorld("autobotOverlay", {
   // WHAT TO MOUNT, READ SYNCHRONOUSLY. The overlay has exactly one job and it is decided before the
   // window exists; an awaited answer would mean a frame of empty overlay on every summon.

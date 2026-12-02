@@ -86,6 +86,12 @@ app.whenReady().then(async () => {
          // the page under an overlay must never gain the bridge — here there IS no page under it,
          // but the overlay's own surface should be narrow: agents and nothing else
          bridgeKeys: Object.keys(window.autobot || {}),
+         // the hosted contract the component gates on: open being a FUNCTION is the entire test
+         // (no backticks in here — this whole audit is a template literal and one would close it)
+         hostAgent: !!(window.systemview && window.systemview.agent),
+         hostAgentOpen: typeof (window.systemview && window.systemview.agent && window.systemview.agent.open),
+         // ...and the overlay must still NOT carry the rest of the window's levers
+         hostKeys: Object.keys(window.systemview || {}),
          text: (inner && inner.textContent || "").slice(0, 200),
        };
      })()`)
@@ -96,7 +102,8 @@ app.whenReady().then(async () => {
   // usable are three different claims and only the third is worth making — the first run of this
   // smoke returned ok on a "Loading chat…" placeholder with zero textareas.
   const usable = audit.textareas > 0;
-  const ok = !!(verdict && verdict.ok && audit.element && audit.shadow && usable && narrow && !problems.length);
+  const gated = audit.hostAgentOpen === "function" && Array.isArray(audit.hostKeys) && audit.hostKeys.length === 1;
+  const ok = !!(verdict && verdict.ok && audit.element && audit.shadow && usable && narrow && gated && !problems.length);
 
   // PHOTOGRAPH THE VIEW, NOT THE WINDOW. The overlay is a child WebContentsView; the window's own
   // webContents has no page in this harness, so capturing it writes a zero-byte PNG that reads as
@@ -128,7 +135,7 @@ app.whenReady().then(async () => {
     shotWin.destroy();
   } catch (e) { shotErr = String((e && e.message) || e); }
 
-  report({ ok, usable, verdict, audit, narrowBridge: narrow, sensed, problems: problems.slice(0, 3), shot, shotErr });
+  report({ ok, usable, gated, verdict, audit, narrowBridge: narrow, sensed, problems: problems.slice(0, 3), shot, shotErr });
   console.log("OVERLAYSMOKE:", ok ? "PASS" : "FAIL", JSON.stringify({ verdict, narrow, sensed }));
   app.exit(ok ? 0 : 1);
 });
