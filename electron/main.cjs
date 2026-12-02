@@ -171,6 +171,22 @@ function paneRects(box, sp) {
   };
 }
 
+// RFC-083 — the summoner. Created once the window exists (it needs `win.contentView` to park the
+// overlay view in), and held here because the context menu is wired per tab and must reach it.
+let summoner = null;
+
+// WHERE THE ACTIVE PAGE ACTUALLY SITS, in the same coordinate space `layout()` uses for tabs. The
+// context menu reports x/y relative to the PAGE, so an overlay placed at those numbers without this
+// offset lands under the tab strip and behind the dock.
+function activeRect() {
+  if (!win) return { x: 0, y: 0, width: 800, height: 600 };
+  const [w, h] = win.getContentSize();
+  const dockW = dockOpen ? DOCK_W : 0;
+  const agentsInset = agentsOpen ? agentsW : 0;
+  const box = { x: dockW, y: STRIP_H, width: w - dockW - agentsInset, height: h - STRIP_H };
+  return paneRects(box, split).a;
+}
+
 function layout() {
   if (!win) return;
   const [w, h] = win.getContentSize();
@@ -189,6 +205,9 @@ function layout() {
   // a reposition, not a re-raster. Exactly ONE tab is kept warm (warmId), not all of them — keeping
   // everything warm would burn idle CPU, which is the opposite of what he asked for. dragMode still
   // blanks everything (the add form / apps page need the chrome clear).
+  // An overlay left at its old coordinates after a resize reads as a bug in the component rather
+  // than in its host, so it moves with everything else.
+  try { if (summoner) summoner.relayout(); } catch {}
   const WARM = { x: -20000, y: 0, width: Math.max(600, box.width), height: Math.max(400, box.height) };
   for (const t of tabs) {
     if (dragMode) { t.view.setVisible(false); continue; }
@@ -223,6 +242,50 @@ function wireContextMenu(wc) {
     if (p.editFlags.canCopy) items.push({ role: "copy" });
     if (p.editFlags.canPaste) items.push({ role: "paste" });
     if (items.length && items[items.length - 1].type !== "separator") items.push({ type: "separator" });
+
+    // ----- RFC-083 §1 — SUMMON A COMPONENT ------------------------------------------------------
+    // His ask: a GENERAL gesture that pulls a component up in any window — "it's not special for
+    // SystemView; agent chat is a special registration in the library." So this is the shell's menu
+    // over the whole library, with agents first because they are what it is wanted for.
+    //
+    // BUILT SYNCHRONOUSLY, and that is a constraint rather than a style: the menu is assembled from
+    // the `context-menu` event params, so anything awaited here makes the menu appear AFTER the
+    // click, which reads as the browser being broken. `defs.list()` is a live synchronous read, so
+    // the agent half needs no cache at all.
+    //
+    // THE COMPONENT HALF IS EMPTY FOR NOW, AND SAYS SO. RFC-083 §1 assumed the shell could read the
+    // library's catalogue; it cannot — `src/components/catalogue.js` is a RUNTIME registry that
+    // fills as definitions execute, so it exists only inside a page that loaded the library, while
+    // this menu is built in the main process with no DOM and may be opened over a plain web page.
+    // The installed bundle ships no manifest either. Rather than hand-maintain a list — the one
+    // thing §1 explicitly rules out — the branch is present and honest until the library emits one.
+    const hereTab = tabs.find((t) => t.view && !t.view.webContents.isDestroyed() && t.view.webContents === wc);
+    const agentItems = defs.list().map((d) => ({
+      label: d.name || d.id,
+      click: () => {
+        try {
+          // THE ATTRIBUTES COME FROM THE COMPONENT'S OWN MANIFEST, not from guessing. `open` is
+          // documented as "show the conversation open instead of the collapsed hovering bot — so
+          // pulling up the chat SHOWS the chat, not an icon to find", which is exactly what a
+          // summon means; `embedded` is "a tight fill… for a drop-in panel", which is what the
+          // overlay is. Measured: without them the chat mounts and renders only its toolbar, and
+          // the smoke sat on a composer that was never going to appear.
+          const attrs = { agent: d.projectCode || d.id, open: true, embedded: true };
+          summoner.summon(hereTab, { tag: "sv-agent-chat", attrs }, p.x, p.y);
+        } catch {}
+      },
+    }));
+    items.push({
+      label: "Summon a component",
+      submenu: [
+        ...(agentItems.length
+          ? [{ label: "Summon agent", submenu: agentItems }]
+          : [{ label: "No agents defined yet", enabled: false }]),
+        { type: "separator" },
+        { label: "The component library has no readable manifest yet", enabled: false },
+      ],
+    });
+    items.push({ type: "separator" });
     // ----- RFC-005 §7.1 — WATCH THIS VALUE ---------------------------------------------------
     // His ask, verbatim: *right click on the web page and be able to say listen to this event,
     // listen for this change.* Point at a node, we record a stable locator and what it says right
@@ -522,6 +585,17 @@ ipcMain.handle("apps:components", (e, surface) => {
 // wrong one until the next toggle.
 ipcMain.on("app:theme", (e) => { e.returnValue = { dark: themeDark }; });
 
+// RFC-083 — the summon overlay's own doors. `spec` is SYNCHRONOUS because the overlay page reads it
+// as its module script runs; an awaited answer is a frame of empty panel on every summon.
+ipcMain.on("overlay:spec", (e) => {
+  e.returnValue = (summoner && summoner.specFor(e.sender)) || null;
+});
+ipcMain.on("overlay:close", () => { try { if (summoner) summoner.close(); } catch {} });
+// THE SENSOR, NOT A DECISION (§3). The overlay says "I am mounted and showing agent X"; the hub
+// works out who speaks. Sent only once the component has actually painted, so a lease is never
+// created for something that failed to render.
+ipcMain.on("overlay:mounted", (_e, agentCode) => { try { if (summoner) summoner.noteMounted(agentCode); } catch {} });
+
 // THE LANDING PAGE'S OWN BAR WRITES THE STANDING CHOICE. Read synchronously too, so the bar can
 // paint the right button on its first frame rather than flashing the wrong one.
 ipcMain.on("home:version", (e, v) => {
@@ -800,6 +874,14 @@ app.whenReady().then(async () => {
   // with true is a no-op when they were already visible, so it costs nothing to be sure.
   try { win.setWindowButtonVisibility(true); } catch {}
   _bootMark("chrome-window-created");
+  // RFC-083 — the summoner needs the window to park its overlay view in, so it is built here
+  // rather than at module scope. It reads the registry LIVE (same source and same origin check as
+  // the `app:grants` resolver) so there is one answer to "is this page entitled", not two.
+  summoner = require("./summon.cjs")({
+    win,
+    registryCurrent: () => registry.current(),
+    bounds: () => activeRect(),
+  });
   // The chrome's own first paint — the gap from here back to boot start is the main-process cost
   // the user feels as a dead shell; a tab's content load is a SEPARATE, later thing.
   win.webContents.on("did-finish-load", () => { _bootMark("chrome-did-finish-load"); _bootWrite(); });

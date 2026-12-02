@@ -1,0 +1,94 @@
+<!doctype html>
+<!--
+  THE SUMMON OVERLAY — RFC-083 §2, the page a component is placed in when the page under the cursor
+  is not entitled to the bridge.
+
+  This is a SHELL-OWNED document, not the user's page, and that is the whole design: it can hold the
+  agent capability because it is ours, while the page it floats over holds nothing. Same gesture,
+  same place on screen, live chat — and no origin receives a capability it never declared.
+
+  It loads the installed component bundle over file://, which is the path `smoke:svchat` already
+  proved works in Electron (a browser would refuse the dynamic import from an opaque origin; Electron
+  does not — measured before this was written, rather than assumed).
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Summoned</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+      /* The panel is the whole view — main sizes and positions the view itself, so there is no
+         second place where geometry is decided and no chance of the two disagreeing. */
+      #host { position: absolute; inset: 0; display: flex; overflow: hidden;
+              border-radius: 10px; background: var(--sv-bg, #14161c);
+              box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+      /* NOT `display:block` on the component tag. A page rule on the tag name OVERRIDES the
+         component's own `:host{display:flex}` — `:host` is the weakest declaration in the cascade —
+         which leaves its inner host with no flex container and collapses the chat to its header.
+         That cost four measured rounds on the slice-3 probe; height only, and the component picks
+         its own display. */
+      #host > * { height: 100%; width: 100%; }
+      .fail { color: #e6e8eb; font: 12px/1.5 -apple-system, Helvetica, sans-serif; padding: 14px; }
+    </style>
+  </head>
+  <body>
+    <div id="host"></div>
+    <script type="module">
+      import { svHost } from "./ui/src/svHost.js";
+
+      const host = document.getElementById("host");
+      // A FAILURE HAS TO SAY SO ON THE SURFACE. An overlay that renders blank is indistinguishable
+      // from one that never opened, and this one floats over the user's page where a silent empty
+      // box is worse than an error.
+      const fail = (why) => {
+        host.innerHTML = `<div class="fail">The summoned component did not load.<br>${why}</div>`;
+        window.__overlay = { ok: false, why };
+      };
+
+      const spec = window.autobotOverlay?.spec();
+      if (!spec || !spec.tag) {
+        fail("nothing was specified to mount");
+      } else {
+        try {
+          await import("./ui/vendor/sv-components/lib.entry.js");
+        } catch (e) {
+          fail(`the component library is not installed here — run \`npm run ui:components\`. (${(e && e.message) || e})`);
+          throw e;
+        }
+
+        const el = document.createElement(spec.tag);
+        // ATTRIBUTES ARE THE CONTROL SURFACE (RFC-080). The menu chose a tag and a set of
+        // attributes; nothing here knows what any particular component means, which is what keeps
+        // this general rather than an agent-chat special case wearing a general name.
+        for (const [k, v] of Object.entries(spec.attrs || {})) el.setAttribute(k, String(v));
+
+        const transport = svHost();
+        if (transport) el.props = { service: transport };
+        host.appendChild(el);
+
+        // REPORT MOUNTED ONLY ONCE IT IS REALLY IN THE DOM AND PAINTED, not when the window opened.
+        // The lease is "who speaks", so claiming it for something that failed to render would create
+        // exactly the stuck-holder the hub's reaper has to clean up afterwards.
+        // NOT JUST "HAS A CHILD". The heavy chat arrives by dynamic import, and until it does the
+        // boundary paints a "Loading chat…" placeholder — which satisfies has-a-child and makes a
+        // wait keyed on it return having proven nothing. (It did exactly that the first time this
+        // ran: the smoke reported a pass on a loading spinner.) The signal is the chat's own
+        // composer, because that is the thing that means a human could actually use it.
+        const painted = () => {
+          const r = el.shadowRoot && el.shadowRoot.querySelector(".sv-host");
+          if (!r || !r.firstElementChild) return false;
+          if (/Loading chat/i.test(r.textContent || "")) return false;
+          return !!el.shadowRoot.querySelector("textarea");
+        };
+        for (let i = 0; i < 150 && !painted(); i++) await new Promise((r) => setTimeout(r, 100));
+        window.__overlay = { ok: painted(), tag: spec.tag, attrs: spec.attrs, transport: !!transport };
+        if (painted()) window.autobotOverlay?.mounted(spec.attrs?.agent || null);
+        else fail("the component mounted but never finished loading its chat");
+      }
+
+      // Escape closes it. An overlay the user cannot dismiss without finding the right pixel is a
+      // thing that has been put ON their page rather than offered to them.
+      window.addEventListener("keydown", (e) => { if (e.key === "Escape") window.autobotOverlay?.close(); });
+    </script>
+  </body>
+</html>
