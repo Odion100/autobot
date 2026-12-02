@@ -1,0 +1,400 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>New Tab</title>
+    <script src="home-switcher.js"></script>
+    <style>
+      /* ----------------------------------------------------------------------------------------
+         VERSION A — the conservative one. Same structure, same copy, same element order as the
+         page it replaces; everything new here is scenery and a second palette. The dark values
+         below are lifted verbatim from the original so dark mode reads as "the page he already
+         approved, with a sky behind it" rather than a redesign.
+         --------------------------------------------------------------------------------------- */
+
+      /* THE PALETTE — one token set, three states.
+         `color-scheme` is set alongside each palette on purpose: the comparison bar paints itself
+         out of `canvas`/`canvastext`, so without this it would stay dark-on-dark in light mode. */
+      :root {
+        color-scheme: dark;
+
+        --bg-1: #10151d;
+        --bg-2: #0b0e13;
+
+        /* Nebulae. Three wide, very low-alpha blooms — enough to stop the backdrop reading as
+           flat charcoal, nowhere near enough to compete with the mark. */
+        --neb-a: rgba(58, 112, 180, 0.20);
+        --neb-b: rgba(96, 72, 170, 0.16);
+        --neb-c: rgba(42, 120, 130, 0.13);
+        --neb-d: rgba(60, 90, 160, 0.12);
+
+        --star-far: rgba(214, 228, 245, 0.55);
+        --star-near: rgba(236, 244, 255, 0.85);
+        --star-big: rgba(255, 255, 255, 0.95);
+        --star-halo: rgba(150, 200, 255, 0.22);
+
+        --hero: rgba(124, 196, 255, 0.10);
+        --vignette: rgba(4, 6, 10, 0.74);
+
+        --mark: #7cc4ff;
+        --mark-glow: rgba(124, 196, 255, 0.5);
+        --mark-rim: transparent;
+
+        --brand: #7cc4ff;
+        --ink: #e6e8eb;
+        --ink-dim: #9aa3ad;
+        --ink-faint: #3a4250;
+        --ink-ghost: #4a5361;
+
+        --panel: rgba(16, 21, 29, 0.72);
+        --panel-edge: #1c232e;
+        --panel-edge-hi: #2b5f8f;
+        --panel-lip: rgba(255, 255, 255, 0.04);
+        --focus: rgba(43, 95, 143, 0.25);
+        --lift: 0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 30px rgba(0, 0, 0, 0.35);
+        --dot: #7cc4ff;
+      }
+
+      /* LIGHT — "daylight space", read as an astronomical glass plate rather than an inverted
+         night sky. Plates are negatives: a luminous paper field with the stars printed as ink.
+         That is why the star tokens go DARK here instead of fading out — the usual failure of a
+         light space theme is stars that lose all contrast and leave an empty gradient.
+         Stated twice because CSS has no way to share one block between an attribute and a media
+         query; the two copies must be kept in step. */
+      :root[data-theme="light"] {
+        color-scheme: light;
+
+        --bg-1: #f8fafe;
+        --bg-2: #d6e0f1;
+
+        /* The washes do the work here. On paper a flat field reads as "no theme yet", so light
+           mode gets a legible structure: cool high sky above, a warm dawn band along the bottom
+           edge — the view from above the atmosphere rather than a bleached night sky. */
+        --neb-a: rgba(100, 152, 220, 0.40);
+        --neb-b: rgba(236, 172, 128, 0.18);
+        --neb-c: rgba(142, 186, 226, 0.28);
+        --neb-d: rgba(252, 212, 168, 0.50);
+
+        --star-far: rgba(38, 58, 98, 0.55);
+        --star-near: rgba(22, 38, 72, 0.78);
+        --star-big: rgba(18, 30, 58, 0.88);
+        --star-halo: rgba(60, 96, 150, 0.10);
+
+        /* On paper the bloom behind the mark is white, not blue: it burns the plate out around
+           the logo, which is what makes the star still read as the brightest thing on the page. */
+        --hero: rgba(255, 255, 255, 0.60);
+        --vignette: rgba(74, 98, 144, 0.34);
+
+        /* The one concession on the logo: his #7cc4ff is invisible on a near-white field, so the
+           fill drops to the same hue at plate-ink density. Geometry untouched. */
+        --mark: #1d6fb5;
+        --mark-glow: rgba(29, 111, 181, 0.28);
+        --mark-rim: rgba(255, 255, 255, 0.9);
+
+        --brand: #1a5f9e;
+        --ink: #18212f;
+        --ink-dim: #566275;
+        --ink-faint: #8c95a6;
+        --ink-ghost: #949db0;
+
+        --panel: rgba(255, 255, 255, 0.76);
+        --panel-edge: rgba(24, 33, 47, 0.14);
+        --panel-edge-hi: #2b7fc0;
+        --panel-lip: rgba(255, 255, 255, 0.85);
+        --focus: rgba(43, 127, 192, 0.22);
+        --lift: 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 18px rgba(28, 44, 78, 0.09);
+        --dot: #1d6fb5;
+      }
+
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme]) {
+          color-scheme: light;
+
+          --bg-1: #f8fafe;
+          --bg-2: #d6e0f1;
+
+          /* The washes do the work here. On paper a flat field reads as "no theme yet", so light
+             mode gets a legible structure: cool high sky above, a warm dawn band along the bottom
+             edge — the view from above the atmosphere rather than a bleached night sky. */
+          --neb-a: rgba(100, 152, 220, 0.40);
+          --neb-b: rgba(236, 172, 128, 0.18);
+          --neb-c: rgba(142, 186, 226, 0.28);
+          --neb-d: rgba(252, 212, 168, 0.50);
+
+          --star-far: rgba(38, 58, 98, 0.55);
+          --star-near: rgba(22, 38, 72, 0.78);
+          --star-big: rgba(18, 30, 58, 0.88);
+          --star-halo: rgba(60, 96, 150, 0.10);
+
+          --hero: rgba(255, 255, 255, 0.60);
+          --vignette: rgba(74, 98, 144, 0.34);
+
+          --mark: #1d6fb5;
+          --mark-glow: rgba(29, 111, 181, 0.28);
+          --mark-rim: rgba(255, 255, 255, 0.9);
+
+          --brand: #1a5f9e;
+          --ink: #18212f;
+          --ink-dim: #566275;
+          --ink-faint: #8c95a6;
+          --ink-ghost: #949db0;
+
+          --panel: rgba(255, 255, 255, 0.76);
+          --panel-edge: rgba(24, 33, 47, 0.14);
+          --panel-edge-hi: #2b7fc0;
+          --panel-lip: rgba(255, 255, 255, 0.85);
+          --focus: rgba(43, 127, 192, 0.22);
+          --lift: 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 18px rgba(28, 44, 78, 0.09);
+          --dot: #1d6fb5;
+        }
+      }
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        background: radial-gradient(ellipse 90% 70% at 50% 30%, var(--bg-1) 0%, var(--bg-2) 65%);
+        color: var(--ink);
+        font-family: -apple-system, "SF Pro Text", Helvetica, Arial, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        /* The comparison bar lives at the bottom; keep the composition clear of it. */
+        padding-bottom: 60px;
+        overflow: hidden;
+      }
+
+      /* ------------------------------------------------------------------ the sky
+         Six static layers, every one of them a gradient the compositor paints once. The star
+         fields are TILED (one `background-size`, cycled across all the gradients in that layer)
+         instead of one gradient per star across the whole viewport — three tiles at coprime-ish
+         sizes hide the repeat, and the paint cost stays the size of a tile rather than the size
+         of the screen. This page opens constantly; nothing here animates after the first second. */
+      .sky, .sky::before, .sky::after, body::before, body::after {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      /* `content` only on the pseudo-elements — on a real element Chromium treats it as
+         replaced content and the layer would lose its background. */
+      .sky::before, .sky::after, body::before, body::after { content: ""; }
+      .sky {
+        z-index: 0;
+        background-image:
+          radial-gradient(ellipse 70% 55% at 50% 22%, var(--neb-a), transparent 70%),
+          radial-gradient(ellipse 60% 52% at 14% 86%, var(--neb-b), transparent 72%),
+          radial-gradient(ellipse 55% 60% at 93% 44%, var(--neb-c), transparent 70%),
+          radial-gradient(ellipse 130% 42% at 50% 106%, var(--neb-d), transparent 72%);
+      }
+      .sky::before {
+        z-index: 1;
+        background-size: 463px 419px;
+        background-image:
+          radial-gradient(circle 1px at 6% 12%, var(--star-far) 0 40%, transparent 100%),
+          radial-gradient(circle 1px at 23% 64%, var(--star-far) 0 40%, transparent 100%),
+          radial-gradient(circle 1.2px at 37% 8%, var(--star-far) 0 40%, transparent 100%),
+          radial-gradient(circle 1px at 44% 41%, var(--star-far) 0 40%, transparent 100%),
+          radial-gradient(circle 1px at 58% 77%, var(--star-far) 0 40%, transparent 100%),
+          radial-gradient(circle 1.2px at 66% 23%, var(--star-far) 0 40%, transparent 100%),
+          radial-gradient(circle 1px at 71% 55%, var(--star-far) 0 40%, transparent 100%),
+          radial-gradient(circle 1px at 82% 89%, var(--star-far) 0 40%, transparent 100%),
+          radial-gradient(circle 1.2px at 89% 34%, var(--star-far) 0 40%, transparent 100%),
+          radial-gradient(circle 1px at 15% 88%, var(--star-far) 0 40%, transparent 100%),
+          radial-gradient(circle 1px at 51% 96%, var(--star-far) 0 40%, transparent 100%);
+      }
+      .sky::after {
+        z-index: 2;
+        background-size: 691px 733px;
+        background-image:
+          radial-gradient(circle 1.6px at 8% 31%, var(--star-near) 0 45%, transparent 100%),
+          radial-gradient(circle 1.4px at 29% 73%, var(--star-near) 0 45%, transparent 100%),
+          radial-gradient(circle 1.8px at 41% 14%, var(--star-near) 0 45%, transparent 100%),
+          radial-gradient(circle 1.4px at 55% 52%, var(--star-near) 0 45%, transparent 100%),
+          radial-gradient(circle 1.6px at 68% 86%, var(--star-near) 0 45%, transparent 100%),
+          radial-gradient(circle 1.4px at 77% 27%, var(--star-near) 0 45%, transparent 100%),
+          radial-gradient(circle 1.8px at 92% 61%, var(--star-near) 0 45%, transparent 100%);
+      }
+      /* The few stars allowed a halo. Kept to three per tile — a halo on everything is a
+         screensaver, a halo on three reads as depth. */
+      body::before {
+        z-index: 3;
+        background-size: 1153px 991px;
+        background-image:
+          radial-gradient(circle 2.2px at 19% 22%, var(--star-big) 0 40%, transparent 100%),
+          radial-gradient(circle 9px at 19% 22%, var(--star-halo), transparent 70%),
+          radial-gradient(circle 2px at 61% 68%, var(--star-big) 0 40%, transparent 100%),
+          radial-gradient(circle 8px at 61% 68%, var(--star-halo), transparent 70%),
+          radial-gradient(circle 2.4px at 86% 12%, var(--star-big) 0 40%, transparent 100%),
+          radial-gradient(circle 10px at 86% 12%, var(--star-halo), transparent 70%);
+      }
+      /* Sits above the star fields so the centre of the frame is burnt clear behind the mark and
+         the edges fall away — the stars never crowd the type. */
+      body::after {
+        z-index: 4;
+        background-image:
+          radial-gradient(circle 300px at 50% 36%, var(--hero), transparent 70%),
+          radial-gradient(ellipse 92% 82% at 50% 42%, transparent 42%, var(--vignette) 100%);
+      }
+
+      /* A deliberately tiny motion budget: six 2px dots, opacity only, long periods. A sky with
+         no life at all reads as a printed poster, and six dots cost less than one line of text. */
+      .drift { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+      .drift i {
+        position: absolute;
+        width: 2px; height: 2px;
+        border-radius: 50%;
+        background: var(--star-near);
+        box-shadow: 0 0 6px var(--star-halo);
+        animation: twinkle 9s ease-in-out infinite;
+      }
+      .drift i:nth-child(1) { top: 17%; left: 21%; animation-duration: 8s; }
+      .drift i:nth-child(2) { top: 29%; left: 78%; animation-duration: 11s; animation-delay: -3s; }
+      .drift i:nth-child(3) { top: 62%; left: 12%; animation-duration: 13s; animation-delay: -6s; }
+      .drift i:nth-child(4) { top: 74%; left: 64%; animation-duration: 10s; animation-delay: -1.5s; }
+      .drift i:nth-child(5) { top: 44%; left: 90%; animation-duration: 12s; animation-delay: -8s; }
+      .drift i:nth-child(6) { top: 83%; left: 37%; animation-duration: 9.5s; animation-delay: -4.5s; }
+      @keyframes twinkle { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+
+      /* ------------------------------------------------------------------ the page, unchanged */
+      main { position: relative; z-index: 6; width: min(560px, 86vw); text-align: center; }
+      .mark {
+        filter: drop-shadow(0 0 22px var(--mark-glow)) drop-shadow(0 0 1.5px var(--mark-rim));
+      }
+      /* Fill via CSS so the palette owns it; the paths are his and are not touched. */
+      .mark g { fill: var(--mark); }
+      h1 {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        color: var(--brand);
+        margin: 14px 0 34px;
+      }
+      form { position: relative; }
+      input {
+        width: 100%;
+        height: 46px;
+        border: 1px solid var(--panel-edge);
+        border-radius: 23px;
+        background: var(--panel);
+        -webkit-backdrop-filter: blur(14px) saturate(1.15);
+        backdrop-filter: blur(14px) saturate(1.15);
+        color: var(--ink);
+        padding: 0 22px;
+        font-size: 14.5px;
+        outline: none;
+        box-shadow: var(--lift);
+      }
+      input::placeholder { color: var(--ink-ghost); }
+      input:focus { border-color: var(--panel-edge-hi); box-shadow: 0 0 0 3px var(--focus); }
+      .apps { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 38px; }
+      .app {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 18px;
+        border-radius: 12px;
+        background: var(--panel);
+        -webkit-backdrop-filter: blur(14px) saturate(1.15);
+        backdrop-filter: blur(14px) saturate(1.15);
+        border: 1px solid var(--panel-edge);
+        box-shadow: var(--lift);
+        color: var(--ink-dim);
+        cursor: pointer;
+        font-size: 13px;
+        transition: color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+      }
+      .app:hover, .app:focus-visible {
+        border-color: var(--panel-edge-hi);
+        color: var(--ink);
+        transform: translateY(-1px);
+        outline: none;
+      }
+      /* The fleet with nobody aboard: shown when no app is registered, so the row keeps its
+         shape and says what belongs there instead of collapsing to a gap. */
+      .app.ghost { cursor: default; opacity: 0.5; box-shadow: none; }
+      .app.ghost:hover { border-color: var(--panel-edge); color: var(--ink-dim); transform: none; }
+      .dot { width: 9px; height: 9px; border-radius: 3px; background: var(--dot); flex: none; }
+      .app.ghost .dot { background: var(--ink-faint); }
+      .hint { margin-top: 44px; font-size: 11px; color: var(--ink-faint); letter-spacing: 0.06em; }
+      kbd {
+        background: var(--panel);
+        border: 1px solid var(--panel-edge);
+        border-radius: 4px;
+        padding: 1px 5px;
+        font-family: inherit;
+      }
+
+      /* One-shot arrival, then the page is still. */
+      @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      @keyframes wake { from { opacity: 0; } to { opacity: 1; } }
+      main { animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+      .sky, .drift, body::before, body::after { animation: wake 1.5s ease both; }
+
+      @media (prefers-reduced-motion: reduce) {
+        main, .sky, .drift, body::before, body::after, .drift i, .app {
+          animation: none !important;
+          transition: none !important;
+        }
+        .drift i { opacity: 0.65; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg class="mark" width="72" height="72" viewBox="0 0 100 100">
+        <g fill="#7cc4ff" transform="rotate(18 50 50)">
+          <path d="M50 2 C56 36 64 44 98 50 C64 56 56 64 50 98 C44 64 36 56 2 50 C36 44 44 36 50 2 Z" />
+          <path d="M78 6 C80 16 84 20 94 22 C84 24 80 28 78 38 C76 28 72 24 62 22 C72 20 76 16 78 6 Z" opacity="0.85" />
+          <path d="M20 68 C21.5 74 24 76.5 30 78 C24 79.5 21.5 82 20 88 C18.5 82 16 79.5 10 78 C16 76.5 18.5 74 20 68 Z" opacity="0.7" />
+        </g>
+      </svg>
+      <h1>Star Fleet</h1>
+      <form id="go">
+        <input id="q" placeholder="search the web, or enter an address" spellcheck="false" autofocus />
+      </form>
+      <div class="apps" id="apps"></div>
+      <p class="hint"><kbd>⌘B</kbd> apps &amp; tabs &nbsp;·&nbsp; <kbd>F12</kbd> devtools &nbsp;·&nbsp; the agent moves in with the IDE milestone</p>
+    </main>
+    <div class="sky" aria-hidden="true"></div>
+    <div class="drift" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <script>
+      document.getElementById("go").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const v = document.getElementById("q").value.trim();
+        if (v) window.autobotHome?.go(v);
+      });
+
+      // The ships that ship with the fleet. Used only when the bridge hands back nothing — the
+      // row is the one part of this page that is empty by default, and an empty row would read
+      // as a broken page rather than a fleet waiting to be registered.
+      const FLEET = ["SystemView", "Component Library", "Blink", "Workers"];
+
+      const chip = (title, id) => {
+        const el = document.createElement("div");
+        el.className = id ? "app" : "app ghost";
+        el.innerHTML = '<span class="dot"></span>';
+        el.appendChild(document.createTextNode(title));
+        if (id) {
+          el.tabIndex = 0;
+          el.setAttribute("role", "button");
+          const open = () => window.autobotHome?.openApp(id);
+          el.addEventListener("click", open);
+          el.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+          });
+        } else {
+          el.setAttribute("aria-disabled", "true");
+          el.title = "not registered in this fleet yet";
+        }
+        return el;
+      };
+
+      (async () => {
+        let apps = [];
+        try { apps = (await window.autobotHome?.apps()) ?? []; } catch {}
+        const row = document.getElementById("apps");
+        if (apps.length) for (const a of apps) row.appendChild(chip(a.title, a.id));
+        else for (const name of FLEET) row.appendChild(chip(name, null));
+      })();
+    </script>
+  </body>
+</html>

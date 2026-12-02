@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>New Tab</title>
+    <script src="home-switcher.js"></script>
+    <style>
+      /* VERSION C — the fleet seen from OUTSIDE: a navigator's chart.
+         The mark is the home star at the centre of the system; each installed app is a vessel
+         holding an orbit around it, named and numbered like something on a plate. Opening one is
+         a departure — the chart eases forward and the course vector lights.
+
+         The whole page is still, by design. This window opens dozens of times a day on a machine
+         already running several Electron apps, so there is no idle animation anywhere: the only
+         motion is a composited parallax that follows the pointer and a 340ms departure. */
+
+      /* ---- TOKENS -------------------------------------------------------------------------
+         Dark is the default because the chart's natural ground is space. The light block is
+         written TWICE on purpose — once for the explicit choice, once for "follow the OS" — so
+         the page needs no cutting-edge colour function to satisfy all three switcher states. */
+      :root {
+        --bg0: #04070c; --bg1: #090e18;
+        --ink: #e3e9f2; --dim: #7a8798; --faint: #3b4555;
+        --accent: #7cc4ff;
+        --ring: rgba(124, 196, 255, 0.15);
+        --ring-fine: rgba(124, 196, 255, 0.10);
+        --star: rgba(205, 226, 255, 0.78);
+        --plate-bg: rgba(12, 18, 27, 0.5);
+        --plate-bd: rgba(124, 196, 255, 0.13);
+        --plate-bd-hi: rgba(124, 196, 255, 0.45);
+        --field-bg: #0a1018; --field-bd: #1d2733;
+        --bloom-a: rgba(124, 196, 255, 0.20); --bloom-b: rgba(76, 132, 255, 0.07);
+        --nebula-a: rgba(54, 112, 200, 0.17); --nebula-b: rgba(128, 88, 198, 0.12);
+        --grain: 0.055;
+        --vig: rgba(0, 0, 0, 0.5);
+        --mark-glow: drop-shadow(0 0 24px rgba(124, 196, 255, 0.55));
+        --beam: rgba(124, 196, 255, 0.0); --beam-hi: rgba(124, 196, 255, 0.75);
+      }
+
+      /* ---- LIGHT: the same chart PRINTED, not inverted. ----------------------------------
+         Space cannot be made light, so light mode stops pretending to be space: it becomes the
+         survey plate on paper. Stars are ink specks, the orbits are drawn lines, and the star's
+         glow becomes the warm bloom of ink bleeding into stock. */
+      :root[data-theme="light"] {
+        --bg0: #ebe4d2; --bg1: #faf7f0;
+        --ink: #14303f; --dim: #55666f; --faint: #9c9686;
+        --accent: #135d89;
+        --ring: rgba(22, 48, 62, 0.3);
+        --ring-fine: rgba(22, 48, 62, 0.18);
+        --star: rgba(30, 48, 62, 0.58);
+        --plate-bg: rgba(255, 253, 246, 0.8);
+        --plate-bd: rgba(22, 48, 62, 0.22);
+        --plate-bd-hi: rgba(22, 98, 143, 0.55);
+        --field-bg: #fffdf7; --field-bd: rgba(22, 48, 62, 0.24);
+        --bloom-a: rgba(252, 228, 183, 0.62); --bloom-b: rgba(22, 98, 143, 0.14);
+        --nebula-a: rgba(216, 198, 158, 0.45); --nebula-b: rgba(152, 172, 192, 0.28);
+        --grain: 0.14;
+        --vig: rgba(104, 86, 54, 0.26);
+        --mark-glow: drop-shadow(0 1px 10px rgba(22, 48, 62, 0.32));
+        --beam: rgba(22, 98, 143, 0); --beam-hi: rgba(22, 98, 143, 0.75);
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme="dark"]):not([data-theme="light"]) {
+          --bg0: #ebe4d2; --bg1: #faf7f0;
+          --ink: #14303f; --dim: #55666f; --faint: #9c9686;
+          --accent: #135d89;
+          --ring: rgba(22, 48, 62, 0.3);
+          --ring-fine: rgba(22, 48, 62, 0.18);
+          --star: rgba(30, 48, 62, 0.58);
+          --plate-bg: rgba(255, 253, 246, 0.8);
+          --plate-bd: rgba(22, 48, 62, 0.22);
+          --plate-bd-hi: rgba(22, 98, 143, 0.55);
+          --field-bg: #fffdf7; --field-bd: rgba(22, 48, 62, 0.24);
+          --bloom-a: rgba(252, 228, 183, 0.62); --bloom-b: rgba(22, 98, 143, 0.14);
+          --nebula-a: rgba(216, 198, 158, 0.45); --nebula-b: rgba(152, 172, 192, 0.28);
+          --grain: 0.14;
+          --vig: rgba(104, 86, 54, 0.26);
+          --mark-glow: drop-shadow(0 1px 10px rgba(22, 48, 62, 0.32));
+          --beam: rgba(22, 98, 143, 0); --beam-hi: rgba(22, 98, 143, 0.75);
+        }
+      }
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        /* 76px of floor is for the bake-off bar, which is fixed to the bottom of the viewport. */
+        padding: 30px 46px 76px;
+        display: flex;
+        flex-direction: column;
+        color: var(--ink);
+        font-family: -apple-system, "SF Pro Text", Helvetica, Arial, sans-serif;
+        overflow: hidden;
+        background:
+          radial-gradient(62% 46% at 20% 16%, var(--nebula-a) 0%, transparent 70%),
+          radial-gradient(56% 52% at 84% 78%, var(--nebula-b) 0%, transparent 72%),
+          radial-gradient(130% 95% at 50% 42%, var(--bg1) 0%, var(--bg0) 74%);
+      }
+      .mono {
+        font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---- SCENERY --------------------------------------------------------------------
+         Three star layers at different depths. Each is painted once (a list of tiny radial
+         gradients) and thereafter only ever TRANSFORMED, so following the pointer costs a
+         compositor shift and no repaint. */
+      .depth { position: fixed; inset: -7%; pointer-events: none; z-index: 0; }
+      .depth > div {
+        position: absolute; inset: 0;
+        background-repeat: no-repeat;
+        will-change: transform;
+      }
+      .d1 { transform: translate3d(calc(var(--px, 0) * 3px), calc(var(--py, 0) * 3px), 0); }
+      .d2 { transform: translate3d(calc(var(--px, 0) * 8px), calc(var(--py, 0) * 8px), 0); }
+      .d3 { transform: translate3d(calc(var(--px, 0) * 16px), calc(var(--py, 0) * 16px), 0); }
+      /* Paper fibre on the plate, film grain in the dark. Static, never blended — a blend mode
+         here would force the layers above it to re-composite on every parallax frame. */
+      .grain {
+        position: fixed; inset: 0; z-index: 1; pointer-events: none;
+        opacity: var(--grain);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+      .vignette {
+        position: fixed; inset: 0; z-index: 2; pointer-events: none;
+        box-shadow: inset 0 0 170px 26px var(--vig);
+      }
+      .frame {
+        position: fixed; inset: 16px; z-index: 2; pointer-events: none;
+        --t: linear-gradient(var(--ring), var(--ring));
+        background:
+          var(--t) left top / 24px 1px no-repeat,
+          var(--t) left top / 1px 24px no-repeat,
+          var(--t) right top / 24px 1px no-repeat,
+          var(--t) right top / 1px 24px no-repeat,
+          var(--t) left bottom / 24px 1px no-repeat,
+          var(--t) left bottom / 1px 24px no-repeat,
+          var(--t) right bottom / 24px 1px no-repeat,
+          var(--t) right bottom / 1px 24px no-repeat;
+      }
+
+      /* ---- CHROME ---------------------------------------------------------------------- */
+      header, .stage { position: relative; z-index: 3; }
+      header {
+        display: flex; align-items: baseline; justify-content: space-between;
+        gap: 20px; flex: none;
+      }
+      .wordmark {
+        font-size: 12.5px; font-weight: 600; letter-spacing: 0.3em;
+        color: var(--accent); text-transform: uppercase;
+      }
+      .legend {
+        font-size: 10px; letter-spacing: 0.17em; text-transform: uppercase;
+        color: var(--faint); display: flex; gap: 14px; align-items: baseline;
+      }
+      .legend b { font-weight: 500; color: var(--dim); }
+
+      /* ---- THE CHART ------------------------------------------------------------------- */
+      .stage {
+        flex: 1;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 40px;
+        transition: transform 0.34s cubic-bezier(0.32, 0, 0.2, 1), opacity 0.34s ease;
+      }
+      .chart {
+        position: relative;
+        width: min(1080px, 94vw);
+        height: min(440px, 56vh);
+      }
+
+      /* Orbits are plain elements rather than SVG so the stroke stays exactly 1px at any
+         aspect ratio, and so the radii can be expressed as percentages of the chart box. */
+      .orbit {
+        position: absolute; left: 50%; top: 50%;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        border: 1px solid var(--ring-fine);
+      }
+      .o0 { width: 40%; height: 50%; }
+      .o1 { width: 54%; height: 68%; }
+      .o2 { width: 68%; height: 86%; }
+      /* The graduated rim — the outermost ring reads as a bearing scale. */
+      .o3 {
+        width: 76%; height: 96%;
+        border: 1px dashed var(--ring);
+        opacity: 0.75;
+      }
+
+      .core {
+        position: absolute; left: 50%; top: 50%;
+        transform: translate(-50%, -50%);
+        display: grid; place-items: center;
+      }
+      .bloom {
+        position: absolute; width: 460px; height: 460px; pointer-events: none;
+        background:
+          radial-gradient(circle, var(--bloom-a) 0%, transparent 42%),
+          radial-gradient(circle, var(--bloom-b) 0%, transparent 68%);
+      }
+      /* The mark is his. It is only placed, scaled and lit here. */
+      .mark { position: relative; filter: var(--mark-glow); }
+      .mark g { fill: var(--accent); }
+
+      /* ---- COURSE VECTORS -------------------------------------------------------------
+         One line per vessel, anchored at the star and rotated out to it. Hidden until the
+         vessel is hovered or focused, which is what makes "open" read as "depart toward". */
+      .beams { position: absolute; inset: 0; pointer-events: none; }
+      .beam {
+        position: absolute; left: 50%; top: 50%; height: 1px;
+        transform-origin: 0 50%;
+        opacity: 0;
+        transition: opacity 0.22s ease;
+        background: linear-gradient(90deg, var(--beam) 0%, var(--beam) 32%, var(--beam-hi) 100%);
+      }
+      .beam.on { opacity: 1; }
+
+      /* ---- VESSELS --------------------------------------------------------------------- */
+      .vessels { position: absolute; inset: 0; }
+      .vessel {
+        position: absolute;
+        left: var(--x); top: var(--y);
+        display: flex; align-items: center; gap: 11px;
+        appearance: none; background: none; border: 0; padding: 0;
+        color: inherit; font: inherit; text-align: left;
+        cursor: pointer;
+        /* The pip, not the label, sits on the orbit — hence the half-pip nudge. */
+        transform: translate(-6px, -50%);
+      }
+      .vessel[data-side="left"] {
+        flex-direction: row-reverse;
+        transform: translate(calc(-100% + 6px), -50%);
+      }
+      .vessel[data-side="left"] .plate { text-align: right; }
+
+      .pip {
+        position: relative; flex: none;
+        width: 12px; height: 12px;
+        transition: transform 0.2s ease;
+      }
+      /* A small rotated square — the mark's own geometry, reduced to a chart symbol. */
+      .pip::after {
+        content: ""; position: absolute; inset: 2px;
+        background: var(--accent);
+        transform: rotate(45deg);
+        box-shadow: 0 0 10px var(--plate-bd-hi);
+      }
+      .pip::before {
+        content: ""; position: absolute; inset: -5px;
+        border: 1px solid var(--plate-bd);
+        border-radius: 50%;
+        opacity: 0; transition: opacity 0.2s ease, transform 0.2s ease;
+        transform: scale(0.7);
+      }
+
+      .plate {
+        display: block;
+        padding: 7px 12px 8px;
+        border: 1px solid var(--plate-bd);
+        border-radius: 8px;
+        background: var(--plate-bg);
+        max-width: 168px;
+        transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+      }
+      .desig {
+        display: block;
+        font-size: 9.5px; letter-spacing: 0.16em;
+        color: var(--faint);
+      }
+      .name {
+        display: block; margin-top: 2px;
+        font-size: 12.5px; line-height: 1.25; color: var(--dim);
+      }
+
+      .vessel:hover .plate,
+      .vessel:focus-visible .plate { border-color: var(--plate-bd-hi); }
+      .vessel:hover .name,
+      .vessel:focus-visible .name { color: var(--ink); }
+      .vessel:hover .desig,
+      .vessel:focus-visible .desig { color: var(--accent); }
+      .vessel:hover .pip,
+      .vessel:focus-visible .pip { transform: scale(1.25); }
+      .vessel:hover .pip::before,
+      .vessel:focus-visible .pip::before { opacity: 1; transform: scale(1); }
+      .vessel:focus-visible { outline: none; }
+      .vessel:focus-visible .plate { box-shadow: 0 0 0 3px var(--ring); }
+
+      /* A berth is an orbit with nothing in it — the empty state, placed rather than absent. */
+      .berth { pointer-events: none; }
+      .berth .pip::after {
+        background: none;
+        border: 1px dashed var(--ring);
+        border-radius: 2px;
+        inset: 1px;
+        box-shadow: none;
+      }
+      .berth .plate { background: none; border-style: dashed; opacity: 0.6; }
+      .berth .name { color: var(--faint); }
+
+      .empty-note {
+        max-width: 90%;
+        font-size: 11.5px; color: var(--dim); text-align: center;
+      }
+
+      /* ---- NAVIGATE -------------------------------------------------------------------- */
+      .nav { display: grid; justify-items: center; gap: 14px; }
+      form {
+        position: relative;
+        width: min(520px, 90vw);
+        display: flex; align-items: center;
+      }
+      .caret {
+        position: absolute; left: 18px;
+        font-size: 13px; color: var(--accent); opacity: 0.8;
+        pointer-events: none;
+      }
+      input {
+        width: 100%; height: 46px;
+        border: 1px solid var(--field-bd);
+        border-radius: 23px;
+        background: var(--field-bg);
+        color: var(--ink);
+        padding: 0 20px 0 38px;
+        font-size: 14.5px; font-family: inherit;
+        outline: none;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      }
+      input::placeholder { color: var(--faint); }
+      input:focus {
+        border-color: var(--plate-bd-hi);
+        box-shadow: 0 0 0 4px var(--ring);
+      }
+      .hint {
+        font-size: 10.5px; letter-spacing: 0.07em; color: var(--faint);
+        display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+        justify-content: center;
+      }
+      kbd {
+        font-family: inherit; font-size: 10px;
+        border: 1px solid var(--field-bd);
+        background: var(--field-bg);
+        border-radius: 4px; padding: 2px 5px;
+        color: var(--dim);
+      }
+
+      /* Vessels past the chart's berths keep a place rather than vanishing. */
+      .overflow {
+        display: grid; justify-items: center; gap: 12px;
+        max-width: min(900px, 92vw);
+      }
+      .overflow-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+      .overflow-label {
+        font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--faint);
+      }
+      .overflow:empty { display: none; }
+      .overflow .vessel { position: static; transform: none; }
+
+      /* ---- DEPARTURE ------------------------------------------------------------------- */
+      body.departing .stage { transform: scale(1.05); opacity: 0.4; }
+      body.departing .vessel.engaged .pip { transform: scale(1.9); }
+      body.departing .vessel.engaged .plate { border-color: var(--plate-bd-hi); }
+
+      /* ---- NARROW --------------------------------------------------------------------
+         Below this the orbits cannot hold labels without colliding, so the chart collapses to
+         the star over a manifest. Same markup, same handlers — only the placement is dropped. */
+      @media (max-width: 820px), (max-height: 540px) {
+        .chart { height: auto; display: grid; justify-items: center; gap: 26px; }
+        .orbit, .beams { display: none; }
+        .core { position: static; transform: none; }
+        .bloom { width: 340px; height: 340px; }
+        .vessels {
+          position: static; inset: auto;
+          display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+          max-width: min(760px, 92vw);
+        }
+        .vessel, .vessel[data-side="left"] { position: static; transform: none; flex-direction: row; }
+        .vessel[data-side="left"] .plate { text-align: left; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .stage, .plate, .pip, .pip::before, .beam, input { transition: none; }
+        body.departing .stage { transform: none; opacity: 1; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="depth" aria-hidden="true">
+      <div class="d1" id="d1"></div>
+      <div class="d2" id="d2"></div>
+      <div class="d3" id="d3"></div>
+    </div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="frame" aria-hidden="true"></div>
+
+    <header>
+      <div class="wordmark">Star Fleet</div>
+      <div class="legend mono" id="legend"></div>
+    </header>
+
+    <div class="stage">
+      <div class="chart" id="chart">
+        <div class="orbit o0" aria-hidden="true"></div>
+        <div class="orbit o1" aria-hidden="true"></div>
+        <div class="orbit o2" aria-hidden="true"></div>
+        <div class="orbit o3" aria-hidden="true"></div>
+        <div class="beams" id="beams" aria-hidden="true"></div>
+        <div class="core">
+          <div class="bloom" aria-hidden="true"></div>
+          <svg class="mark" width="92" height="92" viewBox="0 0 100 100" aria-label="Star Fleet" role="img">
+            <g fill="#7cc4ff" transform="rotate(18 50 50)">
+              <path d="M50 2 C56 36 64 44 98 50 C64 56 56 64 50 98 C44 64 36 56 2 50 C36 44 44 36 50 2 Z" />
+              <path d="M78 6 C80 16 84 20 94 22 C84 24 80 28 78 38 C76 28 72 24 62 22 C72 20 76 16 78 6 Z" opacity="0.85" />
+              <path d="M20 68 C21.5 74 24 76.5 30 78 C24 79.5 21.5 82 20 88 C18.5 82 16 79.5 10 78 C16 76.5 18.5 74 20 68 Z" opacity="0.7" />
+            </g>
+          </svg>
+        </div>
+        <div class="vessels" id="vessels"></div>
+      </div>
+
+      <div class="overflow" id="overflow"></div>
+
+      <div class="nav">
+        <form id="go">
+          <span class="caret mono" aria-hidden="true">&rsaquo;</span>
+          <input id="q" placeholder="search the web, or enter an address" spellcheck="false"
+                 autocomplete="off" autofocus aria-label="search or enter an address" />
+        </form>
+        <p class="hint">
+          <span><kbd>&#8984;B</kbd> apps &amp; tabs</span>
+          <span><kbd>F12</kbd> devtools</span>
+          <span><kbd>&#9166;</kbd> go</span>
+        </p>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const bridge = window.autobotHome;
+
+        /* ---- SCENERY ------------------------------------------------------------------
+           The star layers are generated once into a background-image and never repainted.
+           A fixed seed keeps the sky identical between opens, so the page does not look
+           subtly different every time it is landed on. */
+        const seeded = (s) => () => {
+          s = (s + 0x6d2b79f5) | 0;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        const sky = (el, count, size, seed) => {
+          const rnd = seeded(seed);
+          const parts = [];
+          for (let i = 0; i < count; i++) {
+            const d = (size * (0.6 + rnd() * 0.8)).toFixed(2);
+            parts.push(
+              `radial-gradient(${d}px ${d}px at ${(rnd() * 100).toFixed(2)}% ` +
+                `${(rnd() * 100).toFixed(2)}%, var(--star), transparent)`
+            );
+          }
+          el.style.backgroundImage = parts.join(",");
+        };
+        sky(document.getElementById("d1"), 46, 1.1, 7);
+        sky(document.getElementById("d2"), 24, 1.7, 1312);
+        sky(document.getElementById("d3"), 11, 2.4, 90210);
+
+        if (!reduced) {
+          let queued = false, nx = 0, ny = 0;
+          const push = () => {
+            queued = false;
+            document.documentElement.style.setProperty("--px", nx.toFixed(3));
+            document.documentElement.style.setProperty("--py", ny.toFixed(3));
+          };
+          addEventListener("pointermove", (e) => {
+            nx = (e.clientX / innerWidth - 0.5) * 2;
+            ny = (e.clientY / innerHeight - 0.5) * 2;
+            if (!queued) { queued = true; requestAnimationFrame(push); }
+          }, { passive: true });
+        }
+
+        /* ---- BERTHS -------------------------------------------------------------------
+           Fixed positions, in placement order, as fractions of the chart box. Angles are kept
+           away from the vertical so nothing lands on the star, and the sides alternate so a
+           fleet of two is as balanced as a fleet of eight. Anything past the twelfth berth is
+           listed under the chart instead of being crammed onto an orbit. */
+        const RINGS = [
+          { rx: 20, ry: 25 },
+          { rx: 27, ry: 34 },
+          { rx: 34, ry: 43 },
+        ];
+        const BERTHS = [
+          { r: 1, a: -30 }, { r: 1, a: 210 },
+          { r: 0, a: 34 }, { r: 0, a: 146 },
+          { r: 2, a: -8 }, { r: 2, a: 188 },
+          { r: 1, a: 48 }, { r: 1, a: 132 },
+          { r: 0, a: -58 }, { r: 0, a: 238 },
+          { r: 2, a: 66 }, { r: 2, a: 114 },
+        ];
+        const place = (i) => {
+          const b = BERTHS[i];
+          const ring = RINGS[b.r];
+          const rad = (b.a * Math.PI) / 180;
+          return {
+            x: 50 + ring.rx * Math.cos(rad),
+            y: 50 + ring.ry * Math.sin(rad),
+            side: Math.cos(rad) >= 0 ? "right" : "left",
+          };
+        };
+
+        /* Two letters and a hull number: stable for a given app, and readable for any title the
+           shell happens to register. Capitals first, since the app names here carry them. */
+        const designate = (title, i) => {
+          const caps = (String(title).match(/[A-Z]/g) || []).join("");
+          const letters = String(title).replace(/[^A-Za-z]/g, "");
+          const base = (caps.length >= 2 ? caps.slice(0, 2) : letters.slice(0, 2) || "XX");
+          return base.toUpperCase() + "-" + String(i + 1).padStart(2, "0");
+        };
+
+        const chart = document.getElementById("chart");
+        const vessels = document.getElementById("vessels");
+        const beams = document.getElementById("beams");
+        const overflow = document.getElementById("overflow");
+        const legend = document.getElementById("legend");
+
+        const depart = (el, run) => {
+          if (reduced) return run();
+          document.body.classList.add("departing");
+          el.classList.add("engaged");
+          setTimeout(run, 340);
+        };
+
+        const build = (apps, preview) => {
+          const tracked = [];
+
+          apps.forEach((app, i) => {
+            const onChart = i < BERTHS.length;
+            const el = document.createElement("button");
+            el.type = "button";
+            el.className = "vessel";
+            const plate = document.createElement("span");
+            plate.className = "plate";
+            const d = document.createElement("span");
+            d.className = "desig mono";
+            d.textContent = designate(app.title, i);
+            const n = document.createElement("span");
+            n.className = "name";
+            n.textContent = app.title;
+            plate.append(d, n);
+            const pip = document.createElement("span");
+            pip.className = "pip";
+            el.append(pip, plate);
+
+            let beam = null;
+            if (onChart) {
+              const p = place(i);
+              el.style.setProperty("--x", p.x + "%");
+              el.style.setProperty("--y", p.y + "%");
+              el.dataset.side = p.side;
+              beam = document.createElement("div");
+              beam.className = "beam";
+              beams.appendChild(beam);
+              tracked.push({ x: p.x, y: p.y, beam });
+              const lit = (on) => beam.classList.toggle("on", on);
+              el.addEventListener("pointerenter", () => lit(true));
+              el.addEventListener("pointerleave", () => lit(false));
+              el.addEventListener("focus", () => lit(true));
+              el.addEventListener("blur", () => lit(false));
+              vessels.appendChild(el);
+            } else {
+              if (!overflow.childElementCount) {
+                const label = document.createElement("div");
+                label.className = "overflow-label mono";
+                label.textContent = "beyond the chart";
+                const row = document.createElement("div");
+                row.className = "overflow-row";
+                overflow.append(label, row);
+              }
+              overflow.lastElementChild.appendChild(el);
+            }
+
+            el.addEventListener("click", () => {
+              if (beam) beam.classList.add("on");
+              depart(el, () => {
+                // Outside the shell there is nothing to open, so the chart simply settles back
+                // rather than leaving the page stuck mid-departure.
+                if (preview) {
+                  document.body.classList.remove("departing");
+                  el.classList.remove("engaged");
+                  if (beam) beam.classList.remove("on");
+                  return;
+                }
+                window.autobotHome?.openApp(app.id);
+              });
+            });
+          });
+
+          // Course vectors are the one thing that needs pixels: a line from the star out to a
+          // point has no percentage length. Recomputed when the chart box changes.
+          const measure = () => {
+            const w = chart.clientWidth, h = chart.clientHeight;
+            for (const t of tracked) {
+              const dx = ((t.x - 50) / 100) * w;
+              const dy = ((t.y - 50) / 100) * h;
+              t.beam.style.width = Math.hypot(dx, dy).toFixed(1) + "px";
+              t.beam.style.transform = "rotate(" + ((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(2) + "deg)";
+            }
+          };
+          measure();
+          if (tracked.length && "ResizeObserver" in window) {
+            new ResizeObserver(measure).observe(chart);
+          }
+        };
+
+        const emptyChart = () => {
+          // Three dashed berths and a sentence. An empty fleet is still a chart of a system.
+          for (let i = 0; i < 3; i++) {
+            const p = place(i);
+            const el = document.createElement("div");
+            el.className = "vessel berth";
+            el.style.setProperty("--x", p.x + "%");
+            el.style.setProperty("--y", p.y + "%");
+            el.dataset.side = p.side;
+            el.innerHTML =
+              '<span class="pip"></span><span class="plate">' +
+              '<span class="desig mono">BERTH ' + String(i + 1).padStart(2, "0") +
+              '</span><span class="name">unassigned</span></span>';
+            vessels.appendChild(el);
+          }
+          const note = document.createElement("p");
+          note.className = "empty-note";
+          note.textContent = "No vessels registered. Install an app and it takes an orbit here.";
+          chart.after(note);
+        };
+
+        const setLegend = (count, preview) => {
+          const parts = ["Fleet chart"];
+          parts.push("<b>" + (count ? count + (count === 1 ? " vessel" : " vessels") : "no vessels") + "</b>");
+          if (preview) parts.push("preview");
+          legend.innerHTML = parts.join(" &middot; ");
+        };
+
+        document.getElementById("go").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const v = document.getElementById("q").value.trim();
+          if (v) bridge?.go(v);
+        });
+
+        (async () => {
+          let apps = null;
+          try {
+            apps = (await bridge?.apps()) ?? null;
+          } catch {
+            apps = null;
+          }
+          // No bridge at all (the page opened on its own) is a different thing from a bridge
+          // reporting an empty fleet: the first shows the chart it WOULD show, the second says
+          // plainly that nothing is installed.
+          const preview = !Array.isArray(apps);
+          if (preview) {
+            apps = [
+              { id: "systemview", title: "SystemView" },
+              { id: "component-library", title: "Component Library" },
+              { id: "blink", title: "Blink" },
+              { id: "workforce", title: "Workforce" },
+            ];
+          }
+          if (apps.length) build(apps, preview);
+          else emptyChart();
+          setLegend(apps.length, preview);
+        })();
+      })();
+    </script>
+  </body>
+</html>

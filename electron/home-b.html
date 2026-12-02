@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>New Tab</title>
+    <script src="home-switcher.js"></script>
+    <style>
+      /* THE BRIDGE.
+         The landing page is the console you command the fleet from: a crown that reads the fleet's
+         state, one command line, and the berths below it. The old page was a logo with a search box
+         under it — true, but it said nothing about what this window is for.
+
+         ONE SCENE, TWO INKS. Dark mode is the view out of the bridge: void, nebula wash, stars.
+         Light mode is NOT that view brightened — a bright starfield is a contradiction, and
+         inverting it is how these pages end up grey and sad. Light mode is the CHART TABLE: the
+         same sky drawn on paper, where the stars become plotted points and the faint graticule that
+         only whispers in the dark becomes the dominant texture. Same geometry, same layout, same
+         glow on the mark — different ink. That is why every colour below is a variable and the
+         markup never changes between modes.
+
+         The two palettes are written out twice on purpose — once for the explicit choice, once for
+         the OS default — because the switcher's contract is an attribute that may be absent and
+         CSS cannot share a declaration block across a media query. Change one, change both. */
+      :root {
+        color-scheme: dark;
+
+        --void-0: #05070b;
+        --void-1: #0a0e16;
+        --neb-a: rgba(44, 102, 170, 0.3);
+        --neb-b: rgba(96, 72, 180, 0.2);
+        --neb-c: rgba(22, 120, 140, 0.13);
+        --vignette: radial-gradient(ellipse 105% 90% at 50% 38%, transparent 42%, rgba(0, 0, 0, 0.62) 100%);
+
+        --ink: #e9eef6;
+        --dim: #8a97a9;
+        --faint: #5a6678;
+        --accent: #7cc4ff;
+        --accent-soft: rgba(124, 196, 255, 0.16);
+
+        --mark: #7cc4ff;
+        --mark-glow: drop-shadow(0 0 24px rgba(124, 196, 255, 0.55)) drop-shadow(0 0 66px rgba(124, 196, 255, 0.2));
+        --ring: rgba(124, 196, 255, 0.2);
+        --halo: radial-gradient(circle at 50% 50%, rgba(124, 196, 255, 0.2), rgba(124, 196, 255, 0.05) 46%, transparent 70%);
+        --sigil-fill: rgba(124, 196, 255, 0.07);
+
+        --panel: rgba(130, 172, 222, 0.055);
+        --panel-hi: rgba(130, 172, 222, 0.105);
+        --edge: rgba(152, 196, 240, 0.14);
+        --edge-hot: rgba(124, 196, 255, 0.5);
+        --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+
+        --s1: rgba(203, 224, 255, 0.4);
+        --s2: rgba(218, 234, 255, 0.7);
+        --s3: rgba(238, 246, 255, 0.95);
+        --sky-mask: radial-gradient(ellipse 72% 62% at 50% 44%, transparent 0%, rgba(0, 0, 0, 0.3) 48%, #000 88%);
+
+        --grid: rgba(124, 196, 255, 0.055);
+        --grid-major: rgba(124, 196, 255, 0.09);
+        --grid-mask: radial-gradient(ellipse 88% 78% at 50% 40%, #000 12%, transparent 76%);
+
+        --pip: #5fe0a0;
+        --pip-idle: #8e9aad;
+      }
+
+      :root[data-theme="light"] {
+        color-scheme: light;
+
+        --void-0: #d2dcea;
+        --void-1: #eef3fa;
+        --neb-a: rgba(104, 156, 214, 0.34);
+        --neb-b: rgba(148, 136, 206, 0.21);
+        --neb-c: rgba(106, 182, 194, 0.19);
+        --vignette: radial-gradient(ellipse 105% 90% at 50% 38%, transparent 40%, rgba(22, 54, 98, 0.2) 100%);
+
+        --ink: #0f1b2b;
+        --dim: #4d5d72;
+        --faint: #7b8da3;
+        --accent: #1a62c2;
+        --accent-soft: rgba(26, 98, 194, 0.14);
+
+        --mark: #2d76cd;
+        --mark-glow: drop-shadow(0 0 20px rgba(84, 152, 232, 0.4)) drop-shadow(0 5px 12px rgba(20, 54, 104, 0.22));
+        --ring: rgba(26, 98, 194, 0.24);
+        --halo: radial-gradient(circle at 50% 50%, rgba(126, 184, 246, 0.3), rgba(152, 198, 246, 0.1) 46%, transparent 72%);
+        --sigil-fill: rgba(26, 98, 194, 0.06);
+
+        --panel: rgba(255, 255, 255, 0.84);
+        --panel-hi: #ffffff;
+        --edge: rgba(20, 48, 84, 0.13);
+        --edge-hot: rgba(26, 98, 194, 0.55);
+        --card-shadow: 0 1px 2px rgba(16, 42, 78, 0.07), 0 7px 20px rgba(16, 42, 78, 0.05);
+
+        --s1: rgba(30, 72, 122, 0.3);
+        --s2: rgba(24, 62, 112, 0.5);
+        --s3: rgba(18, 50, 96, 0.66);
+        --sky-mask: radial-gradient(ellipse 64% 56% at 50% 44%, transparent 0%, rgba(0, 0, 0, 0.45) 46%, #000 86%);
+
+        --grid: rgba(30, 82, 148, 0.085);
+        --grid-major: rgba(30, 82, 148, 0.17);
+        --grid-mask: radial-gradient(ellipse 94% 86% at 50% 40%, #000 24%, transparent 84%);
+
+        --pip: #108a60;
+        --pip-idle: #93a2b5;
+      }
+
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme]) {
+          color-scheme: light;
+
+          --void-0: #d2dcea;
+          --void-1: #eef3fa;
+          --neb-a: rgba(104, 156, 214, 0.34);
+          --neb-b: rgba(148, 136, 206, 0.21);
+          --neb-c: rgba(106, 182, 194, 0.19);
+          --vignette: radial-gradient(ellipse 105% 90% at 50% 38%, transparent 40%, rgba(22, 54, 98, 0.2) 100%);
+
+          --ink: #0f1b2b;
+          --dim: #4d5d72;
+          --faint: #7b8da3;
+          --accent: #1a62c2;
+          --accent-soft: rgba(26, 98, 194, 0.14);
+
+          --mark: #2d76cd;
+          --mark-glow: drop-shadow(0 0 20px rgba(84, 152, 232, 0.4)) drop-shadow(0 5px 12px rgba(20, 54, 104, 0.22));
+          --ring: rgba(26, 98, 194, 0.24);
+          --halo: radial-gradient(circle at 50% 50%, rgba(126, 184, 246, 0.3), rgba(152, 198, 246, 0.1) 46%, transparent 72%);
+          --sigil-fill: rgba(26, 98, 194, 0.06);
+
+          --panel: rgba(255, 255, 255, 0.84);
+          --panel-hi: #ffffff;
+          --edge: rgba(20, 48, 84, 0.13);
+          --edge-hot: rgba(26, 98, 194, 0.55);
+          --card-shadow: 0 1px 2px rgba(16, 42, 78, 0.07), 0 7px 20px rgba(16, 42, 78, 0.05);
+
+          --s1: rgba(30, 72, 122, 0.3);
+          --s2: rgba(24, 62, 112, 0.5);
+          --s3: rgba(18, 50, 96, 0.66);
+          --sky-mask: radial-gradient(ellipse 64% 56% at 50% 44%, transparent 0%, rgba(0, 0, 0, 0.45) 46%, #000 86%);
+
+          --grid: rgba(30, 82, 148, 0.085);
+          --grid-major: rgba(30, 82, 148, 0.17);
+          --grid-mask: radial-gradient(ellipse 94% 86% at 50% 40%, #000 24%, transparent 84%);
+
+          --pip: #108a60;
+          --pip-idle: #93a2b5;
+        }
+      }
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+
+      html { height: 100%; }
+      body {
+        min-height: 100%;
+        background: var(--void-1);
+        color: var(--ink);
+        font-family: -apple-system, "SF Pro Text", Helvetica, Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        display: grid;
+        /* The track is declared rather than left to shrink-wrap: `place-content: center` alone
+           sizes the column to its content, and the console would narrow to whatever the roster
+           happened to need. */
+        grid-template-columns: min(1020px, 100%);
+        place-content: center;
+        /* The switcher bar is fixed to the bottom; this keeps the roster out from under it. */
+        padding: 52px 30px 104px;
+      }
+
+      /* THE SCENERY — three fixed layers, painted once and never touched again. Nothing here
+         animates: this page opens every time a window does, on a machine already running several
+         Electron apps, so the sky is a static background-image rather than a canvas. */
+      .layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+
+      .deep {
+        background:
+          radial-gradient(ellipse 70% 52% at 18% 8%, var(--neb-a) 0%, transparent 62%),
+          radial-gradient(ellipse 62% 58% at 86% 24%, var(--neb-b) 0%, transparent 64%),
+          radial-gradient(ellipse 90% 60% at 50% 108%, var(--neb-c) 0%, transparent 70%),
+          radial-gradient(ellipse 120% 90% at 50% 34%, var(--void-1) 0%, var(--void-0) 78%);
+      }
+
+      /* The graticule. In the dark it is almost subliminal depth; on the chart table it is the
+         paper's ruling, and that single change of weight is most of what makes light mode read as
+         a deliberate place rather than an inversion. */
+      .grid {
+        background-image:
+          linear-gradient(to right, var(--grid-major) 0 1px, transparent 1px),
+          linear-gradient(to bottom, var(--grid-major) 0 1px, transparent 1px),
+          linear-gradient(to right, var(--grid) 0 1px, transparent 1px),
+          linear-gradient(to bottom, var(--grid) 0 1px, transparent 1px);
+        background-size: 320px 320px, 320px 320px, 64px 64px, 64px 64px;
+        background-position: 50% 50%;
+        mask-image: var(--grid-mask);
+        -webkit-mask-image: var(--grid-mask);
+      }
+
+      /* Stars in the dark, plotted points on the chart. Fixed positions, so the field is the same
+         every open — the page should feel like a room you know, not a new one each time. The mask
+         thins it behind the console so nothing competes with the text. */
+      .stars {
+        background-image:
+          radial-gradient(circle 0.9px at 51.41% 58.67%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 73.49% 85.89%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 72.42% 86.17%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 11.42% 81.04%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 1.7px at 47.85% 0.46%, var(--s3) 0%, transparent 100%),
+          radial-gradient(circle 1.15px at 0.46% 13.99%, var(--s2) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 43.32% 10.21%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 30.35% 36.06%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 95.51% 94.18%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 73.31% 31.53%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 1.15px at 89.96% 48.29%, var(--s2) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 35.28% 45.36%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 1.15px at 26.47% 80.25%, var(--s2) 0%, transparent 100%),
+          radial-gradient(circle 1.7px at 46.54% 1.69%, var(--s3) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 21.52% 75.13%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 21.05% 4.47%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 5.82% 18.52%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 59.43% 46.9%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 1.15px at 32.98% 66.34%, var(--s2) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 48.69% 28.32%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 78.56% 24.74%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 1.15px at 5.42% 42.03%, var(--s2) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 84.27% 29.44%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 48.84% 61.86%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 44.53% 23.92%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 56.7% 74.81%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 1.7px at 50.49% 10.46%, var(--s3) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 82.78% 88.39%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 1.7px at 53.89% 19.02%, var(--s3) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 79.97% 40.8%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 98.02% 86.82%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 9.31% 65.4%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 40.1% 98.44%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 4.17% 65.02%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 66.31% 82.74%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 31.13% 42.51%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 1.15px at 32.8% 30.65%, var(--s2) 0%, transparent 100%),
+          radial-gradient(circle 1.15px at 26.27% 67.33%, var(--s2) 0%, transparent 100%),
+          radial-gradient(circle 1.15px at 59.77% 67.78%, var(--s2) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 18.98% 41.2%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 1.15px at 17.53% 19.53%, var(--s2) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 65.91% 13.97%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 79.69% 24.78%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 37.06% 1.11%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 34.7% 18.79%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 4.97% 22.24%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 50.79% 97.87%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 18.21% 22.42%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 1.15px at 34.89% 28.84%, var(--s2) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 72.92% 10.61%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 22.07% 56.6%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 62.16% 59.27%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 32.64% 24.69%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 63.9% 11.47%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 46.63% 37.21%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 55.42% 43.57%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 26.06% 88.24%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 1.7px at 96.46% 88.58%, var(--s3) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 70.24% 46.73%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 1.15px at 36.14% 44.22%, var(--s2) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 74.24% 43.33%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 51.95% 26.58%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 83.26% 41.2%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 52.49% 91.15%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 49.82% 17.17%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 52.46% 84.6%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 15.62% 13.57%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 87.85% 19.04%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 8.85% 76.36%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 64.19% 31.25%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 1.15px at 79.59% 52.54%, var(--s2) 0%, transparent 100%),
+          radial-gradient(circle 1.15px at 51.44% 10.41%, var(--s2) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 45.06% 11.17%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 37.33% 3.13%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 0.9px at 89.9% 58.04%, var(--s1) 0%, transparent 100%),
+          radial-gradient(circle 1.15px at 57.61% 42.61%, var(--s2) 0%, transparent 100%);
+        mask-image: var(--sky-mask);
+        -webkit-mask-image: var(--sky-mask);
+      }
+
+      .edge { background: var(--vignette); }
+
+      .frame { position: relative; z-index: 1; width: min(1020px, 100%); }
+
+      /* --- the crown: mark, name, and what the fleet is doing ------------------------------ */
+
+      .crown {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 28px;
+        margin-bottom: 54px;
+      }
+
+      .brand { display: flex; align-items: center; gap: 20px; }
+
+      .mark-well {
+        position: relative;
+        flex: none;
+        width: 92px;
+        height: 92px;
+        display: grid;
+        place-items: center;
+      }
+      .mark-well::before {
+        content: "";
+        position: absolute;
+        inset: -24px;
+        background: var(--halo);
+      }
+      /* A thin ring around the star: a bloom in the dark, a compass rose's circle on paper. */
+      .mark-well::after {
+        content: "";
+        position: absolute;
+        inset: 1px;
+        border-radius: 50%;
+        border: 1px solid var(--ring);
+      }
+      .mark { position: relative; filter: var(--mark-glow); }
+
+      h1 {
+        font-size: 27px;
+        font-weight: 600;
+        letter-spacing: 0.3em;
+        line-height: 1.1;
+        text-transform: uppercase;
+      }
+      h1 .fleet { color: var(--accent); }
+      .brand .sub {
+        margin-top: 9px;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+
+      .readout {
+        flex: none;
+        text-align: right;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      }
+      .readout .state {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
+      .pip {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--pip);
+        box-shadow: 0 0 9px var(--pip);
+      }
+      .pip.idle { background: var(--pip-idle); box-shadow: none; }
+      .readout .clock {
+        margin-top: 7px;
+        font-size: 23px;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.04em;
+        color: var(--ink);
+      }
+      .readout .unit {
+        margin-top: 3px;
+        font-size: 9px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+
+      /* --- the shared rail: a label, then a hairline running out to the edge --------------- */
+
+      .rail { display: flex; align-items: center; gap: 14px; margin-bottom: 11px; }
+      .rail .tag {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 9.5px;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--faint);
+        flex: none;
+      }
+      .rail .hair {
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, var(--edge), transparent 92%);
+      }
+      .rail .count {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 9.5px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--faint);
+        flex: none;
+      }
+
+      /* --- the command line --------------------------------------------------------------- */
+
+      .cmd {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 64px;
+        padding: 0 22px;
+        border-radius: 15px;
+        background: var(--panel);
+        border: 1px solid var(--edge);
+        box-shadow: var(--card-shadow);
+        backdrop-filter: blur(7px);
+        -webkit-backdrop-filter: blur(7px);
+        transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+      }
+      .cmd:focus-within {
+        border-color: var(--edge-hot);
+        background: var(--panel-hi);
+        box-shadow: 0 0 0 4px var(--accent-soft), var(--card-shadow);
+      }
+      .prompt {
+        flex: none;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 19px;
+        line-height: 1;
+        color: var(--accent);
+        opacity: 0.6;
+        transition: opacity 0.16s ease;
+      }
+      .cmd:focus-within .prompt { opacity: 1; }
+      #q {
+        flex: 1;
+        min-width: 0;
+        background: none;
+        border: 0;
+        outline: 0;
+        color: var(--ink);
+        font: inherit;
+        font-size: 16.5px;
+      }
+      #q::placeholder { color: var(--faint); }
+
+      .echo {
+        margin-top: 11px;
+        min-height: 14px;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 10.5px;
+        letter-spacing: 0.1em;
+        color: var(--faint);
+      }
+      .echo.hot { color: var(--accent); }
+
+      /* --- the berths --------------------------------------------------------------------- */
+
+      .fleet { margin-top: 48px; }
+      .berths {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(224px, 1fr));
+        gap: 12px;
+      }
+
+      .berth {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 13px 15px;
+        text-align: left;
+        border-radius: 13px;
+        background: var(--panel);
+        border: 1px solid var(--edge);
+        box-shadow: var(--card-shadow);
+        color: var(--ink);
+        font: inherit;
+        cursor: pointer;
+        appearance: none;
+        transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+      }
+      .berth:hover,
+      .berth:focus-visible {
+        transform: translateY(-2px);
+        border-color: var(--edge-hot);
+        background: var(--panel-hi);
+        outline: none;
+      }
+      .berth:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft), var(--card-shadow); }
+
+      .sigil {
+        flex: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--ring);
+        background: var(--sigil-fill);
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        color: var(--accent);
+        transition: box-shadow 0.16s ease;
+      }
+      .berth:hover .sigil { box-shadow: 0 0 18px var(--accent-soft); }
+
+      .berth .body { min-width: 0; display: flex; flex-direction: column; }
+      .berth .name {
+        font-size: 13.5px;
+        font-weight: 550;
+        letter-spacing: 0.005em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .berth .meta {
+        margin-top: 4px;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 9px;
+        letter-spacing: 0.17em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+
+      /* An empty fleet is a designed state, not a gap: the berths are drawn, just unoccupied. */
+      .berth.vacant {
+        cursor: default;
+        border-style: dashed;
+        background: none;
+        box-shadow: none;
+      }
+      .berth.vacant:hover { transform: none; border-color: var(--edge); background: none; }
+      .berth.vacant .sigil { color: var(--faint); border-style: dashed; background: none; }
+      .berth.vacant .name { color: var(--dim); font-weight: 400; }
+
+      .note {
+        margin-top: 16px;
+        font-size: 12px;
+        line-height: 1.6;
+        color: var(--dim);
+      }
+
+      footer {
+        margin-top: 46px;
+        font-size: 11px;
+        letter-spacing: 0.05em;
+        color: var(--faint);
+      }
+      kbd {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 10px;
+        background: var(--panel);
+        border: 1px solid var(--edge);
+        border-radius: 4px;
+        padding: 2px 5px;
+        color: var(--dim);
+      }
+      footer .dot { opacity: 0.45; padding: 0 9px; }
+
+      /* One pass on open, then nothing. Transform and opacity only, so it composites and leaves
+         no repaint behind it. */
+      @keyframes rise {
+        from { opacity: 0; transform: translateY(9px); }
+        to { opacity: 1; transform: none; }
+      }
+      [data-rise] { animation: rise 0.52s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0s); }
+      .frame > [data-rise]:nth-child(2) { --d: 0.07s; }
+      .frame > [data-rise]:nth-child(3) { --d: 0.14s; }
+      .frame > [data-rise]:nth-child(4) { --d: 0.2s; }
+
+      @media (max-width: 760px) {
+        .crown { flex-direction: column; align-items: flex-start; gap: 22px; margin-bottom: 40px; }
+        .readout { text-align: left; }
+        .readout .state { justify-content: flex-start; }
+        h1 { font-size: 22px; letter-spacing: 0.26em; }
+        .mark-well { width: 76px; height: 76px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        [data-rise] { animation: none; }
+        .cmd, .berth, .sigil, .prompt { transition: none; }
+        .berth:hover, .berth:focus-visible { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layer deep"></div>
+    <div class="layer grid"></div>
+    <div class="layer stars"></div>
+    <div class="layer edge"></div>
+
+    <div class="frame">
+      <header class="crown" data-rise>
+        <div class="brand">
+          <div class="mark-well">
+            <svg class="mark" width="76" height="76" viewBox="0 0 100 100" aria-hidden="true">
+              <g fill="var(--mark)" transform="rotate(18 50 50)">
+                <path d="M50 2 C56 36 64 44 98 50 C64 56 56 64 50 98 C44 64 36 56 2 50 C36 44 44 36 50 2 Z" />
+                <path d="M78 6 C80 16 84 20 94 22 C84 24 80 28 78 38 C76 28 72 24 62 22 C72 20 76 16 78 6 Z" opacity="0.85" />
+                <path d="M20 68 C21.5 74 24 76.5 30 78 C24 79.5 21.5 82 20 88 C18.5 82 16 79.5 10 78 C16 76.5 18.5 74 20 68 Z" opacity="0.7" />
+              </g>
+            </svg>
+          </div>
+          <div>
+            <h1>star <span class="fleet">fleet</span></h1>
+            <div class="sub">bridge &middot; autobot shell</div>
+          </div>
+        </div>
+
+        <div class="readout">
+          <div class="state"><span class="pip idle" id="pip"></span><span id="state">standing by</span></div>
+          <div class="clock" id="clock">--:--:--</div>
+          <div class="unit">local time</div>
+        </div>
+      </header>
+
+      <section data-rise>
+        <div class="rail">
+          <span class="tag">command</span>
+          <span class="hair"></span>
+          <span class="count">return to engage</span>
+        </div>
+        <form id="go">
+          <div class="cmd">
+            <span class="prompt" aria-hidden="true">&rsaquo;</span>
+            <input
+              id="q"
+              placeholder="search, an address, or the name of a ship"
+              spellcheck="false"
+              autocomplete="off"
+              autofocus
+              aria-label="command line"
+            />
+          </div>
+        </form>
+        <div class="echo" id="echo"></div>
+      </section>
+
+      <section class="fleet" data-rise>
+        <div class="rail">
+          <span class="tag">fleet roster</span>
+          <span class="hair"></span>
+          <span class="count" id="berthCount"></span>
+        </div>
+        <div class="berths" id="berths"></div>
+        <p class="note" id="note" hidden></p>
+      </section>
+
+      <footer data-rise>
+        <kbd>&#8984;B</kbd> ships &amp; tabs <span class="dot">&middot;</span>
+        <kbd>F12</kbd> diagnostics <span class="dot">&middot;</span>
+        the agent berths with the IDE milestone
+      </footer>
+    </div>
+
+    <script>
+      (() => {
+        const bridge = window.autobotHome;
+        const byId = (id) => document.getElementById(id);
+        const form = byId("go");
+        const input = byId("q");
+        const echo = byId("echo");
+        const berths = byId("berths");
+
+        const RESTING = "↵  search the web, or open an address";
+
+        // The fleet the page shows when it is opened OUTSIDE the shell, where no bridge is injected
+        // — screenshots, a plain file:// open. An empty page would misrepresent the design, so it
+        // draws the fleet as it stands and says plainly that nothing is connected.
+        const DRY_DOCK = [
+          { title: "SystemView" },
+          { title: "Component Library" },
+          { title: "Blink" },
+          { title: "Workforce" },
+        ];
+
+        // Two letters off the title, so a ship the page has never heard of still gets a hull sigil.
+        // The camel-case split is what turns SystemView into SV rather than SY.
+        const sigilFor = (app) => {
+          const raw = String(app.title || app.id || "")
+            .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+            .trim();
+          const words = raw.split(/[^A-Za-z0-9]+/).filter(Boolean);
+          if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+          const only = words[0] || "?";
+          return (only.length > 1 ? only.slice(0, 2) : only + only).toUpperCase();
+        };
+
+        const pad = (n) => String(n).padStart(2, "0");
+
+        let roster = [];
+
+        const berthEl = (app, i, live) => {
+          const el = document.createElement(live ? "button" : "div");
+          if (live) el.type = "button";
+          el.className = "berth";
+          el.innerHTML =
+            '<span class="sigil"></span><span class="body"><span class="name"></span>' +
+            '<span class="meta"></span></span>';
+          el.querySelector(".sigil").textContent = sigilFor(app);
+          el.querySelector(".name").textContent = app.title || app.id || "unnamed";
+          el.querySelector(".meta").textContent =
+            "berth " + pad(i + 1) + " · " + (live ? "ready" : "offline");
+          el.style.setProperty("--d", (0.22 + Math.min(i, 11) * 0.045).toFixed(2) + "s");
+          el.setAttribute("data-rise", "");
+          if (live) {
+            el.title = "Launch " + (app.title || app.id);
+            el.addEventListener("click", () => bridge?.openApp?.(app.id));
+          }
+          return el;
+        };
+
+        const vacantEl = (i) => {
+          const el = document.createElement("div");
+          el.className = "berth vacant";
+          el.innerHTML =
+            '<span class="sigil">··</span><span class="body">' +
+            '<span class="name">empty berth</span><span class="meta"></span></span>';
+          el.querySelector(".meta").textContent = "berth " + pad(i + 1) + " · vacant";
+          el.style.setProperty("--d", (0.22 + i * 0.045).toFixed(2) + "s");
+          el.setAttribute("data-rise", "");
+          return el;
+        };
+
+        const render = (apps, mode) => {
+          roster = mode === "live" ? apps : [];
+          berths.replaceChildren();
+
+          if (mode === "empty") {
+            for (let i = 0; i < 3; i++) berths.appendChild(vacantEl(i));
+            byId("berthCount").textContent = "0 berthed";
+            byId("state").textContent = "fleet at dock";
+            byId("note").hidden = false;
+            byId("note").textContent =
+              "No ships registered yet. Install an app and it takes a berth here.";
+            return;
+          }
+
+          const live = mode === "live";
+          apps.forEach((a, i) => berths.appendChild(berthEl(a, i, live)));
+
+          if (live) {
+            byId("berthCount").textContent =
+              apps.length + (apps.length === 1 ? " ship berthed" : " ships berthed");
+            byId("state").textContent = "all ships ready";
+            byId("pip").classList.remove("idle");
+          } else {
+            byId("berthCount").textContent = apps.length + " ships · preview";
+            byId("state").textContent = "dry dock · no bridge";
+          }
+        };
+
+        // --- the command line ----------------------------------------------------------------
+        // Typing a ship's name launches it. The console should answer for the whole fleet, not
+        // only the web — and the echo line below says which key does what before it is pressed.
+        const matchShip = (value) => {
+          const v = value.trim().toLowerCase();
+          if (!v) return null;
+          return (
+            roster.find((a) => String(a.title || "").toLowerCase().startsWith(v)) ||
+            roster.find((a) => String(a.id || "").toLowerCase().startsWith(v)) ||
+            null
+          );
+        };
+
+        const refreshEcho = () => {
+          const hit = matchShip(input.value);
+          echo.textContent = hit ? "↵  launch " + (hit.title || hit.id) : RESTING;
+          echo.classList.toggle("hot", !!hit);
+        };
+
+        input.addEventListener("input", refreshEcho);
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && input.value) {
+            input.value = "";
+            refreshEcho();
+          }
+        });
+
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const value = input.value.trim();
+          if (!value) return;
+          const hit = matchShip(value);
+          if (hit && hit.id) {
+            bridge?.openApp?.(hit.id);
+            input.value = "";
+            refreshEcho();
+            return;
+          }
+          bridge?.go?.(value);
+        });
+
+        refreshEcho();
+
+        // Cheap enough to be free, and it is the one thing on the page that proves it is live.
+        const clock = byId("clock");
+        const tick = () => {
+          clock.textContent = new Date().toLocaleTimeString("en-GB", { hour12: false });
+        };
+        tick();
+        setInterval(tick, 1000);
+
+        (async () => {
+          if (!bridge?.apps) return render(DRY_DOCK, "dry");
+          let apps = [];
+          try {
+            apps = (await bridge.apps()) ?? [];
+          } catch {
+            // A bridge that answers with an error is still a shell: say the fleet is unreachable
+            // rather than claiming it is empty.
+            byId("note").hidden = false;
+            byId("note").textContent = "The fleet could not be read from the shell.";
+          }
+          render(apps, apps.length ? "live" : "empty");
+        })();
+      })();
+    </script>
+  </body>
+</html>
