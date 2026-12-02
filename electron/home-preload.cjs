@@ -16,8 +16,17 @@ const theme = {
   },
 };
 
+// WHICH VERSION OF THE LANDING PAGE OPENS, as a standing choice rather than a per-page setting.
+// Synchronous in both directions on purpose: the bar has to paint the right button on its FIRST
+// frame, and an awaited read means a visible wrong state on every new tab.
+const version = {
+  current: () => { try { return ipcRenderer.sendSync("home:version"); } catch { return "c"; } },
+  set: (v) => { try { return ipcRenderer.sendSync("home:version", v); } catch { return null; } },
+};
+
 contextBridge.exposeInMainWorld("autobotHome", {
   theme,
+  version,
   apps: async () => (await ipcRenderer.invoke("tabs", "state")).apps,
   openApp: (appId) => ipcRenderer.invoke("tabs", "openApp", { appId }),
   go: (input) => {
