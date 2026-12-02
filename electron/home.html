@@ -2,10 +2,18 @@
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>autobot</title>
+    <title>New Tab</title>
+    <!-- TEMPORARY, for the Star Fleet bake-off: this page is the "Original" tab on the switcher
+         bar — the before, kept exactly as it is so the three candidates have something honest to be
+         compared against. It has NO light mode on purpose; that is the gap the exercise exists to
+         close, and faking one here would hide it. Delete this line and home-switcher.js to remove
+         the experiment. -->
+    <script src="home-switcher.js"></script>
     <style>
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body { height: 100%; }
+      /* Room for the bake-off bar, so it never sits on top of the hint line. Goes with it. */
+      body { padding-bottom: 56px; }
       body {
         background: radial-gradient(ellipse 90% 70% at 50% 30%, #10151d 0%, #0b0e13 65%);
         color: #e6e8eb;

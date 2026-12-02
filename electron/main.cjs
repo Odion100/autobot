@@ -40,7 +40,12 @@ if (!headless && !app.requestSingleInstanceLock()) {
 }
 
 const HOME_URL = `file://${path.join(__dirname, "home.html")}`;
-const isHome = (url) => url && url.startsWith("file:") && url.endsWith("home.html");
+// The landing page, and — while the Star Fleet bake-off runs — its candidates, because `isHome`
+// decides which preload a file:// tab gets. Matching only `home.html` meant pressing A, B or C on
+// the switcher bar loaded a page with NO bridge: no apps, no theme, no search. The comparison
+// would have been between the real page and three broken ones. Narrow the pattern back to
+// `home.html` when the bake-off ends.
+const isHome = (url) => !!(url && url.startsWith("file:") && /\/home(?:-[abc])?\.html$/.test(url.split("?")[0]));
 const SETUP_URL = `file://${path.join(__dirname, "setup.html")}`;
 const isSetup = (url) => url && url.startsWith("file:") && url.endsWith("setup.html");
 
@@ -426,7 +431,14 @@ async function openApp(appId, { activate = true } = {}) {
 let themeDark = true;
 function broadcastTheme() {
   for (const t of tabs) {
-    if (t.kind !== "app" || !t.view || t.view.webContents.isDestroyed()) continue;
+    if (!t.view || t.view.webContents.isDestroyed()) continue;
+    // THE SHELL'S OWN HOME PAGE IS NOT AN APP, AND IT WAS THE ONE SURFACE THE TOGGLE NEVER REACHED.
+    // This loop asked `kind === "app"`, which is every tab the gate knows about and excludes the
+    // new-tab page — so the browser that owns the light/dark decision for every app it hosts sat
+    // in permanent dark on its own landing page. His words: "there's a light/dark mode toggle at
+    // the top of the app that even other apps already respond to, and it's coming from the autobot
+    // shell — I don't know why we don't follow it." We do now.
+    if (t.kind !== "app" && !isHome(t.view.webContents.getURL())) continue;
     try { t.view.webContents.send("autobot:theme", { dark: themeDark }); } catch {}
   }
 }
