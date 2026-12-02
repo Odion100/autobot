@@ -173,6 +173,7 @@ function paneRects(box, sp) {
 
 // RFC-083 — the summoner. Created once the window exists (it needs `win.contentView` to park the
 // overlay view in), and held here because the context menu is wired per tab and must reach it.
+const catalogue = require("./catalogue.cjs");
 let summoner = null;
 
 // WHERE THE ACTIVE PAGE ACTUALLY SITS, in the same coordinate space `layout()` uses for tabs. The
@@ -253,12 +254,12 @@ function wireContextMenu(wc) {
     // click, which reads as the browser being broken. `defs.list()` is a live synchronous read, so
     // the agent half needs no cache at all.
     //
-    // THE COMPONENT HALF IS EMPTY FOR NOW, AND SAYS SO. RFC-083 §1 assumed the shell could read the
-    // library's catalogue; it cannot — `src/components/catalogue.js` is a RUNTIME registry that
-    // fills as definitions execute, so it exists only inside a page that loaded the library, while
-    // this menu is built in the main process with no DOM and may be opened over a plain web page.
-    // The installed bundle ships no manifest either. Rather than hand-maintain a list — the one
-    // thing §1 explicitly rules out — the branch is present and honest until the library emits one.
+    // THE COMPONENT HALF READS THE LIBRARY'S OWN MANIFEST. §1 assumed the shell could reach the
+    // catalogue directly; it cannot — `src/components/catalogue.js` is a RUNTIME registry that
+    // fills as definitions execute, so it lives only inside a page that loaded the bundle, while
+    // this menu is built in main with no DOM. systemview's build now emits `catalogue.json` FROM
+    // that same registry and the installer copies it in, so the list is still nobody's to maintain.
+    // Read at boot and on change (catalogue.cjs), never at menu time.
     const hereTab = tabs.find((t) => t.view && !t.view.webContents.isDestroyed() && t.view.webContents === wc);
     const agentItems = defs.list().map((d) => ({
       label: d.name || d.id,
@@ -282,7 +283,23 @@ function wireContextMenu(wc) {
           ? [{ label: "Summon agent", submenu: agentItems }]
           : [{ label: "No agents defined yet", enabled: false }]),
         { type: "separator" },
-        { label: "The component library has no readable manifest yet", enabled: false },
+        // THE REST OF THE LIBRARY, from the build's own manifest. sv-agent-chat appears here too
+        // and means something DIFFERENT from the branch above: its manifest documents `agent="*"`
+        // as the multi-agent strip, so "Summon agent ▸ autobot" is one conversation and this is all
+        // of them. Everything else is summoned with no attributes — the component applies its own
+        // documented defaults, and inventing values here would be this menu having an opinion about
+        // components it knows nothing about.
+        ...(catalogue.list().length
+          ? catalogue.list().map((c) => ({
+              label: c.tag === "sv-agent-chat" ? "sv-agent-chat — every agent" : c.tag,
+              click: () => {
+                try {
+                  const attrs = c.tag === "sv-agent-chat" ? { agent: "*", open: true, embedded: true } : {};
+                  summoner.summon(hereTab, { tag: c.tag, attrs }, p.x, p.y);
+                } catch {}
+              },
+            }))
+          : [{ label: "No component library installed — run npm run ui:components", enabled: false }]),
       ],
     });
     items.push({ type: "separator" });
@@ -898,6 +915,7 @@ app.whenReady().then(async () => {
   // RFC-083 — the summoner needs the window to park its overlay view in, so it is built here
   // rather than at module scope. It reads the registry LIVE (same source and same origin check as
   // the `app:grants` resolver) so there is one answer to "is this page entitled", not two.
+  catalogue.start(); // read the library's manifest once, and again whenever it is reinstalled
   summoner = require("./summon.cjs")({
     win,
     registryCurrent: () => registry.current(),

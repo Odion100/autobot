@@ -19,7 +19,10 @@
 // that page to expose through, and recreating the view would reload the page under the cursor and
 // lose whatever the user was doing. Measured, not assumed.
 const path = require("path");
-const { WebContentsView } = require("electron");
+// REQUIRED LAZILY, so the origin decision below can be tested in plain node. `require("electron")`
+// at module scope would make this file unloadable outside a shell, and the one function most worth
+// testing — who is entitled to the bridge — needs nothing from Electron at all.
+const electron = () => require("electron");
 
 const OVERLAY_URL = `file://${path.join(__dirname, "overlay.html")}`;
 const HUB = () => `http://localhost:${process.env.SV_PORT || 3000}/systemview/api`;
@@ -128,7 +131,7 @@ module.exports = function summoner({ win, registryCurrent, bounds }) {
 
       // OVERLAY, for everything else — which is the common case and must therefore be the good one.
       destroy();
-      const view = new WebContentsView({
+      const view = new (electron().WebContentsView)({
         webPreferences: {
           preload: path.join(__dirname, "overlay-preload.cjs"),
           contextIsolation: true,
