@@ -32,16 +32,16 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 test("a holder broadcast reaches a relay that only has the hub's URL", async (t) => {
   // ---- a hub, with the real module on it -------------------------------------------------------
   const lease = new Presence({ ttlMs: 60000 });
-  App.startService({ route: "/systemview/api", port: PORT, host: "localhost" }).module("Presence", {
-    mount: function (agentCode, instanceId) { return out(this, lease.mount(agentCode, instanceId)); },
-    claim: function (agentCode, instanceId) { return out(this, lease.claim(agentCode, instanceId)); },
-    release: function (agentCode, instanceId) { return out(this, lease.release(agentCode, instanceId)); },
-    holder: function (agentCode) { return lease.holder(agentCode) || null; },
-  });
-  function out(ctx, moved) {
-    if (moved) ctx.emit("holder", moved);
-    return moved || null;
-  }
+  // THE REAL REGISTRATION, not a lookalike. The first version of this test declared its own copy of
+  // the module's methods with the old positional-only signature — it passed, and would have gone on
+  // passing while api/index.js behaved differently. `hubMethods` is the single definition both the
+  // hub and this test mount, so a change to one cannot leave the other quietly stale.
+  App.startService({ route: "/systemview/api", port: PORT, host: "localhost" })
+    .module("Presence", Presence.hubMethods(lease, (ctx, moved) => {
+      if (moved) ctx.emit("holder", moved);
+      return moved || null;
+    }));
+
   await wait(900);
 
   // ---- the relay, which is all a summoned page's shell has -------------------------------------
@@ -75,10 +75,26 @@ test("a holder broadcast reaches a relay that only has the hub's URL", async (t)
   assert.strictEqual(now.holderInstanceId, "instance-two", "holder() is what stops a lone chat sitting silent");
   assert.strictEqual(await r.holder("nobody-here"), null, "an unknown agent is null, never a guess");
 
+  // BOTH ARGUMENT SHAPES, because this read crosses a repo and a process boundary and the wrong
+  // one fails SILENTLY — a Map lookup on an object misses and returns null, which is
+  // indistinguishable from "nobody holds it". The two halves were about to disagree on exactly
+  // this: the hub module took a bare string, the consumer called it with { agentCode }.
+  const asObject = await svc.Presence.holder({ agentCode: "autobot" });
+  const asString = await svc.Presence.holder("autobot");
+  assert.strictEqual(asObject && asObject.holderInstanceId, "instance-two", "{ agentCode } must work");
+  assert.strictEqual(asString && asString.holderInstanceId, "instance-two", "a bare string must work");
+
+  // ...and the same for a write verb, so the convention holds across the module rather than on the
+  // one method that happened to get attention.
+  await svc.Presence.claim({ agentCode: "autobot", instanceId: "instance-one" });
+  const afterObjectClaim = await svc.Presence.holder("autobot");
+  assert.strictEqual(afterObjectClaim.holderInstanceId, "instance-one", "an object-shaped claim must move the lease");
+
   // PRINTED, NOT DIAGNOSTIC'D. `t.diagnostic` is buffered by the reporter and an immediate
   // `process.exit` drops it — so a run that really did assert looked identical to one that somehow
   // skipped to the end. The line below is the proof the assertions were reached.
   console.log(`  heard: ${heard.map((m) => `${m.reason}->${m.holderInstanceId} g${m.generation}`).join(" | ")}`);
   console.log(`  holder() on mount: ${now.holderInstanceId}`);
+  console.log(`  both arg shapes: object=${asObject.holderInstanceId} string=${asString.holderInstanceId}; object-claim moved to ${afterObjectClaim.holderInstanceId}`);
   process.exit(0); // the hub holds the loop open; the assertions are done
 });

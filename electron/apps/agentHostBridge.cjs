@@ -35,7 +35,9 @@ module.exports = (ipcRenderer) => (
       ipcRenderer.on("autobot:presence-holder", l);
       return () => ipcRenderer.removeListener("autobot:presence-holder", l);
     },
-    holder: (agentCode) => ipcRenderer.invoke("presence:holder", agentCode),
+    // Same two shapes the hub module takes, for the same reason: this call crosses IPC and a
+    // mismatched shape returns null rather than failing, which reads as "nobody holds the lease".
+    holder: (a) => ipcRenderer.invoke("presence:holder", typeof a === "string" ? a : a && a.agentCode),
   },
 
     // Every live agent session in this shell: { key, projectCode, sessionId, cwd,
