@@ -51,11 +51,54 @@ module.exports = function summoner({ win, registryCurrent, bounds }) {
   let open = null;
   let seq = 0;
 
+  // EVERY LIVE INSTANCE, BOTH KINDS, IN ONE BOOK — and that is the point rather than tidiness. The
+  // consumer keys on `holderInstanceId === mine` and genuinely cannot tell an overlay from an
+  // in-page mount; it only stays that way if the SHELL reports both the same. An in-page chat that
+  // never claimed would be permanently mute next to an overlay that always speaks, and it would
+  // look like the lease working.
+  const instances = new Map(); // instanceId -> { agentCode, kind, tabId }
+  let beat = null;
+
+  // A LEASE WITHOUT A HEARTBEAT IS A LEASE THAT REAPS ITSELF. The hub promotes away from a holder
+  // that goes quiet (that is how a crashed window stops muting everyone), so a live instance that
+  // never says anything is indistinguishable from a dead one — after the TTL the lease would churn
+  // between instances that are all perfectly fine. Well inside the hub's 45s.
+  const startBeat = () => {
+    if (beat) return;
+    beat = setInterval(() => {
+      for (const [id, rec] of instances) if (rec.agentCode) lease("heartbeat", [rec.agentCode, id]);
+    }, 15000);
+    beat.unref?.();
+  };
+
+  // Only a chat pointed at ONE agent has a voice to arbitrate. The multi-agent strip (agent="*")
+  // and every non-chat component are outside the lease entirely — claiming for them would invent
+  // holders for things that never speak.
+  const voiceOf = (spec) => {
+    const a = spec && spec.attrs && spec.attrs.agent;
+    return typeof a === "string" && a && a !== "*" ? a : null;
+  };
+
+  const track = (instanceId, agentCode, kind, tabId = null) => {
+    instances.set(instanceId, { agentCode, kind, tabId });
+    if (!agentCode) return;
+    startBeat();
+    lease("mount", [agentCode, instanceId]);
+    lease("claim", [agentCode, instanceId]); // it was just summoned: the user is looking at it
+  };
+
+  const drop = (instanceId) => {
+    const rec = instances.get(instanceId);
+    if (!rec) return;
+    instances.delete(instanceId);
+    if (rec.agentCode) lease("release", [rec.agentCode, instanceId]);
+  };
+
   const destroy = () => {
     if (!open) return;
-    const { view, instanceId, agentCode } = open;
+    const { view, instanceId } = open;
     open = null;
-    if (agentCode) lease("release", [agentCode, instanceId]);
+    drop(instanceId);
     try { win.contentView.removeChildView(view); } catch {}
     try { view.webContents.destroy(); } catch {}
   };
@@ -101,8 +144,24 @@ module.exports = function summoner({ win, registryCurrent, bounds }) {
     noteMounted: (agentCode) => {
       if (!open || !agentCode) return;
       open.agentCode = agentCode;
-      lease("mount", [agentCode, open.instanceId]);
-      lease("claim", [agentCode, open.instanceId]); // it was just summoned: the user is looking at it
+      track(open.instanceId, agentCode, "overlay");
+    },
+
+    // THE TRANSFER EDGE, FOR IN-PAGE MOUNTS. An overlay reports its own focus because it is a view
+    // with a focus event; a component living inside an app page has none the shell can see — what
+    // the shell CAN see is which tab the user switched to. So tab activation is the in-page
+    // equivalent of focus, and routing it through the same `claim` is what makes the two kinds
+    // indistinguishable downstream.
+    noteTabActivated: (tabId) => {
+      for (const [id, rec] of instances)
+        if (rec.kind === "in-page" && rec.tabId === tabId && rec.agentCode) lease("claim", [rec.agentCode, id]);
+    },
+
+    // A closed tab takes its in-page instances with it. Without this the hub would hold them until
+    // the TTL expired — correct eventually, and wrong for 45 seconds, which is long enough for the
+    // user to open another chat and find it mute.
+    noteTabClosed: (tabId) => {
+      for (const [id, rec] of [...instances]) if (rec.kind === "in-page" && rec.tabId === tabId) drop(id);
     },
 
     /**
@@ -117,6 +176,7 @@ module.exports = function summoner({ win, registryCurrent, bounds }) {
         // library, so placement is RFC-080's own primitive rather than anything invented here —
         // if it cannot do what the summon needs, that is a finding against RFC-080, not new scope.
         const attrs = JSON.stringify(spec.attrs || {});
+        const instanceId = `in-page-${++seq}-${Date.now().toString(36)}`;
         const js = `(async () => {
           const { loadAndPlace } = await import("/sv-bundle/place.js").catch(() => ({}));
           if (!loadAndPlace) return { ok: false, why: "the library is not loaded in this page" };
@@ -125,7 +185,13 @@ module.exports = function summoner({ win, registryCurrent, bounds }) {
         })()`;
         return tab.view.webContents
           .executeJavaScript(js, true)
-          .then((r) => r || { ok: false, why: "the page did not answer" })
+          .then((r) => {
+            // TRACKED ONLY IF IT ACTUALLY MOUNTED. A lease created for a component that failed to
+            // place is the stuck-holder case the hub has to reap afterwards — and it would mute a
+            // working chat in another window in the meantime.
+            if (r && r.ok) track(instanceId, voiceOf(spec), "in-page", tab.id);
+            return r || { ok: false, why: "the page did not answer" };
+          })
           .catch((e) => ({ ok: false, why: String((e && e.message) || e) }));
       }
 
@@ -143,6 +209,8 @@ module.exports = function summoner({ win, registryCurrent, bounds }) {
       // its module script runs, so a spec assigned after `loadURL` arrives too late and the page
       // renders its own "nothing was specified" failure — which looks like a broken component.
       open = { view, instanceId, agentCode: null, spec, x, y, w: 420, h: 560 };
+      // the overlay confirms its own mount from the page (overlay:mounted) rather than being
+      // assumed to have worked — see noteMounted. voiceOf is the same rule either way.
       win.contentView.addChildView(view);
       // Transparent so the panel's own rounded corners and shadow sit over the page rather than on
       // an opaque rectangle. (This is a VIEW property — `transparent` is a BrowserWindow option and

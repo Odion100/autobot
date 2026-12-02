@@ -226,6 +226,11 @@ function setActive(id) {
   // The tab we are leaving becomes the one warm tab — flipping back to it is then instant.
   if (activeId && activeId !== id) warmId = activeId;
   activeId = id;
+  // RFC-083 §3 — TAB ACTIVATION IS AN IN-PAGE CHAT'S FOCUS EVENT. An overlay has a view with its
+  // own focus event; a component mounted inside an app page has none the shell can see. What the
+  // shell can see is which tab the user switched to, so that is routed through the same claim —
+  // which is what keeps the two kinds indistinguishable to the consumer downstream.
+  try { if (summoner) summoner.noteTabActivated(id); } catch {}
   layout();
   broadcast();
 }
@@ -496,6 +501,10 @@ function closeTab(id) {
   tab.view.webContents.close();
   if (activeId === id) activeId = nextActiveAfterClose(tabs, i); // fall LEFT, not right (Odion)
   if (warmId === id) warmId = null; // the warm tab was closed — don't park a destroyed view
+  // ...and any chat summoned INTO that tab went with it. Leaving it to the hub's TTL would be
+  // correct eventually and wrong for 45 seconds — long enough for him to open another chat and
+  // find it mute for no visible reason.
+  try { if (summoner) summoner.noteTabClosed(id); } catch {}
   layout();
   broadcast();
 }

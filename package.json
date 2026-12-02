@@ -22,6 +22,7 @@
     "ui:components": "node electron/ui/install-components.cjs",
     "shots:home": "AUTOBOT_SHELL_SHOW=0 electron electron/home-shots.cjs",
     "smoke:theme": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_THEMESMOKE=1 node electron/launch.js",
+    "smoke:sensor": "node --test tests/summon-sensor.js",
     "smoke:origin-rule": "node --test tests/summon-origin.js",
     "smoke:presence": "node --test tests/presence-relay.js",
     "smoke:overlay": "AUTOBOT_SHELL_SHOW=0 electron electron/overlay-smoke.cjs",
