@@ -266,45 +266,54 @@ function wireContextMenu(wc) {
     // that same registry and the installer copies it in, so the list is still nobody's to maintain.
     // Read at boot and on change (catalogue.cjs), never at menu time.
     const hereTab = tabs.find((t) => t.view && !t.view.webContents.isDestroyed() && t.view.webContents === wc);
+    // A SUMMON ONLY WORKS WHERE THE ORIGIN DECLARED IT, for now. The overlay that used to serve
+    // every other page is withdrawn — his correction, and correct: a shell-owned view belongs to
+    // the window, so it persisted across tabs and belonged to no page. Rather than leave entries
+    // that look live and do nothing, the menu says why it cannot.
+    const entitled = !!(summoner && summoner.declares(hereTab));
     const agentItems = defs.list().map((d) => ({
       label: d.name || d.id,
       click: () => {
         try {
-          // THE ATTRIBUTES COME FROM THE COMPONENT'S OWN MANIFEST, not from guessing. `open` is
-          // documented as "show the conversation open instead of the collapsed hovering bot — so
-          // pulling up the chat SHOWS the chat, not an icon to find", which is exactly what a
-          // summon means; `embedded` is "a tight fill… for a drop-in panel", which is what the
-          // overlay is. Measured: without them the chat mounts and renders only its toolbar, and
-          // the smoke sat on a composer that was never going to appear.
-          const attrs = { agent: d.projectCode || d.id, open: true, embedded: true };
+          // NOT `embedded`. His correction after using it: he expected "the agent that you can move
+          // around, open up" — the floating, draggable bot — and got a stuck little box in one
+          // corner. `embedded` is documented as "a tight fill that hides the hovering agent, for a
+          // drop-in panel", which is the opposite of a summon: it is for a host that has already
+          // decided where the chat lives. A summon has no such host, so the chat floats and the
+          // user moves it. `open` stays — pulling up the chat should show the chat, not an icon.
+          const attrs = { agent: d.projectCode || d.id, open: true };
           summoner.summon(hereTab, { tag: "sv-agent-chat", attrs }, p.x, p.y);
         } catch {}
       },
     }));
     items.push({
       label: "Summon a component",
-      submenu: [
+      submenu: entitled ? [
         ...(agentItems.length
           ? [{ label: "Summon agent", submenu: agentItems }]
           : [{ label: "No agents defined yet", enabled: false }]),
         { type: "separator" },
-        // THE REST OF THE LIBRARY, from the build's own manifest. sv-agent-chat appears here too
-        // and means something DIFFERENT from the branch above: its manifest documents `agent="*"`
-        // as the multi-agent strip, so "Summon agent ▸ autobot" is one conversation and this is all
-        // of them. Everything else is summoned with no attributes — the component applies its own
-        // documented defaults, and inventing values here would be this menu having an opinion about
+        // THE REST OF THE LIBRARY, from the build's own manifest — EXCEPT the chat, which already has
+        // its own branch above. It used to appear here too as "every agent", summoning the
+        // multi-agent strip with `agent="*"`. His words killing it: "why is there an every agent
+        // injection? The tag IS an agent." He is right, and I had invented the entry rather than
+        // read it: `optionsFrom:"agents"` never yields "*" — it is mentioned in the manifest's
+        // prose as a component capability, and the menu turned prose into an option.
+        //
+        // Everything else is summoned with no attributes, because the component applies its own
+        // documented defaults and inventing values would be this menu having an opinion about
         // components it knows nothing about.
-        ...(catalogue.list().length
-          ? catalogue.list().map((c) => ({
-              label: c.tag === "sv-agent-chat" ? "sv-agent-chat — every agent" : c.tag,
-              click: () => {
-                try {
-                  const attrs = c.tag === "sv-agent-chat" ? { agent: "*", open: true, embedded: true } : {};
-                  summoner.summon(hereTab, { tag: c.tag, attrs }, p.x, p.y);
-                } catch {}
-              },
-            }))
-          : [{ label: "No component library installed — run npm run ui:components", enabled: false }]),
+        ...(catalogue.list().filter((c) => c.tag !== "sv-agent-chat").length
+          ? catalogue.list()
+              .filter((c) => c.tag !== "sv-agent-chat")
+              .map((c) => ({
+                label: c.tag,
+                click: () => { try { summoner.summon(hereTab, { tag: c.tag, attrs: {} }, p.x, p.y); } catch {} },
+              }))
+          : [{ label: "No other components installed — run npm run ui:components", enabled: false }]),
+      ] : [
+        { label: "This page cannot host a summoned component yet", enabled: false },
+        { label: "— it never declared the agents capability", enabled: false },
       ],
     });
     items.push({ type: "separator" });

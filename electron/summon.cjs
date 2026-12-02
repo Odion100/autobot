@@ -195,7 +195,33 @@ module.exports = function summoner({ win, registryCurrent, bounds }) {
           .catch((e) => ({ ok: false, why: String((e && e.message) || e) }));
       }
 
-      // OVERLAY, for everything else — which is the common case and must therefore be the good one.
+      // THE OVERLAY IS WITHDRAWN. Odion used it and rejected it, and he was right on both counts:
+      // it was "a stuck little box in one spot" instead of the floating bot he can move, and it
+      // PERSISTED ACROSS TABS — flashing when he switched, impossible to get rid of. That second
+      // one is not a polish bug, it is the architecture showing through: a shell-owned view belongs
+      // to the WINDOW, so it outlives every page and belongs to none of them.
+      //
+      // The replacement must put the chat in the page's own DOM, and the obvious way to do that is
+      // measured shut. `electron/isolated-probe.cjs`, run against a real http page with no preload:
+      //
+      //   isolated world exists ................. yes
+      //   DOM shared with the page .............. yes
+      //   isolation holds both ways ............. yes (neither world sees the other's globals)
+      //   customElements in the isolated world .. NULL — "Cannot read properties of null"
+      //
+      // So a custom element cannot be DEFINED in an isolated world, and `<sv-agent-chat>` is a
+      // custom element. Defining it in the page's own world instead would put the component — and
+      // therefore its transport — inside reach of the page's JS, which is the one thing the origin
+      // rule forbids. (The bundle also cannot be imported from file:// into an http page.)
+      //
+      // Until that is solved, a page that did not declare `agents` is REFUSED with a reason rather
+      // than given a broken mechanism. The menu disables the entries for such a page, so this is
+      // the belt rather than the thing he meets.
+      return {
+        ok: false,
+        why: "this page did not declare the agents capability, and the in-page path for ordinary pages is being rebuilt",
+      };
+      // eslint-disable-next-line no-unreachable
       destroy();
       const view = new (electron().WebContentsView)({
         webPreferences: {
