@@ -30,12 +30,22 @@ ipcMain.handle("tabs", (_e, verb) => (verb === "state" ? { apps: APPS } : { ok: 
 let shotDark = true;
 ipcMain.on("app:theme", (e) => { e.returnValue = { dark: shotDark }; });
 
+// AND THE STANDING VERSION CHOICE the bar writes. Without a listener `sendSync` returns undefined
+// and warns on every load — the bar still falls back correctly, but a warning per page is noise
+// that hides a real one. Held in memory: a capture run must not rewrite his actual preference.
+let shotVersion = "c";
+ipcMain.on("home:version", (e, v) => {
+  if (v !== undefined && ["a", "b", "c", "random"].includes(String(v))) shotVersion = String(v);
+  e.returnValue = shotVersion;
+});
+
 const PRELOAD = path.join(__dirname, "home-preload.cjs");
 // IN THE REPO, not /tmp — a shot he cannot reference is a shot he has to be told about. These land
 // under `.systemview/` (machine state, already gitignored) so an `::image[...]` chip in the chat
 // resolves project-relative and he sees the picture instead of a path.
 const OUT = process.env.AUTOBOT_SHOTS_DIR || path.join(__dirname, "..", ".systemview", "starfleet");
-const PAGES = ["home.html", "home-a.html", "home-b.html", "home-c.html"];
+// Original is gone — "nobody wants original". Three versions, both schemes, six shots.
+const PAGES = ["home-a.html", "home-b.html", "home-c.html"];
 const SCHEMES = ["dark", "light"];
 
 app.whenReady().then(async () => {
@@ -102,7 +112,27 @@ app.whenReady().then(async () => {
 
       const shot = path.join(OUT, `${page.replace(/\.html$/, "")}-${scheme}.png`);
       fs.writeFileSync(shot, (await win.capturePage()).toPNG());
-      results.push({ page, scheme, shot, ...seen, problems: problems.slice(0, 3) });
+
+      // THE LIVE FLIP, PROVEN RATHER THAN READ. His correction was that the window's own toggle is
+      // where light/dark comes from and that this page never followed it — so the assertion that
+      // matters is that a broadcast reaching an ALREADY-OPEN page changes it, with no reload. The
+      // picture above cannot show that: a page that only picks the theme up on load photographs
+      // identically. This sends exactly what `broadcastTheme` sends and reads the attribute back.
+      //
+      // (The full-shell `smoke:theme` covers the other half — that main's loop actually SELECTS
+      // this tab to send to. It cannot run beside a shell that already holds the ports, so the
+      // filter in `broadcastTheme` stays reviewed-by-reading until a shell boots alone.)
+      shotDark = !shotDark;
+      win.webContents.send("autobot:theme", { dark: shotDark });
+      await new Promise((r) => setTimeout(r, 400));
+      const flipped = await win.webContents
+        .executeJavaScript(`document.documentElement.getAttribute("data-theme")`)
+        .catch(() => null);
+      const liveFlip = flipped === (shotDark ? "dark" : "light");
+      shotDark = scheme === "dark";
+      win.webContents.send("autobot:theme", { dark: shotDark });
+
+      results.push({ page, scheme, shot, liveFlip, ...seen, problems: problems.slice(0, 3) });
     }
   }
 
@@ -113,10 +143,12 @@ app.whenReady().then(async () => {
     }
     console.log(
       `  ${r.page} @ ${r.scheme}: media=${r.scheme === r.scheme ? r.scheme : "?"} attr=${r.themeAttr} ` +
-        `bg=${r.bg} scenery=${r.scenery ? "yes" : "no"} bar=${r.bar ? r.barTabs.join("/") : "MISSING"} svg=${r.marks} input=${r.inputs} ` +
+        `bg=${r.bg} scenery=${r.scenery ? "yes" : "no"} bar=${r.bar ? r.barTabs.join("/") : "MISSING"} liveFlip=${r.liveFlip ? "PASS" : "FAIL"} svg=${r.marks} input=${r.inputs} ` +
         `wordmark="${r.wordmark}"${r.problems && r.problems.length ? ` ERRORS: ${r.problems.join(" | ")}` : ""}`
     );
   }
   console.log(`\nshots in ${OUT}`);
-  app.exit(results.some((r) => r.problems && r.problems.length) ? 3 : 0);
+  const broken = results.filter((r) => !r.missing && (!r.liveFlip || (r.problems && r.problems.length)));
+  if (broken.length) console.log(`\n${broken.length} of ${results.length} captures had a problem`);
+  app.exit(broken.length ? 3 : 0);
 });

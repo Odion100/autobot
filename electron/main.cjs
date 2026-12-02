@@ -9,6 +9,9 @@
 const { app, BrowserWindow, WebContentsView, ipcMain, Menu, clipboard, session, systemPreferences, dialog } = require("electron");
 const path = require("path");
 const fs = require("fs");
+// Hoisted to the top because the landing page's version preference (below) resolves a path in
+// ~/.autobot at module scope — a `const os` further down leaves this in the temporal dead zone.
+const os = require("os");
 const { APPS } = require("./apps/registry.cjs");
 const registry = require("./apps/registry.cjs");
 const appmetrics = require("./apps/appmetrics.cjs");
@@ -39,12 +42,37 @@ if (!headless && !app.requestSingleInstanceLock()) {
   app.on("second-instance", () => { if (win) { win.show(); win.focus(); } });
 }
 
-const HOME_URL = `file://${path.join(__dirname, "home.html")}`;
-// The landing page, and — while the Star Fleet bake-off runs — its candidates, because `isHome`
-// decides which preload a file:// tab gets. Matching only `home.html` meant pressing A, B or C on
-// the switcher bar loaded a page with NO bridge: no apps, no theme, no search. The comparison
-// would have been between the real page and three broken ones. Narrow the pattern back to
-// `home.html` when the bake-off ends.
+// THE LANDING PAGE IS NOW A SET, AND WHICH ONE OPENS IS THE USER'S STANDING CHOICE.
+// His call: "original goes the fuck away, nobody wants original — it's just different versions, so
+// whatever users want they can set it to and it remains. You could also set it on random."
+//
+// WHY THE PREFERENCE LIVES IN `~/.autobot/` AND NOT IN THE PAGE. The bar writes it, so the obvious
+// shelf is the page's own localStorage — and that is exactly the shelf that cannot work. Main has
+// to know WHICH FILE TO OPEN before any page exists to be asked, and a page that loads and then
+// redirects itself costs a flash of the wrong design and a junk history entry on every new tab.
+// So the choice is user state, on the same shelf as apps.json and agents.json, read here.
+const HOME_PREF = path.join(os.homedir(), ".autobot", "home.json");
+const HOME_VERSIONS = ["a", "b", "c"];
+function homeChoice() {
+  try {
+    const v = String(JSON.parse(fs.readFileSync(HOME_PREF, "utf8")).version || "").toLowerCase();
+    if (v === "random" || HOME_VERSIONS.includes(v)) return v;
+  } catch {}
+  // THE DEFAULT IS C because he named it: "the best one, which I really like" — the orbital fleet
+  // chart. A fresh profile should open the one he picked, not the alphabetically first one.
+  return "c";
+}
+function homeUrl() {
+  const choice = homeChoice();
+  // RANDOM RESOLVES PER TAB, which is the whole point of it — "set it on random switching" means a
+  // different ship every time he opens a new tab, not one roll remembered forever.
+  const v = choice === "random" ? HOME_VERSIONS[Math.floor(Math.random() * HOME_VERSIONS.length)] : choice;
+  return `file://${path.join(__dirname, `home-${v}.html`)}`;
+}
+// `isHome` decides which preload a file:// tab gets, so it has to match every version — matching
+// only one meant pressing another on the bar loaded a page with NO bridge: no apps, no theme, no
+// search. `home.html` stays in the pattern deliberately: the Original design is gone, but a stale
+// restored tab or an AUTOBOT_START_URL still pointing there must not land without its bridge.
 const isHome = (url) => !!(url && url.startsWith("file:") && /\/home(?:-[abc])?\.html$/.test(url.split("?")[0]));
 const SETUP_URL = `file://${path.join(__dirname, "setup.html")}`;
 const isSetup = (url) => url && url.startsWith("file:") && url.endsWith("setup.html");
@@ -494,6 +522,19 @@ ipcMain.handle("apps:components", (e, surface) => {
 // wrong one until the next toggle.
 ipcMain.on("app:theme", (e) => { e.returnValue = { dark: themeDark }; });
 
+// THE LANDING PAGE'S OWN BAR WRITES THE STANDING CHOICE. Read synchronously too, so the bar can
+// paint the right button on its first frame rather than flashing the wrong one.
+ipcMain.on("home:version", (e, v) => {
+  if (v === undefined) { e.returnValue = homeChoice(); return; }
+  const next = String(v || "").toLowerCase();
+  if (next !== "random" && !HOME_VERSIONS.includes(next)) { e.returnValue = homeChoice(); return; }
+  try {
+    fs.mkdirSync(path.dirname(HOME_PREF), { recursive: true });
+    fs.writeFileSync(HOME_PREF, JSON.stringify({ version: next }, null, 2));
+  } catch {}
+  e.returnValue = homeChoice();
+});
+
 ipcMain.handle("tabs", async (_e, action, payload = {}) => {
   // ---- split verbs ----------------------------------------------------------------------------
   if (action === "split") {
@@ -538,7 +579,7 @@ ipcMain.handle("tabs", async (_e, action, payload = {}) => {
   const tab = tabs.find((t) => t.id === (payload.id ?? activeId));
   switch (action) {
     case "state": return state();
-    case "create": addTab({ ...payload, url: payload.url || HOME_URL }); break;
+    case "create": addTab({ ...payload, url: payload.url || homeUrl() }); break;
     case "switch": {
       // PERF PROBE (tab-switch delay): measure the main-process half — select + layout + broadcast.
       // If this is small, the felt delay is the renderer re-render or the native view's repaint on
@@ -663,7 +704,6 @@ ipcMain.handle("tabs", async (_e, action, payload = {}) => {
 // state (read-only — the claude CLI owns the credential), the API-key fallback,
 // and add-a-project-by-folder writing the same ~/.autobot/projects.json that
 // terminals and agent sessions resolve cwd from.
-const os = require("os");
 const AUTOBOT_DIR = path.join(os.homedir(), ".autobot");
 const PROJECTS_FILE = path.join(AUTOBOT_DIR, "projects.json");
 const AUTH_FILE = path.join(AUTOBOT_DIR, "agent-auth.json");
@@ -880,7 +920,7 @@ app.whenReady().then(async () => {
   // Every start lands on the landing page — his call ("for now, I need to be in
   // this space"). Apps that adopt or autostart load in the BACKGROUND; the home
   // tab keeps the front until he goes somewhere.
-  addTab({ url: process.env.AUTOBOT_START_URL || HOME_URL });
+  addTab({ url: process.env.AUTOBOT_START_URL || homeUrl() });
   for (const a of APPS) {
     if (a.autostart) openApp(a.id, { activate: false });
     // ADOPT a service that is already up — UNLESS the user turned auto-open off (adopt:false). This
@@ -1137,6 +1177,150 @@ app.whenReady().then(async () => {
         app.exit(ok ? 0 : 1);
       } catch (e) {
         console.log("APPSMOKE error:", e.message);
+        app.exit(1);
+      }
+    };
+    setTimeout(run, 5000);
+  }
+
+  // THEMESMOKE — DOES THE WINDOW'S OWN TOGGLE ACTUALLY REACH THE LANDING PAGE?
+  //
+  // His correction was that the light/dark control at the top of the window is where that decision
+  // lives, that every hosted app already follows it, and that the home page did not. The fix spans
+  // three layers — `broadcastTheme` below, the home preload's theme surface, and `isHome` widening
+  // to the bake-off candidates — and until this smoke existed all three had only been READ.
+  //
+  // THE SCREENSHOTS CANNOT ANSWER THIS, which is why it is a separate instrument. `shots:home`
+  // drives a STUBBED `app:theme` in a standalone window: it proves each page RENDERS in both
+  // schemes and says nothing about whether the shell ever tells one which scheme it is in. Those
+  // are different failures that produce identical pictures.
+  //
+  // Three assertions, one per layer:
+  //   1. FIRST PAINT — the page opens in the shell's current theme (the preload's sync read).
+  //   2. LIVE FLIP — a toggle while the page is open reaches it, with NO reload.
+  //   3. EVERY CANDIDATE — A, B and C get the bridge too. That is the `isHome` half: before it was
+  //      widened, pressing A on the bar loaded a page with no bridge at all, which would have
+  //      fallen back to the OS scheme and looked like the design ignoring him.
+  if (process.env.AUTOBOT_THEMESMOKE === "1") {
+    // MACOS NAPS A HEADLESS SHELL, AND A NAPPED MAIN PROCESS STOPS RUNNING TIMERS. Measured the
+    // hard way: this block armed, printed, and then the 5s timer never fired — process alive, 0%
+    // CPU, loop asleep — every time another shell already held the foreground. Nothing in the smoke
+    // was wrong; the app was suspended underneath it.
+    try { require("electron").powerSaveBlocker.start("prevent-app-suspension"); } catch {}
+    // THE RESULT GOES TO A FILE, NOT JUST STDOUT, and that is a lesson paid for: a headless shell's
+    // stdout is BLOCK-BUFFERED when redirected, so a run that is killed — or merely inspected while
+    // still going — shows an empty log and reads exactly like a hang. Two runs were diagnosed as
+    // hung on that evidence before the buffer was the answer. A file is written and flushed.
+    const REPORT = path.join(__dirname, "..", ".systemview", "starfleet", "themesmoke.json");
+    const report = (o) => {
+      try {
+        fs.mkdirSync(path.dirname(REPORT), { recursive: true });
+        fs.writeFileSync(REPORT, JSON.stringify(o, null, 2));
+      } catch {}
+    };
+    const run = async () => {
+      report({ ok: false, stage: "started — nothing reported back yet" });
+      try {
+        const tab = tabs.find((t) => t.view && isHome(t.view.webContents.getURL()));
+        if (!tab) { report({ ok: false, error: "no home tab" }); app.exit(2); return; }
+        const wc = tab.view.webContents;
+
+        // A NAVIGATION IS NEVER AWAITED IN HERE, and that is a bug fixed rather than a style. An
+        // `executeJavaScript` whose script navigates away can never resolve — the context that owed
+        // the answer is gone — so the first version of this smoke hung forever on a
+        // `location.reload()` and had to be killed. Trigger, then wait on the main-process event.
+        const loaded = () => new Promise((r) => wc.once("did-finish-load", r));
+        const navigate = (js) => { const p = loaded(); wc.executeJavaScript(js).catch(() => {}); return p; };
+
+        // The bar PERSISTS an explicit light/dark choice on purpose, and a stored one pins the page
+        // and makes `auto` untestable. Clear it rather than assuming this profile is fresh.
+        await wc.executeJavaScript(`try { localStorage.removeItem("starfleet-theme") } catch {}; true`);
+        await navigate(`location.reload(); true`);
+        await new Promise((r) => setTimeout(r, 600));
+
+        const read = () => wc.executeJavaScript(`(() => {
+          const bar = document.getElementById("sf-switcher");
+          const btns = bar ? [...bar.querySelectorAll("button")] : [];
+          return {
+            page: location.pathname.split("/").pop(),
+            attr: document.documentElement.getAttribute("data-theme"),
+            bridge: !!(window.autobotHome && window.autobotHome.theme),
+            sync: (() => { try { return window.autobotHome.theme.current().dark } catch (e) { return "THREW: " + e.message } })(),
+            bar: !!bar,
+            mode: btns.length ? btns[btns.length - 1].textContent.trim() : null,
+            bg: getComputedStyle(document.body).backgroundColor,
+          };
+        })()`);
+
+        const steps = [];
+        const snap = async (step, expect) => {
+          const r = await read();
+          // THE ATTRIBUTE IS THE CONTRACT every variant styles against, so it is what gets asserted
+          // — not the background colour, which each design is free to choose differently.
+          const ok = r.attr === expect && r.bridge === true && r.bar === true && r.sync === (expect === "dark");
+          steps.push({ step, expect, ...r, ok });
+        };
+
+        // The two statements the real `tabs:theme` action runs, which is what the chrome's toggle
+        // calls. Driving them directly exercises the same broadcast the human's click does.
+        themeDark = true; broadcastTheme();
+        await new Promise((r) => setTimeout(r, 400));
+        await snap("first paint on the default version, shell=dark", "dark");
+
+        // NO RELOAD BETWEEN THESE. A page that only picks the theme up on load would pass the first
+        // assertion and fail here, and that is the failure his correction was actually about.
+        themeDark = false; broadcastTheme();
+        await new Promise((r) => setTimeout(r, 500));
+        await snap("live flip to light, page never reloaded", "light");
+
+        themeDark = true; broadcastTheme();
+        await new Promise((r) => setTimeout(r, 500));
+        await snap("live flip back to dark", "dark");
+
+        // Each candidate, reached the way he will reach it: the bar's own navigation.
+        for (const page of ["home-a.html", "home-b.html", "home-c.html"]) {
+          // ALTERNATING, so a page that ignores the bridge and happens to hardcode one scheme
+          // cannot pass by luck.
+          themeDark = page === "home-b.html";
+          broadcastTheme();
+          await navigate(`location.href = ${JSON.stringify(page)}; true`);
+          await new Promise((r) => setTimeout(r, 500));
+          await snap(`${page} via the bar, shell=${themeDark ? "dark" : "light"}`, themeDark ? "dark" : "light");
+        }
+
+        // ...AND THE STANDING VERSION CHOICE, which is the other half of this bar now. A preference
+        // that writes but does not read back is a setting that silently forgets, and "it remains"
+        // is the entire requirement — so round-trip it, and prove garbage is refused rather than
+        // stored and later resolved into a file path that does not exist.
+        const before = homeChoice();
+        const pref = {};
+        for (const v of ["a", "random", "c"]) {
+          fs.mkdirSync(path.dirname(HOME_PREF), { recursive: true });
+          fs.writeFileSync(HOME_PREF, JSON.stringify({ version: v }));
+          pref[v] = homeChoice();
+        }
+        fs.writeFileSync(HOME_PREF, JSON.stringify({ version: "../../etc/passwd" }));
+        pref.refusesGarbage = homeChoice() === "c"; // falls back to the default, never echoes it
+        // RANDOM MUST ACTUALLY VARY, and must only ever land on a real version.
+        fs.writeFileSync(HOME_PREF, JSON.stringify({ version: "random" }));
+        const rolls = Array.from({ length: 40 }, () => homeUrl().split("/").pop());
+        pref.randomStaysInSet = rolls.every((f) => ["home-a.html", "home-b.html", "home-c.html"].includes(f));
+        pref.randomVaries = new Set(rolls).size > 1;
+        // Leave his profile exactly as it was found.
+        if (before) fs.writeFileSync(HOME_PREF, JSON.stringify({ version: before }, null, 2));
+        const prefOk = pref.a === "a" && pref.random === "random" && pref.c === "c" &&
+                       pref.refusesGarbage && pref.randomStaysInSet && pref.randomVaries;
+
+        const ok = steps.length === 6 && steps.every((s) => s.ok) && prefOk;
+        for (const s of steps)
+          console.log(`  ${s.ok ? "PASS" : "FAIL"}  ${s.step}\n        page=${s.page} attr=${s.attr} (want ${s.expect}) bridge=${s.bridge} sync.dark=${s.sync} bar=${s.bar} mode="${s.mode}" bg=${s.bg}`);
+        console.log(`  ${prefOk ? "PASS" : "FAIL"}  the standing version choice round-trips\n        ${JSON.stringify(pref)}`);
+        console.log("THEMESMOKE:", ok ? "PASS" : "FAIL");
+        report({ ok, prefOk, pref, steps });
+        app.exit(ok ? 0 : 1);
+      } catch (e) {
+        console.log("THEMESMOKE error:", e.message);
+        report({ ok: false, error: String((e && e.stack) || e) });
         app.exit(1);
       }
     };

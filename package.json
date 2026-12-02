@@ -21,6 +21,7 @@
     "ui:build": "vite build electron/ui",
     "ui:components": "node electron/ui/install-components.cjs",
     "shots:home": "AUTOBOT_SHELL_SHOW=0 electron electron/home-shots.cjs",
+    "smoke:theme": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_THEMESMOKE=1 node electron/launch.js",
     "smoke:svchat": "AUTOBOT_SHELL_SHOW=0 electron electron/ui/svchat-smoke.cjs",
     "smoke:agent": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_AGENTSMOKE=1 node electron/launch.js",
     "smoke:status": "node tests/status-bound.js",
