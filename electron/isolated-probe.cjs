@@ -115,6 +115,60 @@ app.whenReady().then(async () => {
     out.bundleOverFile = `threw: ${String((e && e.message) || e)}`;
   }
 
+  // ---- 5: THE IFRAME ROUTE, and the wall nobody has checked yet ---------------------------------
+  // systemview's answer is "the iframe carries its own window.systemview.agent, safe because the
+  // host page is cross-origin to it". The security half is right. The half neither of us has
+  // measured is whether the bridge can GET there at all: the iframe lives inside a tab that has NO
+  // PRELOAD, and a preload is a property of the WebContents, not of a frame. So the same wall that
+  // killed on-demand injection may be standing behind the iframe too.
+  await win.webContents.executeJavaScript(`(() => {
+     const f = document.createElement("iframe");
+     f.id = "summoned-frame";
+     f.src = "http://127.0.0.1:${port}/?inner=1";
+     f.style.cssText = "position:fixed;right:20px;bottom:20px;width:380px;height:520px;border:0";
+     document.body.appendChild(f);
+     return true;
+   })()`).catch(() => null);
+  await new Promise((r) => setTimeout(r, 600));
+
+  out.iframe = {};
+  try {
+    const frames = win.webContents.mainFrame.frames || [];
+    out.iframe.subframeCount = frames.length;
+    const sub = frames[0];
+    out.iframe.reachableFromMain = !!sub;
+    if (sub) {
+      out.iframe.url = sub.url;
+      // Can main run code INSIDE the subframe? (This is the delivery mechanism a bridge would need.)
+      out.iframe.canExecute = await sub
+        .executeJavaScript(`typeof window + "|" + location.search`)
+        .then((v) => v)
+        .catch((e) => `REFUSED: ${(e && e.message) || e}`);
+      // Is there any ipc surface in there without a preload? If not, a bridge cannot simply be
+      // "exposed" — it would have to be synthesised over something the frame can already reach.
+      out.iframe.hasRequire = await sub
+        .executeJavaScript(`typeof require + "|" + typeof process`)
+        .catch((e) => `REFUSED: ${(e && e.message) || e}`);
+      // ...and can the subframe be given a custom element? It is a normal document, so this is the
+      // question that decides whether the CHAT can mount there at all.
+      out.iframe.customElements = await sub
+        .executeJavaScript(`typeof customElements + "|" + typeof customElements?.define`)
+        .catch((e) => `REFUSED: ${(e && e.message) || e}`);
+    }
+  } catch (e) {
+    out.iframe.error = String((e && e.message) || e);
+  }
+  // And what the HOST page can see of the iframe's innards — the security half, measured rather
+  // than assumed from "cross-origin".
+  out.iframe.hostCanReach = await win.webContents
+    .executeJavaScript(`(() => {
+       const f = document.getElementById("summoned-frame");
+       if (!f) return "no iframe";
+       try { return "READ: " + typeof f.contentWindow.document; }
+       catch (e) { return "BLOCKED: " + (e && e.name); }
+     })()`)
+    .catch((e) => String((e && e.message) || e));
+
   try { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(REPORT, JSON.stringify(out, null, 2)); } catch {}
   console.log("ISOLATED-PROBE:", JSON.stringify(out, null, 2));
   server.close();
