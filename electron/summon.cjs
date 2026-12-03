@@ -91,53 +91,31 @@ module.exports = function summoner({ win, registryCurrent, bounds, server }) {
     };
   };
 
-  // THE HOST-SIDE TRACKER. The frame is sized to its component, so a drag that moves faster than
-  // the frame does puts the pointer OUTSIDE it — and from that moment the host page receives the
-  // pointer events, not the frame. Without this the drag sticks after a few pixels, intermittently,
-  // worse on a fast flick: the kind of bug that reads as jank rather than as a boundary.
-  const startDrag = (f) =>
-    inWorld(f.wc, `(() => {
-      const el = document.getElementById(${JSON.stringify(f.frameId)});
-      if (!el) return false;
-      if (window.__svDrag) window.__svDrag();
-      let off = null;
-      const move = (ev) => {
-        const r = el.getBoundingClientRect();
-        if (!off) off = { x: ev.clientX - r.left, y: ev.clientY - r.top };
-        el.style.left = Math.round(ev.clientX - off.x) + "px";
-        el.style.top = Math.round(ev.clientY - off.y) + "px";
-      };
-      // POINTERUP AND BLUR BOTH END IT. A drag that ends because the window lost focus must still
-      // tear the tracker down, or the page keeps a listener nobody owns.
-      const stop = () => { if (window.__svDrag) window.__svDrag(); };
-      addEventListener("pointermove", move, true);
-      addEventListener("pointerup", stop, true);
-      addEventListener("pointercancel", stop, true);
-      addEventListener("blur", stop, true);
-      window.__svDrag = () => {
-        removeEventListener("pointermove", move, true);
-        removeEventListener("pointerup", stop, true);
-        removeEventListener("pointercancel", stop, true);
-        removeEventListener("blur", stop, true);
-        window.__svDrag = null;
-      };
-      return true;
-    })()`).catch(() => {});
-
-  // On end, read the position BACK out of the DOM rather than trusting our own arithmetic: the host
-  // tracker moved the element directly, so the shell's record is stale by exactly the part of the
-  // drag that happened outside the frame.
-  const endDrag = (f) =>
-    inWorld(f.wc, `(() => {
-      if (window.__svDrag) window.__svDrag();
-      const el = document.getElementById(${JSON.stringify(f.frameId)});
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      return { left: Math.round(r.left), top: Math.round(r.top) };
-    })()`)
-      .then((r) => { if (r && typeof r.left === "number") { f.left = r.left; f.top = r.top; place(f).catch(() => {}); } })
-      .catch(() => {});
-
+  // WHO MOVES A DRAGGED FRAME — AND THE ANSWER IS "ONLY THE COMPONENT'S OWN DELTAS", BECAUSE THE
+  // OBVIOUS SECOND MOVER CANNOT FIRE.
+  //
+  // This used to install a host-side pointer tracker in our isolated world on `phase:"start"`. The
+  // reasoning was that the frame is sized to its component exactly, so a drag faster than the frame
+  // puts the pointer OUTSIDE it — and from there the host page would receive the pointer events
+  // while the frame received nothing, making the drag stick on a fast flick.
+  //
+  // MEASURED 2026-12-02, and the premise is false. Press inside the frame and move 320px out of it:
+  //
+  //     host page (our isolated world) : pointermove 0, pointerdown 0, pointerup 0
+  //     the frame's own document       : pointermove 8, ALL EIGHT with coordinates outside its box
+  //     control, press on the host page: pointermove 5  (so the listener itself was fine)
+  //
+  // The browser's mouse capture keeps the WHOLE gesture with the frame that received the mousedown.
+  // So the host never sees the drag, the tracker could never run, and the frame keeps emitting
+  // deltas for the entire drag — including the part outside itself, which is the only part anyone
+  // was worried about. The second mover was dead code defending against an impossible failure.
+  //
+  // Removing it is also the smaller footprint in a page we were only ever lent: no capture-phase
+  // pointermove listener in whatever the user happens to be browsing, and no `__svDrag` global.
+  //
+  // What `start` and `end` are for now is BOOKKEEPING, which is all the seam ever needed them for:
+  // the shell is the single mover, so its record cannot go stale, and `end` is where the frame is
+  // settled back inside the viewport after a drag that ran at its edge.
   const place = (f) => {
     const b = bounds();
     f.left = Math.max(0, Math.min(f.left, b.width - f.w));
@@ -251,11 +229,18 @@ module.exports = function summoner({ win, registryCurrent, bounds, server }) {
         return true;
       }
       if (type === "sv:drag") {
-        if (detail.phase === "start") return void startDrag(f) || true;
-        if (detail.phase === "end") return void endDrag(f) || true;
-        // A MOVE ONLY COUNTS WHILE THE POINTER IS STILL INSIDE THE FRAME. Once it leaves, the host
-        // page receives the pointer events and the host-side tracker takes over — the two are
-        // mutually exclusive by construction, which is why they can both write the same style.
+        if (detail.phase === "start") { f.dragging = true; return true; }
+        if (detail.phase === "end") {
+          // Settle inside the viewport. place() clamps, so a drag that ran off the edge comes back;
+          // and because the shell is the only thing that ever moved the element, this agrees with
+          // the DOM by construction rather than by reading it back.
+          f.dragging = false;
+          place(f).catch(() => {});
+          return true;
+        }
+        // EVERY MOVE COUNTS, INCLUDING THE ONES WHOSE POINTER IS OUTSIDE THE FRAME. Mouse capture
+        // keeps the gesture with the frame that received the mousedown (measured above), so these
+        // keep arriving for the whole drag and are the only mover there is.
         f.left += Math.round(detail.dx || 0);
         f.top += Math.round(detail.dy || 0);
         place(f).catch(() => {});
@@ -277,7 +262,6 @@ module.exports = function summoner({ win, registryCurrent, bounds, server }) {
       inWorld(f.wc, `(() => {
         const el = document.getElementById(${JSON.stringify(f.frameId)});
         if (el) el.remove();
-        if (window.__svDrag) window.__svDrag();
         return true;
       })()`).catch(() => {});
       return true;

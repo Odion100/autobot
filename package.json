@@ -24,6 +24,7 @@
     "shots:home": "AUTOBOT_SHELL_SHOW=0 electron electron/home-shots.cjs",
     "smoke:theme": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_THEMESMOKE=1 node electron/launch.js",
     "smoke:summon-frame": "AUTOBOT_SHELL_SHOW=0 electron electron/summon-frame-smoke.cjs",
+    "smoke:summon-drag": "electron electron/summon-drag-smoke.cjs",
     "smoke:summon-server": "node --test tests/summon-server.js",
     "smoke:sensor": "node --test tests/summon-sensor.js",
     "smoke:origin-rule": "node --test tests/summon-origin.js",
