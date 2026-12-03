@@ -114,6 +114,48 @@ app.whenReady().then(async () => {
   out.events = events.map((e) => e.type);
   out.footprint = events.find((e) => e.type === "sv:footprint") || null;
 
+  // ---- THE FRAME FITS THE COMPONENT, AND NEVER COVERS THE PAGE ----------------------------------
+  // Two bounds, one question asked of two components, and both have already been got wrong here:
+  //   · a frame LARGER THAN ITS COMPONENT leaves a transparent edge lying over the host page and
+  //     swallowing every click that lands on it. Measured at 29px, from a well-meant minimum size —
+  //     an invisible rectangle intercepting input is the reported bug in miniature.
+  //   · a frame larger than the WINDOW is a component covering the page it was summoned into. The
+  //     shell clamps what it GRANTS rather than obeying the report, and the clamp is deliberately
+  //     not applied where the component measures (that would feed the ceiling back into the number
+  //     being read, and the frame would settle a resize late on every open, or oscillate).
+  const fitted = await win.webContents
+    .executeJavaScript(`(() => {
+       const f = document.querySelector("iframe[id^=sv-summoned-]");
+       const b = f.getBoundingClientRect();
+       const inner = ${JSON.stringify((out.inside && out.inside.bodyBox) || null)};
+       return { frame: [Math.round(b.width), Math.round(b.height)], inner };
+     })()`)
+    .catch(() => null);
+  summoner.onFrameEvent(res.token, "sv:footprint", { width: 99999, height: 99999 });
+  await new Promise((r) => setTimeout(r, 400));
+  const clamped = await win.webContents
+    .executeJavaScript(`(() => {
+       const f = document.querySelector("iframe[id^=sv-summoned-]");
+       const b = f.getBoundingClientRect();
+       return { w: Math.round(b.width), h: Math.round(b.height),
+                left: Math.round(b.left), top: Math.round(b.top) };
+     })()`)
+    .catch(() => null);
+  out.fit = {
+    fitted,
+    // exact: the frame is the component's own box, with no slack in either direction
+    exact: !!(fitted && fitted.inner && fitted.frame[0] === fitted.inner[0] && fitted.frame[1] === fitted.inner[1]),
+    clamped,
+    // and an absurd report is refused rather than obeyed — inside the viewport, both axes
+    withinViewport: !!(clamped && clamped.w <= 1100 && clamped.h <= 760 &&
+                       clamped.left >= 0 && clamped.top >= 0 &&
+                       clamped.left + clamped.w <= 1100 && clamped.top + clamped.h <= 760),
+  };
+  // put it back, so the dismissal assertions below run against the real thing
+  if (fitted && fitted.inner)
+    summoner.onFrameEvent(res.token, "sv:footprint", { width: fitted.inner[0], height: fitted.inner[1] });
+  await new Promise((r) => setTimeout(r, 300));
+
   // ---- THE CHAT, OVER THE BRIDGE -----------------------------------------------------------------
   const chat = summoner.summon(tab, { tag: "sv-agent-chat", attrs: { agent: "autobot", open: true } }, 400, 90);
   out.chat = { summoned: chat };
@@ -171,6 +213,7 @@ app.whenReady().then(async () => {
   const windowSealed = typeof out.host.reachWindow === "string" && out.host.reachWindow.startsWith("BLOCKED");
   const mounted = !!(out.inside && out.inside.mounted && out.inside.hosted);
   const sized = !!(out.footprint && out.footprint.detail && out.footprint.detail.width > 0);
+  const fits = out.fit.exact && out.fit.withinViewport;
   const removed = out.afterDismiss.frameGone === true && out.afterDismiss.routeDead === 404;
   // The chat's own half: the gate cleared and the backlog arrived THROUGH the synthesised bridge.
   const ci = out.chat.inside || {};
@@ -182,7 +225,7 @@ app.whenReady().then(async () => {
   // gate, receives its backlog, and renders an event pushed down the stream. Anything less than all
   // of that is a summoned chat the user cannot actually hold a conversation in.
   const ok =
-    out.originsDiffer && crossOrigin && windowSealed && mounted && sized && removed &&
+    out.originsDiffer && crossOrigin && windowSealed && mounted && sized && fits && removed &&
     chatBridged && chatBacklog && chatStreamed;
 
   // THE CHAT'S HALF IS NOW ASSERTED TOO, and the reason it was not is worth keeping.
@@ -200,14 +243,14 @@ app.whenReady().then(async () => {
   // transcript are what "the chat works in a summoned frame" MEANS; leaving them reported would be
   // a smoke that goes green on a chat nobody can talk to.
   out.verdict = {
-    crossOrigin, windowSealed, mounted, sized, removed,
+    crossOrigin, windowSealed, mounted, sized, fits, removed,
     chatBridged, chatBacklog, chatStreamed, ok,
   };
   try { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(REPORT, JSON.stringify(out, null, 2)); } catch {}
   console.log("SUMMONFRAME:", ok ? "PASS" : "FAIL", JSON.stringify(out.verdict));
   console.log("  chat attach:", JSON.stringify({ backlog: chatBacklog, streamed: chatStreamed }));
   console.log("  host→frame:", out.host.reach, "|", out.host.reachWindow);
-  console.log("  inside:", JSON.stringify(out.inside));
+  console.log("  inside:", JSON.stringify(out.inside), "| fit:", JSON.stringify(out.fit));
   console.log("  events:", out.events.join(","), "| after dismiss:", JSON.stringify(out.afterDismiss));
   console.log("  chat:", JSON.stringify(out.chat.inside), "| streamed:", JSON.stringify(out.chat.afterPush));
   hostServer.close();
