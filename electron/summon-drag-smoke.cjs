@@ -335,18 +335,40 @@ app.whenReady().then(async () => {
   if (bar && beforeHandle) {
     // the handle's point in PAGE coordinates — the frame's offset plus its own box
     const from = { x: beforeHandle.left + bar.x, y: beforeHandle.top + bar.y };
+    // DRIVEN BY CDP, NOT sendInputEvent, AND THE REASON IS A MEASUREMENT.
+    //
+    // The handle measures its delta in SCREEN coordinates, because that is the only reference the
+    // frame's own movement does not shift. `sendInputEvent` populates clientX/clientY/pageX/pageY
+    // and leaves screenX/screenY at 0,0 — measured: four injected moves arrived as
+    // client [150,130] [200,160] [250,190] [300,220] with screen [0,0] every time. So every delta a
+    // screen-based handler computes from it is zero, and this case would report a dead handle
+    // forever while the product was fine. A FALSE RED caused by the instrument, which is the exact
+    // thing the inadmissible outcome exists for — but better than excusing it is using a tool that
+    // can actually drive the thing: CDP's Input.dispatchMouseEvent DOES populate screen coords
+    // (same four moves: screen [614,421] [664,451] [714,481] [764,511], deltas exact).
+    //
     // DRAG BACK TOWARD THE ORIGIN, not away from it. By this point the earlier cases have parked the
     // frame hard against the bottom-right corner, where `place()` clamps it to the viewport — so a
     // drag further right and down is correctly refused and this read zero movement, which looks
     // exactly like a dead handle. The clamp was doing its job; the test was pushing into a wall.
-    win.webContents.sendInputEvent({ type: "mouseDown", x: from.x, y: from.y, button: "left", clickCount: 1 });
+    let cdp = false;
+    try { win.webContents.debugger.attach("1.3"); cdp = true; } catch {}
+    const mouse = async (type, x, y) => {
+      if (!cdp) return;
+      await win.webContents.debugger
+        .sendCommand("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: 1, clickCount: 1 })
+        .catch(() => {});
+    };
+    await mouse("mousePressed", from.x, from.y);
     await sleep(80);
     for (let i = 1; i <= 6; i += 1) {
-      win.webContents.sendInputEvent({ type: "mouseMove", x: from.x - i * 25, y: from.y - i * 15 });
+      await mouse("mouseMoved", from.x - i * 25, from.y - i * 15);
       await sleep(60);
     }
-    win.webContents.sendInputEvent({ type: "mouseUp", x: from.x - 150, y: from.y - 90, button: "left", clickCount: 1 });
+    await mouse("mouseReleased", from.x - 150, from.y - 90);
     await sleep(500);
+    out.drivenByCdp = cdp;
+    try { win.webContents.debugger.detach(); } catch {}
   }
   const afterHandle = await box();
   out.realHandleDrag = {
