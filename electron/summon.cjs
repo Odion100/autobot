@@ -170,6 +170,15 @@ module.exports = function summoner({ win, registryCurrent, bounds, server }) {
   // same registry, same live read, same origin comparison — so there is one answer to "is this page
   // entitled", not two that can disagree. Absent capabilities mean NONE (RFC-004 §2.1), which is
   // what makes the overlay the default rather than the exception.
+  // sv-frame takes what it wraps as an ATTRIBUTE, so the menu's single spec becomes the wrapper's
+  // spec without the caller knowing which path it took. Everything else rides through untouched —
+  // `agent` stays a top-level attribute, which is both what the transport scopes its agent surface
+  // by and what sv-frame passes through to the component it mounts.
+  const wrapForFrame = (spec) =>
+    spec.tag === "sv-frame"
+      ? spec // already wrapped: summoning the frame itself is legitimate and must not double-wrap
+      : { tag: "sv-frame", attrs: { ...(spec.attrs || {}), component: spec.tag } };
+
   const declares = (tab, cap = "agents") => {
     try {
       if (!tab || tab.kind !== "app" || !tab.appId) return false;
@@ -333,7 +342,21 @@ module.exports = function summoner({ win, registryCurrent, bounds, server }) {
       // and belonged to none — his report, and the thing this shape exists to fix.
       if (!server) return { ok: false, why: "the summon transport is not running" };
       const voice = voiceOf(spec);
-      const { token, url } = server.mint(spec);
+      // EVERY FRAMED SUMMON IS WRAPPED, so the chrome never depends on the component. Odion's
+      // redirect, after summoning the chat and getting a frame sized to its collapsed icon that
+      // dragged the bot around INSIDE itself: "The chat shouldn't have to hand it a drag. There
+      // needs to be a draggable frame for injection, in general." sv-frame carries the handle, the
+      // close and the footprint; the component inside renders and emits nothing.
+      //
+      // WRAPPED HERE AND NOT IN THE MENU, which is the whole reason this is not one line in the
+      // caller: the menu mints ONE spec for both paths, and only this path can consume the seam.
+      // sv-frame emits its three events on `window` with no emitter identity in the detail — which
+      // is unambiguous in a frame, because the iframe IS the isolation and holds one component per
+      // document, and ambiguous in a page, where two summons would be indistinguishable. So the
+      // in-page path keeps RFC-080's anchored placement and this one wraps. The decision follows
+      // the seam's scope rather than a preference.
+      const framed = wrapForFrame(spec);
+      const { token, url } = server.mint(framed);
       const frameId = `sv-summoned-${token.slice(0, 8)}`;
       const b = bounds();
       const left = Math.max(8, Math.min(Math.round(x), b.width - 400));

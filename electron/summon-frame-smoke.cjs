@@ -95,17 +95,29 @@ app.whenReady().then(async () => {
 
   // ---- and what is actually inside it -------------------------------------------------------------
   const sub = (win.webContents.mainFrame.frames || []).find((f) => f.url.includes(`:${summonPort}/`));
+  // EVERY FRAMED SUMMON IS WRAPPED IN sv-frame NOW, so the component is a child of the wrapper's
+  // shadow root rather than of the document — and the chrome the wrapper adds is the thing worth
+  // asserting, because it is what a component that implements NOTHING gets for free.
   out.inside = sub
     ? await sub
         .executeJavaScript(`(() => {
-           const el = document.querySelector("sv-button");
+           const frame = document.querySelector("sv-frame");
+           const sr = frame && frame.shadowRoot;
+           const el = sr && sr.querySelector("sv-button");
+           const box = document.body.getBoundingClientRect();
            return {
+             wrapped: !!frame,
              mounted: !!el,
+             // the wrapper forces hosted on what it mounts — the component renders in flow and
+             // brings no chrome of its own
              hosted: el ? el.hasAttribute("hosted") : null,
              label: el ? el.getAttribute("label") : null,
              shadow: el ? !!el.shadowRoot : null,
-             bodyBox: [Math.ceil(document.body.getBoundingClientRect().width),
-                       Math.ceil(document.body.getBoundingClientRect().height)],
+             // THE CHROME, which is the whole of Odion's redirect: a handle to drag it by and a
+             // close, on a component (sv-button) that emits nothing and knows nothing about either.
+             handle: !!(sr && sr.querySelector(".sv-frame__bar")),
+             close: !!(sr && sr.querySelector(".sv-frame__close")),
+             bodyBox: [Math.ceil(box.width), Math.ceil(box.height)],
            };
          })()`)
         .catch((e) => ({ error: String((e && e.message) || e) }))
@@ -166,7 +178,9 @@ app.whenReady().then(async () => {
   out.chat.inside = chatFrame
     ? await chatFrame
         .executeJavaScript(`(() => {
-           const el = document.querySelector("sv-agent-chat");
+           const frame = document.querySelector("sv-frame");
+           const el = (frame && frame.shadowRoot && frame.shadowRoot.querySelector("sv-agent-chat"))
+             || document.querySelector("sv-agent-chat");
            const sr = el && el.shadowRoot;
            const t = (sr && sr.textContent) || "";
            return {
@@ -189,7 +203,10 @@ app.whenReady().then(async () => {
   out.chat.afterPush = chatFrame
     ? await chatFrame
         .executeJavaScript(`(() => {
-           const sr = document.querySelector("sv-agent-chat")?.shadowRoot;
+           const frame = document.querySelector("sv-frame");
+           const chat = (frame && frame.shadowRoot && frame.shadowRoot.querySelector("sv-agent-chat"))
+             || document.querySelector("sv-agent-chat");
+           const sr = chat && chat.shadowRoot;
            const t = (sr && sr.textContent) || "";
            return { sawStreamed: /streamed-through-sse/.test(t), text: t.replace(/\s+/g, " ").slice(-160) };
          })()`)
@@ -212,6 +229,9 @@ app.whenReady().then(async () => {
   const crossOrigin = typeof out.host.reach === "string" && out.host.reach.startsWith("BLOCKED");
   const windowSealed = typeof out.host.reachWindow === "string" && out.host.reachWindow.startsWith("BLOCKED");
   const mounted = !!(out.inside && out.inside.mounted && out.inside.hosted);
+  // c-any-component-is-movable, with the fixture the claim is actually about: sv-button implements
+  // nothing, emits nothing, and knows nothing about the seam — and still arrives with both.
+  const chromeOnASilentComponent = !!(out.inside && out.inside.wrapped && out.inside.handle && out.inside.close);
   const sized = !!(out.footprint && out.footprint.detail && out.footprint.detail.width > 0);
   const fits = out.fit.exact && out.fit.withinViewport;
   const removed = out.afterDismiss.frameGone === true && out.afterDismiss.routeDead === 404;
@@ -225,7 +245,8 @@ app.whenReady().then(async () => {
   // gate, receives its backlog, and renders an event pushed down the stream. Anything less than all
   // of that is a summoned chat the user cannot actually hold a conversation in.
   const ok =
-    out.originsDiffer && crossOrigin && windowSealed && mounted && sized && fits && removed &&
+    out.originsDiffer && crossOrigin && windowSealed && mounted && chromeOnASilentComponent &&
+    sized && fits && removed &&
     chatBridged && chatBacklog && chatStreamed;
 
   // THE CHAT'S HALF IS NOW ASSERTED TOO, and the reason it was not is worth keeping.
@@ -243,7 +264,7 @@ app.whenReady().then(async () => {
   // transcript are what "the chat works in a summoned frame" MEANS; leaving them reported would be
   // a smoke that goes green on a chat nobody can talk to.
   out.verdict = {
-    crossOrigin, windowSealed, mounted, sized, fits, removed,
+    crossOrigin, windowSealed, mounted, chromeOnASilentComponent, sized, fits, removed,
     chatBridged, chatBacklog, chatStreamed, ok,
   };
   try { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(REPORT, JSON.stringify(out, null, 2)); } catch {}
