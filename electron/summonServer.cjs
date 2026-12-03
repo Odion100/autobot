@@ -161,13 +161,47 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
     if (v === true) el.setAttribute(k, ""); else if (v != null && v !== false) el.setAttribute(k, String(v));
   document.body.appendChild(el);
 
-  // A FIRST FOOTPRINT WITHOUT WAITING FOR A RESIZE. The boundary emits on change; a component that
-  // renders once and never changes would otherwise never report, and the frame would sit at
-  // whatever the shell guessed.
-  requestAnimationFrame(() => {
+  // THE FRAME FOLLOWS ITS DOCUMENT, AND DOES NOT WAIT TO BE TOLD.
+  //
+  // This measured ONCE, on the first animation frame after mounting. That is correct only for a
+  // component whose final size exists by then, and it is the bug Odion reported from the live
+  // summon: the chat mounted collapsed, the frame was sized to the little icon, and the panel was
+  // clipped with no way to see the conversation. Nothing re-measured, because nothing had to.
+  //
+  // Measured again later the same way, from the other end: a wrapper added to a live frame grew the
+  // document to 164x106 while the only footprint the shell had ever been told was 64x31. One
+  // reading, taken at the earliest possible moment, then held forever.
+  //
+  // So the frame document observes ITSELF. Any component — one that implements the seam, one that
+  // does not, one written next year by somebody who never read this — gets a frame that fits,
+  // because the measurement is of the document rather than of anyone's cooperation. A component
+  // that DOES emit its own footprint still wins: its report is a later event and the shell applies
+  // whichever arrived last.
+  //
+  // NO FEEDBACK LOOP, and this is the reason the stylesheet above is deliberately unconstrained:
+  // body is at max-content, which is an INTRINSIC size. The width the shell grants the iframe does
+  // not change it, so reading it back cannot feed the shell's own ceiling into the number it is
+  // reading. Constrain the body and this observer would oscillate.
+  const report = () => {
     const r = document.body.getBoundingClientRect();
-    relay("sv:footprint", { width: Math.ceil(r.width), height: Math.ceil(r.height) });
-  });
+    const w = Math.ceil(r.width);
+    const h = Math.ceil(r.height);
+    if (w === report.w && h === report.h) return; // only on change, or every scroll is a resize
+    report.w = w;
+    report.h = h;
+    relay("sv:footprint", { width: w, height: h });
+  };
+  requestAnimationFrame(report);
+  try {
+    // Coalesced to one report per frame: a mount can fire several mutations in a row, and the shell
+    // repositioning per mutation is visible as a stutter on open.
+    let queued = false;
+    new ResizeObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; report(); });
+    }).observe(document.body);
+  } catch {}
 
   window.__summoned = { tag: SPEC.tag, token: TOKEN };
 </script>

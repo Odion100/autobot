@@ -77,7 +77,42 @@ app.whenReady().then(async () => {
   const res = summoner.summon(tab, { tag: "sv-button", attrs: { label: "drag me" } }, 300, 200);
   const token = res && res.token;
   out.summon = res;
-  await sleep(2200); // the bundle loads and the first footprint lands
+
+  // WAIT FOR THE COMPONENT TO ACTUALLY BE THERE, AND SAY SO IF IT NEVER IS.
+  //
+  // This was a fixed 2.2s sleep, which is a guess about how long a bundle takes to load — and the
+  // guess is wrong exactly when the machine is busy, which is also when somebody is most likely to
+  // be running this. Measured: a run where the sleep expired first left the frame at its DEFAULT
+  // 380x520, the vertical drag then clamped against the viewport, and the smoke reported FAIL on a
+  // seam that was working perfectly. A test that cannot tell "broken" from "I never got to it"
+  // reports the first and means the second.
+  const DEFAULT = { w: 380, h: 520 };
+  let mounted = false;
+  for (let i = 0; i < 40 && !mounted; i += 1) {
+    await sleep(400);
+    const b = await win.webContents
+      .executeJavaScript(`(() => {
+         const el = document.getElementById(${JSON.stringify(res.frameId)});
+         if (!el) return null;
+         const r = el.getBoundingClientRect();
+         return [Math.round(r.width), Math.round(r.height)];
+       })()`)
+      .catch(() => null);
+    // The frame is sized to the component once its footprint lands, so a size that is no longer the
+    // shell's opening guess IS the signal that the component rendered and reported.
+    mounted = !!(b && (b[0] !== DEFAULT.w || b[1] !== DEFAULT.h));
+  }
+  out.mounted = mounted;
+  if (!mounted) {
+    console.log("SUMMONDRAG: NOT RUN — the component never reported a footprint, so nothing below was exercised.");
+    console.log("  The frame sat at the shell's default 380x520. Usually the bundle not loading, or this process");
+    console.log("  throttled behind a foreground app. Re-run it with the machine idle.");
+    try { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(REPORT, JSON.stringify({ mounted: false }, null, 2)); } catch {}
+    hostServer.close();
+    transport.stop();
+    app.exit(2);
+    return;
+  }
 
   // Where the element actually is, read from the page rather than from our own bookkeeping.
   const box = () =>
@@ -122,10 +157,22 @@ app.whenReady().then(async () => {
   //
   // (Real input, deliberately. `element.dispatchEvent` skips hit-testing entirely, so a synthesised
   // drag test passes against a control no cursor can use — a mistake that has cost a day before.)
+  // COUNT ONLY THE POINTS WE INJECTED, because a REAL cursor is also on this screen.
+  //
+  // This smoke needs a visible window (sendInputEvent is delivered to a real window's input path),
+  // which means the machine's actual mouse generates pointer events into the same counters. It was
+  // green all night while nobody was at the keyboard and went red the moment somebody was: the host
+  // page recorded 24 moves it never received from this test, and the frame recorded 27 with ZERO
+  // outside its own box — the signature of a cursor resting on it rather than of a 320px drag.
+  //
+  // A count is therefore not evidence. The INJECTED COORDINATES are: every point this file sends is
+  // known exactly, so each side records the points it saw and the assertion asks whether OUR points
+  // arrived there. A stray real move lands on some other pixel and is ignored by construction,
+  // which makes the measurement valid whether or not the machine is in use.
   await win.webContents
     .executeJavaScriptInIsolatedWorld(WORLD, [{ code: `
-       window.__hostSaw = { move: 0, down: 0, up: 0 };
-       addEventListener("pointermove", () => window.__hostSaw.move++, true);
+       window.__hostSaw = { pts: [], down: 0, up: 0 };
+       addEventListener("pointermove", (e) => window.__hostSaw.pts.push(e.clientX + "," + e.clientY), true);
        addEventListener("pointerdown", () => window.__hostSaw.down++, true);
        addEventListener("pointerup", () => window.__hostSaw.up++, true);
        true` }])
@@ -134,9 +181,12 @@ app.whenReady().then(async () => {
   if (sub)
     await sub
       .executeJavaScript(`(() => {
-         window.__frameSaw = { move: 0, outside: 0 };
+         // The frame sees its own coordinate space, so what arrives here is the injected page point
+         // MINUS the frame's offset. Recorded raw and converted on the host side, where the offset
+         // is known — converting in here would bake this smoke's arithmetic into the thing measured.
+         window.__frameSaw = { pts: [], outside: 0 };
          addEventListener("pointermove", (e) => {
-           window.__frameSaw.move++;
+           window.__frameSaw.pts.push(e.clientX + "," + e.clientY);
            const r = document.documentElement.getBoundingClientRect();
            if (e.clientX < 0 || e.clientY < 0 || e.clientX > r.width || e.clientY > r.height)
              window.__frameSaw.outside++;
@@ -149,10 +199,16 @@ app.whenReady().then(async () => {
   const from = { x: grab.left + Math.round(grab.w / 2), y: grab.top + Math.round(grab.h / 2) };
   win.webContents.sendInputEvent({ type: "mouseDown", x: from.x, y: from.y, button: "left", clickCount: 1 });
   await sleep(60);
+  const injected = [];
   for (let i = 1; i <= 8; i += 1) {
-    win.webContents.sendInputEvent({ type: "mouseMove", x: from.x + i * 40, y: from.y + i * 25 });
+    const pt = { x: from.x + i * 40, y: from.y + i * 25 };
+    injected.push(pt);
+    win.webContents.sendInputEvent({ type: "mouseMove", x: pt.x, y: pt.y });
     await sleep(40);
   }
+  // The same points as the FRAME would see them: page coordinates minus the frame's own offset.
+  const ourPointsInFrame = injected.map((pt) => `${pt.x - grab.left},${pt.y - grab.top}`);
+  const ourPointsInPage = injected.map((pt) => `${pt.x},${pt.y}`);
   win.webContents.sendInputEvent({ type: "mouseUp", x: from.x + 320, y: from.y + 200, button: "left", clickCount: 1 });
   await sleep(150);
 
@@ -169,7 +225,13 @@ app.whenReady().then(async () => {
   // CONTROL — the same gesture pressed on the host page, so a host count of zero above means
   // "capture kept it in the frame" and not "the listener never worked".
   win.webContents.sendInputEvent({ type: "mouseDown", x: 60, y: 620, button: "left", clickCount: 1 });
-  for (let i = 1; i <= 5; i += 1) { win.webContents.sendInputEvent({ type: "mouseMove", x: 60 + i * 30, y: 620 }); await sleep(40); }
+  const controlPoints = [];
+  for (let i = 1; i <= 5; i += 1) {
+    const pt = { x: 60 + i * 30, y: 620 };
+    controlPoints.push(`${pt.x},${pt.y}`);
+    win.webContents.sendInputEvent({ type: "mouseMove", x: pt.x, y: pt.y });
+    await sleep(40);
+  }
   win.webContents.sendInputEvent({ type: "mouseUp", x: 210, y: 620, button: "left", clickCount: 1 });
   await sleep(150);
   out.control = await win.webContents
@@ -241,15 +303,67 @@ app.whenReady().then(async () => {
     .executeJavaScript(`!document.getElementById(${JSON.stringify(res.frameId)})`)
     .catch(() => null);
 
+  // ---- IS THIS RUN EVEN ADMISSIBLE? ------------------------------------------------------------
+  // THE INJECTED GESTURE SHARES ONE INPUT PIPELINE WITH THE MACHINE'S REAL MOUSE, and pointer
+  // CAPTURE is global state. So a real click anywhere, while this is mid-drag, ends the capture that
+  // the whole measurement depends on — and the remaining injected moves go to whatever is under
+  // them instead of to the frame that received the mousedown.
+  //
+  // Measured, the second time this ran with somebody at the keyboard: all eight injected points
+  // turned up in the HOST page's list, the frame saw only fractional coordinates from a resting
+  // cursor, and a `pointerup` arrived that this file never sent. Reported as FAIL, it reads as "the
+  // design is wrong" — a lie, and the more expensive direction than hanging, because somebody acts
+  // on it.
+  //
+  // So the run DECLARES ITSELF INADMISSIBLE rather than returning a verdict about the design. The
+  // assertions that drive the seam directly are unaffected and still reported; only the three that
+  // need a real pointer are withheld, and they are withheld by name.
+  const ourPage = new Set(ourPointsInPage);
+  const hostPts = out.whoSawTheDrag.host?.pts || [];
+  const framePts = out.whoSawTheDrag.frame?.pts || [];
+  const foreignOnHost = hostPts.filter((pt) => !ourPage.has(pt));
+  const strayRelease = (out.whoSawTheDrag.host?.up || 0) > 0; // we send no mouseUp before reading
+
+  // AND THE OPPOSITE FAILURE, WHICH IS THE ONE THAT PASSES VACUOUSLY.
+  //
+  // Contamination is extra events. This is MISSING ones: throttled behind a foreground app, this
+  // process delivered ONE of eight injected moves. `hostSawNothing` was then true — not because
+  // capture kept the gesture in the frame, but because the gesture never happened. A test whose
+  // central assertion is "X did not see our points" is satisfied by our points existing nowhere, so
+  // it MUST first prove they existed somewhere.
+  //
+  // (I caught exactly this shape reviewing somebody else's proof hours earlier — an uncomputed
+  // field making `!undefined` true — and then shipped it in my own. The check is cheap: count what
+  // arrived, on either side, before reading anything into where it arrived.)
+  const delivered = ourPointsInPage.filter((p, i) => hostPts.includes(p) || framePts.includes(ourPointsInFrame[i])).length;
+  const controlDelivered = controlPoints.filter((p) => (out.control?.pts || []).includes(p)).length;
+  const inputDropped = delivered < ourPointsInPage.length || controlDelivered < controlPoints.length;
+
+  const contaminated = foreignOnHost.length > 0 || strayRelease || inputDropped;
+
   const v = {
     // the component's own deltas are applied exactly — one of them, and thirty of them
     insideMoveExact: out.insideMove.dx === 60 && out.insideMove.dy === 40,
     longRunExact: out.longRun.exact,
-    // THE MEASUREMENT THE DESIGN RESTS ON: capture keeps a cross-frame drag in the frame
-    hostSawNothing: !!(out.whoSawTheDrag.host && out.whoSawTheDrag.host.move === 0 && out.whoSawTheDrag.host.down === 0),
-    frameSawItAll: !!(out.whoSawTheDrag.frame && out.whoSawTheDrag.frame.move >= 8 && out.whoSawTheDrag.frame.outside >= 8),
+    // THE MEASUREMENT THE DESIGN RESTS ON: capture keeps a cross-frame drag in the frame. Asked of
+    // OUR points rather than of a count, so a cursor resting on the screen cannot answer it.
+    hostSawNothing: !!(
+      out.whoSawTheDrag.host &&
+      out.whoSawTheDrag.host.down === 0 &&
+      ourPointsInPage.every((p) => !out.whoSawTheDrag.host.pts.includes(p))
+    ),
+    frameSawItAll: !!(
+      out.whoSawTheDrag.frame &&
+      ourPointsInFrame.every((p) => out.whoSawTheDrag.frame.pts.includes(p)) &&
+      out.whoSawTheDrag.frame.outside >= 8
+    ),
     // ...and the control that stops the line above meaning "the listener was broken"
-    controlProvesTheListener: !!(out.control && out.control.move >= 5 && out.control.down >= 1),
+    // The control asks for ITS OWN points by name, exactly as the line above does — otherwise it
+    // would be a weaker check than the thing it exists to control for, and a stray real move could
+    // satisfy it.
+    controlProvesTheListener: !!(
+      out.control && out.control.pts && controlPoints.every((p) => out.control.pts.includes(p))
+    ),
     // nothing of the shell's is left listening in a page it was only lent
     noTrackerInstalled: out.noTrackerInstalled === true,
     // the shell is the only mover, so a reposition never snaps the frame away from the user
@@ -259,11 +373,39 @@ app.whenReady().then(async () => {
     idleMoveIgnored: out.idleMove.still,
     removed: out.dismissed === true,
   };
-  const ok = Object.values(v).every(Boolean);
-  out.verdict = { ...v, ok };
+  // The three that need a real pointer; everything else drives the seam directly and stands.
+  const NEEDS_A_REAL_POINTER = ["hostSawNothing", "frameSawItAll", "controlProvesTheListener"];
+  if (contaminated) for (const k of NEEDS_A_REAL_POINTER) v[k] = "not measured — the machine was in use";
+
+  const judged = Object.entries(v).filter(([, val]) => typeof val === "boolean");
+  const ok = judged.every(([, val]) => val);
+  out.verdict = { ...v, contaminated, ok };
+  out.contamination = contaminated
+    ? {
+        why: inputDropped
+          ? "injected input was DROPPED — this process is throttled, so nothing was exercised"
+          : "a real mouse was on this machine during the drag",
+        delivered: `${delivered}/${ourPointsInPage.length} drag points, ${controlDelivered}/${controlPoints.length} control points`,
+        foreignPointsOnHost: foreignOnHost.length,
+        strayRelease,
+        sample: foreignOnHost.slice(0, 4),
+      }
+    : null;
 
   try { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(REPORT, JSON.stringify(out, null, 2)); } catch {}
-  console.log("SUMMONDRAG:", ok ? "PASS" : "FAIL", JSON.stringify(v));
+  // THREE OUTCOMES, NOT TWO. "Could not be measured" is its own answer and gets its own exit code,
+  // because collapsing it into PASS hides a gap and collapsing it into FAIL invents a regression.
+  console.log(
+    "SUMMONDRAG:",
+    contaminated ? (ok ? "PARTIAL — the real-pointer half was NOT MEASURED" : "FAIL") : ok ? "PASS" : "FAIL",
+    JSON.stringify(v)
+  );
+  if (contaminated)
+    console.log(
+      "  NOT A VERDICT ON THE DESIGN —",
+      JSON.stringify(out.contamination),
+      "\n  Re-run it when nobody is using the screen; the seam-driven assertions above still stand."
+    );
   console.log("  inside move:", JSON.stringify(out.insideMove));
   console.log("  long run:", JSON.stringify(out.longRun));
   console.log("  who saw the drag:", JSON.stringify(out.whoSawTheDrag), "| control:", JSON.stringify(out.control));
@@ -272,5 +414,6 @@ app.whenReady().then(async () => {
   console.log("  bare end:", JSON.stringify(out.bareEnd), "| idle move:", JSON.stringify(out.idleMove));
   hostServer.close();
   transport.stop();
-  app.exit(ok ? 0 : 1);
+  // 0 pass · 1 fail · 2 inadmissible, so a caller can tell "it did not run" from "it is broken".
+  app.exit(ok ? (contaminated ? 2 : 0) : 1);
 });
