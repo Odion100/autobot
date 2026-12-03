@@ -273,26 +273,19 @@ function wireContextMenu(wc) {
     // that same registry and the installer copies it in, so the list is still nobody's to maintain.
     // Read at boot and on change (catalogue.cjs), never at menu time.
     const hereTab = tabs.find((t) => t.view && !t.view.webContents.isDestroyed() && t.view.webContents === wc);
-    // A SUMMON ONLY WORKS WHERE THE ORIGIN DECLARED IT, for now. The overlay that used to serve
-    // every other page is withdrawn — his correction, and correct: a shell-owned view belongs to
-    // the window, so it persisted across tabs and belonged to no page. Rather than leave entries
-    // that look live and do nothing, the menu says why it cannot.
-    const entitled = !!(summoner && summoner.declares(hereTab));
-    const agentItems = defs.list().map((d) => ({
-      label: d.name || d.id,
-      click: () => {
-        try {
-          // NOT `embedded`. His correction after using it: he expected "the agent that you can move
-          // around, open up" — the floating, draggable bot — and got a stuck little box in one
-          // corner. `embedded` is documented as "a tight fill that hides the hovering agent, for a
-          // drop-in panel", which is the opposite of a summon: it is for a host that has already
-          // decided where the chat lives. A summon has no such host, so the chat floats and the
-          // user moves it. `open` stays — pulling up the chat should show the chat, not an icon.
-          const attrs = { agent: d.projectCode || d.id, open: true };
-          summoner.summon(hereTab, { tag: "sv-agent-chat", attrs }, p.x, p.y);
-        } catch {}
-      },
-    }));
+    // THE MENU ASKS THE SUMMONER WHERE IT WOULD GO; it does not decide for itself.
+    //
+    // CORRECTED 2026-12-02. This gated the whole submenu on `summoner.declares(hereTab)` — written
+    // when the overlay was withdrawn, when a non-declaring page genuinely had nowhere to put a
+    // component. The cross-origin FRAME then replaced the overlay and served exactly those pages,
+    // and this gate was never reopened. So a plain web page — the common case, and the entire point
+    // of §2 — was told "this page cannot host a summoned component yet" while `summon()` would have
+    // given it one immediately. The whole mechanism was unreachable from the gesture that exists to
+    // reach it, which no test caught because every test called `summon()` directly.
+    //
+    // One decision, in one place: `canSummon` returns in-page for an origin that declared the
+    // capability and the frame for everything else, which is the same branch `summon()` takes.
+    const can = summoner ? summoner.canSummon(hereTab) : { ok: false, why: "summoning is not wired" };
     // THE ESCAPE HATCH, and it is deliberately not the component's. `sv:dismiss` is a component
     // ASKING to be removed, so it cannot be the only way out — one that throws before wiring its
     // handler, or never implements it, would otherwise be unremovable. That is the bug he reported
@@ -308,33 +301,30 @@ function wireContextMenu(wc) {
 
     items.push({
       label: "Summon a component",
-      submenu: entitled ? [
-        ...(agentItems.length
-          ? [{ label: "Summon agent", submenu: agentItems }]
-          : [{ label: "No agents defined yet", enabled: false }]),
-        { type: "separator" },
-        // THE REST OF THE LIBRARY, from the build's own manifest — EXCEPT the chat, which already has
-        // its own branch above. It used to appear here too as "every agent", summoning the
-        // multi-agent strip with `agent="*"`. His words killing it: "why is there an every agent
-        // injection? The tag IS an agent." He is right, and I had invented the entry rather than
-        // read it: `optionsFrom:"agents"` never yields "*" — it is mentioned in the manifest's
-        // prose as a component capability, and the menu turned prose into an option.
-        //
-        // Everything else is summoned with no attributes, because the component applies its own
-        // documented defaults and inventing values would be this menu having an opinion about
-        // components it knows nothing about.
-        ...(catalogue.list().filter((c) => c.tag !== "sv-agent-chat").length
-          ? catalogue.list()
-              .filter((c) => c.tag !== "sv-agent-chat")
-              .map((c) => ({
-                label: c.tag,
-                click: () => { try { summoner.summon(hereTab, { tag: c.tag, attrs: {} }, p.x, p.y); } catch {} },
-              }))
-          : [{ label: "No other components installed — run npm run ui:components", enabled: false }]),
-      ] : [
-        { label: "This page cannot host a summoned component yet", enabled: false },
-        { label: "— it never declared the agents capability", enabled: false },
-      ],
+      // The vocabulary is a pure function (summonMenu.cjs) so the two claims about what this menu
+      // OFFERS can be checked without a running shell. `defs.list()` is a live SYNCHRONOUS read and
+      // the catalogue was read at boot and on change — nothing here awaits, because a submenu that
+      // resolves after the click reads as broken.
+      submenu: require("./summonMenu.cjs").buildSummonSubmenu({
+        can,
+        agents: defs.list(),
+        components: catalogue.list(),
+        onAgent: (d) => {
+          try {
+            // NOT `embedded`. His correction after using it: he expected "the agent that you can
+            // move around, open up" — the floating, draggable bot — and got a stuck little box in
+            // one corner. `embedded` is documented as "a tight fill that hides the hovering agent,
+            // for a drop-in panel", which is the opposite of a summon: it is for a host that has
+            // already decided where the chat lives. A summon has no such host, so the chat floats
+            // and the user moves it. `open` stays — pulling up the chat should show the chat.
+            const attrs = { agent: d.projectCode || d.id, open: true };
+            summoner.summon(hereTab, { tag: "sv-agent-chat", attrs }, p.x, p.y);
+          } catch {}
+        },
+        onComponent: (c) => {
+          try { summoner.summon(hereTab, { tag: c.tag, attrs: {} }, p.x, p.y); } catch {}
+        },
+      }),
     });
     items.push({ type: "separator" });
     // ----- RFC-005 §7.1 — WATCH THIS VALUE ---------------------------------------------------

@@ -188,6 +188,23 @@ module.exports = function summoner({ win, registryCurrent, bounds, server }) {
 
   return {
     declares,
+
+    // WHERE A SUMMON WOULD GO, asked BEFORE the gesture. The context menu needs to know whether to
+    // offer the entry at all, and it must not re-derive the decision `summon()` makes — two copies
+    // of "can this page host one" is how a menu ends up refusing exactly the pages the mechanism was
+    // built for. Which is what happened: the menu gated on `declares` alone, written when the
+    // overlay was withdrawn and never reopened once the FRAME replaced it, so a plain web page —
+    // the common case, and the whole point of §2 — was told it could not host a summoned component
+    // while `summon()` would happily have given it one.
+    canSummon(tab) {
+      if (!tab || !tab.view || !tab.view.webContents) return { ok: false, why: "there is no page here" };
+      // An origin that declared the capability already holds the bridge legitimately, so it gets the
+      // component mounted directly and needs no transport at all.
+      if (declares(tab)) return { ok: true, where: "in-page" };
+      // Everything else gets the cross-origin frame, which is what needs the transport running.
+      if (!server) return { ok: false, why: "the summon transport is not running" };
+      return { ok: true, where: "frame" };
+    },
     isOpen: () => frames.size > 0,
 
     // A frame lives in the PAGE, so the page's own layout carries it — nothing to reposition when

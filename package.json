@@ -27,6 +27,7 @@
     "smoke:summon-drag": "electron electron/summon-drag-smoke.cjs",
     "smoke:summon-server": "node --test tests/summon-server.js",
     "smoke:summon-teardown": "node --test tests/summon-teardown.js",
+    "smoke:summon-menu": "node --test tests/summon-menu.js",
     "smoke:sensor": "node --test tests/summon-sensor.js",
     "smoke:origin-rule": "node --test tests/summon-origin.js",
     "smoke:presence": "node --test tests/presence-relay.js",
