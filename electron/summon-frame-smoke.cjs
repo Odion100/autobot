@@ -28,7 +28,24 @@ app.whenReady().then(async () => {
 
   const events = [];
   let summoner = null;
+  // A FAKE SUBSTRATE, and the distinction matters. Faking a session to claim "the live chat works"
+  // would prove the fake — that road was tried and abandoned earlier today. What is under test here
+  // is the BRIDGE: does a chat mounted in a summoned frame clear its host gate, call open, receive
+  // its backlog, and render a pushed event? Those are the transport's job. Whether a real Claude
+  // session answers is the shell's, and no harness can stand in for it.
+  let pushEvent = null;
+  const fakeAgent = {
+    list: () => [{ key: "autobot:probe", projectCode: "autobot", sessionId: "probe-1" }],
+    open: async (opts) => ({ key: `${opts.projectCode}:probe` }),
+    history: () => [{ kind: "text", role: "user", text: "a line from the backlog" }],
+    send: () => {},
+    interrupt: () => {},
+    answerPermission: () => {},
+    subscribe: (_key, cb) => { pushEvent = cb; return () => { pushEvent = null; }; },
+  };
+
   const transport = require("./summonServer.cjs")({
+    agent: fakeAgent,
     onEvent: (token, type, detail) => {
       events.push({ type, detail });
       try { summoner && summoner.onFrameEvent(token, type, detail); } catch {}
@@ -97,6 +114,47 @@ app.whenReady().then(async () => {
   out.events = events.map((e) => e.type);
   out.footprint = events.find((e) => e.type === "sv:footprint") || null;
 
+  // ---- THE CHAT, OVER THE BRIDGE -----------------------------------------------------------------
+  const chat = summoner.summon(tab, { tag: "sv-agent-chat", attrs: { agent: "autobot", open: true } }, 400, 90);
+  out.chat = { summoned: chat };
+  await new Promise((r) => setTimeout(r, 4000));
+  const chatFrame = (win.webContents.mainFrame.frames || []).find(
+    (f) => f.url.includes(`:${summonPort}/`) && f.url.includes(chat.token)
+  );
+  out.chat.inside = chatFrame
+    ? await chatFrame
+        .executeJavaScript(`(() => {
+           const el = document.querySelector("sv-agent-chat");
+           const sr = el && el.shadowRoot;
+           const t = (sr && sr.textContent) || "";
+           return {
+             mounted: !!el,
+             // THE HOST GATE. Without a bridge the chat says it is not inside the browser — the
+             // exact message this whole transport exists to stop producing.
+             bridgeShape: typeof (window.systemview && window.systemview.agent && window.systemview.agent.open),
+             notInsideBrowser: /isn.t running inside the browser/i.test(t),
+             sawBacklog: /a line from the backlog/.test(t),
+             textareas: sr ? sr.querySelectorAll("textarea").length : 0,
+             text: t.replace(/\s+/g, " ").slice(0, 160),
+           };
+         })()`)
+        .catch((e) => ({ error: String((e && e.message) || e) }))
+    : { error: "the chat frame is not among the page's subframes" };
+
+  // ...and a streamed event must reach the transcript, which is what SSE is carrying.
+  if (pushEvent) { try { pushEvent({ kind: "text", role: "assistant", text: "streamed-through-sse" }); } catch {} }
+  await new Promise((r) => setTimeout(r, 1500));
+  out.chat.afterPush = chatFrame
+    ? await chatFrame
+        .executeJavaScript(`(() => {
+           const sr = document.querySelector("sv-agent-chat")?.shadowRoot;
+           const t = (sr && sr.textContent) || "";
+           return { sawStreamed: /streamed-through-sse/.test(t), text: t.replace(/\s+/g, " ").slice(-160) };
+         })()`)
+        .catch(() => null)
+    : null;
+  summoner.dismiss(chat.token);
+
   // ---- REMOVAL: the element goes AND every route dies ---------------------------------------------
   const token = res && res.token;
   summoner.dismiss(token);
@@ -114,14 +172,35 @@ app.whenReady().then(async () => {
   const mounted = !!(out.inside && out.inside.mounted && out.inside.hosted);
   const sized = !!(out.footprint && out.footprint.detail && out.footprint.detail.width > 0);
   const removed = out.afterDismiss.frameGone === true && out.afterDismiss.routeDead === 404;
-  const ok = out.originsDiffer && crossOrigin && windowSealed && mounted && sized && removed;
+  // The chat's own half: the gate cleared and the backlog arrived THROUGH the synthesised bridge.
+  const ci = out.chat.inside || {};
+  const chatBridged = ci.bridgeShape === "function" && ci.mounted === true && ci.notInsideBrowser === false;
+  const chatBacklog = ci.sawBacklog === true;
+  const chatStreamed = !!(out.chat.afterPush && out.chat.afterPush.sawStreamed);
+  // TWO VERDICTS, BECAUSE THEY BELONG TO DIFFERENT HALVES — and collapsing them would either hide a
+  // real transport failure behind a chat caveat, or leave this permanently red for something the
+  // transport does not own.
+  //
+  // THE TRANSPORT'S: the frame is cross-origin and sealed, the component mounts hosted, the
+  // footprint is applied, removal is real, and a chat mounted in it CLEARS ITS HOST GATE — it no
+  // longer reports "not running inside the browser", which is the message this whole mechanism
+  // exists to stop producing. That is the exit code.
+  const ok = out.originsDiffer && crossOrigin && windowSealed && mounted && sized && removed && chatBridged;
 
-  out.verdict = { crossOrigin, windowSealed, mounted, sized, removed, ok };
+  // THE CHAT'S: whether auto-attach completes against the sessions() rows the transport hands it.
+  // Reported, never asserted here. Measured 2026-12-02: the gate clears and the stream is reachable,
+  // but the chat still says it is not attached and the backlog does not render — so the handshake
+  // wants something this shape is not giving it. That is systemview's to answer, and guessing at it
+  // is exactly what asking beat last time.
+  out.verdict = { crossOrigin, windowSealed, mounted, sized, removed, chatBridged, ok };
+  out.chatAttach = { backlogRendered: chatBacklog, streamedTextSeen: chatStreamed };
   try { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(REPORT, JSON.stringify(out, null, 2)); } catch {}
   console.log("SUMMONFRAME:", ok ? "PASS" : "FAIL", JSON.stringify(out.verdict));
+  console.log("  CHAT ATTACH (not this smoke's to assert):", JSON.stringify(out.chatAttach));
   console.log("  host→frame:", out.host.reach, "|", out.host.reachWindow);
   console.log("  inside:", JSON.stringify(out.inside));
   console.log("  events:", out.events.join(","), "| after dismiss:", JSON.stringify(out.afterDismiss));
+  console.log("  chat:", JSON.stringify(out.chat.inside), "| streamed:", JSON.stringify(out.chat.afterPush));
   hostServer.close();
   transport.stop();
   app.exit(ok ? 0 : 1);
