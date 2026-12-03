@@ -28,7 +28,10 @@ const crypto = require("crypto");
 const VENDOR = path.join(__dirname, "ui", "vendor", "sv-components");
 const MIME = { ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".map": "application/json" };
 
-module.exports = function summonServer({ onEvent = () => {} } = {}) {
+// `agent` is injected rather than required here so the transport can be tested without a live
+// session substrate — and so the ONE place that decides what a summoned frame may reach is this
+// file, not a module it happens to import.
+module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}) {
   const live = new Map(); // token -> { tag, attrs }
   let server = null;
   let port = 0;
@@ -62,6 +65,57 @@ module.exports = function summonServer({ onEvent = () => {} } = {}) {
   for (const type of ["sv:footprint", "sv:drag", "sv:dismiss"])
     addEventListener(type, (e) => relay(type, e.detail), true);
 
+  // THE BRIDGE, SYNTHESISED OVER HTTP — because this frame has no preload and never can: a preload
+  // belongs to the WebContents, and the tab that owns this page has none. Measured before it was
+  // written. The chat gates on typeof window.systemview.agent.open === "function" and nothing else,
+  // so this is the shape that matters.
+  const call = (method, ...args) =>
+    fetch("/a/" + TOKEN, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ method, args }),
+    })
+      .then((r) => r.json())
+      .then((r) => { if (r.error) throw new Error(r.error); return r.value; });
+
+  // ONE STREAM FOR THE FRAME, fanned out by key here. SSE is the only push a plain document already
+  // has — no preload, no socket library, no polling — and the chat needs a live transcript or it is
+  // a screenshot of a conversation.
+  const listeners = new Map(); // key -> Set<cb>
+  const stream = new EventSource("/s/" + TOKEN);
+  stream.onmessage = (m) => {
+    let msg = null;
+    try { msg = JSON.parse(m.data); } catch { return; }
+    const set = listeners.get(msg && msg.key);
+    if (set) for (const cb of set) { try { cb(msg.event); } catch {} }
+  };
+
+  const transportFor = (key) => ({
+    key,
+    onEvent(cb) {
+      let set = listeners.get(key);
+      if (!set) listeners.set(key, (set = new Set()));
+      set.add(cb);
+      return () => set.delete(cb);
+    },
+    send: (text, images) => call("send", key, text, images),
+    interrupt: () => call("interrupt", key),
+    answerPermission: (id, allow, message) => call("answerPermission", key, id, allow, message),
+  });
+
+  window.systemview = {
+    agent: {
+      sessions: () => call("sessions"),
+      async open(opts) {
+        const r = await call("open", opts || {});
+        return { ...transportFor(r.key), history: r.history };
+      },
+      // The lease rides this frame too, once the hub has the module. Until then null is the honest
+      // answer and the consumer's never-heard degrade speaks, which is what both halves agreed.
+      presence: { on: () => () => {}, holder: async () => null },
+    },
+  };
+
   try {
     await import("/b/" + TOKEN + "/lib.entry.js");
   } catch (e) {
@@ -89,6 +143,41 @@ module.exports = function summonServer({ onEvent = () => {} } = {}) {
   window.__summoned = { tag: SPEC.tag, token: TOKEN };
 </script>
 </body></html>`;
+
+  // WHAT A SUMMONED FRAME MAY REACH, and it is deliberately NARROWER than what an app tab gets.
+  // A tab's bridge answers about every agent in the shell; a summon was made for ONE, named in its
+  // own spec, so this surface only ever answers about that one. A token leaking would leak a single
+  // conversation rather than the whole session substrate — and more usefully, a bug here cannot
+  // quietly widen into "any frame can read any agent", because the agent is not a parameter.
+  const agentOf = (entry) => (entry.spec && entry.spec.attrs && entry.spec.attrs.agent) || null;
+
+  const callAgent = async (entry, method, args) => {
+    if (!agent) throw new Error("no agent substrate");
+    const code = agentOf(entry);
+    if (!code || code === "*") throw new Error("this frame was not summoned for a single agent");
+    entry.keys = entry.keys || new Set();
+
+    if (method === "sessions") {
+      // Only this agent's rows. The chat matches projectCode against a live sessionId to decide
+      // whether to JOIN rather than start, so this is exactly what it needs and nothing more.
+      return (agent.list() || []).filter((r) => r && r.projectCode === code);
+    }
+    if (method === "open") {
+      // THE AGENT IS NOT A PARAMETER. Whatever the frame asks for, it gets the agent its token was
+      // minted for — so a compromised frame cannot pivot to another conversation.
+      const opts = { ...(args[0] || {}), projectCode: code };
+      const s = await agent.open(opts);
+      entry.keys.add(s.key);
+      return { key: s.key, history: agent.history(s.key) };
+    }
+    // Everything else acts on a key, and only on a key THIS frame opened.
+    const key = args[0];
+    if (!entry.keys.has(key)) throw new Error("not this frame's session");
+    if (method === "send") return void agent.send(key, args[1], args[2]) || { ok: true };
+    if (method === "interrupt") return agent.interrupt(key);
+    if (method === "answerPermission") return agent.answerPermission(key, args[1], args[2], args[3]);
+    throw new Error(`unknown method ${method}`);
+  };
 
   const send = (res, code, type, body) => {
     res.writeHead(code, {
@@ -123,6 +212,56 @@ module.exports = function summonServer({ onEvent = () => {} } = {}) {
             .readFile(abs)
             .then((buf) => send(res, 200, MIME[path.extname(abs)] || "application/octet-stream", buf))
             .catch(() => send(res, 404, "text/plain", "no"));
+        }
+
+        // THE EVENT STREAM. A chat is useless without one, and SSE is the only push a plain
+        // document already has — no preload, no socket library, no polling. One stream per frame;
+        // it carries events for the sessions THAT FRAME opened and nothing else.
+        if (kind === "s") {
+          res.writeHead(200, {
+            "content-type": "text/event-stream",
+            "cache-control": "no-store",
+            connection: "keep-alive",
+          });
+          res.write(": open\n\n");
+          entry.stream = res;
+          entry.offs = entry.offs || [];
+          const push = (ev) => {
+            try { res.write(`data: ${JSON.stringify(ev)}\n\n`); } catch {}
+          };
+          entry.pushEvent = push;
+          // A client that goes away must take its subscriptions with it, or the substrate keeps
+          // feeding a dead socket for the life of the shell.
+          req.on("close", () => {
+            for (const off of entry.offs || []) { try { off(); } catch {} }
+            entry.offs = [];
+            entry.stream = null;
+          });
+          return;
+        }
+
+        if (kind === "a" && req.method === "POST") {
+          let body = "";
+          req.on("data", (c) => { body += c; if (body.length > 256_000) req.destroy(); });
+          req.on("end", async () => {
+            let msg = null;
+            try { msg = JSON.parse(body); } catch {}
+            if (!msg || !msg.method) return send(res, 400, "application/json", JSON.stringify({ error: "no method" }));
+            try {
+              const value = await callAgent(entry, msg.method, msg.args || []);
+              // Subscribing is the shell's job, not the frame's: the moment a session is opened
+              // under this token its events start flowing down the stream already established.
+              if (msg.method === "open" && agent.subscribe && entry.pushEvent) {
+                const key = value.key;
+                entry.offs = entry.offs || [];
+                entry.offs.push(agent.subscribe(key, (ev) => entry.pushEvent({ key, event: ev })));
+              }
+              send(res, 200, "application/json", JSON.stringify({ value }));
+            } catch (e) {
+              send(res, 200, "application/json", JSON.stringify({ error: String((e && e.message) || e) }));
+            }
+          });
+          return;
         }
 
         if (kind === "e" && req.method === "POST") {

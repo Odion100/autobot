@@ -177,6 +177,12 @@ const catalogue = require("./catalogue.cjs");
 let summoner = null;
 let summonTransport = null;
 
+// A SUMMONED CHAT JOINS A SESSION THAT ALREADY EXISTS — it is pulling up an agent the user already
+// has, not starting one somewhere new. So the cwd comes from the project registry exactly as the
+// agent host resolves it, and an unknown project is a refusal rather than a guess at $HOME (the
+// trap `agents/host.cjs` records: "run in that project's root" silently became the home folder).
+const resolveSummonCwd = (projectCode) => require("./agents/host.cjs").resolveCwd(projectCode, null);
+
 // WHERE THE ACTIVE PAGE ACTUALLY SITS, in the same coordinate space `layout()` uses for tabs. The
 // context menu reports x/y relative to the PAGE, so an overlay placed at those numbers without this
 // offset lands under the tab strip and behind the dock.
@@ -928,6 +934,19 @@ app.whenReady().then(async () => {
   // makes a summoned frame cross-origin to its host BY CONSTRUCTION rather than by anyone checking.
   summonTransport = require("./summonServer.cjs")({
     onEvent: (token, type, detail) => { try { summoner && summoner.onFrameEvent(token, type, detail); } catch {} },
+    // THE SUBSTRATE, PASSED IN RATHER THAN REACHED FOR. The transport decides who may touch what —
+    // a summoned frame only ever sees the ONE agent its token was minted for, and the agent is not
+    // a parameter it can change. Injecting it is also what makes that provable without a live
+    // session: the test drives the same surface against a fake one.
+    agent: {
+      list: () => sessions.list(),
+      open: (opts) => sessions.open({ ...opts, cwd: resolveSummonCwd(opts.projectCode) }),
+      history: (key) => sessions.history(key),
+      send: (key, text, images) => sessions.send(key, text, images),
+      interrupt: (key) => sessions.interrupt(key),
+      answerPermission: (key, id, allow, message) => sessions.answerPermission(key, id, allow, message),
+      subscribe: (key, cb) => sessions.subscribe(key, cb),
+    },
   });
   summonTransport.start().then((p) => console.log(`[summon] transport on 127.0.0.1:${p}`)).catch(() => {});
 

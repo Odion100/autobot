@@ -368,4 +368,7 @@ function register(surfaceOf) {
   });
 }
 
-module.exports = { register };
+// EXPORTED so the summon transport resolves cwd the same way this host does. A second copy of
+// "where does this agent run" is exactly the shape that drifts: the refusal for an unknown project
+// is the load-bearing part (home was silently substituted once), and it must not exist twice.
+module.exports = { register, resolveCwd };

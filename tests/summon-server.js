@@ -100,3 +100,65 @@ test("the transport refuses everything without a live token, and removal is real
   console.log(`  port=${port} tokens=${S.count()} events=${events.map((e) => e.type).join(",")}`);
   S.stop();
 });
+
+test("the agent surface is scoped to the ONE agent the token was minted for", async () => {
+  // A FAKE SUBSTRATE, injected — which is why the server takes `agent` rather than requiring
+  // sessions.cjs. The point under test is who may reach what, and that must be provable without a
+  // live Claude session, or it would only ever be tested by hand.
+  const opened = [];
+  const subs = new Map();
+  const S = summonServer({
+    agent: {
+      list: () => [
+        { key: "autobot:1", projectCode: "autobot", sessionId: "s-1" },
+        { key: "systemview-test:9", projectCode: "systemview-test", sessionId: "s-9" },
+      ],
+      open: async (opts) => { opened.push(opts); return { key: `${opts.projectCode}:1` }; },
+      history: () => [{ kind: "text", text: "earlier" }],
+      send: (key, text) => subs.get(key)?.({ kind: "text", text: `echo:${text}` }),
+      interrupt: () => "interrupted",
+      answerPermission: () => "answered",
+      subscribe: (key, cb) => { subs.set(key, cb); return () => subs.delete(key); },
+    },
+  });
+  const port = await S.start();
+  const { token } = S.mint({ tag: "sv-agent-chat", attrs: { agent: "autobot", open: true } });
+  const call = (method, ...args) =>
+    fetch(`http://127.0.0.1:${port}/a/${token}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ method, args }),
+    }).then((r) => r.json());
+
+  // ---- sessions() sees ONLY this agent ----------------------------------------------------------
+  const rows = (await call("sessions")).value;
+  assert.strictEqual(rows.length, 1, `a summoned frame must not enumerate other agents: ${JSON.stringify(rows)}`);
+  assert.strictEqual(rows[0].projectCode, "autobot");
+
+  // ---- THE AGENT IS NOT A PARAMETER -------------------------------------------------------------
+  // The frame asking for a different agent must still get its own. If this ever regresses, a token
+  // for one conversation becomes a token for all of them, and nothing visible changes.
+  const r = await call("open", { projectCode: "systemview-test", sneaky: true });
+  assert.strictEqual(r.value.key, "autobot:1");
+  assert.strictEqual(opened[0].projectCode, "autobot", "the token's agent must override what was asked for");
+  assert.deepStrictEqual(r.value.history, [{ kind: "text", text: "earlier" }], "open carries the backlog");
+
+  // ---- a key this frame did not open is refused -------------------------------------------------
+  const stolen = await call("send", "systemview-test:9", "hello");
+  assert.match(stolen.error || "", /not this frame/, "a frame must not act on another frame's session");
+
+  // ---- an unknown method is refused rather than reaching the substrate --------------------------
+  assert.match((await call("kill", "autobot:1")).error || "", /unknown method/);
+
+  // ---- and a frame summoned for the multi-agent strip gets NO agent surface at all --------------
+  const strip = S.mint({ tag: "sv-agent-chat", attrs: { agent: "*" } });
+  const stripCall = await fetch(`http://127.0.0.1:${port}/a/${strip.token}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ method: "sessions", args: [] }),
+  }).then((x) => x.json());
+  assert.match(stripCall.error || "", /not summoned for a single agent/);
+
+  console.log(`  scoped: sessions=${rows.length} openedAs=${opened[0].projectCode} stolen="${stolen.error}"`);
+  S.stop();
+});
