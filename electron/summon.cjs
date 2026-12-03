@@ -45,10 +45,15 @@ async function lease(fn, args) {
   }
 }
 
-module.exports = function summoner({ win, registryCurrent, bounds }) {
+// OUR OWN ISOLATED WORLD IN THE HOST PAGE. Measured: an isolated world shares the DOM with the
+// page but not its globals, so the frame element can be created and moved from here while the
+// page's JS cannot see the code doing it. (It CAN see the element — the DOM is shared — but an
+// element it can remove is a nuisance, not an escalation; what it must never reach is inside.)
+const WORLD = 0x5f;
+
+module.exports = function summoner({ win, registryCurrent, bounds, server }) {
   // One overlay at a time, per window. Summoning again replaces rather than stacks: two floating
   // chats over one page is a thing nobody asked for and a lease race nobody needs.
-  let open = null;
   let seq = 0;
 
   // EVERY LIVE INSTANCE, BOTH KINDS, IN ONE BOOK — and that is the point rather than tidiness. The
@@ -57,6 +62,94 @@ module.exports = function summoner({ win, registryCurrent, bounds }) {
   // never claimed would be permanently mute next to an overlay that always speaks, and it would
   // look like the lease working.
   const instances = new Map(); // instanceId -> { agentCode, kind, tabId }
+  // Every live summoned frame, by token. The token is both the capability and the handle: dropping
+  // it at the server and removing the element here are the two halves of one removal.
+  const frames = new Map();
+
+  const inWorld = (wc, code) => {
+    try { return wc.executeJavaScriptInIsolatedWorld(WORLD, [{ code }]); } catch { return Promise.resolve(null); }
+  };
+
+  // THE SHELL CLAMPS WHAT IT GRANTS, never what the component measures. The frame's own document is
+  // deliberately unconstrained so the footprint it reports is NATURAL; if the clamp were applied
+  // there instead, the shell's ceiling would feed back into the number it is reading and the frame
+  // would settle a resize late on every open, or oscillate.
+  // NO MINIMUM SIZE, and that is a correction rather than an omission. The first version floored the
+  // frame at 80x60, which made a 101x31 button sit in a 101x60 frame — 29px of TRANSPARENT IFRAME
+  // below it, lying over the host page and swallowing every click that landed there. An invisible
+  // rectangle intercepting input is exactly the bug he reported about the overlay, in miniature, so
+  // the frame fits the component exactly and anything else is a floor on his page's usability.
+  //
+  // The ceiling stays: the shell clamps what it GRANTS so no component can cover a page it was
+  // summoned into. It is deliberately not applied where the component measures — see the frame's
+  // own stylesheet — or the shell's limit would feed back into the number it is reading.
+  const clamp = (f, w, h) => {
+    const b = bounds();
+    return {
+      w: Math.max(0, Math.min(Math.round(w) || 0, b.width - 16)),
+      h: Math.max(0, Math.min(Math.round(h) || 0, b.height - 16)),
+    };
+  };
+
+  // THE HOST-SIDE TRACKER. The frame is sized to its component, so a drag that moves faster than
+  // the frame does puts the pointer OUTSIDE it — and from that moment the host page receives the
+  // pointer events, not the frame. Without this the drag sticks after a few pixels, intermittently,
+  // worse on a fast flick: the kind of bug that reads as jank rather than as a boundary.
+  const startDrag = (f) =>
+    inWorld(f.wc, `(() => {
+      const el = document.getElementById(${JSON.stringify(f.frameId)});
+      if (!el) return false;
+      if (window.__svDrag) window.__svDrag();
+      let off = null;
+      const move = (ev) => {
+        const r = el.getBoundingClientRect();
+        if (!off) off = { x: ev.clientX - r.left, y: ev.clientY - r.top };
+        el.style.left = Math.round(ev.clientX - off.x) + "px";
+        el.style.top = Math.round(ev.clientY - off.y) + "px";
+      };
+      // POINTERUP AND BLUR BOTH END IT. A drag that ends because the window lost focus must still
+      // tear the tracker down, or the page keeps a listener nobody owns.
+      const stop = () => { if (window.__svDrag) window.__svDrag(); };
+      addEventListener("pointermove", move, true);
+      addEventListener("pointerup", stop, true);
+      addEventListener("pointercancel", stop, true);
+      addEventListener("blur", stop, true);
+      window.__svDrag = () => {
+        removeEventListener("pointermove", move, true);
+        removeEventListener("pointerup", stop, true);
+        removeEventListener("pointercancel", stop, true);
+        removeEventListener("blur", stop, true);
+        window.__svDrag = null;
+      };
+      return true;
+    })()`).catch(() => {});
+
+  // On end, read the position BACK out of the DOM rather than trusting our own arithmetic: the host
+  // tracker moved the element directly, so the shell's record is stale by exactly the part of the
+  // drag that happened outside the frame.
+  const endDrag = (f) =>
+    inWorld(f.wc, `(() => {
+      if (window.__svDrag) window.__svDrag();
+      const el = document.getElementById(${JSON.stringify(f.frameId)});
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { left: Math.round(r.left), top: Math.round(r.top) };
+    })()`)
+      .then((r) => { if (r && typeof r.left === "number") { f.left = r.left; f.top = r.top; place(f).catch(() => {}); } })
+      .catch(() => {});
+
+  const place = (f) => {
+    const b = bounds();
+    f.left = Math.max(0, Math.min(f.left, b.width - f.w));
+    f.top = Math.max(0, Math.min(f.top, b.height - f.h));
+    return inWorld(f.wc, `(() => {
+      const el = document.getElementById(${JSON.stringify(f.frameId)});
+      if (!el) return false;
+      el.style.left = ${f.left} + "px"; el.style.top = ${f.top} + "px";
+      el.style.width = ${f.w} + "px"; el.style.height = ${f.h} + "px";
+      return true;
+    })()`);
+  };
   let beat = null;
 
   // A LEASE WITHOUT A HEARTBEAT IS A LEASE THAT REAPS ITSELF. The hub promotes away from a holder
@@ -94,14 +187,6 @@ module.exports = function summoner({ win, registryCurrent, bounds }) {
     if (rec.agentCode) lease("release", [rec.agentCode, instanceId]);
   };
 
-  const destroy = () => {
-    if (!open) return;
-    const { view, instanceId } = open;
-    open = null;
-    drop(instanceId);
-    try { win.contentView.removeChildView(view); } catch {}
-    try { view.webContents.destroy(); } catch {}
-  };
 
   // DOES THIS ORIGIN ALREADY HOLD THE CAPABILITY? Mirrors the `app:grants` resolver deliberately —
   // same registry, same live read, same origin comparison — so there is one answer to "is this page
@@ -122,30 +207,19 @@ module.exports = function summoner({ win, registryCurrent, bounds }) {
 
   // Place the overlay near the cursor but never off the edge — a panel half outside the window is
   // one the user cannot read or close.
-  const place = (view, x, y, w = 420, h = 560) => {
-    const b = bounds();
-    const left = Math.max(8, Math.min(Math.round(x) + 12, b.width - w - 8));
-    const top = Math.max(8, Math.min(Math.round(y) + 12, b.height - h - 8));
-    view.setBounds({ x: b.x + left, y: b.y + top, width: w, height: h });
-  };
 
   return {
     declares,
-    isOpen: () => !!open,
-    close: destroy,
+    isOpen: () => frames.size > 0,
 
-    // Keep the overlay where it belongs when the window changes shape. Without this it stays at the
-    // old coordinates and reads as a bug in the component rather than in its host.
-    relayout: () => { if (open) place(open.view, open.x, open.y, open.w, open.h); },
+    // A frame lives in the PAGE, so the page's own layout carries it — nothing to reposition when
+    // the window resizes. What does need re-checking is that it is still on screen: a window made
+    // narrower can leave a frame off the right-hand edge, and `place` clamps it back.
+    relayout: () => { for (const f of frames.values()) place(f).catch(() => {}); },
 
     // THE SENSOR HALF OF THE LEASE (§3): the shell reports what it can see — this instance mounted,
     // took focus, lost it, went away — and the hub decides who speaks. Nothing here asserts a
     // holder, and that separation is the reason the arbiter can outlive this process.
-    noteMounted: (agentCode) => {
-      if (!open || !agentCode) return;
-      open.agentCode = agentCode;
-      track(open.instanceId, agentCode, "overlay");
-    },
 
     // THE TRANSFER EDGE, FOR IN-PAGE MOUNTS. An overlay reports its own focus because it is a view
     // with a focus event; a component living inside an app page has none the shell can see — what
@@ -163,6 +237,62 @@ module.exports = function summoner({ win, registryCurrent, bounds }) {
     noteTabClosed: (tabId) => {
       for (const [id, rec] of [...instances]) if (rec.kind === "in-page" && rec.tabId === tabId) drop(id);
     },
+
+    // ---- THE THREE LOCKED EVENTS (RFC-083 §2.2), arriving over the token'd channel --------------
+    // The shim relays them without interpreting; this is where they mean something. A component the
+    // shell has never heard of goes through exactly this path.
+    onFrameEvent(token, type, detail = {}) {
+      const f = frames.get(token);
+      if (!f) return false; // idempotent: a dropped frame's last gasp is not an error
+      if (type === "sv:footprint") {
+        const { w, h } = clamp(f, detail.width, detail.height);
+        f.w = w; f.h = h;
+        place(f).catch(() => {});
+        return true;
+      }
+      if (type === "sv:drag") {
+        if (detail.phase === "start") return void startDrag(f) || true;
+        if (detail.phase === "end") return void endDrag(f) || true;
+        // A MOVE ONLY COUNTS WHILE THE POINTER IS STILL INSIDE THE FRAME. Once it leaves, the host
+        // page receives the pointer events and the host-side tracker takes over — the two are
+        // mutually exclusive by construction, which is why they can both write the same style.
+        f.left += Math.round(detail.dx || 0);
+        f.top += Math.round(detail.dy || 0);
+        place(f).catch(() => {});
+        return true;
+      }
+      if (type === "sv:dismiss") return this.dismiss(token);
+      return false;
+    },
+
+    // REMOVAL, and it has to work without the component's help — see the escape hatch below. This
+    // is the whole of it: drop the token (every route dies at once, so a frame that somehow
+    // survives is inert) and take the element out of the page.
+    dismiss(token) {
+      const f = frames.get(token);
+      if (!f) return false;
+      frames.delete(token);
+      try { server && server.drop(token); } catch {}
+      drop(`frame-${token}`);
+      inWorld(f.wc, `(() => {
+        const el = document.getElementById(${JSON.stringify(f.frameId)});
+        if (el) el.remove();
+        if (window.__svDrag) window.__svDrag();
+        return true;
+      })()`).catch(() => {});
+      return true;
+    },
+
+    // THE SHELL'S OWN WAY OUT, which never asks the component anything. `sv:dismiss` is the
+    // component REQUESTING removal, so it cannot be the only exit: a component that throws before
+    // wiring its handler, or never implements the event, would otherwise be unremovable — which is
+    // the bug he actually reported, rebuilt with ceremony.
+    dismissForTab(tabId) {
+      let n = 0;
+      for (const [token, f] of [...frames]) if (f.tabId === tabId) { this.dismiss(token); n += 1; }
+      return n;
+    },
+    liveForTab: (tabId) => [...frames.values()].filter((f) => f.tabId === tabId).length,
 
     /**
      * @param tab   the tab under the cursor (for the origin decision)
@@ -195,65 +325,36 @@ module.exports = function summoner({ win, registryCurrent, bounds }) {
           .catch((e) => ({ ok: false, why: String((e && e.message) || e) }));
       }
 
-      // THE OVERLAY IS WITHDRAWN. Odion used it and rejected it, and he was right on both counts:
-      // it was "a stuck little box in one spot" instead of the floating bot he can move, and it
-      // PERSISTED ACROSS TABS — flashing when he switched, impossible to get rid of. That second
-      // one is not a polish bug, it is the architecture showing through: a shell-owned view belongs
-      // to the WINDOW, so it outlives every page and belongs to none of them.
-      //
-      // The replacement must put the chat in the page's own DOM, and the obvious way to do that is
-      // measured shut. `electron/isolated-probe.cjs`, run against a real http page with no preload:
-      //
-      //   isolated world exists ................. yes
-      //   DOM shared with the page .............. yes
-      //   isolation holds both ways ............. yes (neither world sees the other's globals)
-      //   customElements in the isolated world .. NULL — "Cannot read properties of null"
-      //
-      // So a custom element cannot be DEFINED in an isolated world, and `<sv-agent-chat>` is a
-      // custom element. Defining it in the page's own world instead would put the component — and
-      // therefore its transport — inside reach of the page's JS, which is the one thing the origin
-      // rule forbids. (The bundle also cannot be imported from file:// into an http page.)
-      //
-      // Until that is solved, a page that did not declare `agents` is REFUSED with a reason rather
-      // than given a broken mechanism. The menu disables the entries for such a page, so this is
-      // the belt rather than the thing he meets.
-      return {
-        ok: false,
-        why: "this page did not declare the agents capability, and the in-page path for ordinary pages is being rebuilt",
-      };
-      // eslint-disable-next-line no-unreachable
-      destroy();
-      const view = new (electron().WebContentsView)({
-        webPreferences: {
-          preload: path.join(__dirname, "overlay-preload.cjs"),
-          contextIsolation: true,
-          sandbox: false,
-        },
-      });
-      const instanceId = `overlay-${++seq}-${Date.now().toString(36)}`;
-      // THE SPEC IS SET BEFORE THE LOAD, not after. The overlay page asks for it SYNCHRONOUSLY as
-      // its module script runs, so a spec assigned after `loadURL` arrives too late and the page
-      // renders its own "nothing was specified" failure — which looks like a broken component.
-      open = { view, instanceId, agentCode: null, spec, x, y, w: 420, h: 560 };
-      // the overlay confirms its own mount from the page (overlay:mounted) rather than being
-      // assumed to have worked — see noteMounted. voiceOf is the same rule either way.
-      win.contentView.addChildView(view);
-      // Transparent so the panel's own rounded corners and shadow sit over the page rather than on
-      // an opaque rectangle. (This is a VIEW property — `transparent` is a BrowserWindow option and
-      // means nothing in webPreferences.)
-      try { view.setBackgroundColor("#00000000"); } catch {}
-      place(view, x, y, open.w, open.h);
-      view.webContents.loadURL(OVERLAY_URL);
-      // Focus and blur are the lease's attention signal. A blur does NOT release — the lease
-      // follows attention between OPEN instances, and a chat the user looked away from is still
-      // open and still the only one that should speak if nothing else claimed it.
-      view.webContents.on("focus", () => { if (open && open.agentCode) lease("claim", [open.agentCode, open.instanceId]); });
-      view.webContents.on("destroyed", () => { if (open && open.view === view) destroy(); });
-      return { ok: true, where: "overlay", instanceId };
+      // THE FRAME, for every page that did not declare the capability — which is the common case
+      // and therefore the one that has to be good. The component goes into the PAGE'S OWN DOM as a
+      // cross-origin iframe: it scrolls with the page, moves when we move it, and dies with the
+      // page. The overlay it replaces was a shell-owned view, which is why it outlived every page
+      // and belonged to none — his report, and the thing this shape exists to fix.
+      if (!server) return { ok: false, why: "the summon transport is not running" };
+      const voice = voiceOf(spec);
+      const { token, url } = server.mint(spec);
+      const frameId = `sv-summoned-${token.slice(0, 8)}`;
+      const b = bounds();
+      const left = Math.max(8, Math.min(Math.round(x), b.width - 400));
+      const top = Math.max(8, Math.min(Math.round(y), b.height - 300));
+
+      frames.set(token, { tabId: tab && tab.id, frameId, wc: tab.view.webContents, left, top, w: 380, h: 520, voice });
+      inWorld(tab.view.webContents, `(() => {
+        const f = document.createElement("iframe");
+        f.id = ${JSON.stringify(frameId)};
+        f.src = ${JSON.stringify(url)};
+        f.setAttribute("title", "summoned component");
+        // A STARTING SIZE, replaced the moment the component reports its footprint. Without one the
+        // frame would be 300x150 (the UA default) for a frame and the first paint would be wrong.
+        f.style.cssText = "position:fixed;left:${left}px;top:${top}px;width:380px;height:520px;" +
+          "border:0;z-index:2147483000;background:transparent;color-scheme:normal;";
+        (document.body || document.documentElement).appendChild(f);
+        return true;
+      })()`).catch(() => {});
+
+      if (voice) track(`frame-${token}`, voice, "frame", tab && tab.id);
+      return { ok: true, where: "frame", token, frameId };
     },
 
-    // The spec the overlay page asks for synchronously as it loads.
-    specFor: (wc) => (open && open.view.webContents === wc ? open.spec || null : null),
-    setSpec: (spec) => { if (open) open.spec = spec; },
   };
 };

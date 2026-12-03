@@ -175,6 +175,7 @@ function paneRects(box, sp) {
 // overlay view in), and held here because the context menu is wired per tab and must reach it.
 const catalogue = require("./catalogue.cjs");
 let summoner = null;
+let summonTransport = null;
 
 // WHERE THE ACTIVE PAGE ACTUALLY SITS, in the same coordinate space `layout()` uses for tabs. The
 // context menu reports x/y relative to the PAGE, so an overlay placed at those numbers without this
@@ -286,6 +287,19 @@ function wireContextMenu(wc) {
         } catch {}
       },
     }));
+    // THE ESCAPE HATCH, and it is deliberately not the component's. `sv:dismiss` is a component
+    // ASKING to be removed, so it cannot be the only way out — one that throws before wiring its
+    // handler, or never implements it, would otherwise be unremovable. That is the bug he reported
+    // ("it persists on every page, I can't get rid of it") rebuilt with ceremony.
+    const summoned = summoner ? summoner.liveForTab(hereTab && hereTab.id) : 0;
+    if (summoned) {
+      items.push({
+        label: summoned === 1 ? "Remove the summoned component" : `Remove ${summoned} summoned components`,
+        click: () => { try { summoner.dismissForTab(hereTab && hereTab.id); } catch {} },
+      });
+      items.push({ type: "separator" });
+    }
+
     items.push({
       label: "Summon a component",
       submenu: entitled ? [
@@ -476,6 +490,12 @@ function addTab({ url, kind = "web", title = "", appId = null, activate = true }
   // NAVIGATION IS AMBIENT (RFC-005 §7.1). It belongs to no session, so it fans out to hooks and
   // not to feeds — every agent that carries a hook for it gets the chance to match, and nobody's
   // chat fills up with someone else's browsing.
+  // A SUMMONED FRAME BELONGS TO THE PAGE IT WAS PUT IN. The element goes with the navigation for
+  // free — it is the page's DOM — but the token and the shell's record do not, and a token left
+  // live is a route that still answers for a frame nobody can see.
+  wc.on("did-start-navigation", (_e, _u, isInPlace, isMainFrame) => {
+    if (isMainFrame && !isInPlace) { try { if (summoner) summoner.dismissForTab(tab.id); } catch {} }
+  });
   wc.on("did-navigate", (_e, url) => {
     try {
       sessions.emitAmbient({ kind: "page.navigated", url, title: wc.getTitle(), from: tab.lastUrl || "", tabId: tab.id });
@@ -514,6 +534,7 @@ function closeTab(id) {
   // correct eventually and wrong for 45 seconds — long enough for him to open another chat and
   // find it mute for no visible reason.
   try { if (summoner) summoner.noteTabClosed(id); } catch {}
+  try { if (summoner) summoner.dismissForTab(id); } catch {}
   layout();
   broadcast();
 }
@@ -620,37 +641,6 @@ ipcMain.handle("apps:components", (e, surface) => {
 // wrong one until the next toggle.
 ipcMain.on("app:theme", (e) => { e.returnValue = { dark: themeDark }; });
 
-// RFC-083 — the summon overlay's own doors. `spec` is SYNCHRONOUS because the overlay page reads it
-// as its module script runs; an awaited answer is a frame of empty panel on every summon.
-// RFC-083 §3 — THE BROADCAST'S WAY IN. The claim path is shell → hub; this is the return trip,
-// and a summoned page has no route to it of its own (it holds the agent bridge, not a SystemLynx
-// client). One relay in the shell feeds every page that asked, so a chat in an overlay hears the
-// same holder changes as one in SystemView's own window — without a hub client in arbitrary pages.
-const presenceSubs = new Set();
-const presence = require("./agents/presenceRelay.cjs")({
-  log: (m) => console.log(m),
-  deliver: (m) => {
-    for (const wc of [...presenceSubs]) {
-      if (!wc || wc.isDestroyed()) { presenceSubs.delete(wc); continue; }
-      try { wc.send("autobot:presence-holder", m); } catch {}
-    }
-  },
-});
-presence.start();
-ipcMain.on("presence:subscribe", (e) => {
-  presenceSubs.add(e.sender);
-  e.sender.once("destroyed", () => presenceSubs.delete(e.sender));
-});
-ipcMain.handle("presence:holder", (_e, agentCode) => presence.holder(agentCode));
-
-ipcMain.on("overlay:spec", (e) => {
-  e.returnValue = (summoner && summoner.specFor(e.sender)) || null;
-});
-ipcMain.on("overlay:close", () => { try { if (summoner) summoner.close(); } catch {} });
-// THE SENSOR, NOT A DECISION (§3). The overlay says "I am mounted and showing agent X"; the hub
-// works out who speaks. Sent only once the component has actually painted, so a lease is never
-// created for something that failed to render.
-ipcMain.on("overlay:mounted", (_e, agentCode) => { try { if (summoner) summoner.noteMounted(agentCode); } catch {} });
 
 // THE LANDING PAGE'S OWN BAR WRITES THE STANDING CHOICE. Read synchronously too, so the bar can
 // paint the right button on its first frame rather than flashing the wrong one.
@@ -934,10 +924,18 @@ app.whenReady().then(async () => {
   // rather than at module scope. It reads the registry LIVE (same source and same origin check as
   // the `app:grants` resolver) so there is one answer to "is this page entitled", not two.
   catalogue.start(); // read the library's manifest once, and again whenever it is reinstalled
+  // RFC-083 §2 — the summon transport: a local origin on its own ephemeral port, which is what
+  // makes a summoned frame cross-origin to its host BY CONSTRUCTION rather than by anyone checking.
+  summonTransport = require("./summonServer.cjs")({
+    onEvent: (token, type, detail) => { try { summoner && summoner.onFrameEvent(token, type, detail); } catch {} },
+  });
+  summonTransport.start().then((p) => console.log(`[summon] transport on 127.0.0.1:${p}`)).catch(() => {});
+
   summoner = require("./summon.cjs")({
     win,
     registryCurrent: () => registry.current(),
     bounds: () => activeRect(),
+    server: summonTransport,
   });
   // The chrome's own first paint — the gap from here back to boot start is the main-process cost
   // the user feels as a dead shell; a tab's content load is a SEPARATE, later thing.
