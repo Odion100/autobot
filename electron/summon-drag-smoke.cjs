@@ -51,8 +51,14 @@ app.whenReady().then(async () => {
   const hostPort = hostServer.address().port;
 
   let summoner = null;
+  // Every drag delta the component actually emits, kept so a failure can say WHY rather than only
+  // that the frame did not move far enough.
+  const emittedDrags = [];
   const transport = require("./summonServer.cjs")({
-    onEvent: (token, type, detail) => { try { summoner && summoner.onFrameEvent(token, type, detail); } catch {} },
+    onEvent: (token, type, detail) => {
+      if (type === "sv:drag") emittedDrags.push(`${detail.phase}:${detail.dx || 0},${detail.dy || 0}`);
+      try { summoner && summoner.onFrameEvent(token, type, detail); } catch {}
+    },
   });
   const summonPort = await transport.start();
 
@@ -209,6 +215,14 @@ app.whenReady().then(async () => {
   // The same points as the FRAME would see them: page coordinates minus the frame's own offset.
   const ourPointsInFrame = injected.map((pt) => `${pt.x - grab.left},${pt.y - grab.top}`);
   const ourPointsInPage = injected.map((pt) => `${pt.x},${pt.y}`);
+  // HOW MANY OF THOSE ARE GENUINELY BEYOND THE FRAME'S EDGE, computed from the geometry rather than
+  // written down. This was a literal 8 — calibrated to a frame that happened to be 83x31 — and it
+  // went red the day the component gained a wrapper and became 108x66, because the first point of
+  // the drag now lands INSIDE the larger box. The measurement was right and the magic number was
+  // stale, which is the most annoying kind of red: nothing is broken and something says it is.
+  const expectedOutside = injected.filter(
+    (pt) => pt.x - grab.left > grab.w || pt.y - grab.top > grab.h || pt.x < grab.left || pt.y < grab.top
+  ).length;
   win.webContents.sendInputEvent({ type: "mouseUp", x: from.x + 320, y: from.y + 200, button: "left", clickCount: 1 });
   await sleep(150);
 
@@ -297,6 +311,61 @@ app.whenReady().then(async () => {
     still: !!(afterIdleMove && resting && afterIdleMove.left === resting.left && afterIdleMove.top === resting.top),
   };
 
+  // ---- 6 · THE WHOLE GESTURE, FROM THE REAL HANDLE -------------------------------------------
+  // Everything above drives `onFrameEvent` directly, which proves the SHELL's half and enters below
+  // the user's hand. This is the span nothing else tests: a real pointer pressed on sv-frame's own
+  // drag bar, through the component's handler, out over the token'd channel, into the shell, and
+  // the iframe in the host page actually moves. My own rule, aimed at my own mark — a claim opening
+  // "When a user drags…" discharged by evidence entering below the handle leaves a gap exactly the
+  // width of the gesture.
+  emittedDrags.length = 0; // only this gesture's
+  const beforeHandle = await box();
+  const bar = sub
+    ? await sub
+        .executeJavaScript(`(() => {
+           const f = document.querySelector("sv-frame");
+           const el = f && f.shadowRoot && f.shadowRoot.querySelector(".sv-frame__bar");
+           if (!el) return null;
+           const r = el.getBoundingClientRect();
+           return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+         })()`)
+        .catch(() => null)
+    : null;
+
+  if (bar && beforeHandle) {
+    // the handle's point in PAGE coordinates — the frame's offset plus its own box
+    const from = { x: beforeHandle.left + bar.x, y: beforeHandle.top + bar.y };
+    // DRAG BACK TOWARD THE ORIGIN, not away from it. By this point the earlier cases have parked the
+    // frame hard against the bottom-right corner, where `place()` clamps it to the viewport — so a
+    // drag further right and down is correctly refused and this read zero movement, which looks
+    // exactly like a dead handle. The clamp was doing its job; the test was pushing into a wall.
+    win.webContents.sendInputEvent({ type: "mouseDown", x: from.x, y: from.y, button: "left", clickCount: 1 });
+    await sleep(80);
+    for (let i = 1; i <= 6; i += 1) {
+      win.webContents.sendInputEvent({ type: "mouseMove", x: from.x - i * 25, y: from.y - i * 15 });
+      await sleep(60);
+    }
+    win.webContents.sendInputEvent({ type: "mouseUp", x: from.x - 150, y: from.y - 90, button: "left", clickCount: 1 });
+    await sleep(500);
+  }
+  const afterHandle = await box();
+  out.realHandleDrag = {
+    bar, before: beforeHandle, after: afterHandle, emitted: emittedDrags,
+    // THE DIAGNOSIS, when it moves once and sticks. A delta measured in the FRAME's own coordinate
+    // space is self-cancelling as soon as the shell moves the frame by it: the pointer's position
+    // relative to the frame stops changing, so every delta after the first is zero. The reference
+    // has to be something the frame's own movement does not shift.
+    deadAfterFirst:
+      emittedDrags.filter((d) => d.startsWith("move:")).length > 1 &&
+      emittedDrags.filter((d) => d.startsWith("move:") && d !== "move:0,0").length === 1,
+    dx: afterHandle && beforeHandle ? afterHandle.left - beforeHandle.left : null,
+    dy: afterHandle && beforeHandle ? afterHandle.top - beforeHandle.top : null,
+    // It must MOVE, and move the way the pointer went. Exact pixels are the component's arithmetic
+    // and not this file's business; that it followed, and followed far, is.
+    followed: !!(afterHandle && beforeHandle &&
+      beforeHandle.left - afterHandle.left >= 100 && beforeHandle.top - afterHandle.top >= 50),
+  };
+
   summoner.dismiss(token);
   await sleep(200);
   out.dismissed = await win.webContents
@@ -352,10 +421,14 @@ app.whenReady().then(async () => {
       out.whoSawTheDrag.host.down === 0 &&
       ourPointsInPage.every((p) => !out.whoSawTheDrag.host.pts.includes(p))
     ),
+    // EVERY injected point reached the frame, and the ones past its own edge are counted from the
+    // geometry — so this keeps meaning the same thing whatever size the frame happens to be. The
+    // property under test is that the frame goes on receiving moves it can no longer contain.
     frameSawItAll: !!(
       out.whoSawTheDrag.frame &&
       ourPointsInFrame.every((p) => out.whoSawTheDrag.frame.pts.includes(p)) &&
-      out.whoSawTheDrag.frame.outside >= 8
+      expectedOutside >= 1 &&
+      out.whoSawTheDrag.frame.outside >= expectedOutside
     ),
     // ...and the control that stops the line above meaning "the listener was broken"
     // The control asks for ITS OWN points by name, exactly as the line above does — otherwise it
@@ -371,10 +444,12 @@ app.whenReady().then(async () => {
     settledInsideViewport: out.settled.inside,
     bareEndIsNoOp: out.bareEnd.threw === null && out.bareEnd.still,
     idleMoveIgnored: out.idleMove.still,
+    // THE END-TO-END, and the only assertion here that starts where the user's hand does.
+    realHandleMovedIt: out.realHandleDrag.followed,
     removed: out.dismissed === true,
   };
   // The three that need a real pointer; everything else drives the seam directly and stands.
-  const NEEDS_A_REAL_POINTER = ["hostSawNothing", "frameSawItAll", "controlProvesTheListener"];
+  const NEEDS_A_REAL_POINTER = ["hostSawNothing", "frameSawItAll", "controlProvesTheListener", "realHandleMovedIt"];
   if (contaminated) for (const k of NEEDS_A_REAL_POINTER) v[k] = "not measured — the machine was in use";
 
   const judged = Object.entries(v).filter(([, val]) => typeof val === "boolean");
@@ -408,9 +483,13 @@ app.whenReady().then(async () => {
     );
   console.log("  inside move:", JSON.stringify(out.insideMove));
   console.log("  long run:", JSON.stringify(out.longRun));
-  console.log("  who saw the drag:", JSON.stringify(out.whoSawTheDrag), "| control:", JSON.stringify(out.control));
+  console.log("  who saw the drag:", JSON.stringify(out.whoSawTheDrag), "| expected outside:", expectedOutside);
   console.log("  settled:", JSON.stringify(out.settled));
   console.log("  record:", JSON.stringify(out.recordFresh), "| no tracker:", out.noTrackerInstalled);
+  console.log("  real handle drag:", JSON.stringify(out.realHandleDrag));
+  if (out.realHandleDrag.deadAfterFirst)
+    console.log("  ^ THE FRAME MOVED ONCE AND STUCK: every delta after the first is zero, which is what a",
+                "\n    delta measured in the frame's own coordinate space does once the frame moves by it.");
   console.log("  bare end:", JSON.stringify(out.bareEnd), "| idle move:", JSON.stringify(out.idleMove));
   hostServer.close();
   transport.stop();
