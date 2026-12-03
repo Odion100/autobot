@@ -2,10 +2,12 @@
 
 // AUTO-COMPACTION — the release valve.
 //
-// The usage hook fires the maintenance pass at a threshold and the agent then OFFERS a compaction
-// and waits for a press. Right when the human is here, wrong when he is not: an unattended session
-// stalls at the offer forever. This makes compaction proceed on its own once the pass is done — a
-// visible countdown the human (or the agent) can stop, and a hard ceiling that forces it no matter
+// HOW IT USED TO WORK, and why that was not enough: the usage hook fired the maintenance pass at a
+// threshold, and the agent then OFFERED a compaction and waited for a press. Right when the human
+// is here, wrong when he is not — an unattended session stalls at the offer forever.
+//
+// SO IT NO LONGER WAITS: compaction proceeds on its own once the pass is done — a visible
+// countdown the human (or the agent) can stop, and a hard ceiling that forces it no matter
 // what. It is an emergency release valve: it accepts losing the conversation tail because the
 // durable state — worklist, whiteboard, store, documents — survives a compaction by construction.
 //
