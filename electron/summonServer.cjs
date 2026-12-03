@@ -90,8 +90,27 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
     if (set) for (const cb of set) { try { cb(msg.event); } catch {} }
   };
 
-  const transportFor = (key) => ({
+  // WHAT open() RETURNS IS THE TRANSPORT ITSELF, and this shape is read off the consumer rather
+  // than agreed in prose. openAgent, in the installed bundle, does this in order:
+  //
+  //     let g = await bridge.open({...});   -- g IS the transport, not a descriptor of one
+  //     let p = g.initialEvents;            -- the backlog, an ARRAY
+  //     if (!Array.isArray(p) && typeof g.history === "function") p = await g.history();
+  //
+  // So a history ARRAY field matches NEITHER branch and the transcript seeds empty, which is
+  // exactly the blank backlog measured here on 2026-12-02. electron/agentsBridge.cjs (the app
+  // tab's own bridge, and the reference implementation) says it in one line: initialEvents: history.
+  //
+  // AND dispose IS THE ONLY UNGUARDED CALL ON IT. Everything optional is reached as
+  // t && t.wipeWhiteboard && t.wipeWhiteboard(), but the attach effect's cleanup calls
+  // x.current.dispose() flat, so a transport without it throws during teardown, on every
+  // dependency change, where nothing is watching.
+  //
+  // (NO BACKTICKS IN THIS COMMENT. It lives inside the frame document's template literal, and one
+  // backtick closes the literal with an error that points somewhere else entirely.)
+  const transportFor = (key, initialEvents) => ({
     key,
+    initialEvents: Array.isArray(initialEvents) ? initialEvents : [],
     onEvent(cb) {
       let set = listeners.get(key);
       if (!set) listeners.set(key, (set = new Set()));
@@ -101,6 +120,16 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
     send: (text, images) => call("send", key, text, images),
     interrupt: () => call("interrupt", key),
     answerPermission: (id, allow, message) => call("answerPermission", key, id, allow, message),
+    // Read-only, and the chat probes it the moment it attaches so a compaction already counting
+    // down is visible rather than arriving as a surprise mid-sentence.
+    compactionState: () => call("compactionState", key),
+    // DETACH THIS VIEW. NEVER KILL THE SESSION — the conversation outlives any frame looking at
+    // it, and a frame dismissed by the host page must not end a session the user is also holding
+    // open in a tab.
+    dispose() {
+      listeners.delete(key);
+      call("dispose", key).catch(() => {});
+    },
   });
 
   window.systemview = {
@@ -108,7 +137,7 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
       sessions: () => call("sessions"),
       async open(opts) {
         const r = await call("open", opts || {});
-        return { ...transportFor(r.key), history: r.history };
+        return transportFor(r.key, r.initialEvents);
       },
       // The lease rides this frame too, once the hub has the module. Until then null is the honest
       // answer and the consumer's never-heard degrade speaks, which is what both halves agreed.
@@ -151,6 +180,25 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
   // quietly widen into "any frame can read any agent", because the agent is not a parameter.
   const agentOf = (entry) => (entry.spec && entry.spec.attrs && entry.spec.attrs.agent) || null;
 
+  // ONE SUBSCRIPTION PER SESSION KEY, KEYED — not a list of unsubscribe functions.
+  //
+  // A list looks equivalent and is not. The chat's attach effect re-runs whenever its dependencies
+  // change (the permission mode toggling is enough), and each run opens again. With an unkeyed list
+  // the old subscription stays live beside the new one and every event arrives twice, then three
+  // times — a corruption of the transcript that reads as the agent repeating itself rather than as a
+  // leak. Keying makes re-opening idempotent, and gives `dispose` something precise to detach.
+  const subscribeKey = (entry, key) => {
+    if (!agent.subscribe || !key) return;
+    entry.offs = entry.offs || new Map();
+    const prev = entry.offs.get(key);
+    if (prev) { try { prev(); } catch {} }
+    entry.offs.set(key, agent.subscribe(key, (ev) => entry.pushEvent && entry.pushEvent({ key, event: ev })));
+  };
+  const unsubscribeKey = (entry, key) => {
+    const off = entry.offs && entry.offs.get(key);
+    if (off) { try { off(); } catch {} entry.offs.delete(key); }
+  };
+
   const callAgent = async (entry, method, args) => {
     if (!agent) throw new Error("no agent substrate");
     const code = agentOf(entry);
@@ -168,7 +216,12 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
       const opts = { ...(args[0] || {}), projectCode: code };
       const s = await agent.open(opts);
       entry.keys.add(s.key);
-      return { key: s.key, history: agent.history(s.key) };
+      // SUBSCRIBE BEFORE READING THE BACKLOG, and the order is the whole point. Subscribing after
+      // `history()` leaves a window in which an event is emitted, reaches no stream, and is not yet
+      // in the backlog either — it is simply gone, invisibly. This way the worst case is an event
+      // that arrives twice (a visible duplicate line) instead of one that arrives never.
+      subscribeKey(entry, s.key);
+      return { key: s.key, initialEvents: agent.history(s.key) };
     }
     // Everything else acts on a key, and only on a key THIS frame opened.
     const key = args[0];
@@ -176,6 +229,12 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
     if (method === "send") return void agent.send(key, args[1], args[2]) || { ok: true };
     if (method === "interrupt") return agent.interrupt(key);
     if (method === "answerPermission") return agent.answerPermission(key, args[1], args[2], args[3]);
+    if (method === "compactionState")
+      return agent.compactionState ? agent.compactionState(key) : { ok: false, pending: null };
+    // DETACHING IS NOT KILLING, and this surface has no `kill` on purpose — a frame summoned into
+    // an arbitrary page may read and answer a conversation, not end one. The refusal below is what
+    // keeps that true: `kill` falls through to "unknown method" like anything else unnamed here.
+    if (method === "dispose") { unsubscribeKey(entry, key); return { ok: true }; }
     throw new Error(`unknown method ${method}`);
   };
 
@@ -225,7 +284,7 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
           });
           res.write(": open\n\n");
           entry.stream = res;
-          entry.offs = entry.offs || [];
+          entry.offs = entry.offs || new Map();
           const push = (ev) => {
             try { res.write(`data: ${JSON.stringify(ev)}\n\n`); } catch {}
           };
@@ -233,9 +292,10 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
           // A client that goes away must take its subscriptions with it, or the substrate keeps
           // feeding a dead socket for the life of the shell.
           req.on("close", () => {
-            for (const off of entry.offs || []) { try { off(); } catch {} }
-            entry.offs = [];
+            for (const off of (entry.offs || new Map()).values()) { try { off(); } catch {} }
+            entry.offs = new Map();
             entry.stream = null;
+            entry.pushEvent = null;
           });
           return;
         }
@@ -248,14 +308,11 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
             try { msg = JSON.parse(body); } catch {}
             if (!msg || !msg.method) return send(res, 400, "application/json", JSON.stringify({ error: "no method" }));
             try {
+              // Subscribing is the shell's job and it happens INSIDE the open branch, before the
+              // backlog is read — see subscribeKey. It used to happen out here, after callAgent had
+              // already returned the history, which left a window where an event belonged to
+              // neither the stream nor the backlog.
               const value = await callAgent(entry, msg.method, msg.args || []);
-              // Subscribing is the shell's job, not the frame's: the moment a session is opened
-              // under this token its events start flowing down the stream already established.
-              if (msg.method === "open" && agent.subscribe && entry.pushEvent) {
-                const key = value.key;
-                entry.offs = entry.offs || [];
-                entry.offs.push(agent.subscribe(key, (ev) => entry.pushEvent({ key, event: ev })));
-              }
               send(res, 200, "application/json", JSON.stringify({ value }));
             } catch (e) {
               send(res, 200, "application/json", JSON.stringify({ error: String((e && e.message) || e) }));

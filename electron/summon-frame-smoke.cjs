@@ -177,26 +177,35 @@ app.whenReady().then(async () => {
   const chatBridged = ci.bridgeShape === "function" && ci.mounted === true && ci.notInsideBrowser === false;
   const chatBacklog = ci.sawBacklog === true;
   const chatStreamed = !!(out.chat.afterPush && out.chat.afterPush.sawStreamed);
-  // TWO VERDICTS, BECAUSE THEY BELONG TO DIFFERENT HALVES — and collapsing them would either hide a
-  // real transport failure behind a chat caveat, or leave this permanently red for something the
-  // transport does not own.
-  //
-  // THE TRANSPORT'S: the frame is cross-origin and sealed, the component mounts hosted, the
-  // footprint is applied, removal is real, and a chat mounted in it CLEARS ITS HOST GATE — it no
-  // longer reports "not running inside the browser", which is the message this whole mechanism
-  // exists to stop producing. That is the exit code.
-  const ok = out.originsDiffer && crossOrigin && windowSealed && mounted && sized && removed && chatBridged;
+  // ONE VERDICT, both halves in it: the frame is cross-origin and sealed, the component mounts
+  // hosted, the footprint is applied, removal is real, and a chat mounted in it clears its host
+  // gate, receives its backlog, and renders an event pushed down the stream. Anything less than all
+  // of that is a summoned chat the user cannot actually hold a conversation in.
+  const ok =
+    out.originsDiffer && crossOrigin && windowSealed && mounted && sized && removed &&
+    chatBridged && chatBacklog && chatStreamed;
 
-  // THE CHAT'S: whether auto-attach completes against the sessions() rows the transport hands it.
-  // Reported, never asserted here. Measured 2026-12-02: the gate clears and the stream is reachable,
-  // but the chat still says it is not attached and the backlog does not render — so the handshake
-  // wants something this shape is not giving it. That is systemview's to answer, and guessing at it
-  // is exactly what asking beat last time.
-  out.verdict = { crossOrigin, windowSealed, mounted, sized, removed, chatBridged, ok };
-  out.chatAttach = { backlogRendered: chatBacklog, streamedTextSeen: chatStreamed };
+  // THE CHAT'S HALF IS NOW ASSERTED TOO, and the reason it was not is worth keeping.
+  //
+  // It sat here REPORTED while the attach handshake was unknown: the gate cleared, the stream was
+  // reachable, and the transcript stayed blank. Asserting a condition whose mechanism you have not
+  // established just paints a guess green or red at random.
+  //
+  // What closed it was reading the CONSUMER instead of agreeing a shape in prose. openAgent takes
+  // what open() returns and uses it AS the transport: it reads initialEvents, falls back to a
+  // history FUNCTION, and seeds an empty transcript when it finds neither — which is precisely what
+  // a history ARRAY is. One field name, failing silently, with the chat otherwise working.
+  //
+  // So both halves are the exit code now. The backlog arriving and a pushed event landing in the
+  // transcript are what "the chat works in a summoned frame" MEANS; leaving them reported would be
+  // a smoke that goes green on a chat nobody can talk to.
+  out.verdict = {
+    crossOrigin, windowSealed, mounted, sized, removed,
+    chatBridged, chatBacklog, chatStreamed, ok,
+  };
   try { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(REPORT, JSON.stringify(out, null, 2)); } catch {}
   console.log("SUMMONFRAME:", ok ? "PASS" : "FAIL", JSON.stringify(out.verdict));
-  console.log("  CHAT ATTACH (not this smoke's to assert):", JSON.stringify(out.chatAttach));
+  console.log("  chat attach:", JSON.stringify({ backlog: chatBacklog, streamed: chatStreamed }));
   console.log("  host→frame:", out.host.reach, "|", out.host.reachWindow);
   console.log("  inside:", JSON.stringify(out.inside));
   console.log("  events:", out.events.join(","), "| after dismiss:", JSON.stringify(out.afterDismiss));

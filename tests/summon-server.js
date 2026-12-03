@@ -16,6 +16,13 @@ import { createRequire } from "node:module";
 import test from "node:test";
 import assert from "node:assert";
 
+// WHY EVERY TEST BELOW CLOSES ITS SERVER IN A `finally`.
+// `S.stop()` used to sit on the last line, so the FIRST failing assertion jumped over it, left a
+// listening socket holding the event loop open, and `node --test` waited forever. A red test that
+// hangs is worse than one that fails: the output is identical to an environment problem, and this
+// one was misread as "the harness is throttled" twice in a day before the cause was found.
+// The fix is `t.after`, which node:test runs even when an assertion throws.
+
 const require = createRequire(import.meta.url);
 const summonServer = require("../electron/summonServer.cjs");
 
@@ -24,9 +31,10 @@ const get = async (url, opts) => {
   return { status: res.status, body: await res.text(), type: res.headers.get("content-type") || "" };
 };
 
-test("the transport refuses everything without a live token, and removal is real", async () => {
+test("the transport refuses everything without a live token, and removal is real", async (t) => {
   const events = [];
   const S = summonServer({ onEvent: (token, type, detail) => events.push({ token, type, detail }) });
+  t.after(() => { try { S.stop(); } catch {} });
   const port = await S.start();
   assert.ok(port > 0, "the server must bind a real port");
 
@@ -98,15 +106,15 @@ test("the transport refuses everything without a live token, and removal is real
   assert.notStrictEqual(new URL(second.url).origin, "https://example.com");
 
   console.log(`  port=${port} tokens=${S.count()} events=${events.map((e) => e.type).join(",")}`);
-  S.stop();
 });
 
-test("the agent surface is scoped to the ONE agent the token was minted for", async () => {
+test("the agent surface is scoped to the ONE agent the token was minted for", async (t) => {
   // A FAKE SUBSTRATE, injected — which is why the server takes `agent` rather than requiring
   // sessions.cjs. The point under test is who may reach what, and that must be provable without a
   // live Claude session, or it would only ever be tested by hand.
   const opened = [];
   const subs = new Map();
+  const live = { count: 0 };
   const S = summonServer({
     agent: {
       list: () => [
@@ -118,9 +126,16 @@ test("the agent surface is scoped to the ONE agent the token was minted for", as
       send: (key, text) => subs.get(key)?.({ kind: "text", text: `echo:${text}` }),
       interrupt: () => "interrupted",
       answerPermission: () => "answered",
-      subscribe: (key, cb) => { subs.set(key, cb); return () => subs.delete(key); },
+      // COUNTED, not just stored by key — a Map keyed on the session cannot tell one subscription
+      // from two, which would make the stacking assertion below unable to fail.
+      subscribe: (key, cb) => {
+        subs.set(key, cb);
+        live.count += 1;
+        return () => { live.count -= 1; subs.delete(key); };
+      },
     },
   });
+  t.after(() => { try { S.stop(); } catch {} });
   const port = await S.start();
   const { token } = S.mint({ tag: "sv-agent-chat", attrs: { agent: "autobot", open: true } });
   const call = (method, ...args) =>
@@ -141,13 +156,37 @@ test("the agent surface is scoped to the ONE agent the token was minted for", as
   const r = await call("open", { projectCode: "systemview-test", sneaky: true });
   assert.strictEqual(r.value.key, "autobot:1");
   assert.strictEqual(opened[0].projectCode, "autobot", "the token's agent must override what was asked for");
-  assert.deepStrictEqual(r.value.history, [{ kind: "text", text: "earlier" }], "open carries the backlog");
+  // THE FIELD NAME IS THE CONTRACT, and it is asserted by name because getting it wrong fails
+  // SILENTLY: `openAgent` reads `initialEvents`, falls back to a `history` FUNCTION, and a
+  // `history` ARRAY matches neither — so the chat attaches, works, and shows an empty transcript.
+  // That exact mistake shipped here and was only visible by driving a real chat.
+  assert.deepStrictEqual(r.value.initialEvents, [{ kind: "text", text: "earlier" }], "open carries the backlog as initialEvents");
+  assert.strictEqual(r.value.history, undefined, "a `history` array would match neither branch of the consumer");
 
   // ---- a key this frame did not open is refused -------------------------------------------------
   const stolen = await call("send", "systemview-test:9", "hello");
   assert.match(stolen.error || "", /not this frame/, "a frame must not act on another frame's session");
 
+  // ---- DETACHING IS NOT KILLING ----------------------------------------------------------------
+  // A frame summoned into an arbitrary page may read and answer a conversation; it must not be able
+  // to END one. `dispose` detaches this view and the session stays open — so a host page that
+  // dismisses the frame cannot take down a session the user is also holding in a tab.
+  assert.strictEqual(live.count, 1, "opening subscribes exactly once");
+  assert.deepStrictEqual((await call("dispose", "autobot:1")).value, { ok: true });
+  assert.strictEqual(live.count, 0, "dispose must release the shell-side subscription");
+  assert.ok(!(await call("send", "autobot:1", "still there")).error, "the session itself must survive a dispose");
+
+  // ---- RE-OPENING IS IDEMPOTENT, which is not cosmetic -----------------------------------------
+  // The chat's attach effect re-runs on a dependency change and opens again. With one subscription
+  // per key, the second open REPLACES the first; with a list of unsubscribe functions both stay
+  // live and every event arrives twice — which reads as the agent repeating itself, not as a bug.
+  await call("open", {});
+  await call("open", {});
+  assert.strictEqual(live.count, 1, "re-opening the same session must not stack subscriptions");
+
   // ---- an unknown method is refused rather than reaching the substrate --------------------------
+  // `kill` is deliberately absent from this surface and therefore lands here. The assertion is the
+  // thing keeping it absent: adding it to the door would turn this red.
   assert.match((await call("kill", "autobot:1")).error || "", /unknown method/);
 
   // ---- and a frame summoned for the multi-agent strip gets NO agent surface at all --------------
@@ -160,5 +199,4 @@ test("the agent surface is scoped to the ONE agent the token was minted for", as
   assert.match(stripCall.error || "", /not summoned for a single agent/);
 
   console.log(`  scoped: sessions=${rows.length} openedAs=${opened[0].projectCode} stolen="${stolen.error}"`);
-  S.stop();
 });
