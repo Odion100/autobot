@@ -1002,13 +1002,30 @@ body {
 .pane-rail-new:hover { opacity: 1; background: var(--sv-hover, rgba(255, 255, 255, 0.08)); }
 
 /* With two areas the top strip keeps only the way back to one. */
-.split-note { display: flex; align-items: center; gap: 8px; }
-.split-note-label { font-size: 10.5px; opacity: 0.45; letter-spacing: 0.04em; text-transform: uppercase; }
-.unsplit-btn {
-  border: 1px solid var(--sv-border, rgba(255, 255, 255, 0.16)); background: none; color: inherit;
-  font: inherit; font-size: 11px; border-radius: 6px; padding: 2px 9px; cursor: pointer; opacity: 0.85;
+/* FLEX: NONE and NOWRAP, because `.strip-tabs` is a shrinking, clipping row built for tab chips.
+   Dropped in without these the button inherited that shrink — measured in the shot: it collapsed
+   to a sliver with "one" wrapping underneath, overlapping the + beside it. A control that is only
+   reachable when the window is wide is not reachable. */
+.split-note {
+  /* NO-DRAG IS NOT OPTIONAL UP HERE. The top strip is a window drag region, so a control without
+     this is dead to the mouse — it was inherited from `.strip-tabs` and had to come with the
+     class when this stopped borrowing it. */
+  -webkit-app-region: no-drag;
+  display: flex; align-items: center; gap: 8px; flex: none; white-space: nowrap;
 }
-.unsplit-btn:hover { opacity: 1; background: var(--sv-hover, rgba(255, 255, 255, 0.08)); }
+.split-note > * { flex: none; }
+.split-note-label { font-size: 10.5px; opacity: 0.45; letter-spacing: 0.04em; text-transform: uppercase; }
+/* `.top-strip button` SIZES EVERY BUTTON IN THAT ROW TO A 28px SQUARE — every control up there so
+   far has been an icon. A labelled one inherits it and the text simply spills out from under the
+   button beside it: measured scrollWidth 70 inside a clientWidth of 28. The selector has to be
+   `.top-strip .unsplit-btn` to outrank it; `.unsplit-btn` alone LOSES on specificity, which is why
+   the first attempt at this changed nothing visible. */
+.top-strip .unsplit-btn {
+  width: auto; height: auto;
+  border: 1px solid var(--sv-border, rgba(255, 255, 255, 0.16)); background: none; color: inherit;
+  font: inherit; font-size: 11px; border-radius: 6px; padding: 3px 10px; cursor: pointer; opacity: 0.85;
+}
+.top-strip .unsplit-btn:hover { opacity: 1; background: var(--sv-hover, rgba(255, 255, 255, 0.08)); }
 
 /* The chip being dragged dims in its old rail, so the rail he is leaving reads as the source. */
 .strip-tab.dragging { opacity: 0.4; }

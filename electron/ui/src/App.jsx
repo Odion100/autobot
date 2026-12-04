@@ -679,7 +679,10 @@ export default function App() {
             {state.tabs.map((t, i) => tabChip(t, 0, i))}
           </span>
         ) : (
-          <span className="strip-tabs split-note">
+          /* NOT `strip-tabs` — that row exists to SHRINK AND CLIP tab chips, and a control that
+             borrows it inherits exactly that: measured at 28px wide with "one set" spilling out
+             from under the + beside it. Its own class, its own rules. */
+          <span className="split-note">
             <span className="split-note-label">two areas</span>
             <button type="button" className="unsplit-btn" title="put every tab back in one rail"
                     onClick={() => window.autobot.tabs("unsplit", {})}>⧉ one set</button>
