@@ -132,41 +132,73 @@ export default function App() {
   // chrome — the only way drop zones over the content area can hear the pointer, because a
   // WebContentsView takes OS input inside its bounds. Zones: right half / bottom half.
   const [dragTab, setDragTab] = useState(null);   // tab id being dragged
-  const [dropSide, setDropSide] = useState(null); // "right" | "bottom" | null
+  const [dropAt, setDropAt] = useState(null);     // {kind:"split",side} | {kind:"pane",pane,at} | null
   const dragArm = useRef(null);                   // {id, x, y} armed on pointerdown
+  // WHAT HE SEES INSTEAD OF A HOLE. Every native view has to hide for the chrome to hear the
+  // pointer at all, so main photographs them first and we paint the pictures where they were:
+  // "while you drag it, you can't see the page" — now he does.
+  const [shots, setShots] = useState([]);
 
   const beginChipDrag = (id, e) => { dragArm.current = { id, x: e.clientX, y: e.clientY }; };
+
+  // WHERE A DROP WOULD LAND. With no split, the old right/bottom zones. With one, the two areas
+  // are real targets — dropping on an area's RAIL puts the tab in that rail at that position,
+  // which is the "drag from tab to tab" half.
+  const dropTargetAt = (x, y) => {
+    const r = state.rects;
+    const inside = (q) => q && x >= q.x && x <= q.x + q.width && y >= q.y && y <= q.y + q.height;
+    if (state.split && r) {
+      // a rail hit carries a POSITION — the chip under the pointer is where it goes
+      const el = document.elementFromPoint(x, y);
+      const chip = el && el.closest ? el.closest("[data-railindex]") : null;
+      if (chip) return { kind: "pane", pane: Number(chip.dataset.railpane), at: Number(chip.dataset.railindex) };
+      const rail = el && el.closest ? el.closest("[data-railpane]") : null;
+      if (rail) return { kind: "pane", pane: Number(rail.dataset.railpane), at: null };
+      if (inside(r.b)) return { kind: "pane", pane: 1, at: null };
+      if (inside(r.a)) return { kind: "pane", pane: 0, at: null };
+      return null;
+    }
+    const w = window.innerWidth, h = window.innerHeight;
+    // bottom third wins when the pointer is low; otherwise the right half
+    const side = y > h * 0.66 ? "bottom" : x > w * 0.5 ? "right" : null;
+    return side ? { kind: "split", side } : null;
+  };
+
   useEffect(() => {
     const move = (e) => {
       const arm = dragArm.current;
       if (arm && dragTab === null && Math.hypot(e.clientX - arm.x, e.clientY - arm.y) > 10) {
         setDragTab(arm.id);
-        window.autobot.tabs("dragMode", { on: true });
+        // The pictures come back WITH the acknowledgement, because they are taken before the
+        // views are hidden — asking for them afterwards photographs nothing.
+        window.autobot.tabs("dragMode", { on: true }).then((r) => setShots((r && r.shots) || []));
       }
-      if (dragTab !== null || (arm && Math.hypot(e.clientX - arm.x, e.clientY - arm.y) > 10)) {
-        const w = window.innerWidth, h = window.innerHeight;
-        // bottom third wins when the pointer is low; otherwise the right half
-        setDropSide(e.clientY > h * 0.66 ? "bottom" : e.clientX > w * 0.5 ? "right" : null);
-      }
+      if (dragTab !== null || (arm && Math.hypot(e.clientX - arm.x, e.clientY - arm.y) > 10))
+        setDropAt(dropTargetAt(e.clientX, e.clientY));
     };
     const up = () => {
-      const arm = dragArm.current;
-      if (dragTab !== null && dropSide) window.autobot.tabs("split", { id: dragTab, side: dropSide });
-      if (dragTab !== null) window.autobot.tabs("dragMode", { on: false });
+      if (dragTab !== null && dropAt) {
+        if (dropAt.kind === "split") window.autobot.tabs("split", { id: dragTab, side: dropAt.side });
+        else window.autobot.tabs("moveToPane", { id: dragTab, pane: dropAt.pane, at: dropAt.at });
+      }
+      if (dragTab !== null) { window.autobot.tabs("dragMode", { on: false }); setShots([]); }
       dragArm.current = null;
-      setDragTab(null); setDropSide(null);
+      setDragTab(null); setDropAt(null);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
-  }, [dragTab, dropSide]);
+  }, [dragTab, dropAt, state.split, state.rects]);
 
   // The divider lives in the 6px gutter the panes leave uncovered. Dragging it also hides the
   // views (same reason), shows a ghost preview, and applies the ratio on release.
   const [divDrag, setDivDrag] = useState(null); // live ratio while dragging
   const startDivider = (e) => {
     e.preventDefault();
-    window.autobot.tabs("dragMode", { on: true });
+    // "ANY TIME YOU TRY TO ADJUST IT" — resizing blanks the views for the same reason a chip drag
+    // does, so it gets the same pictures. The ghost then resizes over real pages rather than over
+    // a hole, which is the whole difference between smooth and clunky here.
+    window.autobot.tabs("dragMode", { on: true }).then((r) => setShots((r && r.shots) || []));
     const sp = state.split;
     const move = (ev) => {
       const dockW = dockOpen ? 188 : 0;
@@ -186,6 +218,7 @@ export default function App() {
         : (ev.clientY - 44) / (window.innerHeight - 44);
       window.autobot.tabs("splitRatio", { ratio });
       window.autobot.tabs("dragMode", { on: false });
+      setShots([]);
       setDivDrag(null);
     };
     window.addEventListener("pointermove", move);
@@ -342,21 +375,74 @@ export default function App() {
   // arrive here — and the editor stays the one editor, which is what stops the two drifting.
   useEffect(() => window.autobot.onAppForm(({ id }) => (id ? reconfigure(id) : addApp())), []);
 
+  // THE DIVIDER SITS IN THE GUTTER THE TWO AREAS LEAVE, taken from the rects main ships rather
+  // than re-derived here from dock widths and panel insets. That second copy of the arithmetic is
+  // exactly what drifts: open the dock, or the agents panel, and a divider computed independently
+  // stops lining up with the gap it is supposed to be in.
   const dividerStyle = (() => {
-    const sp = state.split;
-    if (!sp) return null;
-    const ratio = divDrag ?? sp.ratio;
-    const dockW = dockOpen ? 188 : 0;
-    const rightInset = state.agentsOpen ? (state.agentsWidth || 380) : 0;
+    const sp = state.split, r = state.rects;
+    if (!sp || !r || !r.a || !r.b) return null;
+    const g = r.gutter || 6;
     if (sp.side === "right") {
-      const x = dockW + Math.round((window.innerWidth - dockW - rightInset - 6) * ratio);
-      return { left: x, top: 44, width: 6, bottom: 0, cursor: "col-resize" };
+      // while dragging, the ghost ratio moves the divider live
+      const x = divDrag == null ? r.a.x + r.a.width : Math.round(r.a.x + (r.a.width + g + r.b.width - g) * divDrag);
+      return { left: x, top: r.a.y, width: g, height: r.a.height, cursor: "col-resize" };
     }
-    const y = 44 + Math.round((window.innerHeight - 44 - 6) * ratio);
-    return { left: dockW, right: rightInset, top: y, height: 6, cursor: "row-resize" };
+    const y = divDrag == null ? r.a.y + r.a.height : Math.round(r.a.y + (r.a.height + g + r.b.height - g) * divDrag);
+    return { left: r.a.x, top: y, width: r.a.width, height: g, cursor: "row-resize" };
   })();
 
   const activeTab = state.tabs.find((t) => t.id === state.activeId);
+
+  // ONE CHIP, DRAWN ONCE. The top strip and both pane rails use it, so a tab looks and behaves
+  // the same wherever it is — and `data-railpane` / `data-railindex` are what let a drag land on
+  // a POSITION in a rail rather than merely on the rail.
+  const tabChip = (t, pane, index) => {
+    const activeHere = pane === 1 ? t.id === state.activeIdB : t.id === state.activeId;
+    return (
+      <span
+        key={t.id}
+        data-railpane={pane}
+        data-railindex={index}
+        className={`strip-tab ${activeHere ? "active" : ""} ${dragTab === t.id ? "dragging" : ""}`}
+        onPointerDown={(e) => beginChipDrag(t.id, e)}
+        onClick={() => { setUrlDraft(null); window.autobot.tabs("switch", { id: t.id }); }}
+        title={t.url}
+      >
+        {t.favicon ? <img className="tab-favicon" src={t.favicon} /> : <span className={t.kind === "app" ? "app-dot mini" : "web-dot"} />}
+        <span className="tab-title">{t.kind === "app" ? t.title : isHome(t.url) ? "new tab" : host(t.url) || t.title || "…"}</span>
+        {/* CLOSE WHERE THE TAB IS — it only existed in the dock, so the crowded copy was the one
+            you couldn't act on. "No way to get new tabs out of the way." */}
+        <span
+          className="tab-close"
+          title="close"
+          onClick={(e) => { e.stopPropagation(); window.autobot.tabs("close", { id: t.id }); }}
+        >✕</span>
+      </span>
+    );
+  };
+
+  // A RAIL ABOVE EACH AREA. Positioned from the rects main ships, which is the same arithmetic
+  // that reserved the room — compute it a second time here and the first resize puts the rail
+  // over the page it belongs to.
+  const paneRail = (pane) => {
+    const r = pane === 1 ? state.rects?.b : state.rects?.a;
+    if (!r) return null;
+    const mine = state.tabs.filter((t) => (t.pane || 0) === pane);
+    const hot = dragTab !== null && dropAt?.kind === "pane" && dropAt.pane === pane;
+    return (
+      <div
+        className={`pane-rail ${hot ? "hot" : ""}`}
+        data-railpane={pane}
+        style={{ left: r.x, top: r.y, width: r.width, height: state.rects.railH }}
+      >
+        <span className="pane-rail-tabs">{mine.map((t, i) => tabChip(t, pane, i))}</span>
+        <button type="button" className="pane-rail-new" title="new tab in this area"
+                onClick={() => window.autobot.tabs("create", { openerId: (mine[mine.length - 1] || {}).id })}>+</button>
+      </div>
+    );
+  };
+
   return (
     <div className={`chrome ${dockOpen ? "" : "dock-closed"} ${state.fullScreen ? "fullscreen" : ""}`}>
       <FindBar activeId={state.activeId} />
@@ -366,13 +452,31 @@ export default function App() {
           {activeTab.zoom}%
         </button>
       ) : null}
-      {dragTab !== null && (
+      {/* THE PAGES, AS PICTURES, WHILE EVERY VIEW IS HIDDEN. Underneath the drop zones and the
+          ghost, so what he is aiming at is still on screen. Taken by main before it hid them —
+          a view already hidden has no surface left to photograph. */}
+      {shots.length > 0 && (
+        <div className="drag-backdrop">
+          {shots.map((sh, k) => (
+            <img key={k} src={sh.src} alt=""
+                 style={{ left: sh.rect.x, top: sh.rect.y, width: sh.rect.width, height: sh.rect.height }} />
+          ))}
+        </div>
+      )}
+      {dragTab !== null && !state.split && (
         <div className="split-overlay">
-          <div className={`drop-zone right ${dropSide === "right" ? "hot" : ""}`}>◨ side by side</div>
-          <div className={`drop-zone bottom ${dropSide === "bottom" ? "hot" : ""}`}>⬓ stacked</div>
+          <div className={`drop-zone right ${dropAt?.side === "right" ? "hot" : ""}`}>◨ side by side</div>
+          <div className={`drop-zone bottom ${dropAt?.side === "bottom" ? "hot" : ""}`}>⬓ stacked</div>
           <div className="drop-hint">drop to split · release anywhere else to cancel</div>
         </div>
       )}
+      {/* ALREADY SPLIT: the targets are the two AREAS, so the hint marks the one he is over
+          rather than covering both with a chooser he does not need. */}
+      {dragTab !== null && state.split && state.rects && (() => {
+        const r = dropAt?.kind === "pane" ? (dropAt.pane === 1 ? state.rects.b : state.rects.a) : null;
+        return r ? <div className="pane-drop" style={{ left: r.x, top: r.y, width: r.width, height: r.height }} /> : null;
+      })()}
+      {state.split && state.rects && (<>{paneRail(0)}{paneRail(1)}</>)}
       {dividerStyle && (
         <div className="split-divider" style={dividerStyle}
              onPointerDown={startDivider}
@@ -564,30 +668,23 @@ export default function App() {
           </form>
         </div>
 
-        {/* tabs take what's left, and SHRINK rather than push — a long title used to keep its
-            full width forever (nowrap, no min-width), which is what made the row feel like it
-            was overflowing no matter how much room it had. */}
-        <span className="strip-tabs">
-          {state.tabs.map((t) => (
-            <span
-              key={t.id}
-              className={`strip-tab ${t.id === state.activeId ? "active" : ""} ${state.split?.other === t.id ? "paneb" : ""}`}
-              onPointerDown={(e) => beginChipDrag(t.id, e)}
-              onClick={() => { setUrlDraft(null); window.autobot.tabs("switch", { id: t.id }); }}
-              title={t.url}
-            >
-              {t.favicon ? <img className="tab-favicon" src={t.favicon} /> : <span className={t.kind === "app" ? "app-dot mini" : "web-dot"} />}
-              <span className="tab-title">{t.kind === "app" ? t.title : isHome(t.url) ? "new tab" : host(t.url) || t.title || "…"}</span>
-              {/* CLOSE WHERE THE TAB IS — it only existed in the dock, so the crowded copy was
-                  the one you couldn't act on. "No way to get new tabs out of the way." */}
-              <span
-                className="tab-close"
-                title="close"
-                onClick={(e) => { e.stopPropagation(); window.autobot.tabs("close", { id: t.id }); }}
-              >✕</span>
-            </span>
-          ))}
-        </span>
+        {/* WITH ONE AREA the top strip IS the rail, exactly as before. With two, the tabs move
+            down into a rail above each area — "two tab areas, just like how we do the document
+            tabs" — and this row keeps only the way back to one set, because a third copy of the
+            tab list up here is the clutter the dock already got rid of once.
+            Tabs SHRINK rather than push: a long title used to keep its full width forever, which
+            is what made the row feel like it was overflowing no matter how much room it had. */}
+        {!state.split ? (
+          <span className="strip-tabs">
+            {state.tabs.map((t, i) => tabChip(t, 0, i))}
+          </span>
+        ) : (
+          <span className="strip-tabs split-note">
+            <span className="split-note-label">two areas</span>
+            <button type="button" className="unsplit-btn" title="put every tab back in one rail"
+                    onClick={() => window.autobot.tabs("unsplit", {})}>⧉ one set</button>
+          </span>
+        )}
 
         {/* NEW TAB SITS APART from the list (his call) — inside it, it scrolled with the tabs
             and read as one of them. It's an action, not a tab. */}

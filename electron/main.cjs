@@ -24,6 +24,8 @@ const supervisor = require("./agents/supervisor.cjs");
 // here is the same module instance, not a second one.
 const pageEvents = require("./apps/pageEvents.cjs");
 const { nextActiveAfterClose, insertIndexFor, pushTrail } = require("./tab-activation.cjs");
+const panes = require("./panes.cjs");
+const { paneRects, railInset, RAIL_H, GUTTER } = panes;
 const jobs = require("./agents/jobs.cjs");
 const hooks = require("./agents/hooks.cjs");
 const defs = require("./agents/definitions.cjs");
@@ -108,12 +110,17 @@ let focusTrail = [];
 let nextId = 1;
 
 // ---- SPLIT VIEW (his ask, 2026-09-17: drag a tab out, see two things side by side, resize) ----
-// One split, two panes: the ACTIVE tab is always pane A; `split.other` is pane B. side "right"
-// puts B beside A, "bottom" puts B under A. `ratio` is A's share of the axis. The 6px gutter
-// between them is deliberately UNCOVERED chrome — that gap is where the chrome page shows
-// through, which is what makes the divider draggable at all (native views swallow the mouse).
-const GUTTER = 6;
-let split = null; // { side: "right"|"bottom", ratio, other: tabId }
+// The geometry and the pane model both live in panes.cjs — `GUTTER`, `RAIL_H`, `paneRects` and
+// `railInset` above — so the arithmetic he actually sees can be pinned by a node suite.
+// TWO TAB AREAS, NOT ONE TAB BESIDE ANOTHER (his, 2026-12-04: "they need to split into two tabs...
+// two tab areas, just like how we do the document tabs"). `split` is now only the GEOMETRY — its
+// existence is what makes the second area real; which tabs are in it is carried by each tab's
+// `pane`, and each area has its own active tab. The old `{other: tabId}` pinned a SINGLE tab
+// beside the active one, which is why there was no second collection for a second rail to list,
+// why switching promoted and demoted tabs between slots, and why folding back to one set had to
+// drop a tab on the floor. See electron/panes.cjs for the arithmetic, tests/panes.js for the rules.
+let split = null; // { side: "right"|"bottom", ratio }
+let activeIdB = null; // what the SECOND area is showing; `activeId` is the first area's
 // While a chip is being dragged, every view hides so the whole window is chrome — the only way
 // drop zones over the content area can receive the pointer, because a WebContentsView takes
 // OS-level input in its bounds and the chrome page underneath never hears it.
@@ -124,7 +131,12 @@ const history = (wc) => wc.navigationHistory ?? wc;
 function state() {
   return {
     activeId,
-    split: split ? { side: split.side, ratio: split.ratio, other: split.other } : null,
+    activeIdB,
+    split: split ? { side: split.side, ratio: split.ratio } : null,
+    // WHERE EACH AREA IS, in the chrome's own coordinate space — so the rails, the divider and the
+    // drag backdrop are all placed from ONE piece of arithmetic instead of three copies of it that
+    // drift the first time the dock opens.
+    rects: (() => { const r = contentRects(); return { a: r.railA, b: r.railB, railH: RAIL_H, gutter: GUTTER }; })(),
     agentsOpen,
     agentsWidth: agentsW,
     // THE 74px CORNER IS THE WINDOW BANDS' SPACE — and in macOS fullscreen the bands are GONE
@@ -136,6 +148,9 @@ function state() {
     tabs: tabs.map((t) => ({
       id: t.id,
       kind: t.kind,
+      // WHICH RAIL DRAWS IT. The chrome renders one strip per pane, so this is the only thing
+      // telling it where each tab belongs.
+      pane: t.pane || 0,
       appId: t.appId ?? null,
       title: t.kind === "app" ? t.title : t.view.webContents.getTitle() || t.view.webContents.getURL(),
       url: t.view.webContents.getURL(),
@@ -177,24 +192,6 @@ function broadcast() {
   }
 }
 
-// Exported shape so a smoke can assert the math without a window: given the content box and the
-// split, where do the panes land?
-function paneRects(box, sp) {
-  if (!sp) return { a: box, b: null };
-  if (sp.side === "right") {
-    const aw = Math.round((box.width - GUTTER) * sp.ratio);
-    return {
-      a: { x: box.x, y: box.y, width: aw, height: box.height },
-      b: { x: box.x + aw + GUTTER, y: box.y, width: box.width - aw - GUTTER, height: box.height },
-    };
-  }
-  const ah = Math.round((box.height - GUTTER) * sp.ratio);
-  return {
-    a: { x: box.x, y: box.y, width: box.width, height: ah },
-    b: { x: box.x, y: box.y + ah + GUTTER, width: box.width, height: box.height - ah - GUTTER },
-  };
-}
-
 // RFC-083 — the summoner. Created once the window exists (it needs `win.contentView` to park the
 // overlay view in), and held here because the context menu is wired per tab and must reach it.
 const catalogue = require("./catalogue.cjs");
@@ -210,27 +207,48 @@ const resolveSummonCwd = (projectCode) => require("./agents/host.cjs").resolveCw
 // WHERE THE ACTIVE PAGE ACTUALLY SITS, in the same coordinate space `layout()` uses for tabs. The
 // context menu reports x/y relative to the PAGE, so an overlay placed at those numbers without this
 // offset lands under the tab strip and behind the dock.
-function activeRect() {
-  if (!win) return { x: 0, y: 0, width: 800, height: 600 };
+// A RAIL PER AREA, ABOVE ITS OWN PAGE — "two tab areas, just like how we do the document tabs".
+// The rail is chrome, and pages are native views drawn over the chrome, so the room has to be
+// RESERVED the way the dock and the agents panel reserve theirs; a rail drawn without this inset
+// is simply invisible behind the page. Only when split: with one area the top strip is its rail.
+// WHERE EACH AREA'S PAGE ACTUALLY SITS. One answer, used by layout, by the summon overlay, and
+// shipped to the chrome so the rails are drawn in the same coordinate space rather than in a
+// second copy of this arithmetic that can drift.
+function contentBox() {
+  if (!win) return { x: 0, y: STRIP_H, width: 800, height: 600 };
   const [w, h] = win.getContentSize();
   const dockW = dockOpen ? DOCK_W : 0;
   const agentsInset = agentsOpen ? agentsW : 0;
-  const box = { x: dockW, y: STRIP_H, width: w - dockW - agentsInset, height: h - STRIP_H };
-  return paneRects(box, split).a;
+  return { x: dockW, y: STRIP_H, width: w - dockW - agentsInset, height: h - STRIP_H };
+}
+function contentRects() {
+  const { a, b } = paneRects(contentBox(), split);
+  return split ? { a: railInset(a), b: railInset(b), railA: a, railB: b } : { a, b: null, railA: a, railB: null };
+}
+
+function activeRect() {
+  if (!win) return { x: 0, y: 0, width: 800, height: 600 };
+  return contentRects().a;
 }
 
 function layout() {
   if (!win) return;
-  const [w, h] = win.getContentSize();
-  const dockW = dockOpen ? DOCK_W : 0;
-  // The agents panel is chrome, and tabs are NATIVE views drawn over the chrome —
-  // so the panel gets reserved space the same way the dock does. (The floating
-  // bubble version was invisible behind every page; Odion caught it.)
-  const agentsInset = agentsOpen ? agentsW : 0;
-  const box = { x: dockW, y: STRIP_H, width: w - dockW - agentsInset, height: h - STRIP_H };
-  // A split whose other tab died is no split; drag mode blanks everything (see dragMode above).
-  if (split && (split.other === activeId || !tabs.some((t) => t.id === split.other))) split = null;
-  const { a, b } = paneRects(box, split);
+  // The agents panel and the dock are chrome, and pages are NATIVE views drawn over the chrome —
+  // so each gets reserved space rather than being floated over. (The floating bubble version was
+  // invisible behind every page; Odion caught it.) A split area's own tab rail is reserved the
+  // same way, in contentRects().
+  const box = contentBox();
+  // A SPLIT WITH AN EMPTY SIDE IS NOT A SPLIT — one source of that rule, asked here (panes.cjs),
+  // so a pane cannot be left as a gap he has no control to close.
+  if (split && !panes.splitIsLive(tabs, split)) { split = null; for (const t of tabs) t.pane = 0; activeIdB = null; }
+  if (split) {
+    // Each area shows something of its own. A pane whose active tab was closed or dragged away
+    // falls to the first tab it still holds rather than going blank.
+    const a0 = panes.paneTabs(tabs, 0), b0 = panes.paneTabs(tabs, 1);
+    if (!a0.some((t) => t.id === activeId)) activeId = a0[0] ? a0[0].id : activeId;
+    if (!b0.some((t) => t.id === activeIdB)) activeIdB = b0[0] ? b0[0].id : null;
+  } else activeIdB = null;
+  const { a, b } = contentRects();
   // KEEP-WARM (tab-switch delay). Measured: the switch itself is ~0.1ms — the felt delay is a hidden
   // page REPAINTING when shown, because setVisible(false) drops its rendered surface. So the tab you
   // just left is kept visible but parked OFF-SCREEN: its surface stays warm, and returning to it is
@@ -244,16 +262,26 @@ function layout() {
   for (const t of tabs) {
     if (dragMode) { t.view.setVisible(false); continue; }
     if (t.id === activeId) { t.view.setVisible(true); t.view.setBounds(a); }
-    else if (split && t.id === split.other) { t.view.setVisible(true); t.view.setBounds(b); }
+    else if (split && t.id === activeIdB) { t.view.setVisible(true); t.view.setBounds(b); }
     else if (t.id === warmId) { t.view.setVisible(true); t.view.setBounds(WARM); }
     else t.view.setVisible(false);
   }
 }
 
 function setActive(id) {
-  // In a split, clicking pane B's tab PROMOTES it to A and demotes the old A to B — both stay on
-  // screen. Activating a third tab replaces pane A and leaves B standing.
-  if (split && id === split.other) split = { ...split, other: activeId };
+  // SWITCHING HAPPENS INSIDE A PANE. Pressing a chip in the second area changes what THAT area
+  // shows and leaves the first one alone — it used to PROMOTE the tab into pane A and demote the
+  // old pane A into B, so every click swapped both halves of the window and the two rails could
+  // never be stable things to read. That swap is the "clunky" he named.
+  const pane = panes.paneOf(tabs, id);
+  if (split && pane === 1) {
+    activeIdB = id;
+    focusTrail = pushTrail(focusTrail, id);
+    try { if (summoner) summoner.noteTabActivated(id); } catch {}
+    layout();
+    broadcast();
+    return;
+  }
   // The tab we are leaving becomes the one warm tab — flipping back to it is then instant.
   if (activeId && activeId !== id) warmId = activeId;
   activeId = id;
@@ -510,8 +538,11 @@ function addTab({ url, kind = "web", title = "", appId = null, activate = true, 
   // that opened it (a link, target=_blank); with none, the tab he is looking at is what it opens
   // beside — which is what "it should open up next to" means for ⌘T. Recorded on the tab so
   // siblings opened from the same page keep their order instead of stacking up backwards.
-  const opener = openerId === undefined ? activeId : openerId;
-  const tab = { id: nextId++, kind, appId, title, favicon: null, view, openerId: opener };
+  const opener = openerId === undefined ? (split ? activeId : activeId) : openerId;
+  // ...AND INTO THE SAME AREA. A link followed in the second pane opening a tab in the first one
+  // would throw him across the window for no reason he asked for.
+  const openerTab = tabs.find((t) => t.id === opener);
+  const tab = { id: nextId++, kind, appId, title, favicon: null, view, openerId: opener, pane: openerTab ? openerTab.pane || 0 : 0 };
   tabs.splice(insertIndexFor(tabs, opener), 0, tab);
   win.contentView.addChildView(view);
   const wc = view.webContents;
@@ -561,8 +592,18 @@ function closeTab(id) {
   // THE TRAIL FIRST, THE POSITION ONLY AS A FALLBACK. A closed tab is dropped from the trail so
   // it can never be chosen, and a tab whose own opener is gone still lands somewhere he has been.
   focusTrail = focusTrail.filter((x) => x !== id);
-  if (activeId === id) {
-    activeId = nextActiveAfterClose(tabs, i, focusTrail);
+  // CLOSING STAYS INSIDE THE AREA IT HAPPENED IN. Closing the second area's tab must not reach
+  // across and change what the first one is showing — the trail and the position rule are both
+  // asked of that pane's own tabs. (With no split, pane 0 is every tab and this is the old rule.)
+  const closedPane = tab.pane || 0;
+  const sameArea = split ? panes.paneTabs(tabs, closedPane) : tabs;
+  const indexInArea = split ? Math.max(0, Math.min(sameArea.length, i)) : i;
+  const trailHere = focusTrail.filter((x) => sameArea.some((t) => t.id === x));
+  if (closedPane === 1 && activeIdB === id) {
+    activeIdB = nextActiveAfterClose(sameArea, indexInArea, trailHere);
+    if (activeIdB) focusTrail = pushTrail(focusTrail, activeIdB);
+  } else if (closedPane === 0 && activeId === id) {
+    activeId = nextActiveAfterClose(sameArea, indexInArea, trailHere);
     if (activeId) focusTrail = pushTrail(focusTrail, activeId);
     try { if (summoner && activeId) summoner.noteTabActivated(activeId); } catch {}
   }
@@ -696,28 +737,94 @@ ipcMain.on("home:version", (e, v) => {
 // copy of the logic proves the copy.
 async function handleTabs(_e, action, payload = {}) {
   // ---- split verbs ----------------------------------------------------------------------------
+  // THE THREE VERBS ARE ONE SHAPE NOW: the pure model in panes.cjs answers, and main applies what
+  // it returns. Splitting is "move this tab to area 1", dragging between rails is the same move,
+  // and folding back is every tab returning to area 0 — so the three cannot disagree about what a
+  // pane is, which is how the old model ended up discarding a tab on unsplit.
+  const applyPanes = (next) => {
+    const byId = new Map(tabs.map((t) => [t.id, t]));
+    for (const t of next.tabs) { const live = byId.get(t.id); if (live) live.pane = t.pane || 0; }
+    // the rail order the model chose, applied to the real tab list
+    tabs.length = 0;
+    for (const t of next.tabs) { const live = byId.get(t.id); if (live) tabs.push(live); }
+    split = next.split;
+    activeId = next.activeA ?? activeId;
+    activeIdB = next.activeB ?? null;
+    layout(); broadcast();
+    return state();
+  };
+  const snapshot = () => ({
+    tabs: tabs.map((t) => ({ id: t.id, pane: t.pane || 0 })),
+    split, activeA: activeId, activeB: activeIdB,
+  });
+
   if (action === "split") {
     const id = Number(payload.id);
     const side = payload.side === "bottom" ? "bottom" : "right";
     if (!tabs.some((t) => t.id === id)) return state();
-    if (id === activeId) {
-      // dragging the ACTIVE tab out: it becomes pane B, and the most recent other tab takes A —
-      // the gesture means "put this one over there", not "clone it".
-      const other = tabs.find((t) => t.id !== id);
-      if (!other) return state();
-      activeId = other.id;
-    }
-    split = { side, ratio: 0.5, other: id };
-    layout(); broadcast();
-    return state();
+    return applyPanes(panes.splitOff(snapshot(), id, side));
   }
-  if (action === "unsplit") { split = null; layout(); broadcast(); return state(); }
+  // DRAG A TAB FROM ONE AREA TO THE OTHER — "being able to drag from tab to tab". `at` is where in
+  // the destination rail it was dropped, so the gesture places it rather than merely moving it.
+  if (action === "moveToPane") {
+    const id = Number(payload.id);
+    if (!tabs.some((t) => t.id === id)) return state();
+    const pane = payload.pane === 1 ? 1 : 0;
+    if (pane === 1 && !split) return applyPanes(panes.splitOff(snapshot(), id, payload.side === "bottom" ? "bottom" : "right"));
+    return applyPanes(panes.moveToPane(snapshot(), id, pane, payload.at == null ? null : Number(payload.at)));
+  }
+  if (action === "unsplit") return applyPanes(panes.unsplit(snapshot()));
   if (action === "splitRatio") {
     if (split) split.ratio = Math.min(0.85, Math.max(0.15, Number(payload.ratio) || 0.5));
     layout(); broadcast();
     return state();
   }
-  if (action === "dragMode") { dragMode = payload.on === true; layout(); return state(); }
+  // DRAG MODE, AND THE REASON HE CANNOT SEE THE PAGE.
+  //
+  // "Any time you try to adjust it, or when you're pulling it out to make it side by side... it
+  // shows an overlay... but you can't see the page. While you drag it, you can't see the page.
+  // It's that same thing where you don't seem to realize the distinction between things that come
+  // from the harness — covers the page, you can't see anything."
+  //
+  // He has the mechanism right. A WebContentsView takes OS input inside its own bounds and floats
+  // above the whole chrome whatever its z-index, so drop zones over the content area can only hear
+  // the pointer if every view is hidden — and hiding them is what blanks the window. The fix is not
+  // to stop hiding: it is to hand the chrome a PICTURE of what was there, so the chrome owns those
+  // pixels and he keeps seeing what he is aiming at.
+  //
+  // CAPTURED BEFORE HIDING, obviously, and that ordering is the whole trick — a view already
+  // hidden has no surface left to photograph and answers with an empty image.
+  if (action === "dragMode") {
+    const on = payload.on === true;
+    if (!on) { dragMode = false; layout(); broadcast(); return state(); }
+    const shots = [];
+    if (payload.shots !== false) {
+      const [w, h] = win.getContentSize();
+      const dockW = dockOpen ? DOCK_W : 0;
+      const agentsInset = agentsOpen ? agentsW : 0;
+      const box = { x: dockW, y: STRIP_H, width: w - dockW - agentsInset, height: h - STRIP_H };
+      const { a, b } = paneRects(box, split);
+      const shoot = async (tabId, rect) => {
+        const t = tabs.find((x) => x.id === tabId);
+        if (!t || !rect || t.view.webContents.isDestroyed()) return;
+        try {
+          const img = await t.view.webContents.capturePage();
+          if (img.isEmpty()) return;
+          // HALF SIZE. This is a backdrop under a drag, not a document — full-resolution data URLs
+          // of a 3456px-wide window cost more to serialise over IPC than the drag is long.
+          const sz = img.getSize();
+          const small = img.resize({ width: Math.max(320, Math.round(sz.width / 2)) });
+          shots.push({ rect, src: small.toDataURL() });
+        } catch { /* a page that cannot be photographed just leaves its rectangle empty */ }
+      };
+      await shoot(activeId, a);
+      if (split && activeIdB) await shoot(activeIdB, b);
+    }
+    dragMode = true;
+    layout();
+    broadcast();
+    return { ...state(), shots };
+  }
   if (action === "theme") {
     themeDark = payload.dark !== false;
     broadcastTheme();
@@ -1296,24 +1403,32 @@ app.whenReady().then(async () => {
         const a = addTab({ url: "http://localhost:3200", kind: "app", appId: "blink", activate: true });
         const b = addTab({ url: "http://localhost:3300", kind: "app", appId: "workers", activate: false });
         await new Promise((r) => setTimeout(r, 2500));
-        // the same call the chrome makes
-        const { webContents } = require("electron");
-        split = { side: "right", ratio: 0.5, other: b.id };
+        // THE SAME VERBS THE CHROME CALLS, not the state they happen to write — a smoke that
+        // assigns `split` directly proves the layout maths and nothing about whether the gesture
+        // reaches it.
         setActive(a.id);
+        await handleTabs(null, "split", { id: b.id, side: "right" });
         await new Promise((r) => setTimeout(r, 400));
         const av = a.view.getBounds(), bv = b.view.getBounds();
         const out = {
           bothVisible: a.view.getVisible() && b.view.getVisible(),
           sideBySide: av.x < bv.x && Math.abs(av.y - bv.y) < 2,
           gutter: bv.x - (av.x + av.width),
-          stateCarries: !!state().split && state().split.other === b.id,
+          // TWO AREAS, each showing its own tab — and the tab list says which rail draws which.
+          stateCarries: !!state().split && state().activeIdB === b.id,
+          panesSplit: state().tabs.filter((t) => t.pane === 1).map((t) => t.id).join() === String(b.id)
+                   && state().tabs.filter((t) => t.pane === 0).map((t) => t.id).join() === String(a.id),
         };
-        split.ratio = 0.25; layout();
+        await handleTabs(null, "splitRatio", { ratio: 0.25 });
         const av2 = a.view.getBounds();
         out.ratioMoves = av2.width < av.width;
-        split = null; layout();
+        // FOLDING BACK KEEPS BOTH TABS — the old model dropped the second one's slot entirely, so
+        // "all one set" meant losing a tab. Both must survive, in one rail.
+        await handleTabs(null, "unsplit", {});
         out.unsplitHides = a.view.getVisible() && !b.view.getVisible();
-        const ok = out.bothVisible && out.sideBySide && out.gutter === 6 && out.stateCarries && out.ratioMoves && out.unsplitHides;
+        out.unsplitKeepsBoth = state().tabs.length === 2 && state().tabs.every((t) => t.pane === 0);
+        const ok = out.bothVisible && out.sideBySide && out.gutter === 6 && out.stateCarries &&
+                   out.panesSplit && out.ratioMoves && out.unsplitHides && out.unsplitKeepsBoth;
         console.log("SPLITSMOKE:", JSON.stringify(out));
         console.log("SPLITSMOKE:", ok ? "PASS" : "FAIL");
         app.exit(ok ? 0 : 1);
