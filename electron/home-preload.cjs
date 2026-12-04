@@ -24,9 +24,27 @@ const version = {
   set: (v) => { try { return ipcRenderer.sendSync("home:version", v); } catch { return null; } },
 };
 
+// THE SETTINGS AREA LIVES ON THE NEW TAB — his call: "There needs to be a settings area... this is
+// where it could live for now. On the new tab, right?" So the landing page's bar grows a settings
+// sheet, and these are the verbs it needs beyond theme and version.
+//
+// `profiles` IS SILENT and `adopt` IS NOT, and that split is deliberate rather than tidy: detect
+// reads files and asks the Keychain only whether the key exists, so the sheet can show what is
+// there with no permission panel. `adopt` unlocks the cookie key, which raises the macOS panel —
+// so it is only ever called from a press, and never on open.
+const browserProfile = {
+  detect: () => ipcRenderer.invoke("profile:detect"),
+  adopt: (opts) => ipcRenderer.invoke("profile:adopt", opts || {}),
+};
+
 contextBridge.exposeInMainWorld("autobotHome", {
   theme,
   version,
+  browserProfile,
+  // The doors the settings sheet offers rather than reimplementing: the apps page is its own page
+  // now, and setup.html already owns the Claude login and the project folders.
+  openManage: () => ipcRenderer.invoke("tabs", "openManage"),
+  openSetup: () => ipcRenderer.invoke("tabs", "openSetup"),
   apps: async () => (await ipcRenderer.invoke("tabs", "state")).apps,
   openApp: (appId) => ipcRenderer.invoke("tabs", "openApp", { appId }),
   go: (input) => {

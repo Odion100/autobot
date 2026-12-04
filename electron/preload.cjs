@@ -11,6 +11,22 @@ contextBridge.exposeInMainWorld("autobot", {
     onClose: (cb) => { const l = () => cb(); ipcRenderer.on("autobot:find-close", l); return () => ipcRenderer.removeListener("autobot:find-close", l); },
     onResult: (cb) => { const l = (_e, r) => cb(r); ipcRenderer.on("autobot:find", l); return () => ipcRenderer.removeListener("autobot:find", l); },
   },
+  // THE DOCK SAYS WHETHER A BROWSER PROFILE IS THERE — his: "in the apps area on the side panel can
+  // we have the system check to see if there's a chrome profile". `detect` is file reads plus a
+  // metadata-only Keychain question, so the dock can ask it on render with no permission panel;
+  // `adopt` unlocks the cookie key and raises one, so it belongs to a press and lives in settings.
+  profile: {
+    detect: () => ipcRenderer.invoke("profile:detect"),
+    adopt: (opts) => ipcRenderer.invoke("profile:adopt", opts || {}),
+  },
+  // THE APPS PAGE ASKS FOR THE CHROME'S ONE EDITOR. It is a page in a tab now (electron/manage.html),
+  // so it cannot open a form that lives in the chrome's own tree — main relays its ask here. No id
+  // means "add"; an id means "reconfigure", which the form has always handled as an upsert.
+  onAppForm: (cb) => {
+    const l = (_e, p) => cb(p || {});
+    ipcRenderer.on("autobot:app-form", l);
+    return () => ipcRenderer.removeListener("autobot:app-form", l);
+  },
   onState: (cb) => {
     const listener = (_e, s) => cb(s);
     ipcRenderer.on("autobot:state", listener);

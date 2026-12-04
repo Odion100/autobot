@@ -289,26 +289,36 @@ export default function App() {
   // the whole DOM regardless of z-index (his report: "it covers the side and the top but not the
   // page the app is on"). Same cure as a tab drag: blank every native view while the modal is open,
   // so the chrome and the form on it are all there is. layout() restores the views on close.
-  // THE APPS PAGE — a full surface (not a menu) listing every app with its status, CPU and memory
-  // and its full lifecycle, opened from a button (his: "it deserves its own page… you could even
-  // see the CPU"). Like the add form, it is DOM over blanked native views.
-  const [appsPage, setAppsPage] = useState(false);
-  const [metrics, setMetrics] = useState({});
-  useEffect(() => {
-    if (!appsPage) return undefined;
-    let alive = true;
-    const tick = () => window.autobot.tabs("appMetrics").then((m) => { if (alive && m) setMetrics(m); }).catch(() => {});
-    tick();
-    const h = setInterval(tick, 2500); // only while the page is open — nothing polls at rest
-    return () => { alive = false; clearInterval(h); };
-  }, [appsPage]);
+  // THE APPS PAGE IS NO LONGER HERE. It was DOM over blanked native views — the only way a full
+  // chrome surface can cover an app's page, since a WebContentsView floats above the whole chrome
+  // whatever its z-index. That made managing apps modal to the entire browser, and his words ended
+  // it: "it pops up as some sort of overlay — why isn't it its own page?" It is electron/manage.html
+  // in a tab now, so the metrics poll, the lifecycle buttons and the blanking all left with it.
 
   const addOpen = !!addDraft;
-  // BLANK THE NATIVE VIEWS for any full DOM surface — the add form OR the apps page — or it renders
-  // behind whatever app page is showing. Keyed on the boolean so it fires on open/close, not per
-  // keystroke. layout() restores the views when both are closed.
-  const chromeModal = addOpen || appsPage;
-  useEffect(() => { window.autobot.tabs("dragMode", { on: chromeModal }); }, [chromeModal]);
+  // THE ADD FORM STILL BLANKS THE NATIVE VIEWS, for the reason above: it is DOM, and an app's page
+  // would otherwise cover the form he is typing in ("it covers the side and the top but not the
+  // page the app is on"). Keyed on the boolean so it fires on open/close, not per keystroke.
+  useEffect(() => { window.autobot.tabs("dragMode", { on: addOpen }); }, [addOpen]);
+
+  // IS THERE A BROWSER PROFILE TO ADOPT? His ask: "in the apps area on the side panel can we have
+  // the system check to see if there's a chrome profile and we can mimic the chrome profile so I
+  // don't have to keep switching back from chrome."
+  //
+  // THE LOOK IS SILENT AND THE TAKE IS NOT, which is why they are two different things. `detect`
+  // reads Chrome's own files and asks the Keychain only whether the key EXISTS, so it can run on
+  // mount with no permission panel. `adopt` unlocks the cookie key, and macOS raises a panel for
+  // that — so it only ever happens under a press.
+  const [profile, setProfile] = useState(null);
+  const [adopting, setAdopting] = useState(null);
+  const lookForProfile = () => window.autobot.profile.detect().then(setProfile).catch(() => {});
+  useEffect(() => { lookForProfile(); }, []);
+  const adoptProfile = async (browserId, profileDir) => {
+    setAdopting("asking…");
+    const r = await window.autobot.profile.adopt({ browserId, profileDir }).catch((e) => ({ ok: false, why: String(e) }));
+    setAdopting(r && r.ok ? null : (r && r.why) || "could not adopt");
+    if (r && r.ok) { setAdopting(null); lookForProfile(); }
+  };
 
   // THE APP LIFECYCLE MENU — right-click an app in the dock to start/stop/restart/reconfigure/remove
   // it, and to turn its auto-open off (his ask: an app you can only add was half a feature). Holds
@@ -326,6 +336,11 @@ export default function App() {
     const r = await window.autobot.tabs("appConfig", { id });
     if (r && !r.error) setAddDraft({ ...r, probing: false }); // the add form IS the editor (upsert by id)
   };
+
+  // THE APPS PAGE ASKS FOR THIS FORM rather than growing a second copy of it. It is a page in a
+  // tab now and this form is part of the chrome, so "+ add an app" and "Reconfigure" over there
+  // arrive here — and the editor stays the one editor, which is what stops the two drifting.
+  useEffect(() => window.autobot.onAppForm(({ id }) => (id ? reconfigure(id) : addApp())), []);
 
   const dividerStyle = (() => {
     const sp = state.split;
@@ -377,7 +392,7 @@ export default function App() {
         <div className="dock-label">
           apps
           <button type="button" className="dock-manage" title="manage apps — status, CPU, memory"
-                  onClick={() => setAppsPage(true)}>manage</button>
+                  onClick={() => window.autobot.tabs("openManage")}>manage</button>
         </div>
         {state.apps.map((a) => (
           <div
@@ -401,6 +416,33 @@ export default function App() {
         <div className="card new" onClick={addApp}>
           + add app
         </div>
+
+        {/* THE BROWSER PROFILE, in the apps area because that is where he asked for it. One row,
+            and it says which of three things is true: nothing found, found and offered, or taken.
+            Offered forever with no way to tell whether a press landed is the version that is
+            useless, which is why `detect` reports what was already adopted. */}
+        {profile && profile.browsers && profile.browsers.length > 0 && (() => {
+          const b = profile.browsers[0];
+          const p = b.profiles.find((x) => x.lastUsed) || b.profiles[0];
+          const taken = profile.adopted;
+          return (
+            <>
+              <div className="dock-label dock-label-sub">browser profile</div>
+              <div
+                className={`card profile-card ${taken ? "taken" : ""}`}
+                title={taken
+                  ? `${taken.cookies} cookies came from ${taken.browser} — ${taken.profileDir}`
+                  : `take ${b.label}'s cookies so the sites you are signed into there are signed in here · macOS will ask to read its saved key`}
+                onClick={() => (taken ? undefined : adoptProfile(b.id, p.dir))}
+              >
+                <span className={`app-dot ${taken ? "up" : ""}`} />
+                <span className="card-title">{taken ? `${taken.browser} · in use` : `${b.label} found`}</span>
+                {!taken && <span className="card-hint">{adopting || "use"}</span>}
+              </div>
+              {!taken && <div className="profile-sub">{p.account || p.name} · {p.bookmarks} bookmarks</div>}
+            </>
+          );
+        })()}
       </div>
 
       {/* THE APP LIFECYCLE MENU — right-click on an app card. Runs at the pointer; the window-level
@@ -436,57 +478,6 @@ export default function App() {
           </div>
         );
       })()}
-
-      {/* THE APPS PAGE — every app, its live status/CPU/memory, and its whole lifecycle in one
-          place. A surface, not a menu. Metrics poll only while it is open. */}
-      {appsPage && (
-        <div className="apps-page">
-          <div className="apps-page-head">
-            <b>Apps</b>
-            <span className="apps-page-sub">status · CPU · memory — live</span>
-            <button type="button" className="apps-page-close" onClick={() => setAppsPage(false)}>done</button>
-          </div>
-          <div className="apps-grid">
-            {state.apps.map((a) => {
-              const m = metrics[a.id] || {};
-              const open = a.tabId != null;
-              const act = (action, payload) => window.autobot.tabs(action, payload);
-              return (
-                <div key={a.id} className="apps-card">
-                  <div className="apps-card-top">
-                    {a.icon || a.favicon ? <img className="card-logo" src={a.icon || a.favicon} alt="" /> : <span className="app-dot" />}
-                    <span className="apps-card-title">{a.title}</span>
-                    <span className={`apps-stat ${m.running ? "up" : "down"}`}>{m.running ? "running" : "stopped"}</span>
-                    {a.builtin && <span className="apps-badge">built-in</span>}
-                  </div>
-                  <div className="apps-card-metrics">
-                    <span><em>{m.cpu == null ? "—" : `${m.cpu}%`}</em> cpu</span>
-                    <span><em>{m.memMB == null ? "—" : `${m.memMB} MB`}</em> mem</span>
-                    {open && <span className="apps-open-pill">open in a tab</span>}
-                  </div>
-                  <div className="apps-card-actions">
-                    {open
-                      ? <button type="button" onClick={() => act("close", { id: a.tabId })}>Close</button>
-                      : <button type="button" onClick={() => act("openApp", { appId: a.id })}>Start</button>}
-                    {a.launchable && <button type="button" onClick={() => act("restartApp", { id: a.id })}>Restart</button>}
-                    {a.shellRan && <button type="button" onClick={() => act("stopApp", { id: a.id })}>Stop service</button>}
-                    {!a.builtin && <>
-                      <button type="button" onClick={() => reconfigure(a.id)}>Reconfigure</button>
-                      <button type="button" className="danger" onClick={() => act("removeApp", { id: a.id })}>Remove</button>
-                      <label className="apps-autoopen">
-                        <input type="checkbox" checked={a.autoOpen}
-                               onChange={(e) => act("setAutoOpen", { id: a.id, on: e.target.checked })} />
-                        auto-open
-                      </label>
-                    </>}
-                  </div>
-                </div>
-              );
-            })}
-            <div className="apps-card apps-card-add" onClick={addApp}>+ add an app</div>
-          </div>
-        </div>
-      )}
 
       {/* THE POINTING FORM — point at an address, it offers what it found, boom: the row pops up
           in the dock (the registry broadcasts on the write). */}

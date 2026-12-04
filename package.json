@@ -81,7 +81,9 @@
     "smoke:skew": "node tests/hub-skew.js",
     "smoke:voiceengines": "node tests/voice-engines.js",
     "smoke:templates": "node tests/agent-templates.js",
-    "smoke:chore-frequency": "node tests/chore-frequency.js"
+    "smoke:chore-frequency": "node tests/chore-frequency.js",
+    "smoke:chrome-profile": "node --test tests/chrome-profile.js",
+    "smoke:surfaces": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_SURFACESMOKE=1 electron electron/main.cjs"
   },
   "repository": {
     "type": "git",

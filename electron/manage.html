@@ -1,0 +1,197 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Manage apps</title>
+    <style>
+      /* THE THEME CONTRACT EVERY SHELL-OWNED PAGE STYLES AGAINST (see home-switcher.js):
+         :root[data-theme="dark"|"light"] when the shell told us, neither attribute when there is
+         no bridge — then the OS decides. Applied before first paint by the script at the bottom. */
+      :root {
+        --bg: #15171c; --panel: #1d2026; --ink: #e6e8eb; --line: rgba(255, 255, 255, 0.1);
+        --line-strong: rgba(255, 255, 255, 0.16); --hover: rgba(255, 255, 255, 0.08);
+        --dim: rgba(230, 232, 235, 0.55);
+      }
+      :root[data-theme="light"] {
+        --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2430; --line: rgba(0, 0, 0, 0.1);
+        --line-strong: rgba(0, 0, 0, 0.18); --hover: rgba(0, 0, 0, 0.05);
+        --dim: rgba(29, 36, 48, 0.6);
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme]) {
+          --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2430; --line: rgba(0, 0, 0, 0.1);
+          --line-strong: rgba(0, 0, 0, 0.18); --hover: rgba(0, 0, 0, 0.05);
+          --dim: rgba(29, 36, 48, 0.6);
+        }
+      }
+      html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
+      body {
+        font: 13px/1.45 -apple-system, "SF Pro Text", Helvetica, Arial, sans-serif;
+        padding: 22px 26px 48px;
+      }
+      header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 18px; }
+      header b { font-size: 17px; }
+      header .sub { font-size: 11.5px; color: var(--dim); }
+      header .right { margin-left: auto; display: flex; gap: 8px; }
+      button {
+        border: 1px solid var(--line-strong); background: none; color: inherit;
+        font: inherit; font-size: 11px; border-radius: 6px; padding: 3px 10px; cursor: pointer;
+      }
+      button:hover { background: var(--hover); }
+      button.danger:hover { background: rgba(224, 82, 82, 0.18); color: #e05252; border-color: rgba(224, 82, 82, 0.45); }
+      header button { font-size: 12px; padding: 4px 14px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+      .card {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+        padding: 13px 14px; display: flex; flex-direction: column; gap: 10px;
+      }
+      .top { display: flex; align-items: center; gap: 8px; }
+      .top img { width: 20px; height: 20px; border-radius: 5px; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); flex: none; }
+      .title { font-weight: 600; font-size: 13px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .stat { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; padding: 2px 8px; border-radius: 10px; }
+      .stat.up { color: #2f9c6a; background: rgba(79, 190, 140, 0.16); }
+      :root[data-theme="dark"] .stat.up { color: #7fd6a8; }
+      @media (prefers-color-scheme: dark) { :root:not([data-theme]) .stat.up { color: #7fd6a8; } }
+      .stat.down { color: var(--dim); background: var(--hover); }
+      .badge { font-size: 9.5px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.04em; }
+      .metrics { display: flex; gap: 16px; font-size: 11px; color: var(--dim); align-items: center; }
+      .metrics em { font-style: normal; font-weight: 700; color: var(--ink); font-size: 13px; }
+      .pill { margin-left: auto; font-size: 10px; color: var(--dim); }
+      .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .autoopen { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--dim); cursor: pointer; }
+      .autoopen input { margin: 0; }
+      .add {
+        align-items: center; justify-content: center; cursor: pointer; border-style: dashed;
+        color: var(--dim); font-size: 12.5px; min-height: 90px;
+      }
+      .add:hover { color: var(--ink); border-color: var(--line-strong); }
+      .empty { color: var(--dim); font-size: 12.5px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>Apps</b>
+      <span class="sub">status · CPU · memory — live</span>
+      <span class="right">
+        <button type="button" id="add">+ add an app</button>
+      </span>
+    </header>
+    <div class="grid" id="grid"><div class="empty">reading the registry…</div></div>
+
+    <script>
+      // NO BRIDGE IS A STATE, NOT A CRASH. Opened outside the shell (or beside the home pages
+      // without being taught to `isManage`, which is the trap that made a sibling page look
+      // broken rather than unregistered) this page has no `autobotManage` at all. Say so.
+      const api = window.autobotManage;
+      const grid = document.getElementById("grid");
+
+      if (!api) {
+        grid.innerHTML = '<div class="empty">This page needs the shell’s bridge and did not get one.</div>';
+      } else {
+        // FIRST PAINT IN THE RIGHT THEME — synchronous, same reason as every other shell page:
+        // an awaited read is a flash of the wrong palette every time the tab opens.
+        const paint = (t) => document.documentElement.setAttribute("data-theme", t && t.dark === false ? "light" : "dark");
+        try { paint(api.theme.current()); } catch {}
+        try { api.theme.onChange(paint); } catch {}
+
+        const el = (tag, cls, text) => {
+          const n = document.createElement(tag);
+          if (cls) n.className = cls;
+          if (text != null) n.textContent = text;
+          return n;
+        };
+
+        let apps = [];
+        let metrics = {};
+
+        const render = () => {
+          grid.replaceChildren();
+          if (!apps.length) {
+            grid.appendChild(el("div", "empty", "No apps registered yet."));
+          }
+          for (const a of apps) {
+            const m = metrics[a.id] || {};
+            const open = a.tabId != null;
+            const card = el("div", "card");
+
+            const top = el("div", "top");
+            if (a.icon || a.favicon) {
+              const img = el("img");
+              img.src = a.icon || a.favicon;
+              img.alt = "";
+              top.appendChild(img);
+            } else top.appendChild(el("span", "dot"));
+            top.appendChild(el("span", "title", a.title));
+            top.appendChild(el("span", `stat ${m.running ? "up" : "down"}`, m.running ? "running" : "stopped"));
+            if (a.builtin) top.appendChild(el("span", "badge", "built-in"));
+            card.appendChild(top);
+
+            const met = el("div", "metrics");
+            const cpu = el("span");
+            cpu.append(el("em", null, m.cpu == null ? "—" : `${m.cpu}%`), " cpu");
+            const mem = el("span");
+            mem.append(el("em", null, m.memMB == null ? "—" : `${m.memMB} MB`), " mem");
+            met.append(cpu, mem);
+            if (open) met.appendChild(el("span", "pill", "open in a tab"));
+            card.appendChild(met);
+
+            const acts = el("div", "actions");
+            const btn = (label, fn, cls) => {
+              const b = el("button", cls, label);
+              b.type = "button";
+              b.addEventListener("click", fn);
+              acts.appendChild(b);
+              return b;
+            };
+            if (open) btn("Close", () => api.act("close", { id: a.tabId }).then(refresh));
+            else btn("Start", () => api.act("openApp", { appId: a.id }).then(refresh));
+            if (a.launchable) btn("Restart", () => api.act("restartApp", { id: a.id }).then(refresh));
+            if (a.shellRan) btn("Stop service", () => api.act("stopApp", { id: a.id }).then(refresh));
+            if (!a.builtin) {
+              // RECONFIGURE STAYS ONE EDITOR. The add form lives in the chrome and is the editor
+              // (upsert by id), so this asks the chrome to open it rather than growing a second
+              // copy of the same form on this page that would drift from it.
+              btn("Reconfigure", () => api.configure(a.id));
+              btn("Remove", () => api.act("removeApp", { id: a.id }).then(refresh), "danger");
+              const lab = el("label", "autoopen");
+              const cb = el("input");
+              cb.type = "checkbox";
+              cb.checked = !!a.autoOpen;
+              cb.addEventListener("change", () => api.act("setAutoOpen", { id: a.id, on: cb.checked }).then(refresh));
+              lab.append(cb, "auto-open");
+              acts.appendChild(lab);
+            }
+            card.appendChild(acts);
+            grid.appendChild(card);
+          }
+          const add = el("div", "card add", "+ add an app");
+          add.addEventListener("click", () => api.addApp());
+          grid.appendChild(add);
+        };
+
+        const refresh = async () => {
+          try { apps = (await api.apps()) || []; } catch { apps = []; }
+          render();
+        };
+        const poll = async () => {
+          try { metrics = (await api.metrics()) || {}; } catch {}
+          render();
+        };
+
+        document.getElementById("add").addEventListener("click", () => api.addApp());
+        refresh().then(poll);
+        // The registry broadcasts on every write, so the list follows a start/stop/remove made
+        // anywhere — this page, the dock, or another window — without a reload.
+        try { api.onChange(refresh); } catch {}
+        // METRICS POLL ONLY WHILE THIS TAB IS SHOWING. A page kept warm off-screen polling CPU
+        // forever is the cost the overlay never had, and `visibilitychange` is what gives it back.
+        let timer = setInterval(poll, 2500);
+        document.addEventListener("visibilitychange", () => {
+          clearInterval(timer);
+          if (!document.hidden) { poll(); timer = setInterval(poll, 2500); }
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -76,6 +76,17 @@ function homeUrl() {
 const isHome = (url) => !!(url && url.startsWith("file:") && /\/home(?:-[abc])?\.html$/.test(url.split("?")[0]));
 const SETUP_URL = `file://${path.join(__dirname, "setup.html")}`;
 const isSetup = (url) => url && url.startsWith("file:") && url.endsWith("setup.html");
+// THE APPS PAGE IS A PAGE NOW, not an overlay drawn over the chrome. His words: "it pops up as
+// some sort of overlay — why isn't it its own page?" The overlay had to BLANK every native view to
+// be visible at all (a WebContentsView floats above the chrome whatever its z-index), which made
+// managing apps modal to the whole browser.
+const MANAGE_URL = `file://${path.join(__dirname, "manage.html")}`;
+const isManage = (url) => url && url.startsWith("file:") && url.endsWith("manage.html");
+// EVERY PAGE THE SHELL OWNS, as one test — because the shell's own surfaces fall outside every
+// `kind === "app"` check by default, and each one that gets added re-learns it. That is exactly how
+// the landing page sat in permanent dark while every hosted app followed the toggle, and how
+// setup.html still was: both are `kind:"web"`, so both were skipped.
+const isShellPage = (url) => isHome(url) || isSetup(url) || isManage(url);
 
 // ---- chrome geometry -----------------------------------------------------------
 const DOCK_W = 188;
@@ -151,6 +162,14 @@ function state() {
 
 function broadcast() {
   if (win && !win.isDestroyed()) win.webContents.send("autobot:state", state());
+  // ...and to the shell's own pages, which are renderers of their own now rather than DOM inside
+  // the chrome. The overlay followed a change in the dock for free by being part of the chrome's
+  // own tree; a page has to be told.
+  for (const t of tabs) {
+    if (!t.view || t.view.webContents.isDestroyed()) continue;
+    if (!isManage(t.view.webContents.getURL())) continue;
+    try { t.view.webContents.send("autobot:state", state()); } catch {}
+  }
 }
 
 // Exported shape so a smoke can assert the math without a window: given the content box and the
@@ -475,7 +494,9 @@ function addTab({ url, kind = "web", title = "", appId = null, activate = true }
         ? { webPreferences: { preload: path.join(__dirname, "home-preload.cjs"), sandbox: false } }
         : isSetup(url)
           ? { webPreferences: { preload: path.join(__dirname, "setup-preload.cjs"), sandbox: false } }
-          : {}
+          : isManage(url)
+            ? { webPreferences: { preload: path.join(__dirname, "manage-preload.cjs"), sandbox: false } }
+            : {}
   );
   const tab = { id: nextId++, kind, appId, title, favicon: null, view };
   tabs.push(tab);
@@ -581,7 +602,7 @@ function broadcastTheme() {
     // in permanent dark on its own landing page. His words: "there's a light/dark mode toggle at
     // the top of the app that even other apps already respond to, and it's coming from the autobot
     // shell — I don't know why we don't follow it." We do now.
-    if (t.kind !== "app" && !isHome(t.view.webContents.getURL())) continue;
+    if (t.kind !== "app" && !isShellPage(t.view.webContents.getURL())) continue;
     try { t.view.webContents.send("autobot:theme", { dark: themeDark }); } catch {}
   }
 }
@@ -651,7 +672,9 @@ ipcMain.on("home:version", (e, v) => {
   e.returnValue = homeChoice();
 });
 
-ipcMain.handle("tabs", async (_e, action, payload = {}) => {
+// NAMED, so the smokes can drive the real verb instead of reimplementing it. A test that calls a
+// copy of the logic proves the copy.
+async function handleTabs(_e, action, payload = {}) {
   // ---- split verbs ----------------------------------------------------------------------------
   if (action === "split") {
     const id = Number(payload.id);
@@ -812,9 +835,25 @@ ipcMain.handle("tabs", async (_e, action, payload = {}) => {
       if (existing) setActive(existing.id); else addTab({ url: SETUP_URL });
       break;
     }
+    // ONE APPS PAGE, REUSED. Pressing `manage` twice must not leave two identical tabs behind —
+    // the same reason openSetup looks for its own tab first.
+    case "openManage": {
+      const existing = tabs.find((t) => isManage(t.view.webContents.getURL()));
+      if (existing) setActive(existing.id); else addTab({ url: MANAGE_URL });
+      break;
+    }
+    // THE ADD/EDIT FORM LIVES IN THE CHROME AND STAYS THE ONLY ONE. The apps page is a renderer
+    // in a tab now, so it cannot open a form that is part of the chrome's own tree — it asks, and
+    // this relays. With no id it is "add"; with one it is "reconfigure", which the form has always
+    // handled as an upsert by id.
+    case "openAppForm": {
+      if (win && !win.isDestroyed()) win.webContents.send("autobot:app-form", { id: payload?.id || null });
+      break;
+    }
   }
   return state();
-});
+}
+ipcMain.handle("tabs", handleTabs);
 
 // The setup page's verbs — his "section in the browser I go to NOW": Claude login
 // state (read-only — the claude CLI owns the credential), the API-key fallback,
@@ -824,6 +863,32 @@ const AUTOBOT_DIR = path.join(os.homedir(), ".autobot");
 const PROJECTS_FILE = path.join(AUTOBOT_DIR, "projects.json");
 const AUTH_FILE = path.join(AUTOBOT_DIR, "agent-auth.json");
 const readJson = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return fallback; } };
+
+// ---- ADOPTING A BROWSER PROFILE (his: "check to see if there's a chrome profile and we can mimic
+// the chrome profile so I don't have to keep switching back from chrome") -----------------------
+//
+// TWO DOORS, AND THE SPLIT IS THE WHOLE DESIGN. `detect` reads files and asks the Keychain for
+// metadata only, so the dock can say a profile is there with NO permission panel — it runs on
+// every chrome render and must stay silent. `adopt` is the one that unlocks the cookie key, which
+// raises the macOS panel, so it is reachable only from a press he made in the settings area.
+const chromeProfile = require("./apps/chromeProfile.cjs");
+ipcMain.handle("profile:detect", () => {
+  try { return chromeProfile.detect(); } catch (e) { return { ok: false, why: String(e.message || e), browsers: [] }; }
+});
+ipcMain.handle("profile:adopt", async (_e, payload) => {
+  try {
+    return await chromeProfile.adopt({
+      browserId: payload?.browserId || "chrome",
+      profileDir: payload?.profileDir || "Default",
+      // THE SHELL'S OWN JAR, which every tab shares — a plain web tab is created with no
+      // partition, so `defaultSession` is the thing that makes the next page load logged in.
+      session: session.defaultSession,
+      bookmarksTo: path.join(os.homedir(), ".autobot", "bookmarks.json"),
+    });
+  } catch (e) {
+    return { ok: false, why: String(e.message || e) };
+  }
+});
 
 ipcMain.handle("setup:auth-status", () => {
   const claude = readJson(path.join(os.homedir(), ".claude.json"), {});
@@ -862,6 +927,7 @@ ipcMain.handle("setup:remove-project", (_e, code) => {
 });
 
 app.whenReady().then(async () => {
+
   // BOOT TIMELINE (diagnostic, 2026-11-30) — where the seconds go on a cold start, written to
   // ~/.autobot/boot-timeline.json, OVERWRITTEN each boot so it never grows. Added to catch a
   // reported "slow, janky-in-spurts" restart that measurement had already ruled OFF the doc-registry
@@ -1347,6 +1413,187 @@ app.whenReady().then(async () => {
   //   3. EVERY CANDIDATE — A, B and C get the bridge too. That is the `isHome` half: before it was
   //      widened, pressing A on the bar loaded a page with no bridge at all, which would have
   //      fallen back to the OS scheme and looked like the design ignoring him.
+  // SURFACESMOKE — THE APPS PAGE IS A PAGE, THE NEW TAB HAS A SETTINGS AREA, AND THE DOCK CAN SEE
+  // A CHROME PROFILE WITHOUT ASKING FOR ANYTHING.
+  //
+  // All three of his asks in one boot, because they share one mechanism: a surface the SHELL owns,
+  // living in a real tab with its own preload. The manage page was DOM over blanked native views —
+  // "it pops up as some sort of overlay — why isn't it its own page?" — and the trap in replacing it
+  // is not the page, it is `isManage`: a sibling file added beside the home pages without being
+  // taught to the preload switch gets `{}`, no bridge at all, and looks BROKEN rather than
+  // unregistered. That has already happened once here, which is why it is asserted first.
+  //
+  // WHAT THIS DELIBERATELY DOES NOT DO: adopt a profile. That read unlocks the cookie key and
+  // macOS raises a permission panel for it — a test that pops a dialog on whoever is at the
+  // keyboard is not a test. So detection is driven for real and the import is proven separately
+  // against a fixture (tests/chrome-profile.js), and the absence of the press here is the point.
+  if (process.env.AUTOBOT_SURFACESMOKE === "1") {
+    // A headless shell gets NAPPED by macOS and a napped main process stops running timers, so a
+    // smoke that schedules itself and never fires looks exactly like a hang.
+    try { require("electron").powerSaveBlocker.start("prevent-app-suspension"); } catch {}
+    const REPORT = path.join(__dirname, "..", ".systemview", "starfleet", "surfacesmoke.json");
+    const report = (o) => {
+      try {
+        fs.mkdirSync(path.dirname(REPORT), { recursive: true });
+        fs.writeFileSync(REPORT, JSON.stringify(o, null, 2));
+      } catch {}
+    };
+    const run = async () => {
+      report({ ok: false, stage: "started — nothing reported back yet" });
+      const out = {};
+      // A SLEEP THAT RUNS IN THE RENDERER. This process's timers are dead (see above); a page's
+      // are not, so the wait is asked of the page. With no page to ask, it returns at once rather
+      // than hanging — a smoke that waits forever is worse than one that reads too early.
+      const settle = async (contents, ms) => {
+        if (!contents || contents.isDestroyed()) return;
+        try { await contents.executeJavaScript(`new Promise((r) => setTimeout(() => r(true), ${ms}))`); } catch {}
+      };
+      try {
+        const before = tabs.length;
+
+        // ---- 1 · the apps page opens as a TAB -------------------------------------------------
+        await handleTabs(null, "openManage", {});
+        // Wait for the PAGE, not for a clock — and the page's own load event is the only thing
+        // that actually says it is ready to be read.
+        const mt0 = tabs.find((t) => t.view && isManage(t.view.webContents.getURL()));
+        if (mt0 && mt0.view.webContents.isLoading())
+          await new Promise((r) => mt0.view.webContents.once("did-finish-load", r));
+        await settle(mt0 && mt0.view.webContents, 400);
+        const mt = tabs.find((t) => t.view && isManage(t.view.webContents.getURL()));
+        out.openedATab = !!mt;
+        out.tabsAdded = tabs.length - before;
+        if (!mt) { report({ ok: false, ...out, error: "openManage opened no tab" }); app.exit(2); return; }
+
+        // ...and pressing it twice does not leave two identical tabs behind.
+        await handleTabs(null, "openManage", {});
+        await settle(mt0 && mt0.view.webContents, 150);
+        out.secondPressReused = tabs.filter((t) => t.view && isManage(t.view.webContents.getURL())).length === 1;
+
+        const wc = mt.view.webContents;
+        // ---- 2 · it got its preload, which is the trap ---------------------------------------
+        out.page = await wc.executeJavaScript(`(() => {
+          const a = window.autobotManage;
+          return {
+            bridge: !!a,
+            verbs: a ? Object.keys(a).sort() : [],
+            theme: document.documentElement.getAttribute("data-theme"),
+            cards: document.querySelectorAll(".card").length,
+            addCard: !!document.querySelector(".card.add"),
+            titles: [...document.querySelectorAll(".title")].map((n) => n.textContent),
+            // A page that could not read the registry says so rather than rendering an empty grid
+            // that looks identical to "no apps installed".
+            empty: !!document.querySelector(".empty"),
+          };
+        })()`);
+
+        const apps = state().apps;
+        out.appCount = apps.length;
+        // EVERY APP GOT A CARD, and the add-a-new-one door is the one extra. Asserting the count
+        // rather than "something rendered" is what catches a render that silently drops rows.
+        out.aCardPerApp = out.page.cards === apps.length + 1 && out.page.addCard === true;
+
+        // ---- 3 · the narrow bridge actually refuses ------------------------------------------
+        // The page is shell-owned, which is the argument that turns a bridge into an open channel.
+        // It manages apps; it does not drive the browser.
+        out.refusesUnlistedVerb = await wc.executeJavaScript(
+          `window.autobotManage.act("navigate", { url: "https://example.com" }).then((r) => !!(r && r.error))`
+        );
+
+        // ---- 4 · the theme reaches it, live, with no reload ----------------------------------
+        // `broadcastTheme` skipped every tab that was not `kind:"app"`, which is how the landing
+        // page sat in permanent dark while every hosted app followed the toggle. A new shell page
+        // inherits that bug by default unless the test for "a page we own" is widened.
+        themeDark = false; broadcastTheme();
+        await settle(wc, 300);
+        const light = await wc.executeJavaScript(`document.documentElement.getAttribute("data-theme")`);
+        themeDark = true; broadcastTheme();
+        await settle(wc, 300);
+        const dark = await wc.executeJavaScript(`document.documentElement.getAttribute("data-theme")`);
+        out.themeFollowsTheWindow = light === "light" && dark === "dark";
+        out.themeSteps = { light, dark };
+
+        // ---- 5 · the dock's question, asked through the REAL door -----------------------------
+        out.detect = chromeProfile.detect();
+        out.detectAnswers = out.detect.ok === true && Array.isArray(out.detect.browsers);
+        out.browsersFound = (out.detect.browsers || []).map((b) => `${b.label}:${b.profiles.length}:${b.keyPresent ? "key" : "nokey"}`);
+        // On a machine with no Chromium browser the honest answer is an empty list, which the dock
+        // renders as nothing at all — so the assertion is on the SHAPE, and the inventory is
+        // printed rather than required.
+        for (const b of out.detect.browsers || []) {
+          if (typeof b.keyPresent !== "boolean" || !b.profiles.length) out.detectAnswers = false;
+          for (const pr of b.profiles) if (!pr.dir || !pr.name || typeof pr.bookmarks !== "number") out.detectAnswers = false;
+        }
+
+        // ---- 6 · the settings area, on the new tab, opened the way he opens it ----------------
+        const home = tabs.find((t) => t.view && isHome(t.view.webContents.getURL()));
+        out.hasHomeTab = !!home;
+        if (home) {
+          const hwc = home.view.webContents;
+          out.settings = await hwc.executeJavaScript(`(async () => {
+            const bar = document.getElementById("sf-switcher");
+            const cog = bar ? [...bar.querySelectorAll("button")].find((b) => /settings/i.test(b.textContent)) : null;
+            if (!cog) return { cog: false };
+            cog.click();
+            // the profile list is fetched over IPC, so give it a moment
+            await new Promise((r) => setTimeout(r, 700));
+            const sheet = document.getElementById("sf-settings");
+            const open = !!(sheet && sheet.hasAttribute("data-open"));
+            const sections = sheet ? [...sheet.querySelectorAll("h3")].map((h) => h.textContent) : [];
+            const profiles = sheet ? [...sheet.querySelectorAll(".profile")].map((p) => p.textContent.trim()) : [];
+            const useButtons = sheet ? [...sheet.querySelectorAll(".profile button")].map((b) => b.textContent.trim()) : [];
+            return { cog: true, open, sections, profiles, useButtons };
+          })()`);
+          const st = out.settings || {};
+          // FOUR SECTIONS, because "there needs to be a settings area... for a bunch of things" —
+          // one setting behind a cog is not an area.
+          out.settingsOpens = st.cog === true && st.open === true && (st.sections || []).length >= 4;
+          // The profile section lists what detection found and OFFERS it. The offer being present
+          // and unpressed is the whole design: the panel comes from his press, not from opening a
+          // tab.
+          out.settingsOffersTheProfile =
+            !(out.detect.browsers || []).length ||
+            ((st.profiles || []).length > 0 && (st.useButtons || []).every((t) => /use this profile/i.test(t)));
+        }
+
+        const verdict = {
+          openedATab: out.openedATab,
+          secondPressReused: out.secondPressReused,
+          pageGotItsBridge: out.page.bridge === true && out.page.verbs.includes("metrics") && out.page.verbs.includes("act"),
+          aCardPerApp: out.aCardPerApp,
+          refusesUnlistedVerb: out.refusesUnlistedVerb === true,
+          themeFollowsTheWindow: out.themeFollowsTheWindow,
+          detectAnswers: out.detectAnswers,
+          hasHomeTab: out.hasHomeTab,
+          settingsOpens: !!out.settingsOpens,
+          settingsOffersTheProfile: !!out.settingsOffersTheProfile,
+        };
+        const ok = Object.values(verdict).every(Boolean);
+        out.verdict = { ...verdict, ok };
+        report(out);
+        console.log("SURFACESMOKE:", ok ? "PASS" : "FAIL", JSON.stringify(verdict));
+        console.log("  apps page:", JSON.stringify(out.page));
+        console.log("  profiles: ", JSON.stringify(out.browsersFound));
+        console.log("  settings: ", JSON.stringify(out.settings));
+        app.exit(ok ? 0 : 1);
+      } catch (e) {
+        out.error = String((e && e.stack) || e);
+        report(out);
+        console.log("SURFACESMOKE error:", out.error);
+        app.exit(1);
+      }
+    };
+    // TRIGGERED BY AN EVENT, NEVER A TIMER, and that is measured rather than cautious. In a
+    // headless boot with another shell already holding the foreground, this process runs
+    // `setImmediate` callbacks and then stops running TIMERS entirely — traced to a file because
+    // stdout through a pipe is block-buffered: "scheduled" and "setImmediate fired" both landed,
+    // a 300ms timer never did, and the whenReady body had completed cleanly in between. So a
+    // `setTimeout(run, 2500)` smoke sits there forever and reads exactly like a hang. Every wait
+    // in `run` is likewise an event or a renderer-side sleep (the renderer is a different
+    // process and keeps its own timers).
+    if (win.webContents.isLoading()) win.webContents.once("did-finish-load", () => run());
+    else run();
+  }
+
   if (process.env.AUTOBOT_THEMESMOKE === "1") {
     // MACOS NAPS A HEADLESS SHELL, AND A NAPPED MAIN PROCESS STOPS RUNNING TIMERS. Measured the
     // hard way: this block armed, printed, and then the 5s timer never fired — process alive, 0%
