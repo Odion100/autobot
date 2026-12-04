@@ -538,7 +538,7 @@ function addTab({ url, kind = "web", title = "", appId = null, activate = true, 
   // that opened it (a link, target=_blank); with none, the tab he is looking at is what it opens
   // beside — which is what "it should open up next to" means for ⌘T. Recorded on the tab so
   // siblings opened from the same page keep their order instead of stacking up backwards.
-  const opener = openerId === undefined ? (split ? activeId : activeId) : openerId;
+  const opener = openerId === undefined ? activeId : openerId;
   // ...AND INTO THE SAME AREA. A link followed in the second pane opening a tab in the first one
   // would throw him across the window for no reason he asked for.
   const openerTab = tabs.find((t) => t.id === opener);
