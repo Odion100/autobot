@@ -18,7 +18,15 @@ const off = () => noop;
 
 contextBridge.exposeInMainWorld("autobot", {
   // The scene is handed in by the main side of this script, so one file can photograph several.
-  tabs: async (action) => (action === "state" ? ipcRenderer.sendSync("shot:state") : ipcRenderer.sendSync("shot:state")),
+  // `dragMode` is the one verb that answers with more than state: main photographs each pane
+  // BEFORE hiding it and returns the pictures with their rectangles. The stub returns the same
+  // shape so the chrome's backdrop can be driven and SEEN — it is the whole of his complaint
+  // ("while you drag it, you can't see the page") and it renders from this reply, not from state.
+  tabs: async (action, payload) => {
+    const st = ipcRenderer.sendSync("shot:state");
+    if (action === "dragMode" && payload && payload.on) return { ...st, shots: ipcRenderer.sendSync("shot:shots") };
+    return st;
+  },
   onState: off,
   onAppForm: off,
   find: { onOpen: off, onClose: off, onResult: off },

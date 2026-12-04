@@ -54,6 +54,19 @@ function scene({ split, dragging }) {
 let current = scene({ split: null });
 ipcMain.on("shot:state", (e) => { e.returnValue = current; });
 
+// STAND-IN PAGE PICTURES. Main sends real captures; what matters here is that the chrome paints
+// whatever it is given at the rectangles it is given, so these are flat colours — unmistakable in
+// a screenshot, and impossible to confuse with a page that merely failed to hide.
+const swatch = (hex) => {
+  const { nativeImage } = require("electron");
+  const w = 64, h = 40, px = Buffer.alloc(w * h * 4);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  for (let i = 0; i < w * h; i++) { px[i * 4] = b; px[i * 4 + 1] = g; px[i * 4 + 2] = r; px[i * 4 + 3] = 255; }
+  return nativeImage.createFromBuffer(px, { width: w, height: h }).toDataURL();
+};
+let shotsReply = [];
+ipcMain.on("shot:shots", (e) => { e.returnValue = shotsReply; });
+
 // WAIT FOR THE CONDITION, NEVER FOR A CLOCK. A hidden window's renderer is THROTTLED — React
 // schedules its paint through a timer, so a fixed sleep can expire before the first render even
 // with a second of slack. Measured here: a 1200ms wait found zero tabs and the very next call,
@@ -155,6 +168,49 @@ app.whenReady().then(async () => {
   out.files.push(await shot(win, "3-stacked"));
   out.stacked = await measure(win);
 
+  // ---- 4 · A DRAG, WITH THE PAGES STILL VISIBLE UNDER IT --------------------------------------
+  // The thing he actually reported. Every scene above renders with no drag in flight, so the
+  // backdrop had never been drawn at all — "it works" would have been my word for it.
+  current = scene({ split: { side: "right", ratio: 0.5 } });
+  const dragRects = panes.paneRects({ x: 0, y: STRIP_H, width: W, height: H - STRIP_H }, { side: "right", ratio: 0.5 });
+  shotsReply = [
+    { rect: dragRects.a, src: swatch("#2d6cdf") },
+    { rect: dragRects.b, src: swatch("#1f8f5f") },
+  ];
+  await win.webContents.reload();
+  await waitFor(win, `document.querySelectorAll(".pane-rail").length === 2`, "two rails before the drag");
+
+  // A REAL GESTURE, not a state flag: press a chip in the first rail and move the pointer over the
+  // second area, exactly as his hand would. The chrome arms on pointerdown and only begins the
+  // drag once the pointer has travelled more than 10px.
+  out.drag = await win.webContents.executeJavaScript(`(async () => {
+    const chip = document.querySelector('.pane-rail[data-railpane="0"] .strip-tab');
+    if (!chip) return { error: "no chip in the first rail" };
+    const r = chip.getBoundingClientRect();
+    const at = (type, x, y, target) => (target || window).dispatchEvent(
+      new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true }));
+    at("pointerdown", r.x + 20, r.y + 14, chip);
+    at("pointermove", r.x + 40, r.y + 20);           // past the 10px threshold — the drag begins
+    await new Promise((res) => setTimeout(res, 300)); // let the bridge answer with the pictures
+    at("pointermove", 1050, 400);                     // now over the SECOND area
+    await new Promise((res) => setTimeout(res, 200));
+    const imgs = [...document.querySelectorAll(".drag-backdrop img")].map((n) => {
+      const b = n.getBoundingClientRect();
+      return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), src: n.src.slice(0, 22) };
+    });
+    const hl = document.querySelector(".pane-drop");
+    const hb = hl && hl.getBoundingClientRect();
+    return {
+      imgs,
+      dimmedChip: !!document.querySelector(".strip-tab.dragging"),
+      highlight: hb ? { x: Math.round(hb.x), w: Math.round(hb.width) } : null,
+      hotRail: !!document.querySelector('.pane-rail.hot[data-railpane="1"]'),
+    };
+  })()`).catch((e) => ({ error: String(e) }));
+  out.files.push(await shot(win, "4-dragging"));
+  // release, so the scene does not sit mid-gesture in anything that reads it later
+  await win.webContents.executeJavaScript(`window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1 })); true`);
+
   // ---- the verdict ----------------------------------------------------------------------------
   const r = panes.paneRects({ x: 0, y: STRIP_H, width: W, height: H - STRIP_H }, { side: "right", ratio: 0.5 });
   const near = (a, b, slack = 2) => Math.abs(a - b) <= slack;
@@ -165,7 +221,15 @@ app.whenReady().then(async () => {
   // text spills out from under the button beside it — scrollWidth 70 inside clientWidth 28, which
   // a screenshot shows and a layout assertion would otherwise sail straight past.
   const w = out.whyNarrow || {};
+  const d = out.drag || {};
   const v = {
+    // THE COMPLAINT, ANSWERED: both pages are on screen while the drag is in flight, each filling
+    // its own area — not a blank window with an overlay floating in it.
+    pagesVisibleWhileDragging: Array.isArray(d.imgs) && d.imgs.length === 2 &&
+      near(d.imgs[0].x, dragRects.a.x) && near(d.imgs[0].w, dragRects.a.width) &&
+      near(d.imgs[1].x, dragRects.b.x) && near(d.imgs[1].w, dragRects.b.width),
+    dragMarksItsSource: d.dimmedChip === true,
+    dropTargetIsTheAreaUnderThePointer: !!d.highlight && near(d.highlight.x, dragRects.b.x) && d.hotRail === true,
     wayBackIsNotClipped: typeof w.scrollW === "number" && w.scrollW <= w.clientW,
     oneAreaHasNoRails: out.one.rails.length === 0 && out.one.topStripTabs === 2,
     oneAreaOffersNoUnsplit: out.one.unsplitBtn === false,
@@ -190,6 +254,7 @@ app.whenReady().then(async () => {
   fs.writeFileSync(path.join(OUT, "split-shots.json"), JSON.stringify(out, null, 2));
   console.log("SPLITSHOTS:", ok ? "PASS" : "FAIL", JSON.stringify(v));
   console.log("  way back :", JSON.stringify(out.whyNarrow));
+  console.log("  drag     :", JSON.stringify(out.drag));
   console.log("  one area :", JSON.stringify(out.one));
   console.log("  two areas:", JSON.stringify(out.two));
   console.log("  stacked  :", JSON.stringify(out.stacked.rails));
