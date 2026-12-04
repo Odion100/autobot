@@ -1612,6 +1612,13 @@ app.whenReady().then(async () => {
     // process and keeps its own timers).
     if (win.webContents.isLoading()) win.webContents.once("did-finish-load", () => run());
     else run();
+    // RUN THIS WITH NO OTHER SHELL UP, and that is a measured requirement rather than hygiene.
+    // A second concurrent instance cannot host this smoke at all: its chrome renderer never
+    // progresses — no `did-finish-load`, no `did-fail-load`, no `did-stop-loading`, traced to a
+    // file — and the main process stops running TIMERS while still running `setImmediate`
+    // callbacks. The visible symptom is a boot that completes, prints its ports (with
+    // `bind() failed: Address already in use` above them), and then sits there producing no
+    // report, which reads exactly like a hang in the smoke. It is not: it is two shells.
   }
 
   if (process.env.AUTOBOT_THEMESMOKE === "1") {
