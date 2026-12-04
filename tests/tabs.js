@@ -9,7 +9,7 @@
 import assert from "node:assert";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const { nextActiveAfterClose } = require("../electron/tab-activation.cjs");
+const { nextActiveAfterClose, insertIndexFor, pushTrail } = require("../electron/tab-activation.cjs");
 
 let n = 0;
 const ok = (w) => { n += 1; console.log("  ok  " + w); };
@@ -47,4 +47,68 @@ assert.strictEqual(nextActiveAfterClose([], 0), null);
 assert.strictEqual(nextActiveAfterClose(undefined, 0), null);
 ok("an empty or missing tab list returns null rather than throwing");
 
-console.log(`\n  ${n} checks passed — closing a tab falls left.\n`);
+// ── WHERE A NEW TAB GOES (2026-12-04) ─────────────────────────────────────────────────────────
+// "When you open a new tab, it should open up next to, or if you follow a link, the link opens up
+// next to the tab you're in." This is also what the fall-left rule above was always MISSING: it was
+// written on the premise that "tabs open things to the right of them", while addTab pushed every new
+// tab onto the END — so the tab on your left was never the one you came from and falling there
+// landed you somewhere arbitrary. Both halves are needed; neither is enough alone.
+const list = (...specs) => specs.map((sp) => (typeof sp === "string" ? { id: sp } : sp));
+
+assert.strictEqual(insertIndexFor(list("A", "B", "C"), "A"), 1);
+ok("a tab opened from A lands immediately to A's right, not at the end");
+
+assert.strictEqual(insertIndexFor(list("A", "B", "C"), "C"), 3);
+ok("opened from the rightmost tab, it lands at the end — which is beside it");
+
+// SIBLINGS KEEP THEIR ORDER. Open three links from one page and they must read 1-2-3 rightward,
+// not 3-2-1, which is what inserting always at opener+1 would produce.
+const withKids = list("A", { id: "k1", openerId: "A" }, { id: "k2", openerId: "A" }, "B");
+assert.strictEqual(insertIndexFor(withKids, "A"), 3);
+ok("a third link from A goes after A's existing children, so siblings stay in order");
+
+// ...but a child of a DIFFERENT tab is not skipped past — only this opener's own children are.
+const mixed = list("A", { id: "x", openerId: "Z" }, "B");
+assert.strictEqual(insertIndexFor(mixed, "A"), 1);
+ok("someone else's child does not push the new tab further right");
+
+assert.strictEqual(insertIndexFor(list("A", "B"), "nobody"), 2);
+assert.strictEqual(insertIndexFor([], "A"), 0);
+assert.strictEqual(insertIndexFor(undefined, "A"), 0);
+ok("an unknown or absent opener falls back to the end rather than throwing");
+
+// ── AND CLOSING LANDS BACK WHERE HE WAS ───────────────────────────────────────────────────────
+// "When you close the tab, you would land back in the tab you were in before, right? You know,
+// close the tab and then just choose a random tab." Position is a guess at that; the trail knows.
+const closeWithTrail = (ids, i, trail) => {
+  const remaining = ids.map((id) => ({ id }));
+  const [closed] = remaining.splice(i, 1);
+  return nextActiveAfterClose(remaining, i, trail.filter((x) => x !== closed.id));
+};
+
+// He went A → C → B, then closes B. He was in C. Position would have said A.
+assert.strictEqual(closeWithTrail(["A", "B", "C", "D"], 1, ["A", "C", "B"]), "C");
+ok("closing lands on the tab he was ACTUALLY in before (C), not the left neighbour (A)");
+
+// The trail walks back past tabs that have since been closed, rather than giving up.
+assert.strictEqual(closeWithTrail(["A", "D"], 1, ["A", "B", "C", "D"]), "A");
+ok("a trail full of closed tabs is walked back to the most recent SURVIVOR");
+
+// With no trail at all — the first close of a session — the position rule still answers.
+assert.strictEqual(closeWithTrail(["A", "B", "C"], 1, []), "A");
+assert.strictEqual(nextActiveAfterClose([{ id: "A" }], 0, undefined), "A");
+ok("no trail yet falls back to the position rule instead of nothing");
+
+// A trail naming only the tab being closed must not choose it — it is gone from `remaining`.
+assert.strictEqual(closeWithTrail(["A", "B"], 1, ["B"]), "A");
+ok("the closed tab is never chosen, even when it is the only thing in the trail");
+
+// The trail itself: newest last, a revisit MOVES rather than duplicates, and it is capped.
+assert.deepStrictEqual(pushTrail(["A", "B"], "C"), ["A", "B", "C"]);
+assert.deepStrictEqual(pushTrail(["A", "B", "C"], "A"), ["B", "C", "A"]);
+assert.deepStrictEqual(pushTrail([], "A"), ["A"]);
+assert.strictEqual(pushTrail(Array.from({ length: 50 }, (_, k) => k), 99, 50).length, 50);
+assert.deepStrictEqual(pushTrail(["A", "B"], "B"), ["A", "B"], "re-activating the current tab is a no-op");
+ok("the trail keeps newest-last, de-duplicates on revisit, and is bounded");
+
+console.log(`\n  ${n} checks passed — a tab opens beside its opener, and closing lands back where he was.\n`);

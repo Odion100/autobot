@@ -23,7 +23,7 @@ const supervisor = require("./agents/supervisor.cjs");
 // one looking at the page. `sessions` is already loaded through agents/host.cjs; taking it by name
 // here is the same module instance, not a second one.
 const pageEvents = require("./apps/pageEvents.cjs");
-const { nextActiveAfterClose } = require("./tab-activation.cjs");
+const { nextActiveAfterClose, insertIndexFor, pushTrail } = require("./tab-activation.cjs");
 const jobs = require("./agents/jobs.cjs");
 const hooks = require("./agents/hooks.cjs");
 const defs = require("./agents/definitions.cjs");
@@ -100,6 +100,11 @@ let win = null;
 const tabs = []; // { id, kind: "web" | "app", appId?, title, favicon, view }
 let activeId = null;
 let warmId = null; // the one tab kept rendered-but-off-screen, so returning to it is instant (see layout)
+// WHERE HE HAS BEEN, newest last. Closing a tab lands back on the last one he was actually in
+// rather than on whatever happens to sit beside it — his words, 2026-12-04: "close the tab and
+// then just choose a random tab." `warmId` is the single previous tab and is about RENDERING, so
+// it cannot answer this: it is overwritten on every switch and says nothing about the one before.
+let focusTrail = [];
 let nextId = 1;
 
 // ---- SPLIT VIEW (his ask, 2026-09-17: drag a tab out, see two things side by side, resize) ----
@@ -252,6 +257,7 @@ function setActive(id) {
   // The tab we are leaving becomes the one warm tab — flipping back to it is then instant.
   if (activeId && activeId !== id) warmId = activeId;
   activeId = id;
+  focusTrail = pushTrail(focusTrail, id);
   // RFC-083 §3 — TAB ACTIVATION IS AN IN-PAGE CHAT'S FOCUS EVENT. An overlay has a view with its
   // own focus event; a component mounted inside an app page has none the shell can see. What the
   // shell can see is which tab the user switched to, so that is routed through the same claim —
@@ -261,12 +267,14 @@ function setActive(id) {
   broadcast();
 }
 
-function wireContextMenu(wc) {
+function wireContextMenu(wc, ownerTabId = undefined) {
   wc.on("context-menu", (_e, p) => {
     const items = [];
     if (p.linkURL) {
       items.push(
-        { label: "Open Link in New Tab", click: () => addTab({ url: p.linkURL }) },
+        // The tab this link came from is its opener, so it lands beside THIS page even if he
+        // switched away before choosing the menu item.
+        { label: "Open Link in New Tab", click: () => addTab({ url: p.linkURL, openerId: ownerTabId }) },
         { label: "Copy Link", click: () => clipboard.writeText(p.linkURL) },
         { type: "separator" }
       );
@@ -480,7 +488,7 @@ function wireFindZoomKeys(wc) {
   });
 }
 
-function addTab({ url, kind = "web", title = "", appId = null, activate = true }) {
+function addTab({ url, kind = "web", title = "", appId = null, activate = true, openerId = undefined }) {
   // Local-app tabs get the host bridge (window.systemview.terminal per RFC-001's
   // frozen transport contract); the landing page gets its few verbs; plain web
   // tabs get nothing extra.
@@ -498,8 +506,13 @@ function addTab({ url, kind = "web", title = "", appId = null, activate = true }
             ? { webPreferences: { preload: path.join(__dirname, "manage-preload.cjs"), sandbox: false } }
             : {}
   );
-  const tab = { id: nextId++, kind, appId, title, favicon: null, view };
-  tabs.push(tab);
+  // NEXT TO THE TAB IT CAME FROM, not at the end of the rail. An explicit `openerId` is the page
+  // that opened it (a link, target=_blank); with none, the tab he is looking at is what it opens
+  // beside — which is what "it should open up next to" means for ⌘T. Recorded on the tab so
+  // siblings opened from the same page keep their order instead of stacking up backwards.
+  const opener = openerId === undefined ? activeId : openerId;
+  const tab = { id: nextId++, kind, appId, title, favicon: null, view, openerId: opener };
+  tabs.splice(insertIndexFor(tabs, opener), 0, tab);
   win.contentView.addChildView(view);
   const wc = view.webContents;
   for (const ev of ["page-title-updated", "did-navigate", "did-navigate-in-page", "did-start-loading", "did-stop-loading"])
@@ -521,13 +534,13 @@ function addTab({ url, kind = "web", title = "", appId = null, activate = true }
   });
   wc.on("page-favicon-updated", (_e, favicons) => { tab.favicon = favicons[0] ?? null; broadcast(); });
   // target=_blank and friends become tabs, never new windows
-  wc.setWindowOpenHandler(({ url: u }) => { addTab({ url: u }); return { action: "deny" }; });
+  wc.setWindowOpenHandler(({ url: u }) => { addTab({ url: u, openerId: tab.id }); return { action: "deny" }; });
   // ...and tell a freshly-loaded app which theme it is in. The preload also asks synchronously, so
   // this is the belt to that's braces — a reload mid-toggle would otherwise land in the old theme.
   if (kind === "app") wc.on("did-finish-load", () => {
     try { wc.send("autobot:theme", { dark: themeDark }); } catch {}
   });
-  wireContextMenu(wc);
+  wireContextMenu(wc, tab.id);
   wireFindZoomKeys(wc);
   // find-in-page results belong to the chrome's find bar — counts, not positions
   wc.on("found-in-page", (_e, r) => {
@@ -545,7 +558,14 @@ function closeTab(id) {
   const [tab] = tabs.splice(i, 1);
   win.contentView.removeChildView(tab.view);
   tab.view.webContents.close();
-  if (activeId === id) activeId = nextActiveAfterClose(tabs, i); // fall LEFT, not right (Odion)
+  // THE TRAIL FIRST, THE POSITION ONLY AS A FALLBACK. A closed tab is dropped from the trail so
+  // it can never be chosen, and a tab whose own opener is gone still lands somewhere he has been.
+  focusTrail = focusTrail.filter((x) => x !== id);
+  if (activeId === id) {
+    activeId = nextActiveAfterClose(tabs, i, focusTrail);
+    if (activeId) focusTrail = pushTrail(focusTrail, activeId);
+    try { if (summoner && activeId) summoner.noteTabActivated(activeId); } catch {}
+  }
   if (warmId === id) warmId = null; // the warm tab was closed — don't park a destroyed view
   // ...and any chat summoned INTO that tab went with it. Leaving it to the hub's TTL would be
   // correct eventually and wrong for 45 seconds — long enough for him to open another chat and
