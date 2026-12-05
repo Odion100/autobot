@@ -24,28 +24,33 @@ const panes = require("./panes.cjs");
 // The scene the chrome is asked to draw. Built with the SAME geometry the shell ships, so a
 // mistake in that arithmetic shows up here as a misplaced rail rather than being hidden by a
 // second copy made for the test.
-function scene({ split, dragging }) {
+function scene({ split, dragging, sets, activeSet, tabs }) {
   const box = { x: 0, y: STRIP_H, width: W, height: H - STRIP_H };
   const r = panes.paneRects(box, split);
-  const tab = (id, pane, title, url) => ({
-    id, pane, kind: "web", appId: null, title, url, favicon: null,
+  const tab = (id, pane, title, url, set = 1) => ({
+    id, pane, set, kind: "web", appId: null, title, url, favicon: null,
     loading: false, canGoBack: false, canGoForward: false, zoom: 100,
   });
+  const defaultTabs = split
+    ? [tab(1, 0, "SystemView", "http://localhost:3000/specs/systemview-test"),
+       tab(2, 0, "DigitalOcean", "https://cloud.digitalocean.com/droplets"),
+       tab(3, 1, "Google", "https://console.cloud.google.com/"),
+       tab(4, 1, "new tab", "file:///Users/x/autobot/electron/home-c.html")]
+    : [tab(1, 0, "SystemView", "http://localhost:3000/specs/systemview-test"),
+       tab(2, 0, "DigitalOcean", "https://cloud.digitalocean.com/droplets")];
+  const all = (tabs || defaultTabs).map((t) => ({ ...t, set: t.set == null ? 1 : t.set }));
+  const here = all.filter((t) => t.set === (activeSet || 1));
   return {
-    activeId: 1,
-    activeIdB: split ? 3 : null,
+    activeSet: activeSet || 1,
+    sets: sets || [{ id: 1, name: "main", count: all.length }],
+    activeId: (here.find((t) => (t.pane || 0) === 0) || here[0] || {}).id ?? null,
+    activeIdB: split ? (here.find((t) => (t.pane || 0) === 1) || {}).id ?? null : null,
     split,
     rects: { a: r.a, b: r.b, railH: RAIL_H, gutter: GUTTER },
     agentsOpen: false,
     agentsWidth: 380,
     fullScreen: false,
-    tabs: split
-      ? [tab(1, 0, "SystemView", "http://localhost:3000/specs/systemview-test"),
-         tab(2, 0, "DigitalOcean", "https://cloud.digitalocean.com/droplets"),
-         tab(3, 1, "Google", "https://console.cloud.google.com/"),
-         tab(4, 1, "new tab", "file:///Users/x/autobot/electron/home-c.html")]
-      : [tab(1, 0, "SystemView", "http://localhost:3000/specs/systemview-test"),
-         tab(2, 0, "DigitalOcean", "https://cloud.digitalocean.com/droplets")],
+    tabs: all,
     apps: [],
     dragging: !!dragging,
   };
@@ -249,6 +254,42 @@ app.whenReady().then(async () => {
   out.files.push(await shot(win, "5-first-pull"));
   await win.webContents.executeJavaScript(`window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1 })); true`);
 
+  // ---- 6 & 7 · TWO SETS, AND THE SPLIT STAYS IN THE ONE IT BELONGS TO -------------------------
+  // "If I was to switch into another set, I could only have the split here and I could have
+  // another set where there's no split." The model half is tests/sets.js; what these answer is
+  // whether the window DRAWS it — the rails showing only this set's tabs, and the other set's pile
+  // still visible as a count rather than forgotten.
+  const twoSets = [{ id: 1, name: "work", count: 4 }, { id: 2, name: "junk", count: 3 }];
+  const everyTab = [
+    { id: 1, pane: 0, set: 1 }, { id: 2, pane: 0, set: 1 }, { id: 3, pane: 1, set: 1 }, { id: 4, pane: 1, set: 1 },
+    { id: 5, pane: 0, set: 2 }, { id: 6, pane: 0, set: 2 }, { id: 7, pane: 0, set: 2 },
+  ].map((t, i) => ({
+    ...t, kind: "web", appId: null, favicon: null, loading: false, canGoBack: false, canGoForward: false, zoom: 100,
+    title: `page ${i + 1}`, url: `https://site${i + 1}.example/`,
+  }));
+
+  shotsReply = [];
+  current = scene({ split: { side: "right", ratio: 0.5 }, sets: twoSets, activeSet: 1, tabs: everyTab });
+  await win.webContents.reload();
+  await waitFor(win, `document.querySelectorAll(".set-chip").length === 2`, "two set chips");
+  out.files.push(await shot(win, "6-work-set-split"));
+  const readSets = () => win.webContents.executeJavaScript(`(() => ({
+    chips: [...document.querySelectorAll(".set-chip")].map((n) => ({
+      id: n.dataset.setid, name: (n.querySelector(".set-name") || {}).textContent,
+      count: (n.querySelector(".set-count") || {}).textContent, active: n.classList.contains("active"),
+    })),
+    railChips: [...document.querySelectorAll(".pane-rail .strip-tab")].length,
+    topChips: [...document.querySelectorAll(".top-strip .strip-tabs .strip-tab")].length,
+    rails: document.querySelectorAll(".pane-rail").length,
+  }))()`);
+  out.setsWork = await readSets();
+
+  current = scene({ split: null, sets: twoSets, activeSet: 2, tabs: everyTab });
+  await win.webContents.reload();
+  await waitFor(win, `document.querySelectorAll(".set-chip").length === 2`, "two set chips in the other set");
+  out.files.push(await shot(win, "7-junk-set-no-split"));
+  out.setsJunk = await readSets();
+
   // ---- the verdict ----------------------------------------------------------------------------
   const r = panes.paneRects({ x: 0, y: STRIP_H, width: W, height: H - STRIP_H }, { side: "right", ratio: 0.5 });
   const near = (a, b, slack = 2) => Math.abs(a - b) <= slack;
@@ -261,7 +302,18 @@ app.whenReady().then(async () => {
   const w = out.whyNarrow || {};
   const d = out.drag || {};
   const f = out.firstPull || {};
+  const sw = out.setsWork || {}, sj = out.setsJunk || {};
   const v = {
+    // A chip per set, each carrying the count of what is parked in it, and the one he is in marked.
+    setBarNamesEverySet: (sw.chips || []).length === 2 &&
+      sw.chips[0].name === "work" && sw.chips[1].name === "junk" &&
+      sw.chips[0].count === "4" && sw.chips[1].count === "3",
+    setBarMarksTheOneHeIsIn: (sw.chips || []).filter((c) => c.active).length === 1 && sw.chips[0].active === true &&
+      (sj.chips || []).filter((c) => c.active).length === 1 && sj.chips[1].active === true,
+    // ONLY THIS SET'S TABS ARE DRAWN — the other set's three are a number, not a row of chips.
+    railsShowOnlyThisSet: sw.rails === 2 && sw.railChips === 4,
+    // ...AND THE SPLIT DID NOT FOLLOW HIM. The junk set draws one rail in the top strip, no panes.
+    theSplitStaysInItsOwnSet: sj.rails === 0 && sj.topChips === 3,
     // THE FIRST PULL IS NOT BLIND: the page is painted under the zones, and the sheet over it is
     // see-through rather than the flat surface colour it used to be.
     firstPullShowsThePage: !!f.backdrop && near(f.backdrop.w, whole.width) && near(f.backdrop.h, whole.height),
@@ -300,6 +352,7 @@ app.whenReady().then(async () => {
   console.log("  way back :", JSON.stringify(out.whyNarrow));
   console.log("  drag     :", JSON.stringify(out.drag));
   console.log("  1st pull :", JSON.stringify(out.firstPull));
+  console.log("  sets     :", JSON.stringify({ work: out.setsWork, junk: out.setsJunk }));
   console.log("  one area :", JSON.stringify(out.one));
   console.log("  two areas:", JSON.stringify(out.two));
   console.log("  stacked  :", JSON.stringify(out.stacked.rails));

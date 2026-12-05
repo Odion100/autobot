@@ -1036,3 +1036,45 @@ body {
 
 /* The chip being dragged dims in its old rail, so the rail he is leaving reads as the source. */
 .strip-tab.dragging { opacity: 0.4; }
+
+/* ── SETS OF TABS, in the top row ──
+   "What if you actually had sets of tabs? ... I got a bunch of tabs open on Chrome. But when I'm
+   working, I don't want to see all those tabs... but in another set." Each chip carries its count
+   so the pile he is NOT looking at stays visible as a number rather than being forgotten. */
+.set-bar {
+  -webkit-app-region: no-drag;
+  display: flex; align-items: center; gap: 3px; flex: none;
+  padding-left: 6px; margin-left: 2px;
+  border-left: 1px solid var(--sv-border-soft);
+}
+.set-chip {
+  display: flex; align-items: center; gap: 5px; cursor: pointer;
+  padding: 3px 7px 3px 9px; border-radius: 7px; white-space: nowrap;
+  font-size: 11.5px; color: var(--sv-text-muted);
+  border: 1px solid transparent;
+}
+.set-chip:hover { background: var(--sv-hover); color: var(--sv-text-strong); }
+.set-chip.active { background: var(--sv-hover); color: var(--sv-text-strong); border-color: var(--sv-border); }
+/* the drop target while a tab is being dragged onto it */
+.set-chip.hot { border-color: var(--sv-blue); background: color-mix(in srgb, var(--sv-blue) 24%, transparent); color: #fff; }
+.set-count {
+  font-style: normal; font-size: 9.5px; font-weight: 700; letter-spacing: .02em;
+  padding: 1px 5px; border-radius: 9px; background: var(--sv-hover); opacity: .8;
+}
+.set-chip.active .set-count { background: color-mix(in srgb, var(--sv-blue) 30%, transparent); opacity: 1; }
+.set-close { opacity: 0; font-size: 10px; padding: 0 1px; }
+.set-chip:hover .set-close { opacity: .55; }
+.set-close:hover { opacity: 1; }
+/* Renaming happens in place — a dialog for a two-word name is a dialog nobody opens twice. */
+.set-rename {
+  background: var(--sv-bg); color: var(--sv-text-strong); border: 1px solid var(--sv-blue);
+  border-radius: 5px; font: inherit; font-size: 11.5px; padding: 1px 5px; width: 92px; outline: none;
+}
+/* `.top-strip button` makes every button in this row a 28px square — a labelled or small control
+   has to outrank it, which takes the descendant selector. Learned the hard way on `.unsplit-btn`. */
+.top-strip .set-new {
+  width: auto; height: auto; border: none; border-radius: 6px; flex: none; white-space: nowrap;
+  background: transparent; color: var(--sv-text-muted);
+  font: inherit; font-size: 11px; padding: 3px 8px; line-height: 1; cursor: pointer;
+}
+.top-strip .set-new:hover { background: var(--sv-hover); color: var(--sv-text-strong); }

@@ -25,6 +25,8 @@ const supervisor = require("./agents/supervisor.cjs");
 const pageEvents = require("./apps/pageEvents.cjs");
 const { nextActiveAfterClose, insertIndexFor, pushTrail } = require("./tab-activation.cjs");
 const panes = require("./panes.cjs");
+const tabsets = require("./sets.cjs");
+const sessionStore = require("./session-store.cjs");
 const { paneRects, railInset, RAIL_H, GUTTER } = panes;
 const jobs = require("./agents/jobs.cjs");
 const hooks = require("./agents/hooks.cjs");
@@ -121,17 +123,102 @@ let nextId = 1;
 // drop a tab on the floor. See electron/panes.cjs for the arithmetic, tests/panes.js for the rules.
 let split = null; // { side: "right"|"bottom", ratio }
 let activeIdB = null; // what the SECOND area is showing; `activeId` is the first area's
-// While a chip is being dragged, every view hides so the whole window is chrome — the only way
-// drop zones over the content area can receive the pointer, because a WebContentsView takes
-// OS-level input in its bounds and the chrome page underneath never hears it.
-let dragMode = false;
 
-const history = (wc) => wc.navigationHistory ?? wc;
+// SETS OF TABS — a workspace per context, each with its own tabs AND ITS OWN SPLIT. His ask,
+// 2026-12-04: "I use Chrome right now, I got a bunch of tabs open on Chrome. But when I'm working,
+// I don't want to see all those tabs... but in another set", and the prize, "I wouldn't use Chrome
+// at all anymore." A set owning a LAYOUT is the part a plain tab-group would miss: the split he
+// set up while working must not follow him into the set where he keeps everything else. The
+// arithmetic is in sets.cjs; what lives here is the live tab list it decides about.
+let setList = [tabsets.newSet(1, "main")];
+let activeSet = 1;
+// EVERY PANE RULE ASKS ABOUT THIS SET'S TABS, never all of them. A split is live because THIS set
+// has both sides; the tab to fall back to when one closes is one HE CAN SEE. Asking the whole list
+// would let a hidden set's tabs hold a split open and hand him a page from another workspace.
+const hereTabs = () => tabs.filter((t) => t.set === activeSet);
+
+// TABS SURVIVE A RESTART — his, 2026-12-04: "if I refresh the app, the tabs should be remembered."
+// A workspace you lose on restart is not a workspace, and the whole point of sets is to park a
+// pile of pages he is not working on right now.
+//
+// WHAT IS SAVED IS THE ADDRESS, NOT THE TAB. Ids are minted fresh every boot, so the file records
+// each page's url with which set and area it was in, and which one each area was SHOWING — three
+// facts that are useless apart. User state, so it lives beside apps.json and home.json rather than
+// in the repo.
+const TABS_FILE = path.join(os.homedir(), ".autobot", "tabs.json");
+let restoring = false;
+let saveTimer = null;
+function saveTabs() {
+  // DEBOUNCED, because this is called from `broadcast()` — which fires on every title change,
+  // every navigation and every keystroke in the url bar. Writing the file each time would put a
+  // disk write in the middle of his typing.
+  if (restoring) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      const payload = sessionStore.toPayload({
+        sets: setList,
+        activeSet,
+        split,
+        activeA: activeId,
+        activeB: activeIdB,
+        tabs: tabs
+          .filter((t) => t.view && !t.view.webContents.isDestroyed())
+          .map((t) => ({
+            id: t.id,
+            url: t.pendingUrl || t.view.webContents.getURL() || t.lastUrl || "",
+            kind: t.kind,
+            appId: t.appId ?? null,
+            set: t.set,
+            pane: t.pane || 0,
+          })),
+      });
+      fs.mkdirSync(path.dirname(TABS_FILE), { recursive: true });
+      fs.writeFileSync(TABS_FILE, JSON.stringify(payload, null, 2));
+    } catch { /* losing the session file must never take the shell down with it */ }
+  }, 800);
+}
+
+// RESTORE. Returns false when there is nothing to restore, so the caller opens its usual home tab
+// — a fresh profile, a cleared file, or a shape from a future version all take that path rather
+// than half-building a window.
+function restoreTabs() {
+  let saved = null;
+  try { saved = JSON.parse(fs.readFileSync(TABS_FILE, "utf8")); } catch { return false; }
+  const plan = sessionStore.planRestore(saved);
+  if (!plan) return false;
+  restoring = true;
+  try {
+    setList = plan.sets;
+    activeSet = plan.activeSet;
+    const made = plan.open.map((rec) =>
+      // AN APP TAB IS RESTORED AS A TAB, NOT AS A LAUNCH. `openApp` would run its start command, so
+      // a restart would silently spawn every service he happened to have open — the autostart and
+      // adopt flags decide that, a few lines below, and they decide it deliberately.
+      addTab({ url: rec.url, kind: rec.kind, appId: rec.appId, activate: false, set: rec.set, pane: rec.pane, defer: rec.defer })
+    );
+    if (!made.length) return false;
+    split = plan.split;
+    activeId = plan.showA >= 0 ? made[plan.showA].id : made[0].id;
+    activeIdB = plan.showB >= 0 ? made[plan.showB].id : null;
+    return true;
+  } catch {
+    return false;
+  } finally {
+    restoring = false;
+  }
+}
+
+
 
 function state() {
   return {
     activeId,
     activeIdB,
+    // The whole list goes over, each tab carrying its set — the chrome needs the counts to draw a
+    // set bar, and sending only the visible ones would make every count zero but one.
+    activeSet,
+    sets: setList.map((x) => ({ id: x.id, name: x.name, count: tabs.filter((t) => t.set === x.id).length })),
     split: split ? { side: split.side, ratio: split.ratio } : null,
     // WHERE EACH AREA IS, in the chrome's own coordinate space — so the rails, the divider and the
     // drag backdrop are all placed from ONE piece of arithmetic instead of three copies of it that
@@ -148,12 +235,15 @@ function state() {
     tabs: tabs.map((t) => ({
       id: t.id,
       kind: t.kind,
+      set: t.set,
       // WHICH RAIL DRAWS IT. The chrome renders one strip per pane, so this is the only thing
       // telling it where each tab belongs.
       pane: t.pane || 0,
       appId: t.appId ?? null,
-      title: t.kind === "app" ? t.title : t.view.webContents.getTitle() || t.view.webContents.getURL(),
-      url: t.view.webContents.getURL(),
+      title: t.kind === "app" ? t.title : t.view.webContents.getTitle() || t.pendingUrl || t.view.webContents.getURL(),
+      url: t.view.webContents.getURL() || t.pendingUrl || "",
+      // asleep until he looks at it — the chip reads normally, nothing has been fetched
+      asleep: !!t.pendingUrl,
       favicon: t.favicon ?? null,
       loading: t.view.webContents.isLoading(),
       canGoBack: history(t.view.webContents).canGoBack(),
@@ -181,6 +271,10 @@ function state() {
 }
 
 function broadcast() {
+  // EVERY CHANGE ALREADY COMES THROUGH HERE — a tab opened, closed, moved, navigated, a set
+  // switched. Hanging the save off it means there is no path that changes the window without the
+  // file following, which is the failure a dozen explicit save() calls eventually has.
+  saveTabs();
   if (win && !win.isDestroyed()) win.webContents.send("autobot:state", state());
   // ...and to the shell's own pages, which are renderers of their own now rather than DOM inside
   // the chrome. The overlay followed a change in the dock for free by being part of the chrome's
@@ -240,11 +334,12 @@ function layout() {
   const box = contentBox();
   // A SPLIT WITH AN EMPTY SIDE IS NOT A SPLIT — one source of that rule, asked here (panes.cjs),
   // so a pane cannot be left as a gap he has no control to close.
-  if (split && !panes.splitIsLive(tabs, split)) { split = null; for (const t of tabs) t.pane = 0; activeIdB = null; }
+  const mine = hereTabs();
+  if (split && !panes.splitIsLive(mine, split)) { split = null; for (const t of mine) t.pane = 0; activeIdB = null; }
   if (split) {
     // Each area shows something of its own. A pane whose active tab was closed or dragged away
     // falls to the first tab it still holds rather than going blank.
-    const a0 = panes.paneTabs(tabs, 0), b0 = panes.paneTabs(tabs, 1);
+    const a0 = panes.paneTabs(mine, 0), b0 = panes.paneTabs(mine, 1);
     if (!a0.some((t) => t.id === activeId)) activeId = a0[0] ? a0[0].id : activeId;
     if (!b0.some((t) => t.id === activeIdB)) activeIdB = b0[0] ? b0[0].id : null;
   } else activeIdB = null;
@@ -261,6 +356,9 @@ function layout() {
   const WARM = { x: -20000, y: 0, width: Math.max(600, box.width), height: Math.max(400, box.height) };
   for (const t of tabs) {
     if (dragMode) { t.view.setVisible(false); continue; }
+    // A TAB IN ANOTHER SET IS NEVER ON SCREEN — not even as the warm one. Keeping a hidden set's
+    // page warm would park another workspace's render surface in the window he is working in.
+    if (t.set !== activeSet) { t.view.setVisible(false); continue; }
     if (t.id === activeId) { t.view.setVisible(true); t.view.setBounds(a); }
     else if (split && t.id === activeIdB) { t.view.setVisible(true); t.view.setBounds(b); }
     else if (t.id === warmId) { t.view.setVisible(true); t.view.setBounds(WARM); }
@@ -273,7 +371,27 @@ function setActive(id) {
   // shows and leaves the first one alone — it used to PROMOTE the tab into pane A and demote the
   // old pane A into B, so every click swapped both halves of the window and the two rails could
   // never be stable things to read. That swap is the "clunky" he named.
-  const pane = panes.paneOf(tabs, id);
+  // ACTIVATING A TAB THAT LIVES IN ANOTHER SET TAKES HIM TO THAT SET. Anything that can name a
+  // tab — a shortcut, an app opening its own tab, a restored session — would otherwise set
+  // `activeId` to a page `layout()` refuses to show, leaving a blank window and no tab marked.
+  const owner = tabs.find((t) => t.id === id);
+  if (owner && owner.set !== activeSet) {
+    const next = tabsets.switchTo({
+      sets: setList, activeSet, tabs: tabs.map((t) => ({ id: t.id, set: t.set, pane: t.pane || 0 })),
+      split, activeA: activeId, activeB: activeIdB,
+    }, owner.set);
+    setList = next.sets; activeSet = next.activeSet; split = next.split;
+    activeId = next.activeA; activeIdB = next.activeB;
+  }
+  // WAKE A DEFERRED TAB. This is the only door into "he is looking at it", so it is the only place
+  // the held address has to be honoured.
+  const waking = tabs.find((t) => t.id === id && t.pendingUrl);
+  if (waking && waking.view && !waking.view.webContents.isDestroyed()) {
+    const u = waking.pendingUrl;
+    waking.pendingUrl = null;
+    try { waking.view.webContents.loadURL(u); } catch { waking.pendingUrl = u; }
+  }
+  const pane = panes.paneOf(hereTabs(), id);
   if (split && pane === 1) {
     activeIdB = id;
     focusTrail = pushTrail(focusTrail, id);
@@ -516,7 +634,7 @@ function wireFindZoomKeys(wc) {
   });
 }
 
-function addTab({ url, kind = "web", title = "", appId = null, activate = true, openerId = undefined }) {
+function addTab({ url, kind = "web", title = "", appId = null, activate = true, openerId = undefined, set = undefined, pane = undefined, defer = false }) {
   // Local-app tabs get the host bridge (window.systemview.terminal per RFC-001's
   // frozen transport contract); the landing page gets its few verbs; plain web
   // tabs get nothing extra.
@@ -542,7 +660,11 @@ function addTab({ url, kind = "web", title = "", appId = null, activate = true, 
   // ...AND INTO THE SAME AREA. A link followed in the second pane opening a tab in the first one
   // would throw him across the window for no reason he asked for.
   const openerTab = tabs.find((t) => t.id === opener);
-  const tab = { id: nextId++, kind, appId, title, favicon: null, view, openerId: opener, pane: openerTab ? openerTab.pane || 0 : 0 };
+  const tab = { id: nextId++, kind, appId, title, favicon: null, view, openerId: opener,
+                pane: pane != null ? pane : openerTab ? openerTab.pane || 0 : 0,
+                // ...AND INTO THE SET HE IS IN. A tab opened from a page in the work set belongs
+                // to the work set; inheriting from the opener keeps a background open honest too.
+                set: set != null ? set : openerTab ? openerTab.set : activeSet };
   tabs.splice(insertIndexFor(tabs, opener), 0, tab);
   win.contentView.addChildView(view);
   const wc = view.webContents;
@@ -577,7 +699,13 @@ function addTab({ url, kind = "web", title = "", appId = null, activate = true, 
   wc.on("found-in-page", (_e, r) => {
     try { win.webContents.send("autobot:find", { tabId: tab.id, matches: r.matches, active: r.activeMatchOrdinal }); } catch {}
   });
-  wc.loadURL(url);
+  // A RESTORED TAB DOES NOT LOAD UNTIL HE LOOKS AT IT. Thirty pages fetching themselves at boot is
+  // the restart being slower and hungrier than the browser it replaces — and most of them are in a
+  // set he is not even in. The address is held and the page is fetched on first activation, which
+  // is what Chrome does and the only part of "it will save space on my computer" this shell can
+  // honestly claim. The chip still reads correctly meanwhile: `state()` falls back to pendingUrl.
+  if (defer) tab.pendingUrl = url;
+  else wc.loadURL(url);
   if (activate) setActive(tab.id);
   else { layout(); broadcast(); }
   return tab;
@@ -596,7 +724,8 @@ function closeTab(id) {
   // across and change what the first one is showing — the trail and the position rule are both
   // asked of that pane's own tabs. (With no split, pane 0 is every tab and this is the old rule.)
   const closedPane = tab.pane || 0;
-  const sameArea = split ? panes.paneTabs(tabs, closedPane) : tabs;
+  const inThisSet = tabs.filter((t) => t.set === tab.set);
+  const sameArea = split && tab.set === activeSet ? panes.paneTabs(inThisSet, closedPane) : inThisSet;
   const indexInArea = split ? Math.max(0, Math.min(sameArea.length, i)) : i;
   const trailHere = focusTrail.filter((x) => sameArea.some((t) => t.id === x));
   if (closedPane === 1 && activeIdB === id) {
@@ -744,9 +873,13 @@ async function handleTabs(_e, action, payload = {}) {
   const applyPanes = (next) => {
     const byId = new Map(tabs.map((t) => [t.id, t]));
     for (const t of next.tabs) { const live = byId.get(t.id); if (live) live.pane = t.pane || 0; }
-    // the rail order the model chose, applied to the real tab list
+    // The rail order the model chose, applied to the real tab list — and ONLY to this set's slice
+    // of it. The model was given this set's tabs, so writing its answer over the whole array would
+    // delete every tab in every other set.
+    const others = tabs.filter((t) => t.set !== activeSet);
     tabs.length = 0;
     for (const t of next.tabs) { const live = byId.get(t.id); if (live) tabs.push(live); }
+    tabs.push(...others);
     split = next.split;
     activeId = next.activeA ?? activeId;
     activeIdB = next.activeB ?? null;
@@ -754,7 +887,10 @@ async function handleTabs(_e, action, payload = {}) {
     return state();
   };
   const snapshot = () => ({
-    tabs: tabs.map((t) => ({ id: t.id, pane: t.pane || 0 })),
+    // THIS SET'S TABS ONLY. The pane model decides things like "is the split still live" and
+    // "what does this area fall back to" — asked of every tab in the window, a hidden set's pages
+    // would hold a split open and could be handed to him as the answer.
+    tabs: hereTabs().map((t) => ({ id: t.id, pane: t.pane || 0 })),
     split, activeA: activeId, activeB: activeIdB,
   });
 
@@ -774,6 +910,37 @@ async function handleTabs(_e, action, payload = {}) {
     return applyPanes(panes.moveToPane(snapshot(), id, pane, payload.at == null ? null : Number(payload.at)));
   }
   if (action === "unsplit") return applyPanes(panes.unsplit(snapshot()));
+
+  // ---- SETS ------------------------------------------------------------------------------------
+  // Same shape as the pane verbs: sets.cjs answers, main applies. Switching saves the layout he is
+  // leaving and restores the one he is going to, which is what keeps a split inside the set it
+  // belongs to rather than following him around the window.
+  const setSnapshot = () => ({
+    sets: setList, activeSet,
+    tabs: tabs.map((t) => ({ id: t.id, set: t.set, pane: t.pane || 0 })),
+    split, activeA: activeId, activeB: activeIdB,
+  });
+  const applySets = (next) => {
+    const byId = new Map(tabs.map((t) => [t.id, t]));
+    for (const t of next.tabs) { const live = byId.get(t.id); if (live) { live.set = t.set; live.pane = t.pane || 0; } }
+    tabs.length = 0;
+    for (const t of next.tabs) { const live = byId.get(t.id); if (live) tabs.push(live); }
+    setList = next.sets;
+    activeSet = next.activeSet;
+    split = next.split;
+    activeId = next.activeA;
+    activeIdB = next.activeB;
+    // A SET WITH NOTHING IN IT IS NOT AN EMPTY WINDOW — he made it to put something in, so it opens
+    // with a new tab rather than a black rectangle and no obvious way forward.
+    if (!tabs.some((t) => t.set === activeSet)) addTab({ url: homeUrl() });
+    else { layout(); broadcast(); }
+    return state();
+  };
+  if (action === "newSet") return applySets(tabsets.addSet(setSnapshot(), payload?.name));
+  if (action === "switchSet") return applySets(tabsets.switchTo(setSnapshot(), Number(payload.id)));
+  if (action === "renameSet") return applySets(tabsets.renameSet(setSnapshot(), Number(payload.id), payload.name));
+  if (action === "closeSet") return applySets(tabsets.closeSet(setSnapshot(), Number(payload.id)));
+  if (action === "moveTabToSet") return applySets(tabsets.moveTabToSet(setSnapshot(), Number(payload.id), Number(payload.set)));
   if (action === "splitRatio") {
     if (split) split.ratio = Math.min(0.85, Math.max(0.15, Number(payload.ratio) || 0.5));
     layout(); broadcast();
@@ -1256,10 +1423,14 @@ app.whenReady().then(async () => {
     },
   });
 
-  // Every start lands on the landing page — his call ("for now, I need to be in
-  // this space"). Apps that adopt or autostart load in the BACKGROUND; the home
-  // tab keeps the front until he goes somewhere.
-  addTab({ url: process.env.AUTOBOT_START_URL || homeUrl() });
+  // HIS TABS COME BACK — "if I refresh the app, the tabs should be remembered." Sets, splits and
+  // which page each area was showing, as he left them. With nothing saved (a fresh profile, a
+  // smoke, an explicit start url) this falls through to the landing page, which was always the
+  // behaviour: his call, "for now, I need to be in this space". Apps that adopt or autostart load
+  // in the BACKGROUND; the front tab keeps the front until he goes somewhere.
+  const restored = !process.env.AUTOBOT_START_URL && !process.env.AUTOBOT_SMOKE && restoreTabs();
+  if (restored) { layout(); broadcast(); }
+  else addTab({ url: process.env.AUTOBOT_START_URL || homeUrl() });
   for (const a of APPS) {
     if (a.autostart) openApp(a.id, { activate: false });
     // ADOPT a service that is already up — UNLESS the user turned auto-open off (adopt:false). This

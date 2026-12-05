@@ -138,6 +138,7 @@ export default function App() {
   // pointer at all, so main photographs them first and we paint the pictures where they were:
   // "while you drag it, you can't see the page" — now he does.
   const [shots, setShots] = useState([]);
+  const [renaming, setRenaming] = useState(null); // which set chip is being renamed
 
   const beginChipDrag = (id, e) => { dragArm.current = { id, x: e.clientX, y: e.clientY }; };
 
@@ -147,6 +148,11 @@ export default function App() {
   const dropTargetAt = (x, y) => {
     const r = state.rects;
     const inside = (q) => q && x >= q.x && x <= q.x + q.width && y >= q.y && y <= q.y + q.height;
+    // A SET CHIP WINS OVER EVERYTHING — it sits in the top row, above both areas, and dropping a
+    // tab on it is how a page leaves the workspace he is working in without being closed.
+    const over = document.elementFromPoint(x, y);
+    const chip = over && over.closest ? over.closest("[data-setid]") : null;
+    if (chip) return { kind: "set", set: Number(chip.dataset.setid) };
     if (state.split && r) {
       // a rail hit carries a POSITION — the chip under the pointer is where it goes
       const el = document.elementFromPoint(x, y);
@@ -179,6 +185,7 @@ export default function App() {
     const up = () => {
       if (dragTab !== null && dropAt) {
         if (dropAt.kind === "split") window.autobot.tabs("split", { id: dragTab, side: dropAt.side });
+        else if (dropAt.kind === "set") window.autobot.tabs("moveTabToSet", { id: dragTab, set: dropAt.set });
         else window.autobot.tabs("moveToPane", { id: dragTab, pane: dropAt.pane, at: dropAt.at });
       }
       if (dragTab !== null) { window.autobot.tabs("dragMode", { on: false }); setShots([]); }
@@ -428,7 +435,7 @@ export default function App() {
   const paneRail = (pane) => {
     const r = pane === 1 ? state.rects?.b : state.rects?.a;
     if (!r) return null;
-    const mine = state.tabs.filter((t) => (t.pane || 0) === pane);
+    const mine = state.tabs.filter((t) => t.set === state.activeSet && (t.pane || 0) === pane);
     const hot = dragTab !== null && dropAt?.kind === "pane" && dropAt.pane === pane;
     return (
       <div
@@ -676,18 +683,67 @@ export default function App() {
             is what made the row feel like it was overflowing no matter how much room it had. */}
         {!state.split ? (
           <span className="strip-tabs">
-            {state.tabs.map((t, i) => tabChip(t, 0, i))}
+            {state.tabs.filter((t) => t.set === state.activeSet).map((t, i) => tabChip(t, 0, i))}
           </span>
         ) : (
           /* NOT `strip-tabs` — that row exists to SHRINK AND CLIP tab chips, and a control that
-             borrows it inherits exactly that: measured at 28px wide with "one set" spilling out
+             borrows it inherits exactly that: measured at 28px wide with its label spilling out
              from under the + beside it. Its own class, its own rules. */
           <span className="split-note">
             <span className="split-note-label">two areas</span>
+            {/* "one set" would now be a lie — a SET is a workspace. This folds the two AREAS. */}
             <button type="button" className="unsplit-btn" title="put every tab back in one rail"
-                    onClick={() => window.autobot.tabs("unsplit", {})}>⧉ one set</button>
+                    onClick={() => window.autobot.tabs("unsplit", {})}>⧉ one area</button>
           </span>
         )}
+
+        {/* SETS OF TABS, in the top row where he asked for them: "what if you actually had sets of
+            tabs? If I was to switch into another set, I could only have the split here and I could
+            have another set where there's no split... I got a bunch of tabs open on Chrome. But
+            when I'm working, I don't want to see all those tabs." Each chip carries its count, so
+            the pile he is NOT looking at is still visible as a number rather than forgotten. */}
+        <span className="set-bar">
+          {(state.sets || []).map((st) => (
+            <span
+              key={st.id}
+              data-setid={st.id}
+              className={`set-chip ${st.id === state.activeSet ? "active" : ""} ${dropAt?.kind === "set" && dropAt.set === st.id ? "hot" : ""}`}
+              title={`${st.name} — ${st.count} tab${st.count === 1 ? "" : "s"} · double-click to rename · drag a tab here to move it`}
+              onClick={() => { if (renaming !== st.id) window.autobot.tabs("switchSet", { id: st.id }); }}
+              onDoubleClick={() => setRenaming(st.id)}
+            >
+              {renaming === st.id ? (
+                <input
+                  className="set-rename"
+                  autoFocus
+                  defaultValue={st.name}
+                  onClick={(e) => e.stopPropagation()}
+                  onBlur={(e) => { window.autobot.tabs("renameSet", { id: st.id, name: e.target.value }); setRenaming(null); }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.target.blur();
+                    if (e.key === "Escape") setRenaming(null);
+                  }}
+                />
+              ) : (
+                <>
+                  <span className="set-name">{st.name}</span>
+                  <em className="set-count">{st.count}</em>
+                  {/* CLOSING A SET DOES NOT CLOSE ITS TABS — they move to the set that remains.
+                      Offered only when there is somewhere for them to go. */}
+                  {(state.sets || []).length > 1 && (
+                    <span className="set-close" title="close this set — its tabs move, they are not lost"
+                          onClick={(e) => { e.stopPropagation(); window.autobot.tabs("closeSet", { id: st.id }); }}>✕</span>
+                  )}
+                </>
+              )}
+            </span>
+          ))}
+          {/* LABELLED, because it sits next to the new-TAB +. Two identical + buttons side by side
+              was the first thing the photograph showed and no assertion could: one of them makes a
+              page, the other makes a workspace, and they looked the same. */}
+          <button type="button" className="set-new" title="new set of tabs"
+                  onClick={() => window.autobot.tabs("newSet", {})}>+ set</button>
+        </span>
 
         {/* NEW TAB SITS APART from the list (his call) — inside it, it scrolled with the tabs
             and read as one of them. It's an action, not a tab. */}

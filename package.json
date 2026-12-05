@@ -85,7 +85,9 @@
     "smoke:chrome-profile": "node --test tests/chrome-profile.js",
     "smoke:surfaces": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_SURFACESMOKE=1 electron electron/main.cjs",
     "smoke:panes": "node tests/panes.js",
-    "shots:split": "AUTOBOT_SHELL_SHOW=0 electron electron/split-shots.cjs"
+    "shots:split": "AUTOBOT_SHELL_SHOW=0 electron electron/split-shots.cjs",
+    "smoke:sets": "node tests/sets.js",
+    "smoke:session": "node tests/session-store.js"
   },
   "repository": {
     "type": "git",
