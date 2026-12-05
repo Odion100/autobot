@@ -211,6 +211,44 @@ app.whenReady().then(async () => {
   // release, so the scene does not sit mid-gesture in anything that reads it later
   await win.webContents.executeJavaScript(`window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1 })); true`);
 
+  // ---- 5 · THE FIRST PULL, from a single row of tabs ------------------------------------------
+  // The case that had never been photographed, and the only drag with nothing underneath it before
+  // the backdrop existed — so it was the one where an opaque overlay went unnoticed. His report:
+  // "the first initial pull still blinds you, still cannot see."
+  current = scene({ split: null });
+  const whole = { x: 0, y: STRIP_H, width: W, height: H - STRIP_H };
+  shotsReply = [{ rect: whole, src: swatch("#2d6cdf") }];
+  await win.webContents.reload();
+  await waitFor(win, `document.querySelectorAll(".strip-tab").length === 2`, "a single rail before the first pull");
+  out.firstPull = await win.webContents.executeJavaScript(`(async () => {
+    const chip = document.querySelector(".top-strip .strip-tab");
+    if (!chip) return { error: "no chip in the single rail" };
+    const r = chip.getBoundingClientRect();
+    const at = (type, x, y, target) => (target || window).dispatchEvent(
+      new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true }));
+    at("pointerdown", r.x + 20, r.y + 14, chip);
+    at("pointermove", r.x + 40, r.y + 20);
+    await new Promise((res) => setTimeout(res, 300));
+    at("pointermove", 1100, 500);                    // over the "side by side" zone
+    await new Promise((res) => setTimeout(res, 200));
+    const ov = document.querySelector(".split-overlay");
+    const img = document.querySelector(".drag-backdrop img");
+    const ib = img && img.getBoundingClientRect();
+    // ALPHA IS THE ASSERTION. "An overlay is present" was already true while he could see nothing
+    // through it — what has to be checked is whether it is SEE-THROUGH.
+    const bg = ov ? getComputedStyle(ov).backgroundColor : null;
+    const alpha = bg && bg.startsWith("rgba") ? Number(bg.split(",").pop().replace(")", "").trim())
+                : bg && bg !== "transparent" ? 1 : 0;
+    return {
+      overlay: !!ov, overlayBg: bg, overlayAlpha: alpha,
+      zones: document.querySelectorAll(".drop-zone").length,
+      hot: !!document.querySelector(".drop-zone.hot"),
+      backdrop: ib ? { x: Math.round(ib.x), y: Math.round(ib.y), w: Math.round(ib.width), h: Math.round(ib.height) } : null,
+    };
+  })()`).catch((e) => ({ error: String(e) }));
+  out.files.push(await shot(win, "5-first-pull"));
+  await win.webContents.executeJavaScript(`window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1 })); true`);
+
   // ---- the verdict ----------------------------------------------------------------------------
   const r = panes.paneRects({ x: 0, y: STRIP_H, width: W, height: H - STRIP_H }, { side: "right", ratio: 0.5 });
   const near = (a, b, slack = 2) => Math.abs(a - b) <= slack;
@@ -222,7 +260,13 @@ app.whenReady().then(async () => {
   // a screenshot shows and a layout assertion would otherwise sail straight past.
   const w = out.whyNarrow || {};
   const d = out.drag || {};
+  const f = out.firstPull || {};
   const v = {
+    // THE FIRST PULL IS NOT BLIND: the page is painted under the zones, and the sheet over it is
+    // see-through rather than the flat surface colour it used to be.
+    firstPullShowsThePage: !!f.backdrop && near(f.backdrop.w, whole.width) && near(f.backdrop.h, whole.height),
+    firstPullOverlayIsSeeThrough: f.overlay === true && typeof f.overlayAlpha === "number" && f.overlayAlpha < 0.5,
+    firstPullStillOffersBothZones: f.zones === 2 && f.hot === true,
     // THE COMPLAINT, ANSWERED: both pages are on screen while the drag is in flight, each filling
     // its own area — not a blank window with an overlay floating in it.
     pagesVisibleWhileDragging: Array.isArray(d.imgs) && d.imgs.length === 2 &&
@@ -255,6 +299,7 @@ app.whenReady().then(async () => {
   console.log("SPLITSHOTS:", ok ? "PASS" : "FAIL", JSON.stringify(v));
   console.log("  way back :", JSON.stringify(out.whyNarrow));
   console.log("  drag     :", JSON.stringify(out.drag));
+  console.log("  1st pull :", JSON.stringify(out.firstPull));
   console.log("  one area :", JSON.stringify(out.one));
   console.log("  two areas:", JSON.stringify(out.two));
   console.log("  stacked  :", JSON.stringify(out.stacked.rails));
