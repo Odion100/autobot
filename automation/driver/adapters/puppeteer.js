@@ -13,14 +13,26 @@ import overlayScript from "../pageScripts/overlay.js";
 // playwright.js shares its opsOver — one implementation of the ops, two ways of getting a page
 // (launch here, connect there).
 export function opsOver({ ensurePage, requirePage }) {
+  // An act SCROLLS ITS ELEMENT INTO VIEW first — a watcher sees where the hands are. Centered,
+  // instant: the eye draws right after, and a smooth scroll would race it.
+  const intoView = (p, selector) =>
+    p.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      if (el) el.scrollIntoView({ block: "center", behavior: "instant" });
+    }, selector);
+
   return {
     async click(selector) {
-      await requirePage().click(selector);
+      const p = requirePage();
+      await intoView(p, selector);
+      await p.click(selector);
       return { clicked: selector };
     },
 
     async type(selector, text) {
-      await requirePage().type(selector, text, { delay: 20 });
+      const p = requirePage();
+      await intoView(p, selector);
+      await p.type(selector, text, { delay: 20 });
       return { typed: selector };
     },
 

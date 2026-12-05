@@ -24,8 +24,12 @@ export default function attachAdapter({
   let page = null;
 
   const findPage = async () => {
-    for (const p of await browser.pages())
-      if (!matchUrl || p.url().startsWith(matchUrl)) return p;
+    // NEWEST match wins. Staging can leave more than one tab on the same url, and the one the
+    // user is looking at is the one staged last — binding the first match drove a background
+    // tab while the visible one sat still (measured 2026-12-05, three staged HN tabs).
+    const pages = await browser.pages();
+    for (let i = pages.length - 1; i >= 0; i--)
+      if (!matchUrl || pages[i].url().startsWith(matchUrl)) return pages[i];
     return null;
   };
 
