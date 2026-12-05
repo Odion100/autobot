@@ -1,0 +1,104 @@
+// Adapter #2 — the Playwright LIBRARY (not @playwright/mcp) behind the driver interface. Our
+// code drives its locator engine; the page scripts are the same files the Puppeteer adapter
+// injects, which is what keeps the brain above adapter-blind. Defaults to the system Chrome
+// channel so no second browser download is owed.
+import { chromium } from "playwright";
+import containersScript from "../pageScripts/containers.js";
+import interactiveScript from "../pageScripts/interactive.js";
+import anchorsScript from "../pageScripts/anchors.js";
+import axScript from "../pageScripts/ax.js";
+import deltaScript from "../pageScripts/delta.js";
+
+export default function playwrightAdapter({
+  headless = true,
+  channel = "chrome",
+  launch = {},
+} = {}) {
+  let browser = null;
+  let page = null;
+
+  const ensurePage = async () => {
+    if (page) return page;
+    browser = await chromium.launch({ headless, channel, ...launch });
+    page = await browser.newPage();
+    return page;
+  };
+
+  const requirePage = () => {
+    if (!page) throw new Error("driver: no page yet — goto(url) first");
+    return page;
+  };
+
+  return {
+    name: "playwright",
+
+    async goto(url) {
+      const p = await ensurePage();
+      await p.goto(url, { waitUntil: "domcontentloaded" });
+      return { url: p.url() };
+    },
+
+    async click(selector) {
+      await requirePage().locator(selector).first().click();
+      return { clicked: selector };
+    },
+
+    async type(selector, text) {
+      await requirePage().locator(selector).first().pressSequentially(text, { delay: 20 });
+      return { typed: selector };
+    },
+
+    async readDom({ mode = "html", selector, ...options } = {}) {
+      const p = requirePage();
+      if (mode === "html") {
+        if (selector) {
+          const loc = p.locator(selector).first();
+          if ((await loc.count()) === 0) return null;
+          return await loc.evaluate((e) => e.outerHTML);
+        }
+        return await p.content();
+      }
+      if (mode === "text") {
+        if (selector) {
+          const loc = p.locator(selector).first();
+          if ((await loc.count()) === 0) return null;
+          return await loc.evaluate((e) => (e.innerText || e.textContent || "").trim());
+        }
+        return await p.evaluate(() => document.body.innerText);
+      }
+      if (mode === "containers") return await p.evaluate(containersScript, options);
+      if (mode === "interactive") return await p.evaluate(interactiveScript, options);
+      if (mode === "anchors") return await p.evaluate(anchorsScript, options);
+      throw new Error(`readDom: unknown mode "${mode}"`);
+    },
+
+    async observeMutations({ mode = "start" } = {}) {
+      return await requirePage().evaluate(deltaScript, { mode });
+    },
+
+    async axTree(options = {}) {
+      return await requirePage().evaluate(axScript, options);
+    },
+
+    async screenshot({ fullPage = false, selector, path } = {}) {
+      const p = requirePage();
+      const file = path || `${process.cwd()}/screenshots/${Date.now()}.png`;
+      if (selector) {
+        const loc = p.locator(selector).first();
+        if ((await loc.count()) === 0) return null;
+        await loc.screenshot({ path: file });
+      } else {
+        await p.screenshot({ path: file, fullPage });
+      }
+      return file;
+    },
+
+    url: () => (page ? page.url() : null),
+
+    async close() {
+      if (browser) await browser.close();
+      browser = null;
+      page = null;
+    },
+  };
+}

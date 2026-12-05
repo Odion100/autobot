@@ -6,9 +6,10 @@
 // browser library.
 import { createDriver } from "./driver/interface.js";
 import puppeteerAdapter from "./driver/adapters/puppeteer.js";
+import playwrightAdapter from "./driver/adapters/playwright.js";
 import { createLadder } from "./ladder/index.js";
 
-const ADAPTERS = { puppeteer: puppeteerAdapter };
+const ADAPTERS = { puppeteer: puppeteerAdapter, playwright: playwrightAdapter };
 
 export function registerAdapter(name, factory) {
   ADAPTERS[name] = factory;
