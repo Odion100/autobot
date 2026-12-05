@@ -31,13 +31,15 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
     if (!state.eye || !driver || typeof driver.overlay !== "function") return;
     try {
       // The badge is pressable — the card behind it shows what the engine knows about the
-      // pick, so everything the resolution carried rides along with the draw.
+      // pick, so everything the resolution carried rides along with the draw. The container
+      // the element resolved WITHIN is drawn too, so the two-level pick is visible.
       await driver.overlay({
         op: "draw",
         selector,
         rung,
         label: rung || "",
         info,
+        container: info && info.containerSelector,
       });
     } catch {}
   };
@@ -68,6 +70,7 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
             name: hit.elementName,
             does: hit.elementFunctionality,
             container: hit.containerName,
+            containerSelector: hit.container, // the selector the eye boxes (name is for the card)
             usage: hit.usage,
             position: hit.positionRefresh,
           },

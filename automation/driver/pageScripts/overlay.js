@@ -9,7 +9,7 @@
 // moves and REMOVES it when the element leaves the document — a box with nothing under it just
 // goes away. The box and point are click-through (the element stays usable); the BADGE is the
 // one interactive piece: pressing it opens a card with what the engine knows about the pick.
-export default function overlay({ op = "draw", selector, rung, label, info } = {}) {
+export default function overlay({ op = "draw", selector, rung, label, info, container } = {}) {
   const ROOT_ID = "autobot-eye";
   const state = (window.__autobotEye = window.__autobotEye || {});
 
@@ -39,6 +39,28 @@ export default function overlay({ op = "draw", selector, rung, label, info } = {
     root.setAttribute("data-autobot-overlay", "1");
     root.style.cssText =
       "position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483646;";
+
+    // THE CONTAINER the element resolved WITHIN — drawn as an outer dashed box so the two-level
+    // resolution is visible: the ladder picks the container first, then the element inside it.
+    // His correction 2026-12-05: "I've never seen a container selected, only an element."
+    let containerEl = null;
+    if (container) {
+      try {
+        containerEl = document.querySelector(container);
+      } catch {
+        containerEl = null;
+      }
+    }
+    const cbox = document.createElement("div");
+    cbox.style.cssText =
+      "position:absolute;border:2px dashed #38bdf8;border-radius:6px;pointer-events:none;" +
+      (containerEl ? "" : "display:none;");
+    const clabel = document.createElement("div");
+    clabel.textContent = "container";
+    clabel.style.cssText =
+      "position:absolute;background:#38bdf8;color:#06283a;font:600 10px system-ui;" +
+      "padding:1px 6px;border-radius:4px;white-space:nowrap;pointer-events:none;" +
+      (containerEl ? "" : "display:none;");
 
     const box = document.createElement("div");
     box.style.cssText =
@@ -96,6 +118,23 @@ export default function overlay({ op = "draw", selector, rung, label, info } = {
       box.style.top = `${y - 3}px`;
       box.style.width = `${r.width + 6}px`;
       box.style.height = `${r.height + 6}px`;
+      // the container box, when the element resolved within one that is still on the page
+      if (containerEl && containerEl.isConnected) {
+        const cr = containerEl.getBoundingClientRect();
+        const cx = cr.left + window.scrollX;
+        const cy = cr.top + window.scrollY;
+        cbox.style.display = "";
+        clabel.style.display = "";
+        cbox.style.left = `${cx - 5}px`;
+        cbox.style.top = `${cy - 5}px`;
+        cbox.style.width = `${cr.width + 10}px`;
+        cbox.style.height = `${cr.height + 10}px`;
+        clabel.style.left = `${cx - 5}px`;
+        clabel.style.top = `${Math.max(2, cy - 5)}px`;
+      } else {
+        cbox.style.display = "none";
+        clabel.style.display = "none";
+      }
       // THE BADGE IS INTERACTIVE (press it for the card) so it must NEVER sit over the
       // element's own body — the engine clicks the element's CENTER, and a badge overlapping
       // that center steals the programmatic click (measured 2026-12-05: a top-of-page button
@@ -115,7 +154,7 @@ export default function overlay({ op = "draw", selector, rung, label, info } = {
     // shifts, async content above it) — scrolling alone is already free.
     state.timer = setInterval(place, 300);
 
-    root.append(box, badge, point, card);
+    root.append(cbox, clabel, box, badge, point, card);
     document.documentElement.appendChild(root);
     const r0 = el.getBoundingClientRect();
     return { drawn: true, rung: rung || null, box: { x: r0.left, y: r0.top, w: r0.width, h: r0.height } };
