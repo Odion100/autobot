@@ -126,7 +126,10 @@ const SetIcon = () => (
 
 export default function App() {
   const [state, setState] = useState({ tabs: [], apps: [], activeId: null, agentsOpen: false });
-  const [urlDraft, setUrlDraft] = useState(null);
+  // ONE DRAFT PER AREA, keyed by pane. A single draft was fine while there was one address box;
+  // with a box above each area it would mean typing in the right-hand one and watching the
+  // left-hand one change, which is the same bug as the split that promoted tabs between slots.
+  const [urlDraft, setUrlDraft] = useState({});
   const [dockOpen, setDockOpen] = useState(false);
   const [agentCount, setAgentCount] = useState(0);
 
@@ -289,18 +292,30 @@ export default function App() {
   const isHome = (url) => url?.startsWith("file:") && url?.endsWith("home.html");
   const cornerName = !active ? "autobot" : active.kind === "app" ? active.title : isHome(active.url) ? "autobot" : host(active.url) || active.title;
 
-  const go = (e) => {
+  // WHAT EACH AREA IS SHOWING. Pane 1 only means anything while the split is live; asking for it
+  // otherwise answers undefined rather than borrowing pane 0's tab.
+  const tabInPane = (pane) => state.tabs.find((t) => t.id === (pane === 1 ? state.activeIdB : state.activeId));
+
+  const setDraft = (pane, v) => setUrlDraft((d) => ({ ...d, [pane]: v }));
+  const clearDraft = (pane) => setUrlDraft((d) => {
+    if (pane == null) return {};
+    const n = { ...d }; delete n[pane]; return n;
+  });
+
+  // The box posts WHAT HE TYPED and main decides what it means — `electron/address.cjs`, tested,
+  // and shared by both boxes rather than copied into each. It used to be guessed at here, where
+  // `localhost:3000` has no dot and was therefore searched for on Google.
+  const go = (pane) => (e) => {
     e.preventDefault();
-    if (urlDraft == null || !active) return;
-    let url = urlDraft.trim();
-    if (!/^[a-z]+:\/\//i.test(url)) url = url.includes(" ") || !url.includes(".")
-      ? `https://www.google.com/search?q=${encodeURIComponent(url)}`
-      : `https://${url}`;
-    window.autobot.tabs("navigate", { id: active.id, url });
-    setUrlDraft(null);
+    const t = tabInPane(pane);
+    const text = urlDraft[pane];
+    if (text == null || !t) return;
+    window.autobot.tabs("navigate", { id: t.id, text });
+    clearDraft(pane);
+    e.target.querySelector("input")?.blur();
   };
 
-  const pick = (fn) => { fn(); setUrlDraft(null); toggleDock(false); };
+  const pick = (fn) => { fn(); clearDraft(); toggleDock(false); };
 
   // + ADD APP IS POINTING, never installing (voice-engines plan §2.6) — whatever the app is, it
   // was installed and licensed in its own world; this form points the browser at it. Point at an
@@ -434,7 +449,7 @@ export default function App() {
         data-railindex={index}
         className={`strip-tab ${activeHere ? "active" : ""} ${dragTab === t.id ? "dragging" : ""}`}
         onPointerDown={(e) => beginChipDrag(t.id, e)}
-        onClick={() => { setUrlDraft(null); window.autobot.tabs("switch", { id: t.id }); }}
+        onClick={() => { clearDraft(pane); window.autobot.tabs("switch", { id: t.id }); }}
         title={t.url}
       >
         {t.favicon ? <img className="tab-favicon" src={t.favicon} /> : <span className={t.kind === "app" ? "app-dot mini" : "web-dot"} />}
@@ -447,6 +462,43 @@ export default function App() {
           onClick={(e) => { e.stopPropagation(); window.autobot.tabs("close", { id: t.id }); }}
         >✕</span>
       </span>
+    );
+  };
+
+  // ONE NAV UNIT, DRAWN ONCE — "when you do split you don't have a URL box for the other tabs."
+  //
+  // It was bound to `state.activeId`, which is PANE A's tab, so the second area had chips and a
+  // + and no way to go anywhere: no address, no back, no reload. Worse in the picture than in
+  // the code — the one box sits window-wide at the top left, so it reads as the window's address
+  // while it is in fact only the left area's.
+  //
+  // So the unit takes a PANE and addresses whatever that area is showing. The verbs were already
+  // id-addressed (`navigate`/`back`/`forward`/`reload` all take `{id}`), which is why giving the
+  // second area a working one costs no main-process plumbing at all.
+  //
+  // `compact` is the in-rail form: same unit, shorter, sharing a 32px row with the tabs rather
+  // than owning a 44px row of its own. One row per area, because an area that needed two rows of
+  // chrome to be a browser would eat the space the split exists to give him.
+  const navUnit = (pane, compact) => {
+    const t = tabInPane(pane);
+    return (
+      <div className={`navbar ${compact ? "compact" : ""} ${t?.loading ? "loading" : ""}`} data-navpane={pane}>
+        <button type="button" disabled={!t?.canGoBack} onClick={() => window.autobot.tabs("back", { id: t.id })} title="back"><ArrowIcon /></button>
+        <button type="button" disabled={!t?.canGoForward} onClick={() => window.autobot.tabs("forward", { id: t.id })} title="forward"><ArrowIcon flip /></button>
+        <button type="button" disabled={!t} onClick={() => window.autobot.tabs("reload", { id: t.id })} title="reload"><ReloadIcon /></button>
+        <form className="url-form" onSubmit={go(pane)}>
+          <input
+            className="url-input"
+            value={urlDraft[pane] ?? (isHome(t?.url) ? "" : t?.url ?? "")}
+            onChange={(e) => setDraft(pane, e.target.value)}
+            onBlur={() => clearDraft(pane)}
+            onFocus={(e) => e.target.select()}
+            placeholder="search or enter address"
+            spellCheck={false}
+            disabled={!t}
+          />
+        </form>
+      </div>
     );
   };
 
@@ -464,6 +516,9 @@ export default function App() {
         data-railpane={pane}
         style={{ left: r.x, top: r.y, width: r.width, height: state.rects.railH }}
       >
+        {/* EACH AREA IS A WHOLE LITTLE BROWSER: where it is, then its tabs, then its +. Same
+            order as the top strip, so nothing has to be relearned when the window splits. */}
+        {navUnit(pane, true)}
         <span className="pane-rail-tabs">{mine.map((t, i) => tabChip(t, pane, i))}</span>
         <button type="button" className="pane-rail-new" title="new tab in this area"
                 onClick={() => window.autobot.tabs("create", { openerId: (mine[mine.length - 1] || {}).id })}>+</button>
@@ -679,22 +734,14 @@ export default function App() {
           onClick={() => toggleDock()}
         ><AppsIcon /></button>
 
-        {/* one unit: move through history, reload, and see/edit where you are */}
-        <div className={`navbar ${active?.loading ? "loading" : ""}`}>
-          <button disabled={!active?.canGoBack} onClick={() => window.autobot.tabs("back", { id: active.id })} title="back"><ArrowIcon /></button>
-          <button disabled={!active?.canGoForward} onClick={() => window.autobot.tabs("forward", { id: active.id })} title="forward"><ArrowIcon flip /></button>
-          <button disabled={!active} onClick={() => window.autobot.tabs("reload", { id: active.id })} title="reload"><ReloadIcon /></button>
-          <form className="url-form" onSubmit={go}>
-            <input
-              className="url-input"
-              value={urlDraft ?? (isHome(active?.url) ? "" : active?.url ?? "")}
-              onChange={(e) => setUrlDraft(e.target.value)}
-              onBlur={() => setUrlDraft(null)}
-              placeholder="search or enter address"
-              spellCheck={false}
-            />
-          </form>
-        </div>
+        {/* one unit: move through history, reload, and see/edit where you are.
+
+            AND IT STANDS DOWN WHEN THERE ARE TWO AREAS. Keeping it would leave pane A with two
+            address boxes — this one and its own rail's — while this one goes on looking
+            window-wide above a window that is no longer one thing. Split, every area carries its
+            own; whole, this is it. (A decision made while building rather than asked about: it
+            is reversible in one line, and two boxes for one page is the worse of the two.) */}
+        {!state.split && navUnit(0)}
 
         {/* WITH ONE AREA the top strip IS the rail, exactly as before. With two, the tabs move
             down into a rail above each area — "two tab areas, just like how we do the document

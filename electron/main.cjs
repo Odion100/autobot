@@ -26,6 +26,7 @@ const pageEvents = require("./apps/pageEvents.cjs");
 const { nextActiveAfterClose, insertIndexFor, pushTrail } = require("./tab-activation.cjs");
 const panes = require("./panes.cjs");
 const tabsets = require("./sets.cjs");
+const address = require("./address.cjs");
 const sessionStore = require("./session-store.cjs");
 const { paneRects, railInset, RAIL_H, GUTTER } = panes;
 const jobs = require("./agents/jobs.cjs");
@@ -1159,7 +1160,14 @@ async function handleTabs(_e, action, payload = {}) {
       } catch { /* no conventional health — not an error */ }
       return out;
     }
-    case "navigate": tab?.view.webContents.loadURL(payload.url); break;
+    case "navigate": {
+      // THE CHROME POSTS WHAT HE TYPED, main decides what that means. Two address boxes now exist
+      // (one per area) and a guess copied into both is a guess that drifts — `address.cjs` is the
+      // single answer, and it is tested, which the version living in the submit handler never was.
+      const url = payload.url != null ? address.toUrl(payload.url) : address.toUrl(payload.text);
+      if (url && tab) tab.view.webContents.loadURL(url);
+      break;
+    }
     case "back": history(tab?.view.webContents ?? {}).goBack?.(); break;
     case "forward": history(tab?.view.webContents ?? {}).goForward?.(); break;
     case "reload": tab?.view.webContents.reload(); break;

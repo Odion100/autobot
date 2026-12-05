@@ -89,7 +89,8 @@
     "smoke:sets": "node tests/sets.js",
     "smoke:session": "node tests/session-store.js",
     "smoke:ua": "node tests/user-agent.js",
-    "smoke:appearance": "node tests/appearance.js"
+    "smoke:appearance": "node tests/appearance.js",
+    "smoke:address": "node tests/address.js"
   },
   "repository": {
     "type": "git",

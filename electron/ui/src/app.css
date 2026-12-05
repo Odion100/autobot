@@ -1008,12 +1008,39 @@ body {
   background: var(--sv-bg, #15171c);
 }
 .pane-rail.hot { background: color-mix(in srgb, var(--sv-accent, #4a9eff) 14%, var(--sv-bg, #15171c)); }
-.pane-rail-tabs { display: flex; align-items: center; gap: 3px; flex: 1; min-width: 0; overflow: hidden; }
+/* THE SAME RULE HE GAVE FOR THE TOP STRIP, applied to the rails that were built after he gave
+   it: "make the set don't have empty space between the plus button. The space grows from the
+   right side towards the left instead of having empty space." `flex: 1` made this row eat the
+   whole rail, stranding the + at the far edge with a field of nothing between it and the tabs.
+   `0 1 auto` still SHRINKS when the tabs outgrow the room — it just stops claiming room it has
+   no tabs to put in. */
+.pane-rail-tabs { display: flex; align-items: center; gap: 3px; flex: 0 1 auto; min-width: 0; overflow: hidden; }
 .pane-rail-new {
   border: 0; background: none; color: inherit; cursor: pointer; opacity: 0.55;
   font-size: 15px; line-height: 1; padding: 2px 7px; border-radius: 6px; flex: none;
 }
 .pane-rail-new:hover { opacity: 1; background: var(--sv-hover, rgba(255, 255, 255, 0.08)); }
+
+/* THE ADDRESS BOX INSIDE A RAIL — "when you do split you don't have a URL box for the other tabs."
+   The same unit as the top strip, shrunk to share a 32px row with the tabs instead of owning a
+   44px row of its own: a second row of chrome per area would spend exactly the space the split
+   exists to hand him. It shrinks before the tabs do, and stops at a width where the host is still
+   readable rather than collapsing to the buttons. */
+.pane-rail .navbar.compact {
+  flex: 0 1 260px;
+  min-width: 112px;
+  height: 24px;
+  padding: 0 3px 0 1px;
+  border-radius: 7px;
+  background: var(--sv-surface, #1b1e24);
+  gap: 0;
+}
+.pane-rail .navbar.compact button { width: 20px; height: 20px; border-radius: 5px; }
+.pane-rail .navbar.compact button svg { width: 12px; height: 12px; }
+.pane-rail .navbar.compact .url-input { height: 20px; font-size: 11px; padding: 0 5px; }
+/* A DISABLED BOX STILL READS AS A BOX — it is only ever disabled in the moment between a pane
+   emptying and the split folding, and a box that looked broken there would read as the fault. */
+.pane-rail .navbar.compact .url-input:disabled { color: var(--sv-text-faint); }
 
 /* With two areas the top strip keeps only the way back to one. */
 /* FLEX: NONE and NOWRAP, because `.strip-tabs` is a shrinking, clipping row built for tab chips.

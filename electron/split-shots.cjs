@@ -21,6 +21,7 @@ const W = 1400, H = 900, STRIP_H = 44, RAIL_H = 32, GUTTER = 6;
 
 const panes = require("./panes.cjs");
 
+
 // The scene the chrome is asked to draw. Built with the SAME geometry the shell ships, so a
 // mistake in that arithmetic shows up here as a misplaced rail rather than being hidden by a
 // second copy made for the test.
@@ -101,8 +102,59 @@ const measure = (win) => win.webContents.executeJavaScript(`(() => {
     const r = n.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; };
   const rails = [...document.querySelectorAll(".pane-rail")].map((n) => {
     const r = n.getBoundingClientRect();
+    const nav = n.querySelector(".navbar");
+    const input = n.querySelector(".url-input");
+    const firstChip = n.querySelector(".strip-tab");
     return { pane: n.dataset.railpane, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height),
-             chips: [...n.querySelectorAll(".strip-tab .tab-title")].map((t) => t.textContent) };
+             chips: [...n.querySelectorAll(".strip-tab .tab-title")].map((t) => t.textContent),
+             // THE SAME MEASUREMENT THAT CAUGHT THE TOP STRIP'S + TWICE, now for the rails: the
+             // distance from the last tab to the +. Presence assertions cannot see this at all.
+             plusGap: (() => {
+               const cs = [...n.querySelectorAll(".strip-tab")];
+               const plus = n.querySelector(".pane-rail-new");
+               if (!cs.length || !plus) return null;
+               return Math.round(plus.getBoundingClientRect().left - cs[cs.length - 1].getBoundingClientRect().right);
+             })(),
+             // THE ADDRESS BOX FOR THIS AREA — present, what it SAYS, how wide, and whether its
+             // text is cut off. Presence alone would have passed with the box 40px wide showing
+             // "http://l…", which is the fault this suite exists to catch rather than repeat.
+             nav: nav ? (() => { const b = nav.getBoundingClientRect(); return {
+               navpane: nav.dataset.navpane,
+               x: Math.round(b.x), w: Math.round(b.width), right: Math.round(b.right),
+               value: input ? input.value : null,
+               inputW: input ? Math.round(input.getBoundingClientRect().width) : null,
+               clipped: input ? input.scrollWidth > input.clientWidth + 1 : null,
+               // CLIPPING A LONG URL IS NORMAL — every browser does it, and the tail is the part
+               // nobody reads. What a narrow box owes is the part at the FRONT: the host. So
+               // measure the host in the input's own font rather than asserting "never clipped",
+               // which went red on the localhost:3000/specs path with the box working fine.
+               // (NO BACKTICKS IN HERE — this comment lives inside a template literal, and the
+               // pair that quoted that path closed it. The file then failed to PARSE, electron
+               // threw during load, and the only symptom was a run that produced no verdict at
+               // 0% CPU — which reads exactly like the App Nap stall documented elsewhere. It
+               // cost four runs and a wrong diagnosis.)
+               hostFits: (() => {
+                 if (!input || !input.value) return null;
+                 let host; try { host = new URL(input.value).host; } catch { return null; }
+                 const cs = getComputedStyle(input);
+                 // MEASURED WITH A SPAN, NOT A CANVAS. A 2d context in a hidden, throttled
+                 // renderer never came back — the suite sat at 0% CPU with no output, which is
+                 // indistinguishable from the macOS throttle that stalls a second shell. A span
+                 // needs no graphics context and lays out in the same pass as everything else.
+                 const probe = document.createElement("span");
+                 probe.textContent = host;
+                 probe.style.cssText = "position:absolute;visibility:hidden;white-space:pre;" +
+                   "font:" + cs.font + ";font-family:" + cs.fontFamily + ";font-size:" + cs.fontSize;
+                 document.body.appendChild(probe);
+                 const need = probe.getBoundingClientRect().width;
+                 probe.remove();
+                 const have = input.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                 return { host, need: Math.round(need), have: Math.round(have), fits: need <= have };
+               })(),
+               // ...and it must not be drawn ON the tabs. A box and a chip can each measure
+               // perfectly and still overlap; only the gap between them says so.
+               gapToFirstChip: firstChip ? Math.round(firstChip.getBoundingClientRect().left - b.right) : null,
+             }; })() : null };
   });
   return {
     rails,
@@ -122,6 +174,15 @@ const measure = (win) => win.webContents.executeJavaScript(`(() => {
       const plus = document.querySelector(".top-strip .new-tab");
       if (!chips.length || !plus) return null;
       return Math.round(plus.getBoundingClientRect().left - chips[chips.length - 1].getBoundingClientRect().right);
+    })(),
+    // THE TOP ADDRESS BOX — it is the whole window's while there is one area, and it stands down
+    // when there are two, where pane A's own rail carries one instead.
+    topNav: (() => {
+      const n = document.querySelector(".top-strip .navbar");
+      if (!n) return null;
+      const i = n.querySelector(".url-input");
+      const b = n.getBoundingClientRect();
+      return { x: Math.round(b.x), w: Math.round(b.width), value: i ? i.value : null };
     })(),
     setLabel: !!document.querySelector(".set-bar-label"),
     topPlus: !!document.querySelector(".top-strip .new-tab"),
@@ -359,6 +420,32 @@ app.whenReady().then(async () => {
       near(railA.x, r.a.x) && near(railA.w, r.a.width) && near(railA.y, r.a.y) &&
       near(railB.x, r.b.x) && near(railB.w, r.b.width) && near(railB.y, r.b.y),
     railHeightIsReserved: !!railA && near(railA.h, RAIL_H),
+    // "WHEN YOU DO SPLIT YOU DON'T HAVE A URL BOX FOR THE OTHER TABS." Both areas carry one...
+    eachAreaHasItsOwnAddress: !!railA?.nav && !!railB?.nav &&
+      railA.nav.navpane === "0" && railB.nav.navpane === "1",
+    // ...AND EACH SHOWS ITS OWN PAGE, which is the half that would still be broken if both boxes
+    // were drawn from `state.activeId` the way the single one was.
+    eachAddressCarriesItsOwnUrl:
+      railA?.nav?.value === "http://localhost:3000/specs/systemview-test" &&
+      railB?.nav?.value === "https://console.cloud.google.com/",
+    // A BOX THAT IS PRESENT AND UNREADABLE IS NOT A BOX. Measured in the input's own font: the
+    // host fits in both areas, with room left over. (The tail of a long path is clipped, as it is
+    // in every browser and as it is in the top strip — that is not the thing being asserted.)
+    railAddressShowsItsHost: railA?.nav?.hostFits?.fits === true && railB?.nav?.hostFits?.fits === true &&
+      railA.nav.inputW > 100 && railB.nav.inputW > 100,
+    // ...AND THE RAIL'S + STAYS BESIDE ITS TABS, by the same rule and the same measurement as the
+    // top strip's: "the space grows from the right side towards the left instead of having empty
+    // space." It sat ~570px away from the last chip in a half-width rail.
+    railPlusStaysWithTheTabs: typeof railA?.plusGap === "number" && railA.plusGap >= 0 && railA.plusGap < 40 &&
+      typeof railB?.plusGap === "number" && railB.plusGap >= 0 && railB.plusGap < 40,
+    railAddressClearsTheTabs: typeof railA?.nav?.gapToFirstChip === "number" &&
+      railA.nav.gapToFirstChip >= 0 && railA.nav.gapToFirstChip < 40 &&
+      railB.nav.gapToFirstChip >= 0 && railB.nav.gapToFirstChip < 40,
+    // ONE BOX PER PAGE. Whole: the top strip has it. Split: it stands down, so pane A is not
+    // addressed twice by two boxes that can disagree.
+    topAddressStandsDownWhenSplit: out.two.topNav === null,
+    oneAreaKeepsTheTopAddress: !!out.one.topNav &&
+      out.one.topNav.value === "http://localhost:3000/specs/systemview-test",
     eachRailListsItsOwn: !!railA && !!railB && railA.chips.length === 2 && railB.chips.length === 2 &&
       railA.chips.join() !== railB.chips.join(),
     // ...and the top strip stops listing tabs, keeping only the way back.
@@ -379,6 +466,9 @@ app.whenReady().then(async () => {
   console.log("  sets     :", JSON.stringify({ work: out.setsWork, junk: out.setsJunk }));
   console.log("  one area :", JSON.stringify(out.one));
   console.log("  two areas:", JSON.stringify(out.two));
+  console.log("  address  :", JSON.stringify({ top1: out.one.topNav, top2: out.two.topNav,
+    railA: (out.two.rails[0] || {}).nav, railB: (out.two.rails[1] || {}).nav }));
+  console.log("  rail plus:", JSON.stringify((out.two.rails || []).map((r) => ({ pane: r.pane, plusGap: r.plusGap }))));
   console.log("  stacked  :", JSON.stringify(out.stacked.rails));
   console.log("  files    :", out.files.join("\n             "));
   app.exit(ok ? 0 : 1);
