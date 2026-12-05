@@ -27,10 +27,18 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
 
   // The eye — OFF by default. When on, every acting verb draws what it resolved (box, click
   // point, rung) on the live page before acting. A draw failure never blocks the action.
-  const drawEye = async (selector, rung) => {
+  const drawEye = async (selector, rung, info) => {
     if (!state.eye || !driver || typeof driver.overlay !== "function") return;
     try {
-      await driver.overlay({ op: "draw", selector, rung, label: rung ? `${rung} → ${selector}` : selector });
+      // The badge is pressable — the card behind it shows what the engine knows about the
+      // pick, so everything the resolution carried rides along with the draw.
+      await driver.overlay({
+        op: "draw",
+        selector,
+        rung,
+        label: rung || "",
+        info,
+      });
     } catch {}
   };
 
@@ -50,7 +58,20 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
     if (target.selector) return { selector: target.selector, rung: "given" };
     if (resolver) {
       const hit = await resolver.resolve(ensureDriver(), target);
-      if (hit && hit.selector) return { selector: hit.selector, rung: hit.rung || null };
+      if (hit && hit.selector)
+        return {
+          selector: hit.selector,
+          rung: hit.rung || null,
+          // What the resolution knew, carried along for the eye's card — the badge is
+          // pressable and this is what it shows.
+          info: {
+            name: hit.elementName,
+            does: hit.elementFunctionality,
+            container: hit.containerName,
+            usage: hit.usage,
+            position: hit.positionRefresh,
+          },
+        };
       throw new Error(`engine: could not resolve intent ${JSON.stringify(target.intent || target)}`);
     }
     throw new Error("engine: no selector given and no resolver mounted — pass { selector } or mount the ladder");

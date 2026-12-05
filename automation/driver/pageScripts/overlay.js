@@ -2,10 +2,22 @@
 // on AS it acts: the resolved element's box, the click point, and which ladder rung resolved it.
 // Everything lives under one [data-autobot-overlay] root, which the delta observer already
 // excludes — the eye never reads as page change.
-export default function overlay({ op = "draw", selector, rung, label } = {}) {
+//
+// THE BOX IS ON THE ELEMENT, NOT ON THE VIEWPORT — his correction 2026-12-05: a fixed overlay
+// floats where the element WAS the moment you scroll, which reads as a lie. So the root lives
+// in document space (it scrolls with the page), a light tracker re-seats it while the element
+// moves and REMOVES it when the element leaves the document — a box with nothing under it just
+// goes away. The box and point are click-through (the element stays usable); the BADGE is the
+// one interactive piece: pressing it opens a card with what the engine knows about the pick.
+export default function overlay({ op = "draw", selector, rung, label, info } = {}) {
   const ROOT_ID = "autobot-eye";
+  const state = (window.__autobotEye = window.__autobotEye || {});
 
   const clear = () => {
+    if (state.timer) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
     const old = document.getElementById(ROOT_ID);
     if (old) old.remove();
   };
@@ -20,36 +32,93 @@ export default function overlay({ op = "draw", selector, rung, label } = {}) {
     if (!el) return { drawn: false, reason: `no element at ${selector}` };
     clear();
 
-    const r = el.getBoundingClientRect();
+    // Document space, not viewport space — absolute children at page coordinates ride the
+    // scroll for free, which is most of "attached to the element".
     const root = document.createElement("div");
     root.id = ROOT_ID;
     root.setAttribute("data-autobot-overlay", "1");
     root.style.cssText =
-      "position:fixed;inset:0;pointer-events:none;z-index:2147483646;";
+      "position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483646;";
 
     const box = document.createElement("div");
     box.style.cssText =
-      `position:absolute;left:${r.left - 3}px;top:${r.top - 3}px;width:${r.width + 6}px;` +
-      `height:${r.height + 6}px;border:2px solid #22c55e;border-radius:4px;` +
-      "box-shadow:0 0 0 2px rgba(34,197,94,.25);transition:opacity .4s;";
+      "position:absolute;border:2px solid #22c55e;border-radius:4px;" +
+      "box-shadow:0 0 0 2px rgba(34,197,94,.25);pointer-events:none;";
 
     const badge = document.createElement("div");
     badge.textContent = label || rung || "";
     badge.style.cssText =
-      `position:absolute;left:${r.left - 3}px;top:${Math.max(2, r.top - 24)}px;` +
-      "background:#22c55e;color:#06220f;font:600 11px system-ui;padding:2px 8px;" +
-      "border-radius:4px;white-space:nowrap;";
+      "position:absolute;background:#22c55e;color:#06220f;font:600 11px system-ui;" +
+      "padding:2px 8px;border-radius:4px;white-space:nowrap;pointer-events:auto;cursor:pointer;";
 
     const point = document.createElement("div");
-    const cx = r.left + r.width / 2;
-    const cy = r.top + r.height / 2;
     point.style.cssText =
-      `position:absolute;left:${cx - 4}px;top:${cy - 4}px;width:8px;height:8px;` +
-      "border-radius:50%;background:#22c55e;box-shadow:0 0 6px #22c55e;";
+      "position:absolute;width:8px;height:8px;border-radius:50%;background:#22c55e;" +
+      "box-shadow:0 0 6px #22c55e;pointer-events:none;";
 
-    root.append(box, badge, point);
+    // The card — what the engine knows about this pick, opened from the badge, closed the
+    // same way. Everything it shows arrived with the draw; nothing is fetched from the page.
+    const card = document.createElement("div");
+    card.style.cssText =
+      "position:absolute;display:none;background:#0b1220;color:#d1e7dd;max-width:380px;" +
+      "font:12px/1.5 ui-monospace,monospace;padding:10px 12px;border-radius:8px;" +
+      "border:1px solid #22c55e;box-shadow:0 4px 18px rgba(0,0,0,.45);pointer-events:auto;z-index:1;";
+    const rows = [];
+    const add = (k, v) => {
+      if (v !== undefined && v !== null && v !== "") rows.push(`<b style="color:#22c55e">${k}</b> ${String(v).replace(/</g, "&lt;")}`);
+    };
+    add("rung", rung);
+    if (info) {
+      add("element", info.name);
+      add("does", info.does);
+      add("container", info.container);
+      add("usage", info.usage);
+      add("position", info.position);
+    }
+    add("selector", selector);
+    card.innerHTML = rows.join("<br>");
+    badge.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      card.style.display = card.style.display === "none" ? "block" : "none";
+    });
+
+    const place = () => {
+      // The element left the document — a box with nothing under it just goes away.
+      if (!el.isConnected) {
+        clear();
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      const x = r.left + window.scrollX;
+      const y = r.top + window.scrollY;
+      box.style.left = `${x - 3}px`;
+      box.style.top = `${y - 3}px`;
+      box.style.width = `${r.width + 6}px`;
+      box.style.height = `${r.height + 6}px`;
+      // THE BADGE IS INTERACTIVE (press it for the card) so it must NEVER sit over the
+      // element's own body — the engine clicks the element's CENTER, and a badge overlapping
+      // that center steals the programmatic click (measured 2026-12-05: a top-of-page button
+      // never fired because its label covered its own middle). Above when there is room in
+      // the viewport, otherwise below — either way entirely outside [y, y+height].
+      const above = r.top - 24 >= 2;
+      const badgeY = above ? y - 24 : y + r.height + 4;
+      badge.style.left = `${x - 3}px`;
+      badge.style.top = `${badgeY}px`;
+      point.style.left = `${x + r.width / 2 - 4}px`;
+      point.style.top = `${y + r.height / 2 - 4}px`;
+      card.style.left = `${x - 3}px`;
+      card.style.top = `${(above ? y - 24 : y + r.height + 4) + 20}px`;
+    };
+    place();
+    // A light re-seat keeps the box on an element that MOVES within the document (layout
+    // shifts, async content above it) — scrolling alone is already free.
+    state.timer = setInterval(place, 300);
+
+    root.append(box, badge, point, card);
     document.documentElement.appendChild(root);
-    return { drawn: true, rung: rung || null, box: { x: r.left, y: r.top, w: r.width, h: r.height } };
+    const r0 = el.getBoundingClientRect();
+    return { drawn: true, rung: rung || null, box: { x: r0.left, y: r0.top, w: r0.width, h: r0.height } };
   }
 
   throw new Error(`overlay page script: unknown op "${op}"`);
