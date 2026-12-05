@@ -64,16 +64,23 @@ function renderBlock(ctx, types) {
     `You are on ${ctx.url}. This block stands on every turn while your run declares domain context (types: ${types.join(", ")}).`,
   ];
   if (ctx.source === "remembered") {
+    // ON THIS PAGE, not the domain's whole memory — the context loop inserts only what the page
+    // actually has (domainContext checks each learned record against the live DOM). The honest
+    // ratio names both: what is here, and how much more the domain knows elsewhere.
     if (ctx.containers && ctx.containers.length) {
-      lines.push(`Known containers (${ctx.known.containers}):`);
+      lines.push(`Containers on this page (${ctx.containers.length} of ${ctx.known.containers} the domain knows):`);
       for (const c of ctx.containers) lines.push(`- ${c.name} — ${c.functionality || ""} (${c.interactive} interactive)`);
     }
     if (ctx.affordances && ctx.affordances.length) {
-      lines.push(`Known affordances (${ctx.known.selectors}):`);
+      lines.push(`Affordances on this page (${ctx.affordances.length} of ${ctx.known.selectors} the domain knows):`);
       for (const a of ctx.affordances) lines.push(`- ${a.name} [${a.type}] in ${a.in} — ${a.does || ""}`);
     }
     if (!(ctx.containers || []).length && !(ctx.affordances || []).length)
-      lines.push("Nothing remembered for this domain yet — Automation.identify learns it in one sweep.");
+      lines.push(
+        ctx.known.selectors
+          ? `This domain has ${ctx.known.selectors} learned element(s), but none of them are on this page — Automation.identify learns what is here.`
+          : "Nothing remembered for this domain yet — Automation.identify learns it in one sweep."
+      );
   }
   lines.push(`</loop-context>`);
   return lines.join("\n");
