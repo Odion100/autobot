@@ -3357,6 +3357,10 @@ function sendContent(identity, text, pics = [], ctx = {}) {
       source: { type: "base64", media_type: im.mime, data: im.data },
     })),
     ...(turnShelf && String(text || "").trim() ? [{ type: "text", text: turnShelf }] : []),
+    // RFC-084 slice 9 — LOOP CONTEXT: standing on every turn like presence while the session's
+    // open run declares it (the skill/job carries the config). Composed by the Automation module;
+    // read here from a cache so the send path never waits on a browser.
+    ...(ctx.loopBlock && String(text || "").trim() ? [{ type: "text", text: ctx.loopBlock }] : []),
     // A picture with no caption is a whole message — do not invent words for it, and do not send
     // an empty text block, which the API rejects.
     ...(String(text || "").trim() ? [{ type: "text", text }] : []),
@@ -3384,7 +3388,9 @@ function send(key, text, images = []) {
   // turn-start transition has already been taken, and before the content is composed so a pointer
   // on it is held for this turn's ending rather than the next one's.
   try { fireHooks(s, { kind: "turn.started", text }); } catch {}
-  const content = sendContent({ projectCode: s.projectCode, slot: s.agentId }, text, pics, { fired: s.hooksFired });
+  let loopBlock = "";
+  try { loopBlock = require("./loopContext.cjs").current(key, { session: s.worklistOwner }); } catch {}
+  const content = sendContent({ projectCode: s.projectCode, slot: s.agentId }, text, pics, { fired: s.hooksFired, loopBlock });
   if (!content.length) return;
   const turnInj = content.find((b) => b.text && b.text.startsWith('<injected-context moment="every-turn"'));
   if (turnInj) emit(s, { kind: "context.injected", moment: "every-turn", chars: turnInj.text.length, text: turnInj.text });

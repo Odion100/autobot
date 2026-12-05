@@ -58,6 +58,13 @@ export default {
     return await active().screenshot(options);
   },
 
+  // Domain context — where the browser is and what that domain affords. Remembered by default;
+  // pass { query } for a live search of meaning against the page. Reachable by any caller; the
+  // loop's standing delivery is the harness's half.
+  async domainContext(options = {}) {
+    return await active().domainContext(options);
+  },
+
   // The eye — the action-visibility overlay toggle. Off by default; when on, each action draws
   // the resolved element's box, the click point, and the rung that resolved it, on the live page.
   async eye({ on = true } = {}) {

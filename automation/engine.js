@@ -129,6 +129,60 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
       return await ensureDriver().axTree(options);
     },
 
+    // RFC-084 slice 9 — DOMAIN CONTEXT, composed here because Automation owns the content.
+    // Where you are (url, domain) and that domain's affordances: REMEMBERED (the container map
+    // and learned selectors) by default, or LIVE when a query is given — a search of meaning
+    // against the page as it is right now. The loop's part is only the standing delivery.
+    async domainContext({ query, k = 6 } = {}) {
+      const d = driver; // never lazy-start a browser to answer "where are you" — nowhere is honest
+      const url = d ? d.url() : null;
+      if (!url) return { onPage: false };
+      const { default: memory } = await import("./memory/index.js");
+      const domain = memory.parseDomain(url);
+
+      if (query) {
+        // LIVE: embed the page's current interactive content temporarily, search the meaning.
+        const containers = await d.readDom({ mode: "containers" });
+        const items = await d.readDom({
+          mode: "interactive",
+          containers: containers.length ? containers : [{ selector: "body", containerNumber: 1 }],
+        });
+        const hits = await memory.searchLive(
+          domain,
+          items.map((el, i) => ({
+            text: `${el.innerText || ""} ${el.attributes || ""}`.trim() || el.tagName,
+            meta: { selector: el.selector, container: el.container, type: el.type, i },
+          })),
+          query,
+          k
+        );
+        return { onPage: true, url, domain, source: "live", query, hits };
+      }
+
+      // REMEMBERED: the domain's learned shape, from the store.
+      const containers = await memory.getContainers(domain);
+      const selectors = await memory.getSelectors(domain);
+      return {
+        onPage: true,
+        url,
+        domain,
+        source: "remembered",
+        containers: containers.slice(0, k).map((c) => ({
+          name: c.containerName,
+          functionality: c.containerFunctionality,
+          selector: c.selector,
+          interactive: (c.interactive || []).length,
+        })),
+        affordances: selectors.slice(0, k * 2).map((s) => ({
+          name: s.elementName,
+          does: s.elementFunctionality,
+          in: s.containerName,
+          type: s.type,
+        })),
+        known: { containers: containers.length, selectors: selectors.length },
+      };
+    },
+
     // The resolve path exposed directly — learn or preload a page. One path, two entries.
     async identify(options = {}) {
       if (!resolver || typeof resolver.identify !== "function")

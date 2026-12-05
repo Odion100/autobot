@@ -231,16 +231,27 @@ export function createLadder({
       const claimed = new Set();
 
       const identifications = [];
-      for (const c of containers) {
-        const items = (
-          await driver.readDom({
-            mode: "interactive",
-            containers: [{ selector: c.selector, containerNumber: c.containerNumber || 1 }],
-          })
-        ).filter((el) => !claimed.has(el.selector));
-        if (!items.length) continue;
+      // ORPHANS: page-level controls that sit inside no discovered container (a lone search box
+      // beside the grid) still exist — they are identified under a page-level pseudo-container,
+      // or they would be invisible to memory while perfectly visible to the structural rung.
+      const withOrphans = [
+        ...containers,
+        ...(container ? [] : [{ selector: "body", containerNumber: 0, pseudo: true }]),
+      ];
+      for (const c of withOrphans) {
+        const all = await driver.readDom({
+          mode: "interactive",
+          containers: [{ selector: c.selector, containerNumber: c.containerNumber || 1 }],
+        });
+        // A container whose every element was claimed by a more specific child is still a real
+        // container — its record keeps its WHOLE interactive map; only the ELEMENT records
+        // belong to the most specific holder.
+        const items = all.filter((el) => !claimed.has(el.selector));
+        if (!items.length && c.pseudo) continue;
         for (const el of items) claimed.add(el.selector);
-        const containerName = (c.innerText || "").slice(0, 80) || c.selector;
+        const containerName = c.pseudo
+          ? "the page"
+          : (c.innerText || "").slice(0, 80) || c.selector;
         // Each element leaves with its anchors derived NOW — the resilience the next visit's
         // healing spends. Derived at identify time because this is the moment the page is known good.
         for (const el of items) {
@@ -259,7 +270,7 @@ export function createLadder({
             containerName,
             containerFunctionality: (c.innerText || "").slice(0, 200),
             positionRefresh: "dynamic",
-            interactive: items.map(({ subSelector, innerText, type, tagName }) => ({
+            interactive: all.map(({ subSelector, innerText, type, tagName }) => ({
               subSelector,
               innerText,
               type,
