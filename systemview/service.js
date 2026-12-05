@@ -1,7 +1,7 @@
 // SystemLynx service that connects autobot to the SystemView hub.
 // Run from the repo root: `npm run hub` (SystemView must be running — see SYSTEMVIEW_HOST).
 import "dotenv/config";
-import { App } from "systemlynx";
+import { App, createMCPServer } from "systemlynx";
 import SystemViewPlugin from "systemview-plugin";
 import Autobot from "./modules/Autobot.js";
 import Automation from "./modules/Automation.js";
@@ -16,6 +16,159 @@ App.startService({ route, port })
   .module("Autobot", Autobot)
   .module("Automation", Automation)
   .module("Test", Test);
+
+// THE AUTOMATION MODULE AS TYPED MCP TOOLS — mounted on this service, so an agent's call goes
+// through the same front door a spec presses. A schema'd call is validated BEFORE the wire:
+// without it a wrong shape runs the method with undefined args and the refusal blames the one
+// thing the caller got right. One artifact, two readers — the module stays ::test-addressable
+// and publishes as tools, no second copy.
+const mcp = createMCPServer(App);
+mcp.schema("Automation", {
+  goto: {
+    description: "Drive the automation browser to a url. Lazy-starts headless; in interactive mode it moves the staged tab.",
+    input: { url: { type: "string", description: "the absolute url" } },
+    required: ["url"],
+  },
+  click: {
+    description:
+      "Click an element. Pass { selector } when you know it, or resolve by meaning: { intent } for one thing " +
+      "('press the search button'), or { container, item } to scope ('the top navigation bar' + 'the new link'). " +
+      "Scrolls the element into view first; returns the rung that resolved it and the DOM delta the click caused — " +
+      "delta.changed false is a dead button, delta.navigated true means the page moved.",
+    input: {
+      selector: { type: "string", description: "a CSS selector, when known" },
+      intent: { type: "string", description: "what you are trying to do, in plain language" },
+      container: { type: "string", description: "the region of the page, described" },
+      item: { type: "string", description: "the thing inside that region — echo its visible words" },
+    },
+    required: [],
+  },
+  type: {
+    description:
+      "Type text into an element — same targeting as click ({ selector } or { intent }/{ container, item }); " +
+      "resolution only considers typeable elements. Enter is NOT implied: follow with press('Enter') to submit.",
+    input: {
+      text: { type: "string", description: "what to type" },
+      selector: { type: "string" },
+      intent: { type: "string" },
+      container: { type: "string" },
+      item: { type: "string" },
+    },
+    required: ["text"],
+  },
+  press: {
+    description: "Send a key to the focused element — 'Enter' after a type is how a form submits. Returns the delta (often a navigation).",
+    input: { key: { type: "string", description: "e.g. 'Enter', 'Escape', 'Tab', 'ArrowDown'" } },
+    required: ["key"],
+  },
+  scroll: {
+    description:
+      "Move the viewport — { intent } or { selector } centers that element (eye drawn); { direction: 'down'|'up', multiple } " +
+      "pages by half-viewports and answers where it landed.",
+    input: {
+      intent: { type: "string" },
+      selector: { type: "string" },
+      direction: { type: "string", description: "'down' (default) or 'up'" },
+      multiple: { type: "number", description: "how many half-viewport pages (default 1)" },
+    },
+    required: [],
+  },
+  read: {
+    description: "Read the live page — mode 'text' (default) or 'html', optionally scoped to { selector }; mode 'containers' or 'interactive' for the structural maps.",
+    input: {
+      mode: { type: "string", description: "text | html | containers | interactive" },
+      selector: { type: "string" },
+    },
+    required: [],
+  },
+  identify: {
+    description:
+      "INTENT-FIRST identification: you are mid-task — pass { intent } or { intents: [...] } and ranked candidate " +
+      "elements come back per intent, learned into the domain's memory along the way. No intent = learn the page whole.",
+    input: {
+      intent: { type: "string", description: "what you are trying to get to" },
+      intents: { type: "array", description: "several intents in one pass" },
+      container: { type: "string", description: "scope the learning to one region" },
+    },
+    required: [],
+  },
+  resolve: {
+    description: "Resolve an intent to an element WITHOUT acting — the ladder exposed directly; returns selector, rung and the trail.",
+    input: {
+      intent: { type: "string" },
+      container: { type: "string" },
+      item: { type: "string" },
+      type: { type: "string", description: "'clickable' or 'typeable' to constrain the kind" },
+    },
+    required: [],
+  },
+  screenshot: {
+    description: "Photograph the driven page — the whole viewport, { fullPage: true }, or one { selector }. Returns the file path.",
+    input: { fullPage: { type: "boolean" }, selector: { type: "string" }, path: { type: "string" } },
+    required: [],
+  },
+  domainContext: {
+    description:
+      "Where the browser is and what that domain affords — remembered shape by default, or pass { query } to search " +
+      "meaning against the live page. Never starts a browser to answer; off the page it says so.",
+    input: { query: { type: "string" }, k: { type: "number" } },
+    required: [],
+  },
+  eye: {
+    description: "The action-visibility overlay — when on, every act draws the resolved element's box, click point and rung on the live page. Carries across pane swaps.",
+    input: { on: { type: "boolean", description: "default true" } },
+    required: [],
+  },
+  record: {
+    description: "Start (or stop, { on: false }) recording the run — each verb's target and delta become the replayable expectation.",
+    input: { on: { type: "boolean" } },
+    required: [],
+  },
+  recording: { description: "The current recording, if any.", input: {}, required: [] },
+  replay: {
+    description: "Replay a recording as the regression — each live delta diffed against the recorded one. Defaults to the current recording.",
+    input: { recording: { type: "array", description: "a recording from record(); omit to replay the current one" } },
+    required: [],
+  },
+  adapter: {
+    description: "Swap the headless hands — 'puppeteer' or 'playwright'. The verbs never change shape.",
+    input: { name: { type: "string" } },
+    required: ["name"],
+  },
+  pane: {
+    description:
+      "INTERACTIVE MODE — stage the url as a real tab in the shell's second pane and co-drive it: the user keeps " +
+      "their pane and watches this one. Reuses an already-staged tab; the eye carries across.",
+    input: { url: { type: "string" } },
+    required: ["url"],
+  },
+  headless: { description: "Back to the headless floor — disconnects from the shell tab (never closes it).", input: {}, required: [] },
+  status: { description: "Where the automation stands — adapter, mode, url, eye, last action.", input: {}, required: [] },
+});
+// EXACTLY WHAT IS NAMED — forget (memory destruction) and close (kills the browser) stay off
+// the tool surface; they remain reachable by wire and specs, on purpose rather than by accident.
+mcp.serve("autobot-mcp", {
+  expose: [
+    "Automation.goto",
+    "Automation.click",
+    "Automation.type",
+    "Automation.press",
+    "Automation.scroll",
+    "Automation.read",
+    "Automation.identify",
+    "Automation.resolve",
+    "Automation.screenshot",
+    "Automation.domainContext",
+    "Automation.eye",
+    "Automation.record",
+    "Automation.recording",
+    "Automation.replay",
+    "Automation.adapter",
+    "Automation.pane",
+    "Automation.headless",
+    "Automation.status",
+  ],
+});
 
 App.use(
   SystemViewPlugin({
