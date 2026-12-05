@@ -697,13 +697,34 @@ export default function App() {
           </span>
         )}
 
-        {/* SETS OF TABS, in the top row where he asked for them: "what if you actually had sets of
-            tabs? If I was to switch into another set, I could only have the split here and I could
-            have another set where there's no split... I got a bunch of tabs open on Chrome. But
-            when I'm working, I don't want to see all those tabs." Each chip carries its count, so
-            the pile he is NOT looking at is still visible as a number rather than forgotten. */}
-        <span className="set-bar">
-          {(state.sets || []).map((st) => (
+        {/* NEW TAB SITS APART from the list (his call) — inside it, it scrolled with the tabs
+            and read as one of them. It's an action, not a tab. */}
+        {/* AND IT GOES WHEN THE TABS GO. "There shouldn't be a plus button up top if it splits to
+            the bottom" — while split, every tab lives in a rail and each rail has its own +, so a
+            + up here makes a tab in an area he did not point at. */}
+        {!state.split && (
+          <button className="new-tab" title="new tab" onClick={() => window.autobot.tabs("create", {})}>+</button>
+        )}
+
+        {/* SETS LIVE AWAY FROM THE TABS, AT THE FAR RIGHT, AND LOOK NOTHING LIKE THEM.
+            His report after the first version: "the sets are hard to distinguish from tabs... why
+            does it say main 5? Is that a tab to click on? Oh, that's the tab itself, I see... and
+            then when you click on a set, the same row changes. It's just so hard to follow." All
+            three faults were one decision — putting them IN the tab row as pills.
+            So: pushed right behind a divider ("maybe if they were on the other side, pushed away
+            from the tabs"), square rather than pill, led by a stack glyph, and the count is small
+            and muted instead of a badge that reads as another chip. The tabs change under him when
+            he switches; the sets do not move, because they are not in that row any more. */}
+        <span className={`set-bar ${(state.sets || []).length < 2 ? "solo" : ""}`}
+              title="sets of tabs — each keeps its own tabs and its own split">
+          {/* WITH ONE SET THERE IS NOTHING TO INDICATE. "Why would there be an indication of a set
+              when there's only one set? Why would it say main three if you only have one set?
+              That's another confusing shit. Looks like something to click on." Dead right: a
+              chooser with one option is not a chooser, and a count beside it reads as a tab. So
+              until a second set exists this collapses to the one thing that is not noise — the
+              door to making one. */}
+          {(state.sets || []).length > 1 && <span className="set-bar-label">sets</span>}
+          {((state.sets || []).length > 1 ? state.sets : []).map((st) => (
             <span
               key={st.id}
               data-setid={st.id}
@@ -738,16 +759,12 @@ export default function App() {
               )}
             </span>
           ))}
-          {/* LABELLED, because it sits next to the new-TAB +. Two identical + buttons side by side
-              was the first thing the photograph showed and no assertion could: one of them makes a
-              page, the other makes a workspace, and they looked the same. */}
+          {/* A BARE + IS FINE AGAIN now this bar lives at the far right behind its own label — the
+              reason it had to say "+ set" was that it sat directly beside the new-TAB +, and two
+              identical buttons meant one made a page and the other made a workspace. */}
           <button type="button" className="set-new" title="new set of tabs"
-                  onClick={() => window.autobot.tabs("newSet", {})}>+ set</button>
+                  onClick={() => window.autobot.tabs("newSet", {})}>+</button>
         </span>
-
-        {/* NEW TAB SITS APART from the list (his call) — inside it, it scrolled with the tabs
-            and read as one of them. It's an action, not a tab. */}
-        <button className="new-tab" title="new tab" onClick={() => window.autobot.tabs("create", {})}>+</button>
 
         <button
           className={`agents-btn ${state.agentsOpen ? "active" : ""} ${agentCount ? "lit" : ""}`}

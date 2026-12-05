@@ -109,6 +109,9 @@ const measure = (win) => win.webContents.executeJavaScript(`(() => {
     // a wider net, so "zero chips in the strip" can be told from "zero chips anywhere" — the
     // first is a layout bug, the second is a page that never got its state
     anyChips: document.querySelectorAll(".strip-tab").length,
+    setChips: document.querySelectorAll(".set-chip").length,
+    setLabel: !!document.querySelector(".set-bar-label"),
+    topPlus: !!document.querySelector(".top-strip .new-tab"),
     sawState: !!document.querySelector(".top-strip"),
     topStripTabs: [...document.querySelectorAll(".top-strip .strip-tabs .strip-tab")].length,
     // THE CONTROLS IN THE TOP ROW MUST NOT SIT ON EACH OTHER. A picture showed the way-back
@@ -311,8 +314,14 @@ app.whenReady().then(async () => {
     setBarMarksTheOneHeIsIn: (sw.chips || []).filter((c) => c.active).length === 1 && sw.chips[0].active === true &&
       (sj.chips || []).filter((c) => c.active).length === 1 && sj.chips[1].active === true,
     // ONLY THIS SET'S TABS ARE DRAWN — the other set's three are a number, not a row of chips.
+    // ONE SET SHOWS NO SET UI AT ALL — scenes 1-5 all run with a single set, so this asserts the
+    // absence across every one of them rather than in a scene built to prove it.
+    oneSetShowsNoSetChips: (out.one.setChips === 0) && out.one.setLabel === false,
     railsShowOnlyThisSet: sw.rails === 2 && sw.railChips === 4,
     // ...AND THE SPLIT DID NOT FOLLOW HIM. The junk set draws one rail in the top strip, no panes.
+    // AND THE + GOES WHEN THE TABS GO: "there shouldn't be a plus button up top if it splits to
+    // the bottom."
+    noTopPlusWhileSplit: out.two.topPlus === false && out.one.topPlus === true,
     theSplitStaysInItsOwnSet: sj.rails === 0 && sj.topChips === 3,
     // THE FIRST PULL IS NOT BLIND: the page is painted under the zones, and the sheet over it is
     // see-through rather than the flat surface colour it used to be.

@@ -1037,44 +1037,63 @@ body {
 /* The chip being dragged dims in its old rail, so the rail he is leaving reads as the source. */
 .strip-tab.dragging { opacity: 0.4; }
 
-/* ── SETS OF TABS, in the top row ──
-   "What if you actually had sets of tabs? ... I got a bunch of tabs open on Chrome. But when I'm
-   working, I don't want to see all those tabs... but in another set." Each chip carries its count
-   so the pile he is NOT looking at stays visible as a number rather than being forgotten. */
+/* ── SETS OF TABS — AT THE FAR RIGHT, AND DELIBERATELY NOT TAB-SHAPED ──
+   His report on the first version: "the sets are hard to distinguish from tabs... why does it say
+   main 5? Is that a tab to click on? Oh, that's the tab itself, I see... and then when you click on
+   a set, the same row changes. It's just so hard to follow."
+   Three faults, one cause: they were pills sitting IN the tab row. So they are pushed right behind
+   a divider, squared off instead of rounded, led by a stack glyph, and labelled — and because they
+   no longer share the row, switching a set changes the tabs WITHOUT the sets moving under his hand. */
 .set-bar {
   -webkit-app-region: no-drag;
-  display: flex; align-items: center; gap: 3px; flex: none;
-  padding-left: 6px; margin-left: 2px;
-  border-left: 1px solid var(--sv-border-soft);
+  display: flex; align-items: center; gap: 2px; flex: none;
+  margin-left: auto;                 /* pushed away from the tabs — "on the other side" */
+  padding-left: 10px; margin-right: 2px;
+  border-left: 1px solid var(--sv-border);
+}
+/* ONE SET IS NOT A CHOICE, so there is nothing to show but the way to make a second — no divider,
+   no label, no chip, no count. The bar reappears the moment a second set exists. */
+.set-bar.solo { border-left: 0; padding-left: 0; }
+.set-bar.solo .set-new { opacity: .45; }
+.set-bar.solo .set-new:hover { opacity: 1; }
+.set-bar-label {
+  font-size: 8.5px; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--sv-text-faint); padding-right: 4px; user-select: none;
 }
 .set-chip {
   display: flex; align-items: center; gap: 5px; cursor: pointer;
-  padding: 3px 7px 3px 9px; border-radius: 7px; white-space: nowrap;
-  font-size: 11.5px; color: var(--sv-text-muted);
-  border: 1px solid transparent;
+  /* SQUARE, NOT A PILL. The tab chips are 999px-round; this is the cheapest way for the eye to
+     sort two kinds of thing in one bar without reading either of them. */
+  padding: 3px 7px; border-radius: 4px; white-space: nowrap;
+  font-size: 11px; color: var(--sv-text-muted);
+  border: 1px solid transparent; border-bottom: 2px solid transparent;
+}
+.set-chip::before {
+  /* a stack of sheets — says "a group of tabs" before the name is read */
+  content: "▤"; font-size: 10px; opacity: .55;
 }
 .set-chip:hover { background: var(--sv-hover); color: var(--sv-text-strong); }
-.set-chip.active { background: var(--sv-hover); color: var(--sv-text-strong); border-color: var(--sv-border); }
-/* the drop target while a tab is being dragged onto it */
+/* THE ACTIVE SET IS UNDERLINED rather than filled: a filled chip up here reads as a selected TAB,
+   which is the confusion this whole block exists to end. */
+.set-chip.active { color: var(--sv-text-strong); border-bottom-color: var(--sv-blue); }
+.set-chip.active::before { opacity: 1; color: var(--sv-blue); }
 .set-chip.hot { border-color: var(--sv-blue); background: color-mix(in srgb, var(--sv-blue) 24%, transparent); color: #fff; }
-.set-count {
-  font-style: normal; font-size: 9.5px; font-weight: 700; letter-spacing: .02em;
-  padding: 1px 5px; border-radius: 9px; background: var(--sv-hover); opacity: .8;
-}
-.set-chip.active .set-count { background: color-mix(in srgb, var(--sv-blue) 30%, transparent); opacity: 1; }
-.set-close { opacity: 0; font-size: 10px; padding: 0 1px; }
-.set-chip:hover .set-close { opacity: .55; }
+/* The count is INFORMATION, not a badge — a pill with a number in it was being read as another
+   chip to click ("why does it say main 5?"). */
+.set-count { font-style: normal; font-size: 9.5px; opacity: .5; font-variant-numeric: tabular-nums; }
+.set-close { opacity: 0; font-size: 9.5px; padding-left: 1px; }
+.set-chip:hover .set-close { opacity: .5; }
 .set-close:hover { opacity: 1; }
 /* Renaming happens in place — a dialog for a two-word name is a dialog nobody opens twice. */
 .set-rename {
   background: var(--sv-bg); color: var(--sv-text-strong); border: 1px solid var(--sv-blue);
-  border-radius: 5px; font: inherit; font-size: 11.5px; padding: 1px 5px; width: 92px; outline: none;
+  border-radius: 4px; font: inherit; font-size: 11px; padding: 1px 5px; width: 86px; outline: none;
 }
 /* `.top-strip button` makes every button in this row a 28px square — a labelled or small control
    has to outrank it, which takes the descendant selector. Learned the hard way on `.unsplit-btn`. */
 .top-strip .set-new {
-  width: auto; height: auto; border: none; border-radius: 6px; flex: none; white-space: nowrap;
-  background: transparent; color: var(--sv-text-muted);
-  font: inherit; font-size: 11px; padding: 3px 8px; line-height: 1; cursor: pointer;
+  width: auto; height: auto; border: none; border-radius: 4px; flex: none; white-space: nowrap;
+  background: transparent; color: var(--sv-text-faint);
+  font: inherit; font-size: 14px; padding: 1px 6px; line-height: 1; cursor: pointer;
 }
 .top-strip .set-new:hover { background: var(--sv-hover); color: var(--sv-text-strong); }
