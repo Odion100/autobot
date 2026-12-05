@@ -10,6 +10,7 @@ import axScript from "../pageScripts/ax.js";
 import deltaScript from "../pageScripts/delta.js";
 import overlayScript from "../pageScripts/overlay.js";
 import presentScript from "../pageScripts/present.js";
+import labelScript from "../pageScripts/label.js";
 
 // The seven operations over a playwright Page, shared by the launch adapter below and the
 // attach adapter (which drives a page living in SOMEBODY ELSE'S browser — the shell's).
@@ -24,6 +25,13 @@ export function opsOver({ ensurePage, requirePage }) {
     async click(selector) {
       await requirePage().locator(selector).first().click();
       return { clicked: selector };
+    },
+
+    // HOVER — reveals menus/tooltips; the engine wraps it in withDelta so what it reveals is
+    // the returned delta.
+    async hover(selector) {
+      await requirePage().locator(selector).first().hover();
+      return { hovered: selector };
     },
 
     async type(selector, text) {
@@ -77,6 +85,7 @@ export function opsOver({ ensurePage, requirePage }) {
       if (mode === "interactive") return await p.evaluate(interactiveScript, options);
       if (mode === "anchors") return await p.evaluate(anchorsScript, options);
       if (mode === "present") return await p.evaluate(presentScript, options);
+      if (mode === "label") return await p.evaluate(labelScript, options);
       throw new Error(`readDom: unknown mode "${mode}"`);
     },
 

@@ -56,6 +56,17 @@ mcp.schema("Automation", {
     },
     required: ["text"],
   },
+  hover: {
+    description:
+      "Hover an element to reveal what only a hover shows — a dropdown menu, a tooltip, a control that appears on mouseover. Same targeting as click ({ selector } or { intent }/{ container, item }). The delta is whatever it brought up, so hover then read/click what appeared.",
+    input: {
+      selector: { type: "string" },
+      intent: { type: "string" },
+      container: { type: "string" },
+      item: { type: "string" },
+    },
+    required: [],
+  },
   press: {
     description: "Send a key to the focused element — 'Enter' after a type is how a form submits. Returns the delta (often a navigation).",
     input: { key: { type: "string", description: "e.g. 'Enter', 'Escape', 'Tab', 'ArrowDown'" } },
@@ -161,6 +172,7 @@ mcp.serve("autobot-mcp", {
   expose: [
     "Automation.goto",
     "Automation.click",
+    "Automation.hover",
     "Automation.type",
     "Automation.press",
     "Automation.scroll",

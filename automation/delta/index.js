@@ -110,9 +110,11 @@ export async function replay(engine, recording, { settleMs } = {}) {
       live =
         step.verb === "click"
           ? await engine.click(step.target, { settleMs })
-          : step.verb === "press"
-            ? await engine.press(step.key, { settleMs })
-            : await engine.type(step.target, step.text, { settleMs });
+          : step.verb === "hover"
+            ? await engine.hover(step.target, { settleMs })
+            : step.verb === "press"
+              ? await engine.press(step.key, { settleMs })
+              : await engine.type(step.target, step.text, { settleMs });
     } catch (err) {
       steps.push({ verb: step.verb, target: step.target, diverged: true, error: err.message });
       continue;

@@ -39,7 +39,7 @@ after(async () => {
 test("createDriver refuses an adapter missing operations, naming them", () => {
   assert.throws(
     () => createDriver({ goto: () => {}, click: () => {} }),
-    /does not implement: type, readDom, observeMutations, axTree, screenshot/
+    /does not implement: hover, type, readDom, observeMutations, axTree, screenshot, press, scroll/
   );
 });
 

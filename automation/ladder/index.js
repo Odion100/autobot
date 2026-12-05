@@ -12,13 +12,17 @@
 // container + subSelector + anchors triple — static containers are trusted without re-search,
 // dynamic ones re-resolve and SELF-HEAL through whichever anchors still match.
 import memoryDefault from "../memory/index.js";
+import { createVision } from "../vision/index.js";
 
 const describe = ({ container, item, intent } = {}) =>
   [container, item || intent].filter(Boolean).join(" → ");
 
+// The vision rung is MOUNTED BY DEFAULT when a key is present (createVision returns null with
+// no key), so the ladder is smart out of the box and still honest where it cannot be. Pass
+// vision: null explicitly to run the cheap rungs only.
 export function createLadder({
   memory = memoryDefault,
-  vision = null, // { identify({ driver, domain, target, trail }) } — the last resort, pluggable
+  vision = createVision(),
   thresholds = {},
 } = {}) {
   // Measured 2026-12-05 over bge-small on short role:name texts: legitimate intent queries

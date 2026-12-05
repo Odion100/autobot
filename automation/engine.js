@@ -96,13 +96,25 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
     // Acting verbs return THE CHANGE THEY CAUSED — the isolated DOM delta is the result
     // payload, and delta.changed === false is the honest answer for a dead button.
     async click(target, { settleMs } = {}) {
-      const { selector, rung } = await resolveTarget(target);
+      const { selector, rung, info } = await resolveTarget(target);
       const d = ensureDriver();
-      await drawEye(selector, rung);
+      await drawEye(selector, rung, info);
       const { delta } = await withDelta(d, () => d.click(selector), { settleMs });
       state.lastAction = { verb: "click", selector, rung, changed: delta.changed };
       if (recording) recording.push({ verb: "click", target, selector, delta });
       return { clicked: selector, rung, delta };
+    },
+
+    // HOVER — reveal what only a hover shows. Wrapped in withDelta, so the menu/tooltip it
+    // brings up IS the result (delta.added), returned automatically like click and type.
+    async hover(target, { settleMs } = {}) {
+      const { selector, rung, info } = await resolveTarget(target);
+      const d = ensureDriver();
+      await drawEye(selector, rung, info);
+      const { delta } = await withDelta(d, () => d.hover(selector), { settleMs });
+      state.lastAction = { verb: "hover", selector, rung, changed: delta.changed };
+      if (recording) recording.push({ verb: "hover", target, selector, delta });
+      return { hovered: selector, rung, delta };
     },
 
     async type(target, text, { settleMs } = {}) {
@@ -110,9 +122,9 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
       // a link. Measured 2026-12-05 on the first live drive: an undeclared type intent resolved
       // to HN's login anchor from memory and "typed" into it, a silent no-op.
       if (target && !target.selector && !target.type) target = { ...target, type: "typeable" };
-      const { selector, rung } = await resolveTarget(target);
+      const { selector, rung, info } = await resolveTarget(target);
       const d = ensureDriver();
-      await drawEye(selector, rung);
+      await drawEye(selector, rung, info);
       const { delta } = await withDelta(d, () => d.type(selector, text), { settleMs });
       state.lastAction = { verb: "type", selector, rung, changed: delta.changed };
       if (recording) recording.push({ verb: "type", target, text, selector, delta });

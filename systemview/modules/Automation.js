@@ -42,6 +42,12 @@ export default {
     return await active().type(target, text);
   },
 
+  // Hover to reveal what only a hover shows (menus, tooltips). Same targeting as click; the
+  // delta is whatever it brought up.
+  async hover(target = {}) {
+    return await active().hover(target);
+  },
+
   // A key to the focused element — Enter after a type is how a form submits.
   async press({ key } = {}) {
     if (!key) throw new Error('Automation.press: { key } is required — e.g. "Enter"');

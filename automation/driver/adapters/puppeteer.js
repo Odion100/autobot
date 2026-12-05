@@ -9,6 +9,7 @@ import axScript from "../pageScripts/ax.js";
 import deltaScript from "../pageScripts/delta.js";
 import overlayScript from "../pageScripts/overlay.js";
 import presentScript from "../pageScripts/present.js";
+import labelScript from "../pageScripts/label.js";
 
 // FOLLOW A SPAWNED TAB. A click on a target=_blank link puts the action's consequence in a
 // child tab — staying on the opener means driving a page the story has left (measured
@@ -44,6 +45,15 @@ export function opsOver({ ensurePage, requirePage }) {
       await intoView(p, selector);
       await p.click(selector);
       return { clicked: selector };
+    },
+
+    // HOVER — some things only appear or become clickable on hover (menus, tooltips). Routed
+    // through withDelta by the engine like any act, so whatever it reveals IS the returned delta.
+    async hover(selector) {
+      const p = requirePage();
+      await intoView(p, selector);
+      await p.hover(selector);
+      return { hovered: selector };
     },
 
     async type(selector, text) {
@@ -103,6 +113,7 @@ export function opsOver({ ensurePage, requirePage }) {
       if (mode === "interactive") return await p.evaluate(interactiveScript, options);
       if (mode === "anchors") return await p.evaluate(anchorsScript, options);
       if (mode === "present") return await p.evaluate(presentScript, options);
+      if (mode === "label") return await p.evaluate(labelScript, options);
       throw new Error(`readDom: unknown mode "${mode}"`);
     },
 

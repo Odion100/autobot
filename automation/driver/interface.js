@@ -13,6 +13,7 @@
 export const DRIVER_OPS = [
   "goto", //            goto(url) → { url }                      navigate, lazy-starting the browser
   "click", //           click(selector) → { clicked }            act on a resolved selector
+  "hover", //           hover(selector) → { hovered }            reveal menus/tooltips; delta is what appears
   "type", //            type(selector, text) → { typed }         type into a resolved selector
   "readDom", //         readDom({ mode, ... }) → data            html | text | containers | interactive | anchors | heal
   "observeMutations", //observeMutations({ start | collect })    install the observer / harvest the delta
