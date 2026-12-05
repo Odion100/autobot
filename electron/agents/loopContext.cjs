@@ -143,4 +143,4 @@ function current(sessionKey, { session, deps } = {}) {
 
 const _reset = () => _cache.clear();
 
-module.exports = { current, configFor, renderBlock, loopContextKey, _reset };
+module.exports = { current, configFor, renderBlock, objectiveReminder, loopContextKey, _reset };
