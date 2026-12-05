@@ -293,5 +293,152 @@
         "savedEvaluations": []
       }
     ]
+  },
+  {
+    "title": "on a cold domain with nothing learned, resolution answers structurally \u2014 not from memory, not from vision",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Automation",
+      "methodName": "resolve"
+    },
+    "Before": [
+      {
+        "title": "forget the fixture domain so memory genuinely misses",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "forget"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "domain": "localhost"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "serve the storefront fixture",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Plugin",
+          "methodName": "fixture"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "page": "storefront"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "stand on the page \u2014 but do NOT identify it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "goto"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "url": "http://localhost:7390/"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      }
+    ],
+    "Main": [
+      {
+        "title": "resolve the search box on a never-learned page",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "resolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "container": "the product listings",
+              "item": "the product search box",
+              "type": "typeable"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rung",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isOneOf",
+                "value": "structural,container"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Events": [],
+    "After": [
+      {
+        "title": "forget the fixture domain",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "forget"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "domain": "localhost"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "close the browser",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "close"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      }
+    ]
   }
 ]
