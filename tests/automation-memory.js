@@ -1,0 +1,101 @@
+// RFC-084 slice 3 — domain memory on the harness vector store, with REAL local embeddings
+// (the same bge model the agent store runs). No Chroma anywhere in this path.
+// node --test tests/automation-memory.js
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import memory, { parseDomain } from "../automation/memory/index.js";
+import vectors from "../../autobot/electron/apps/vectors.cjs";
+
+const DOMAIN = "spec-petstore_example_com"; // spec-scoped, disposable — never a real domain's memory
+
+after(async () => {
+  await memory.clear(DOMAIN);
+  vectors.stop();
+});
+
+test("parseDomain normalizes a url to a collection-safe domain", () => {
+  assert.equal(parseDomain("https://www.petstore.example.com/products?q=1"), "petstore_example_com");
+  assert.equal(parseDomain("not a url"), "not a url".replace(/\./g, "_") ? "not a url" : null);
+});
+
+test("selectors save and come back by TWO-LEVEL intent — container scopes the repeated item", async () => {
+  await memory.saveSelectors(DOMAIN, [
+    {
+      elementName: "Add to cart",
+      elementFunctionality: "adds the puree dog food to the shopping cart",
+      containerName: "puree dog food listing",
+      containerFunctionality: "the product card for puree dog food",
+      container: "#listings .listing:nth-of-type(1)",
+      subSelector: "button.add",
+      anchors: "[data-sku='dog-1']",
+      selector: "#listings .listing:nth-of-type(1) button.add",
+      type: "clickable",
+      positionRefresh: "dynamic",
+    },
+    {
+      elementName: "Add to cart",
+      elementFunctionality: "adds the dry cat food to the shopping cart",
+      containerName: "dry cat food listing",
+      containerFunctionality: "the product card for dry cat food",
+      container: "#listings .listing:nth-of-type(2)",
+      subSelector: "button.add",
+      anchors: "[data-sku='cat-1']",
+      selector: "#listings .listing:nth-of-type(2) button.add",
+      type: "clickable",
+      positionRefresh: "dynamic",
+    },
+  ]);
+
+  const hits = await memory.searchSelectors(DOMAIN, "the puree dog food listing, its add to cart", 2);
+  assert.ok(hits.length >= 1);
+  assert.equal(hits[0].meta.container, "#listings .listing:nth-of-type(1)", "the container level disambiguates the repeated item");
+  assert.equal(hits[0].meta.kind, "selector");
+});
+
+test("the container→interactive map is remembered per domain and inflates whole", async () => {
+  await memory.saveContainers(DOMAIN, [
+    {
+      selector: "#listings",
+      containerName: "product listings",
+      containerFunctionality: "the grid of product cards",
+      positionRefresh: "dynamic",
+      interactive: [
+        { subSelector: ".listing:nth-of-type(1) button.add", innerText: "Add to cart" },
+        { subSelector: ".listing:nth-of-type(2) button.add", innerText: "Add to cart" },
+      ],
+    },
+  ]);
+  const containers = await memory.getContainers(DOMAIN);
+  assert.equal(containers.length, 1);
+  assert.equal(containers[0].interactive.length, 2, "the interactive map survives the round trip");
+
+  const found = await memory.searchContainers(DOMAIN, "the grid of products for sale", 1);
+  assert.equal(found[0].meta.selector, "#listings");
+});
+
+test("selectors and containers live in ONE collection, filtered by kind — never cross-answering", async () => {
+  const sels = await memory.getSelectors(DOMAIN);
+  const cons = await memory.getContainers(DOMAIN);
+  assert.ok(sels.every((s) => s.kind === "selector"));
+  assert.ok(cons.every((c) => c.kind === "container"));
+  const hits = await memory.searchSelectors(DOMAIN, "the grid of product cards", 5);
+  assert.ok(hits.every((h) => h.meta.kind === "selector"), "a selector search never returns a container");
+});
+
+test("searchLive embeds live content temporarily, answers, and leaves nothing behind", async () => {
+  const hits = await memory.searchLive(
+    DOMAIN,
+    [
+      { text: "Home: navigate to the homepage", meta: { selector: "nav a:nth-of-type(1)" } },
+      { text: "Add to cart: adds puree dog food to the cart", meta: { selector: "button.add" } },
+      { text: "Search products: the product search box", meta: { selector: "#search" } },
+    ],
+    "put the puree dog food in my basket",
+    1
+  );
+  assert.equal(hits[0].meta.selector, "button.add");
+  const leftovers = vectors
+    .collections()
+    .filter((c) => c.collection.includes("-live"));
+  assert.equal(leftovers.length, 0, "the working embed is dropped after the search");
+});
