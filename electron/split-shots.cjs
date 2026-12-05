@@ -110,6 +110,10 @@ const measure = (win) => win.webContents.executeJavaScript(`(() => {
     // first is a layout bug, the second is a page that never got its state
     anyChips: document.querySelectorAll(".strip-tab").length,
     setChips: document.querySelectorAll(".set-chip").length,
+    // THE DOOR OUT OF ONE SET. With a single set the whole bar is display:none, so the only thing
+    // standing between him and a second one is this icon — if it ever hides with the bar, sets
+    // become unreachable and the feature silently ceases to exist.
+    newSetBtn: !!document.querySelector(".top-strip .set-new"),
     setLabel: !!document.querySelector(".set-bar-label"),
     topPlus: !!document.querySelector(".top-strip .new-tab"),
     sawState: !!document.querySelector(".top-strip"),
@@ -317,6 +321,7 @@ app.whenReady().then(async () => {
     // ONE SET SHOWS NO SET UI AT ALL — scenes 1-5 all run with a single set, so this asserts the
     // absence across every one of them rather than in a scene built to prove it.
     oneSetShowsNoSetChips: (out.one.setChips === 0) && out.one.setLabel === false,
+    oneSetStillOffersASecond: out.one.newSetBtn === true && out.two.newSetBtn === true,
     railsShowOnlyThisSet: sw.rails === 2 && sw.railChips === 4,
     // ...AND THE SPLIT DID NOT FOLLOW HIM. The junk set draws one rail in the top strip, no panes.
     // AND THE + GOES WHEN THE TABS GO: "there shouldn't be a plus button up top if it splits to
