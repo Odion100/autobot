@@ -4,13 +4,16 @@
 // co-driven for free: he drives it by hand because it is his tab; the engine drives it over CDP;
 // neither locks the other out.
 //
-// Playwright's connectOverCDP carries this (its protocol handling tracks current Chromium, where
-// our pinned Puppeteer is a 2022 vintage), and the ops are the same opsOver the launch adapter
-// uses — one implementation of the seven, three ways of getting a page.
+// Puppeteer's connect carries this, NOT playwright's connectOverCDP — measured 2026-12-05 against
+// the live shell: playwright initializes every target up front and hung 30s on a shell carrying
+// many windows/webviews (the near-empty smoke shell passed, which is what hid it); puppeteer
+// attaches per-target lazily and connected in 26ms. The ops are the same opsOver the launch
+// adapter uses — one implementation, two ways of getting a page.
 //
-// close() DISCONNECTS, never closes: the browser is his window.
-import { chromium } from "playwright";
-import { opsOver } from "./playwright.js";
+// close() DISCONNECTS, never closes: the browser is his window. (puppeteer.connect makes that
+// distinction explicit — disconnect() detaches, close() would close HIS browser. Never close().)
+import puppeteer from "puppeteer";
+import { opsOver } from "./puppeteer.js";
 
 export default function attachAdapter({
   browserURL = `http://127.0.0.1:${process.env.AUTOBOT_CDP_PORT || "9223"}`,
@@ -20,19 +23,19 @@ export default function attachAdapter({
   let browser = null;
   let page = null;
 
-  const findPage = () => {
-    for (const context of browser.contexts())
-      for (const p of context.pages())
-        if (!matchUrl || p.url().startsWith(matchUrl)) return p;
+  const findPage = async () => {
+    for (const p of await browser.pages())
+      if (!matchUrl || p.url().startsWith(matchUrl)) return p;
     return null;
   };
 
   const ensurePage = async () => {
     if (page && !page.isClosed()) return page;
-    if (!browser) browser = await chromium.connectOverCDP(browserURL);
+    if (!browser || !browser.isConnected())
+      browser = await puppeteer.connect({ browserURL, defaultViewport: null });
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
-      page = findPage();
+      page = await findPage();
       if (page) return page;
       await new Promise((r) => setTimeout(r, 200));
     }
@@ -63,7 +66,7 @@ export default function attachAdapter({
     url: () => (page && !page.isClosed() ? page.url() : null),
 
     async close() {
-      if (browser) await browser.close(); // for connectOverCDP this DISCONNECTS; the shell lives on
+      if (browser && browser.isConnected()) browser.disconnect(); // detach; the shell lives on
       browser = null;
       page = null;
     },

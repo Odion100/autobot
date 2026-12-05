@@ -9,35 +9,11 @@ import axScript from "../pageScripts/ax.js";
 import deltaScript from "../pageScripts/delta.js";
 import overlayScript from "../pageScripts/overlay.js";
 
-export default function puppeteerAdapter({
-  headless = true,
-  args = [],
-  launch = {},
-} = {}) {
-  let browser = null;
-  let page = null;
-
-  const ensurePage = async () => {
-    if (page) return page;
-    browser = await puppeteer.launch({ headless, args, ...launch });
-    page = (await browser.pages())[0] || (await browser.newPage());
-    return page;
-  };
-
-  const requirePage = () => {
-    if (!page) throw new Error("driver: no page yet — goto(url) first");
-    return page;
-  };
-
+// The page-level ops over a puppeteer Page, shared with the attach adapter the same way
+// playwright.js shares its opsOver — one implementation of the ops, two ways of getting a page
+// (launch here, connect there).
+export function opsOver({ ensurePage, requirePage }) {
   return {
-    name: "puppeteer",
-
-    async goto(url) {
-      const p = await ensurePage();
-      await p.goto(url, { waitUntil: "domcontentloaded" });
-      return { url: p.url() };
-    },
-
     async click(selector) {
       await requirePage().click(selector);
       return { clicked: selector };
@@ -99,6 +75,38 @@ export default function puppeteerAdapter({
         await p.screenshot({ path: file, fullPage });
       }
       return file;
+    },
+  };
+}
+
+export default function puppeteerAdapter({
+  headless = true,
+  args = [],
+  launch = {},
+} = {}) {
+  let browser = null;
+  let page = null;
+
+  const ensurePage = async () => {
+    if (page) return page;
+    browser = await puppeteer.launch({ headless, args, ...launch });
+    page = (await browser.pages())[0] || (await browser.newPage());
+    return page;
+  };
+
+  const requirePage = () => {
+    if (!page) throw new Error("driver: no page yet — goto(url) first");
+    return page;
+  };
+
+  return {
+    name: "puppeteer",
+    ...opsOver({ ensurePage, requirePage }),
+
+    async goto(url) {
+      const p = await ensurePage();
+      await p.goto(url, { waitUntil: "domcontentloaded" });
+      return { url: p.url() };
     },
 
     url: () => (page ? page.url() : null),

@@ -225,7 +225,7 @@ function saveTabs() {
         activeA: activeId,
         activeB: activeIdB,
         tabs: tabs
-          .filter((t) => t.view && !t.view.webContents.isDestroyed())
+          .filter((t) => t.view?.webContents && !t.view.webContents.isDestroyed())
           .map((t) => ({
             id: t.id,
             url: t.pendingUrl || t.view.webContents.getURL() || t.lastUrl || "",
@@ -301,7 +301,11 @@ function state() {
     // that gap; it reclaims the room. Shipping the state so the CSS can reserve only when the
     // bands actually exist.
     fullScreen: !!(win && !win.isDestroyed() && win.isFullScreen()),
-    tabs: tabs.map((t) => ({
+    // A TAB KILLED BEHIND THE SHELL'S BACK (an external CDP close, a crashed renderer) leaves a
+    // row whose webContents is gone — measured 2026-12-05: one such row made every state() read
+    // throw on getTitle, which took the staging verb down with it. Dead rows are skipped, never
+    // trusted to still carry a page.
+    tabs: tabs.filter((t) => t.view?.webContents && !t.view.webContents.isDestroyed()).map((t) => ({
       id: t.id,
       kind: t.kind,
       set: t.set,
@@ -1635,7 +1639,7 @@ app.whenReady().then(async () => {
   agentHost.register((wc) => {
     if (!wc) return null;
     const t = tabs.find((x) => x.view?.webContents === wc || x.view?.webContents?.id === wc.id);
-    if (t) return { id: t.appId || `tab:${t.id}`, title: t.kind === "app" ? t.title : (t.view.webContents.getTitle() || "web"), kind: t.kind };
+    if (t) return { id: t.appId || `tab:${t.id}`, title: t.kind === "app" ? t.title : (t.view?.webContents?.getTitle?.() || "web"), kind: t.kind };
     // the shell's own chrome is a real consumer too — the agents panel
     if (win && !win.isDestroyed() && win.webContents === wc) return { id: "autobot", title: "autobot", kind: "shell" };
     return null;
