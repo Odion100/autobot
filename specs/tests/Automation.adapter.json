@@ -1,0 +1,189 @@
+[
+  {
+    "title": "mount the Playwright adapter and the same verb still acts through the one interface",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Automation",
+      "methodName": "adapter"
+    },
+    "Before": [
+      {
+        "title": "serve the storefront fixture",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Plugin",
+          "methodName": "fixture"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "page": "storefront"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      }
+    ],
+    "Main": [
+      {
+        "title": "mount the other hands",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "adapter"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "name": "playwright"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.adapter",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "playwright"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "navigate on the swapped adapter",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "goto"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "url": "http://localhost:7390/"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "a click acts and answers with its delta, same as under puppeteer",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "click"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "selector": "#listings .listing[data-sku='dog-1'] button.add"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.delta.changed",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the engine names the adapter it is running",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "status"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.adapter",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "playwright"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Events": [],
+    "After": [
+      {
+        "title": "close browsers",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "close"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "back to the default hands",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "adapter"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "name": "puppeteer"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      }
+    ]
+  }
+]

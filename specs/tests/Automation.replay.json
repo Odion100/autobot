@@ -1,0 +1,197 @@
+[
+  {
+    "title": "replay a recorded run against a broken page and the diff of diffs reports the divergence",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Automation",
+      "methodName": "replay"
+    },
+    "Before": [
+      {
+        "title": "serve the WORKING storefront",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Plugin",
+          "methodName": "fixture"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "page": "storefront"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "record from here",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "record"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "on": true
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "stand on the page",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "goto"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "url": "http://localhost:7390/"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "the recorded click \u2014 its delta becomes the expectation",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "click"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "selector": "#listings .listing[data-sku='dog-1'] button.add"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.delta.changed",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "BREAK the page \u2014 same url, the handler is gone",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Plugin",
+          "methodName": "fixture"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "page": "broken"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "replay the recording \u2014 no hand-written assertions anywhere",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "replay"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.diverged",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Events": [],
+    "After": [
+      {
+        "title": "stop recording",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "record"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "on": false
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "close the browser",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "close"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      }
+    ]
+  }
+]

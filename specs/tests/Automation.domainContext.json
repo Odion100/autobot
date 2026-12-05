@@ -1,0 +1,228 @@
+[
+  {
+    "title": "domain context comes from remembered affordances, or from a live search of meaning against the page",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Automation",
+      "methodName": "domainContext"
+    },
+    "Before": [
+      {
+        "title": "forget the fixture domain",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "forget"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "domain": "localhost"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "serve the storefront fixture",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Plugin",
+          "methodName": "fixture"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "page": "storefront"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "stand on the page and learn it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "goto"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "url": "http://localhost:7390/"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "learn the page",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "identify"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      }
+    ],
+    "Main": [
+      {
+        "title": "no query: the domain's REMEMBERED shape",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "domainContext"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.onPage",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.source",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "remembered"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.domain",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "localhost"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a query: meaning searched LIVE against the page right now",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "domainContext"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "query": "put the puree dog food in my basket"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.source",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "live"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.hits",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Events": [],
+    "After": [
+      {
+        "title": "forget the fixture domain",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "forget"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "domain": "localhost"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "close the browser",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "close"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      }
+    ]
+  }
+]

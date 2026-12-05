@@ -1,0 +1,183 @@
+[
+  {
+    "title": "a click answers with the change it caused, and a dead button honestly changes nothing",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Automation",
+      "methodName": "click"
+    },
+    "Before": [
+      {
+        "title": "serve the storefront fixture",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Plugin",
+          "methodName": "fixture"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "page": "storefront"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "stand on the page",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "goto"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "url": "http://localhost:7390/"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      }
+    ],
+    "Main": [
+      {
+        "title": "click the dog listing's add-to-cart by selector",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "click"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "selector": "#listings .listing[data-sku='dog-1'] button.add"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.delta.changed",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the live page carries the change \u2014 the counter moved",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "read"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "selector": "#n",
+              "mode": "text"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "1"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "click the dead button \u2014 nothing changed is the answer, not an error",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "click"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "selector": "#dead"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.delta.changed",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.delta.mutationCount",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Events": [],
+    "After": [
+      {
+        "title": "close the browser",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "close"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      }
+    ]
+  }
+]

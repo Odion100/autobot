@@ -1,0 +1,101 @@
+[
+  {
+    "title": "the settings come from the skill's own front matter, not a global",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "runConfigFor"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "a skill declaring its whole settings category",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "runConfigFor"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "frontMatter": "name: web-automation\nloopContext: domain\nnudgeIdleMin: 45\nnudgeCooldownMin: 60\nremindAtObjectives: true"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.nudgeIdleMin",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 45
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.nudgeCooldownMin",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 60
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.remindAtObjectives",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a skill declaring nothing gets nothing \u2014 the defaults stand underneath",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "runConfigFor"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "frontMatter": "name: plain-skill\ndescription: no settings"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.remindAtObjectives",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Events": [],
+    "After": []
+  }
+]

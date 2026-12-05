@@ -1,0 +1,228 @@
+[
+  {
+    "title": "a run that set its own cadence is judged idle on ITS clock, not the chat's",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "pickNudge"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "25 quiet minutes: past the global clock, inside the run's own 45",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "pickNudge"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                {
+                  "session": "session:spec:1",
+                  "source": "skill:web-automation",
+                  "items": [
+                    {
+                      "text": "a",
+                      "state": "done"
+                    },
+                    {
+                      "text": "b",
+                      "state": "active"
+                    }
+                  ],
+                  "done": 1,
+                  "total": 2,
+                  "updatedAt": 1,
+                  "nudges": null,
+                  "status": null,
+                  "muted": null,
+                  "attachments": null,
+                  "cooldownMin": null,
+                  "idleMin": 45
+                }
+              ],
+              "session": "session:spec:1",
+              "quietMin": 25,
+              "settings": {
+                "on": true,
+                "idleMin": 20,
+                "cooldownMin": 30,
+                "giveUpAfter": 4,
+                "sources": [
+                  "skill",
+                  "job",
+                  "lane",
+                  "assignment",
+                  "correction"
+                ]
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.nudged",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "50 quiet minutes: past the run's own clock \u2014 it nudges",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "pickNudge"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                {
+                  "session": "session:spec:1",
+                  "source": "skill:web-automation",
+                  "items": [
+                    {
+                      "text": "a",
+                      "state": "done"
+                    },
+                    {
+                      "text": "b",
+                      "state": "active"
+                    }
+                  ],
+                  "done": 1,
+                  "total": 2,
+                  "updatedAt": 1,
+                  "nudges": null,
+                  "status": null,
+                  "muted": null,
+                  "attachments": null,
+                  "cooldownMin": null,
+                  "idleMin": 45
+                }
+              ],
+              "session": "session:spec:1",
+              "quietMin": 50,
+              "settings": {
+                "on": true,
+                "idleMin": 20,
+                "cooldownMin": 30,
+                "giveUpAfter": 4,
+                "sources": [
+                  "skill",
+                  "job",
+                  "lane",
+                  "assignment",
+                  "correction"
+                ]
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.nudged",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a run with NO cadence of its own still rides the global clock",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "pickNudge"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                {
+                  "session": "session:spec:1",
+                  "source": "skill:web-automation",
+                  "items": [
+                    {
+                      "text": "a",
+                      "state": "done"
+                    },
+                    {
+                      "text": "b",
+                      "state": "active"
+                    }
+                  ],
+                  "done": 1,
+                  "total": 2,
+                  "updatedAt": 1,
+                  "nudges": null,
+                  "status": null,
+                  "muted": null,
+                  "attachments": null,
+                  "cooldownMin": null,
+                  "idleMin": null
+                }
+              ],
+              "session": "session:spec:1",
+              "quietMin": 25,
+              "settings": {
+                "on": true,
+                "idleMin": 20,
+                "cooldownMin": 30,
+                "giveUpAfter": 4,
+                "sources": [
+                  "skill",
+                  "job",
+                  "lane",
+                  "assignment",
+                  "correction"
+                ]
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.nudged",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Events": [],
+    "After": []
+  }
+]

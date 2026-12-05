@@ -1,0 +1,297 @@
+[
+  {
+    "title": "the two-level query disambiguates a repeated item, answers from memory, and heals through anchors when the page reorders",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Automation",
+      "methodName": "resolve"
+    },
+    "Before": [
+      {
+        "title": "forget the fixture domain",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "forget"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "domain": "localhost"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "serve the storefront fixture",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Plugin",
+          "methodName": "fixture"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "page": "storefront"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "stand on the page",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "goto"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "url": "http://localhost:7390/"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "learn the page once",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "identify"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      }
+    ],
+    "Main": [
+      {
+        "title": "the PUREE listing's add-to-cart \u2014 same words as the cat's, different container",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "resolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "container": "the puree dog food product listing",
+              "item": "add the puree dog food to the cart",
+              "type": "clickable"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rung",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "memory"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.container",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "nth-of-type\\(1\\)"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the CAT listing's add-to-cart \u2014 the container level picks the other listing",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "resolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "container": "the dry cat food product listing",
+              "item": "add to cart",
+              "type": "clickable"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.container",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "nth-of-type\\(2\\)"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "REORDER the page \u2014 every stored concrete path now points at the other product",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Plugin",
+          "methodName": "fixture"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "page": "reordered"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "reload the reordered page",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "goto"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "url": "http://localhost:7390/"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "the dog listing re-resolves THROUGH ITS ANCHORS to its new position",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "resolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "container": "the puree dog food product listing",
+              "item": "add the puree dog food to the cart",
+              "type": "clickable"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rung",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "memory"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.selector",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "nth-of-type\\(2\\)"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Events": [],
+    "After": [
+      {
+        "title": "forget the fixture domain",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "forget"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "domain": "localhost"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "close the browser",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "close"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      }
+    ]
+  }
+]

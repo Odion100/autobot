@@ -4,8 +4,15 @@
 // on the first verb and runs headless — the interactive pane (slice 7) is a different consumer
 // of the same engine, not a different engine.
 import { createEngine } from "../../automation/engine.js";
+import memory from "../../automation/memory/index.js";
 
-const engine = createEngine({ headless: process.env.AUTOMATION_HEADLESS !== "0" });
+const HEADLESS = process.env.AUTOMATION_HEADLESS !== "0";
+
+// THE DRIVER IS SWAPPABLE AT THE FRONT DOOR — one headless engine per adapter, created lazily,
+// one of them active. Automation.adapter({ name }) is how a caller mounts the other hands; the
+// verbs above never change shape.
+const engines = { puppeteer: createEngine({ headless: HEADLESS }) };
+let headlessName = "puppeteer";
 
 // TWO MODES, ONE ENGINE SHAPE. The headless run is the floor; the INTERACTIVE mode on top stages
 // a real tab in the shell's second pane (over the shell service) and attaches to it over CDP —
@@ -14,8 +21,9 @@ const SHELL_SERVICE =
   process.env.AUTOBOT_SHELL_SERVICE || "http://localhost:6110/autobotshell/api";
 
 let interactive = null; // { engine, tabId, url }
-const active = () => (interactive ? interactive.engine : engine);
+const active = () => (interactive ? interactive.engine : engines[headlessName]);
 
+const engine = engines.puppeteer;
 export { engine };
 
 export default {
@@ -81,8 +89,28 @@ export default {
   },
 
   async replay({ recording } = {}) {
-    if (!Array.isArray(recording)) throw new Error("Automation.replay: { recording } is required");
-    return await active().replay(recording);
+    // Default to the engine's own current recording — record → replay is the ordinary loop.
+    const rec = Array.isArray(recording) ? recording : active().recording();
+    if (!Array.isArray(rec) || !rec.length)
+      throw new Error("Automation.replay: nothing to replay — record a run first or pass { recording }");
+    return await active().replay(rec);
+  },
+
+  // Mount the other hands: the headless engine for the named adapter becomes the active one.
+  async adapter({ name } = {}) {
+    if (!name || !["puppeteer", "playwright"].includes(name))
+      throw new Error('Automation.adapter: { name } is "puppeteer" or "playwright"');
+    if (!engines[name]) engines[name] = createEngine({ adapter: name, headless: HEADLESS });
+    headlessName = name;
+    return { adapter: name };
+  },
+
+  // Memory hygiene — drop a domain's learned selectors and containers. Spec cleanup rides this
+  // too: a spec that identifies a fixture domain forgets it on the way out.
+  async forget({ domain } = {}) {
+    if (!domain) throw new Error("Automation.forget: { domain } is required");
+    await memory.clear(domain);
+    return { forgot: domain };
   },
 
   // INTERACTIVE MODE — the split screen. Stages a real tab in the shell's second pane (the
@@ -122,7 +150,7 @@ export default {
       await interactive.engine.close();
       interactive = null;
     }
-    await engine.close();
+    for (const e of Object.values(engines)) await e.close();
     return { closed: true };
   },
 };

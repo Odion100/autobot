@@ -1,0 +1,134 @@
+[
+  {
+    "title": "domain context composes into the standing loop block; off the page there is nothing",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "renderLoopContext"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "on a page with remembered affordances, the block stands",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "renderLoopContext"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ctx": {
+                "onPage": true,
+                "url": "https://petstore.example.com/products",
+                "domain": "petstore_example_com",
+                "source": "remembered",
+                "containers": [
+                  {
+                    "name": "product listings",
+                    "functionality": "the grid of product cards",
+                    "selector": "#listings",
+                    "interactive": 4
+                  }
+                ],
+                "affordances": [
+                  {
+                    "name": "Add to cart",
+                    "does": "adds the item",
+                    "in": "puree dog food listing",
+                    "type": "clickable"
+                  }
+                ],
+                "known": {
+                  "containers": 1,
+                  "selectors": 4
+                }
+              },
+              "types": [
+                "domain"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.standing",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "loop-context type=\"domain\""
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "petstore.example.com"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "off the page, absence \u2014 no block, never a stale one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "renderLoopContext"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ctx": {
+                "onPage": false
+              },
+              "types": [
+                "domain"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.standing",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Events": [],
+    "After": []
+  }
+]

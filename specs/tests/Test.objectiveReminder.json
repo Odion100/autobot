@@ -1,0 +1,131 @@
+[
+  {
+    "title": "when a run reaches an objective the reminder names it; undeclared, it stays silent",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "objectiveReminder"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "a declared run on its second step",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "objectiveReminder"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                {
+                  "source": "skill:web-automation",
+                  "items": [
+                    {
+                      "text": "goto the storefront",
+                      "state": "done"
+                    },
+                    {
+                      "text": "add the puree dog food to the cart",
+                      "state": "active"
+                    },
+                    {
+                      "text": "check out",
+                      "state": "pending"
+                    }
+                  ]
+                }
+              ],
+              "remind": true
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.fires",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "You are on: add the puree dog food"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "progress=\"1/3\""
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the same run, undeclared \u2014 the skill controls it, so nothing fires",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "objectiveReminder"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                {
+                  "source": "skill:web-automation",
+                  "items": [
+                    {
+                      "text": "a",
+                      "state": "active"
+                    }
+                  ]
+                }
+              ],
+              "remind": false
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.fires",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Events": [],
+    "After": []
+  }
+]
