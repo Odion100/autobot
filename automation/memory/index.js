@@ -41,6 +41,24 @@ export function createMemory({ store = vectors } = {}) {
     collectionOf,
     parseDomain,
 
+    // The learned WORLD, not one domain — which domains carry memory and how much. This is a
+    // surface's door (the workforce app reads it): the store itself has no notion of "domain",
+    // so the prefix convention is translated back here, scratch embeds excluded.
+    async domains() {
+      return store
+        .collections()
+        .filter((c) => c.collection.startsWith("automation-") && !c.collection.endsWith("-live"))
+        .map((c) => {
+          const { records } = store.records(c.collection);
+          return {
+            domain: c.collection.replace(/^automation-/, ""),
+            selectors: records.filter((r) => r.meta.kind === "selector").length,
+            containers: records.filter((r) => r.meta.kind === "container").length,
+            indexed: c.indexed || null,
+          };
+        });
+    },
+
     // ---- selectors (the learned elements) ----
     async saveSelectors(domain, identifiers) {
       const list = (Array.isArray(identifiers) ? identifiers : [identifiers]).filter(Boolean);

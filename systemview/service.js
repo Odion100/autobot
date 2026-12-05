@@ -144,6 +144,16 @@ mcp.schema("Automation", {
   },
   headless: { description: "Back to the headless floor — disconnects from the shell tab (never closes it).", input: {}, required: [] },
   status: { description: "Where the automation stands — adapter, mode, url, eye, last action.", input: {}, required: [] },
+  domains: {
+    description: "The learned world — which domains carry automation memory, with selector/container counts.",
+    input: {},
+    required: [],
+  },
+  memory: {
+    description: "One domain's learned shape whole — its remembered containers (with their interactive maps) and selectors (with usage). What the automation sees, inspectable.",
+    input: { domain: { type: "string", description: "e.g. 'news.ycombinator.com' or 'news_ycombinator_com'" } },
+    required: ["domain"],
+  },
 });
 // EXACTLY WHAT IS NAMED — forget (memory destruction) and close (kills the browser) stay off
 // the tool surface; they remain reachable by wire and specs, on purpose rather than by accident.
@@ -167,6 +177,8 @@ mcp.serve("autobot-mcp", {
     "Automation.pane",
     "Automation.headless",
     "Automation.status",
+    "Automation.domains",
+    "Automation.memory",
   ],
 });
 

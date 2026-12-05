@@ -120,6 +120,22 @@ export default {
     return { adapter: name };
   },
 
+  // The learned world, for a surface to read — which domains carry memory, and one domain's
+  // shape whole. The workforce app is the reader: what the automation sees, inspectable.
+  async domains() {
+    return { domains: await memory.domains() };
+  },
+
+  async memory({ domain } = {}) {
+    if (!domain) throw new Error("Automation.memory: { domain } is required");
+    const d = memory.parseDomain(domain) || domain;
+    return {
+      domain: d,
+      containers: await memory.getContainers(d),
+      selectors: await memory.getSelectors(d),
+    };
+  },
+
   // Memory hygiene — drop a domain's learned selectors and containers. Spec cleanup rides this
   // too: a spec that identifies a fixture domain forgets it on the way out.
   async forget({ domain } = {}) {

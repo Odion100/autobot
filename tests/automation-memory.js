@@ -99,3 +99,17 @@ test("searchLive embeds live content temporarily, answers, and leaves nothing be
     .filter((c) => c.collection.includes("-live"));
   assert.equal(leftovers.length, 0, "the working embed is dropped after the search");
 });
+
+test("domains() lists the learned world — automation collections only, scratch excluded", async () => {
+  const mem = memory;
+  await mem.saveSelectors("domains_test_example_com", [
+    { container: "nav", subSelector: "a", selector: "nav > a", elementName: "home", elementFunctionality: "clickable — home", type: "clickable" },
+  ]);
+  const domains = await mem.domains();
+  const mine = domains.find((d) => d.domain === "domains_test_example_com");
+  assert.ok(mine, "the saved domain is listed");
+  assert.equal(mine.selectors, 1);
+  assert.equal(mine.containers, 0);
+  assert.ok(!domains.some((d) => d.domain.endsWith("-live")), "scratch embeds are not domains");
+  await mem.clear("domains_test_example_com");
+});
