@@ -114,6 +114,17 @@ function FindBar({ activeId }) {
   );
 }
 
+// THE PICTURE ON A TAB CHIP, from whatever is actually available: the page's own favicon (which
+// main now serves from the icon cache, so it survives a restart and an asleep tab), then the app's
+// declared face, then a dot. A failing src steps to the next one instead of drawing an empty box.
+function ChipFace({ tab, app }) {
+  const sources = [tab?.favicon, app?.iconData, app?.icon].filter(Boolean);
+  const [i, setI] = React.useState(0);
+  React.useEffect(() => { setI(0); }, [sources.join("|")]);
+  if (i >= sources.length) return <span className={tab?.kind === "app" ? "app-dot mini" : "web-dot"} />;
+  return <img className="tab-favicon" src={sources[i]} onError={() => setI(i + 1)} alt="" />;
+}
+
 // A STACK WITH A +, so it reads as "another set" among the other icons rather than as a bare plus
 // that could mean anything in a row which also makes tabs.
 const SetIcon = () => (
@@ -123,6 +134,17 @@ const SetIcon = () => (
     <path d="M12.6 10.4v4M10.6 12.4h4" strokeLinecap="round" />
   </svg>
 );
+
+// AN APP'S FACE, FROM WHATEVER IS ACTUALLY AVAILABLE. Kept bytes, then the live url, then the
+// dot — and a src that FAILS falls through to the next thing rather than leaving the empty box
+// that a bare <img> leaves behind. ("Some images on the side panel don't load properly.")
+function AppFace({ app, className = "card-logo" }) {
+  const sources = [app?.iconData, app?.icon, app?.favicon].filter(Boolean);
+  const [i, setI] = React.useState(0);
+  React.useEffect(() => { setI(0); }, [sources.join("|")]);
+  if (i >= sources.length) return <span className="app-dot" />;
+  return <img className={className} src={sources[i]} onError={() => setI(i + 1)} alt="" />;
+}
 
 export default function App() {
   const [state, setState] = useState({ tabs: [], apps: [], activeId: null, agentsOpen: false });
@@ -452,7 +474,10 @@ export default function App() {
         onClick={() => { clearDraft(pane); window.autobot.tabs("switch", { id: t.id }); }}
         title={t.url}
       >
-        {t.favicon ? <img className="tab-favicon" src={t.favicon} /> : <span className={t.kind === "app" ? "app-dot mini" : "web-dot"} />}
+        {/* AN APP TAB WEARS ITS APP'S FACE. It used to show a bare dot unless the page happened
+            to emit a favicon, which is half of "sometimes the image is gone" — the app has had a
+            declared icon the whole time and the chip was not asking for it. */}
+        <ChipFace tab={t} app={t.appId != null ? state.apps.find((a) => a.id === t.appId) : null} />
         <span className="tab-title">{t.kind === "app" ? t.title : isHome(t.url) ? "new tab" : host(t.url) || t.title || "…"}</span>
         {/* CLOSE WHERE THE TAB IS — it only existed in the dock, so the crowded copy was the one
             you couldn't act on. "No way to get new tabs out of the way." */}
@@ -501,6 +526,19 @@ export default function App() {
       </div>
     );
   };
+
+  // A ROW THAT SCROLLS MUST STILL SHOW HIM THE TAB HE IS ON. Switching with the keyboard, closing
+  // one, or restoring a crowded set can all leave the active chip past the edge — and a tab you
+  // cannot see is the same as a tab you cannot reach. Runs after paint, on whichever rows exist.
+  useEffect(() => {
+    for (const chip of document.querySelectorAll(".strip-tab.active")) {
+      const row = chip.parentElement;
+      if (!row || row.scrollWidth <= row.clientWidth) continue;
+      const r = chip.getBoundingClientRect(), b = row.getBoundingClientRect();
+      if (r.left < b.left) row.scrollLeft -= b.left - r.left + 8;
+      else if (r.right > b.right) row.scrollLeft += r.right - b.right + 8;
+    }
+  }, [state.activeId, state.activeIdB, state.activeSet, state.split, state.tabs.length]);
 
   // A RAIL ABOVE EACH AREA. Positioned from the rects main ships, which is the same arithmetic
   // that reserved the room — compute it a second time here and the first resize puts the rail
@@ -588,9 +626,11 @@ export default function App() {
             onClick={() => pick(() => window.autobot.tabs("openApp", { appId: a.id }))}
             onContextMenu={(e) => { e.preventDefault(); setAppMenu({ app: a, x: e.clientX, y: e.clientY }); }}
           >
-            {a.icon || a.favicon
-              ? <img className="card-logo" src={a.icon || a.favicon} />
-              : <span className="app-dot" />}
+            {/* THE KEPT BYTES FIRST. `a.icon` is a url on the app's OWN server, so it cannot load
+                while the app is down — which is exactly when he is looking at this row to start
+                it. `onError` matters as much as the order: a src that fails leaves a silent empty
+                box, and an empty box is what "the images don't load properly" looks like. */}
+            <AppFace app={a} />
             <span className="card-title">{a.title}</span>
             {a.tabId == null && <span className="card-hint">open</span>}
             {a.tabId != null && (

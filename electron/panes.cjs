@@ -109,6 +109,24 @@ function unsplit(s) {
   return { tabs, split: null, activeA: s.activeA || (tabs[0] && tabs[0].id) || null, activeB: null };
 }
 
+/**
+ * WHERE A LINK-OPENED TAB LANDS. His ask, 2026-12-05: "any link that's already set up to open up
+ * in the new tab... only if two tabs are open already, should open up in the next tab. I mean,
+ * the next set of tabs and the split is what I'm saying."
+ *
+ * With two areas live, a link opens in the OTHER one — which is what a split is for: keep the
+ * page you are reading, put what you opened beside it. With one area there is no other area, so
+ * it opens beside its opener exactly as it always did.
+ *
+ * Pure because it is a RULE, not plumbing: the alternative is an expression buried in a window
+ * handler that no test can reach, which is where the old address guess lived too.
+ */
+function paneForLink(tabs, split, fromPane) {
+  const from = fromPane === 1 ? 1 : 0;
+  if (!splitIsLive(tabs, split)) return from;
+  return from === 0 ? 1 : 0;
+}
+
 /** Which pane holds a tab — used to switch WITHIN a pane rather than promoting between them. */
 const paneOf = (tabs, id) => {
   const t = (tabs || []).find((x) => x.id === id);
@@ -144,4 +162,4 @@ function paneRects(box, sp) {
   };
 }
 
-module.exports = { GUTTER, RAIL_H, paneRects, railInset, paneTabs, paneOf, splitIsLive, moveToPane, splitOff, unsplit };
+module.exports = { GUTTER, RAIL_H, paneRects, railInset, paneTabs, paneOf, splitIsLive, paneForLink, moveToPane, splitOff, unsplit };

@@ -25,6 +25,10 @@ function toPayload({ sets, activeSet, tabs, split, activeA, activeB }) {
       .filter((t) => t.url && !t.url.startsWith("about:"))
       .map((t) => ({
         url: t.url,
+        // THE NAME IS SAVED WITH THE ADDRESS. A restored tab is asleep, so it has no page to ask
+        // for a title and nothing to show but its host — and for a url with no host (a file, an
+        // ip) that left the chip reading "…". The name he gave it by visiting it is free to keep.
+        title: t.title || null,
         kind: t.kind === "app" ? "app" : "web",
         appId: t.appId ?? null,
         set: t.set,
@@ -59,6 +63,7 @@ function planRestore(saved) {
     .filter((t) => t && t.url)
     .map((t) => ({
       url: t.url,
+      title: typeof t.title === "string" && t.title ? t.title : null,
       kind: t.kind === "app" ? "app" : "web",
       appId: t.appId ?? null,
       set: sets.some((x) => x.id === t.set) ? t.set : activeSet,

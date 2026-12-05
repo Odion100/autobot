@@ -25,7 +25,7 @@ const panes = require("./panes.cjs");
 // The scene the chrome is asked to draw. Built with the SAME geometry the shell ships, so a
 // mistake in that arithmetic shows up here as a misplaced rail rather than being hidden by a
 // second copy made for the test.
-function scene({ split, dragging, sets, activeSet, tabs }) {
+function scene({ split, dragging, sets, activeSet, tabs, apps }) {
   const box = { x: 0, y: STRIP_H, width: W, height: H - STRIP_H };
   const r = panes.paneRects(box, split);
   const tab = (id, pane, title, url, set = 1) => ({
@@ -52,7 +52,7 @@ function scene({ split, dragging, sets, activeSet, tabs }) {
     agentsWidth: 380,
     fullScreen: false,
     tabs: all,
-    apps: [],
+    apps: apps || [],
     dragging: !!dragging,
   };
 }
@@ -367,6 +367,94 @@ app.whenReady().then(async () => {
   out.files.push(await shot(win, "7-junk-set-no-split"));
   out.setsJunk = await readSets();
 
+  // ---- 8 & 9 · A CROWDED ROW, WHICH NO SCENE HAD EVER DRAWN -----------------------------------
+  // "The rows of tabs, whether it's in one row or two rows, need to at some point become
+  // horizontally scrollable. The tabs, sometimes, are missing a name, or the image."
+  //
+  // Every scene above runs two to four tabs, so the row never ran out of room and the floor that
+  // crushes a chip to 40px — favicon and close, no NAME — was never reached. This is that scene.
+  const crowd = (pane) => Array.from({ length: 11 }, (_, i) => ({
+    id: 100 + i, pane, set: 1, kind: "web", appId: null,
+    title: ["SystemView", "DigitalOcean", "Google Cloud", "GitHub", "Anthropic", "Hacker News",
+            "npm", "MDN", "Stack Overflow", "Figma", "Linear"][i],
+    url: ["http://localhost:3000/specs/systemview-test", "https://cloud.digitalocean.com/droplets",
+          "https://console.cloud.google.com/", "https://github.com/Odion100/autobot",
+          "https://www.anthropic.com/", "https://news.ycombinator.com/", "https://www.npmjs.com/",
+          "https://developer.mozilla.org/", "https://stackoverflow.com/", "https://www.figma.com/",
+          "https://linear.app/"][i],
+    favicon: null, loading: false, canGoBack: false, canGoForward: false, zoom: 100,
+  }));
+
+  const readRow = (sel) => win.webContents.executeJavaScript(`(() => {
+    const row = document.querySelector(${JSON.stringify(sel)});
+    if (!row) return null;
+    const chips = [...row.querySelectorAll(".strip-tab")];
+    return {
+      chips: chips.length,
+      // SCROLLABLE means the content is genuinely wider than the box AND the box will move.
+      scrollW: row.scrollWidth, clientW: row.clientWidth,
+      overflowX: getComputedStyle(row).overflowX,
+      // THE NARROWEST CHIP IS THE WHOLE QUESTION: at 40px a tab has no room for its name.
+      narrowest: Math.min(...chips.map((c) => Math.round(c.getBoundingClientRect().width))),
+      // ...and whether the NAME is actually drawn, rather than present-but-zero-wide. A title
+      // clipped to nothing still exists in the DOM and still passes every presence assertion.
+      named: chips.map((c) => {
+        const t = c.querySelector(".tab-title");
+        return t ? Math.round(t.getBoundingClientRect().width) : 0;
+      }),
+    };
+  })()`);
+
+  current = scene({ split: null, tabs: crowd(0) });
+  await win.webContents.reload();
+  await waitFor(win, `document.querySelectorAll(".top-strip .strip-tab").length === 11`, "eleven chips in one row");
+  out.files.push(await shot(win, "8-crowded-one-row"));
+  out.crowdedTop = await readRow(".top-strip .strip-tabs");
+
+  current = scene({ split: { side: "right", ratio: 0.5 }, tabs: [...crowd(0), ...crowd(1).map((t) => ({ ...t, id: t.id + 50 }))] });
+  await win.webContents.reload();
+  await waitFor(win, `document.querySelectorAll(".pane-rail").length === 2`, "two crowded rails");
+  out.files.push(await shot(win, "9-crowded-rails"));
+  out.crowdedRailA = await readRow('.pane-rail[data-railpane="0"] .pane-rail-tabs');
+  out.crowdedRailB = await readRow('.pane-rail[data-railpane="1"] .pane-rail-tabs');
+
+  // ---- 10 · THE DOCK WITH AN APP THAT IS NOT RUNNING ------------------------------------------
+  // "Some images on the side panel don't load properly when you open the app." An app's declared
+  // icon is a url on its OWN server, so it cannot load while the app is down — which is exactly
+  // when he is looking at the dock for the row that starts it. A bare <img> leaves a silent empty
+  // box there; this asserts the fall-through to kept bytes and then to the dot.
+  const pixel = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  current = scene({
+    split: null,
+    apps: [
+      // down, and never seen before — nothing kept, so it must fall all the way to the dot
+      { id: "down", title: "Workers", tabId: null, icon: "http://127.0.0.1:59999/icon.png", iconData: null, favicon: null },
+      // down, but SEEN BEFORE — the kept bytes are what make this row look like itself
+      { id: "kept", title: "SystemView", tabId: null, icon: "http://127.0.0.1:59998/icon.png", iconData: pixel, favicon: null },
+    ],
+  });
+  await win.webContents.reload();
+  await waitFor(win, `!!document.querySelector(".apps-btn")`, "the apps button");
+  await win.webContents.executeJavaScript(`document.querySelector(".apps-btn").click(); true`);
+  await waitFor(win, `document.querySelectorAll(".dock .card.app").length === 2`, "two app rows in the dock");
+  // onError has to actually FIRE before the fall-through can be read — it is a load failure on a
+  // dead port, not a synchronous decision.
+  await waitFor(win, `(() => { const c = [...document.querySelectorAll(".dock .card.app")];
+    return c.length === 2 && c[0].querySelector(".app-dot"); })()`, "the unreachable icon to give up");
+  out.files.push(await shot(win, "10-dock-apps-down"));
+  out.dock = await win.webContents.executeJavaScript(`(() =>
+    [...document.querySelectorAll(".dock .card.app")].map((c) => {
+      const img = c.querySelector("img.card-logo");
+      return {
+        title: (c.querySelector(".card-title") || {}).textContent,
+        img: img ? img.src.slice(0, 24) : null,
+        // AN IMG THAT FAILED IS STILL AN IMG — naturalWidth 0 is the only thing that says the
+        // picture is not there. A presence assertion cannot tell this from a working logo.
+        drawn: img ? img.naturalWidth > 0 : null,
+        dot: !!c.querySelector(".app-dot"),
+      };
+    }))()`);
+
   // ---- the verdict ----------------------------------------------------------------------------
   const r = panes.paneRects({ x: 0, y: STRIP_H, width: W, height: H - STRIP_H }, { side: "right", ratio: 0.5 });
   const near = (a, b, slack = 2) => Math.abs(a - b) <= slack;
@@ -380,6 +468,8 @@ app.whenReady().then(async () => {
   const d = out.drag || {};
   const f = out.firstPull || {};
   const sw = out.setsWork || {}, sj = out.setsJunk || {};
+  const rows = [out.crowdedTop, out.crowdedRailA, out.crowdedRailB];
+  const dock = out.dock || [];
   const v = {
     // A chip per set, each carrying the count of what is parked in it, and the one he is in marked.
     setBarNamesEverySet: (sw.chips || []).length === 2 &&
@@ -436,6 +526,20 @@ app.whenReady().then(async () => {
     // ...AND THE RAIL'S + STAYS BESIDE ITS TABS, by the same rule and the same measurement as the
     // top strip's: "the space grows from the right side towards the left instead of having empty
     // space." It sat ~570px away from the last chip in a half-width rail.
+    // A CROWDED ROW SCROLLS INSTEAD OF CRUSHING — in ONE row and in BOTH rails. "The rows of
+    // tabs, whether it's in one row or two rows, need to at some point become horizontally
+    // scrollable."
+    crowdedRowsScroll: rows.every((r) => r && r.chips === 11 && r.scrollW > r.clientW && r.overflowX === "auto"),
+    // ...AND NO CHIP IS CRUSHED BELOW THE POINT WHERE IT IS STILL A TAB. The old floor was 40px —
+    // favicon and close, the name squeezed out — which is the "missing name" he reported.
+    noChipIsCrushed: rows.every((r) => r && r.narrowest >= 90),
+    // The name is DRAWN, not merely present. A zero-width title passes every presence check.
+    everyChipKeepsItsName: rows.every((r) => r && r.named.length === 11 && r.named.every((w) => w > 20)),
+    // THE DOCK NEVER SHOWS AN EMPTY BOX. An app that is down and never seen falls through to the
+    // dot; one whose picture was kept draws that picture even with its server unreachable.
+    downAppFallsBackToADot: dock.length === 2 && dock[0].dot === true && dock[0].drawn !== true,
+    keptBytesSurviveTheServer: dock.length === 2 && dock[1].drawn === true && dock[1].dot === false &&
+      String(dock[1].img).startsWith("data:image/"),
     railPlusStaysWithTheTabs: typeof railA?.plusGap === "number" && railA.plusGap >= 0 && railA.plusGap < 40 &&
       typeof railB?.plusGap === "number" && railB.plusGap >= 0 && railB.plusGap < 40,
     railAddressClearsTheTabs: typeof railA?.nav?.gapToFirstChip === "number" &&
@@ -468,6 +572,8 @@ app.whenReady().then(async () => {
   console.log("  two areas:", JSON.stringify(out.two));
   console.log("  address  :", JSON.stringify({ top1: out.one.topNav, top2: out.two.topNav,
     railA: (out.two.rails[0] || {}).nav, railB: (out.two.rails[1] || {}).nav }));
+  console.log("  dock     :", JSON.stringify(out.dock));
+  console.log("  crowded  :", JSON.stringify({ top: out.crowdedTop, railA: out.crowdedRailA }));
   console.log("  rail plus:", JSON.stringify((out.two.rails || []).map((r) => ({ pane: r.pane, plusGap: r.plusGap }))));
   console.log("  stacked  :", JSON.stringify(out.stacked.rails));
   console.log("  files    :", out.files.join("\n             "));

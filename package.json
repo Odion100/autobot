@@ -90,7 +90,8 @@
     "smoke:session": "node tests/session-store.js",
     "smoke:ua": "node tests/user-agent.js",
     "smoke:appearance": "node tests/appearance.js",
-    "smoke:address": "node tests/address.js"
+    "smoke:address": "node tests/address.js",
+    "smoke:icons": "node tests/icons.js"
   },
   "repository": {
     "type": "git",

@@ -27,6 +27,7 @@ const { nextActiveAfterClose, insertIndexFor, pushTrail } = require("./tab-activ
 const panes = require("./panes.cjs");
 const tabsets = require("./sets.cjs");
 const address = require("./address.cjs");
+const iconCache = require("./apps/icons.cjs");
 const sessionStore = require("./session-store.cjs");
 const { paneRects, railInset, RAIL_H, GUTTER } = panes;
 const jobs = require("./agents/jobs.cjs");
@@ -153,6 +154,55 @@ const hereTabs = () => tabs.filter((t) => t.set === activeSet);
 // facts that are useless apart. User state, so it lives beside apps.json and home.json rather than
 // in the repo.
 const TABS_FILE = path.join(os.homedir(), ".autobot", "tabs.json");
+
+// ---- THE ICON CACHE ------------------------------------------------------------------------
+// "Sometimes... the image is gone"; "I might get the image back" after closing and reopening;
+// "some images on the side panel don't load properly." Every picture in this browser was a live
+// url fetched again on every draw, so a restart emptied all of them and an app that was not
+// running had no face in the dock — at exactly the moment he is looking for the thing that starts
+// it. The bytes are fetched once, per origin, and kept.
+const ICONS_FILE = path.join(os.homedir(), ".autobot", "icons.json");
+let icons = {};
+try { icons = iconCache.fromFile(JSON.parse(fs.readFileSync(ICONS_FILE, "utf8"))); } catch { icons = {}; }
+let iconSaveTimer = null;
+const saveIcons = () => {
+  clearTimeout(iconSaveTimer);
+  iconSaveTimer = setTimeout(() => {
+    try {
+      fs.mkdirSync(path.dirname(ICONS_FILE), { recursive: true });
+      fs.writeFileSync(ICONS_FILE, JSON.stringify(iconCache.toFile(icons)));
+    } catch {}
+  }, 2000);
+};
+
+// Fetch a favicon's BYTES so the picture outlives the page that declared it. In flight per origin,
+// because a tab firing `page-favicon-updated` three times during one load should cost one request.
+const fetchingIcons = new Set();
+async function cacheIcon(pageUrl, iconUrl) {
+  const key = iconCache.keyFor(pageUrl);
+  if (!key || !iconCache.shouldFetch(iconUrl) || fetchingIcons.has(key)) return;
+  fetchingIcons.add(key);
+  try {
+    const { net } = require("electron");
+    const res = await net.fetch(iconUrl, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return;
+    const type = (res.headers.get("content-type") || "").split(";")[0].trim();
+    // A 404 PAGE IS USUALLY A 200 WITH HTML IN IT. Without this check the cache fills with pages
+    // and every one of them draws as a broken image box that is then never re-fetched.
+    if (!/^image\//.test(type)) return;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!buf.length) return;
+    const before = Object.keys(icons).length;
+    icons = iconCache.write(icons, pageUrl, `data:${type};base64,${buf.toString("base64")}`, Date.now());
+    if (Object.keys(icons).length !== before || icons[key]) { saveIcons(); broadcast(); }
+  } catch { /* offline, slow, or gone — we simply keep whatever we had */ }
+  finally { fetchingIcons.delete(key); }
+}
+
+// What to DRAW for a tab: what its live page is showing, else the last picture this origin ever
+// had. The fallback is the whole point — it is what an asleep tab, a restored tab and a closed
+// app all have instead of nothing.
+const iconFor = (url, live) => live || iconCache.read(icons, url, Date.now()) || null;
 let restoring = false;
 let saveTimer = null;
 function saveTabs() {
@@ -174,6 +224,8 @@ function saveTabs() {
           .map((t) => ({
             id: t.id,
             url: t.pendingUrl || t.view.webContents.getURL() || t.lastUrl || "",
+            // the name it is known by, so it comes back asleep still wearing it
+            title: t.kind === "app" ? "" : t.view.webContents.getTitle() || t.lastTitle || "",
             kind: t.kind,
             appId: t.appId ?? null,
             set: t.set,
@@ -202,7 +254,11 @@ function restoreTabs() {
       // AN APP TAB IS RESTORED AS A TAB, NOT AS A LAUNCH. `openApp` would run its start command, so
       // a restart would silently spawn every service he happened to have open — the autostart and
       // adopt flags decide that, a few lines below, and they decide it deliberately.
-      addTab({ url: rec.url, kind: rec.kind, appId: rec.appId, activate: false, set: rec.set, pane: rec.pane, defer: rec.defer })
+      // ...carrying the NAME it had, so an asleep tab reads as itself rather than as its host.
+      Object.assign(
+        addTab({ url: rec.url, kind: rec.kind, appId: rec.appId, activate: false, set: rec.set, pane: rec.pane, defer: rec.defer }),
+        rec.title ? { lastTitle: rec.title } : {}
+      )
     );
     if (!made.length) return false;
     split = plan.split;
@@ -248,11 +304,11 @@ function state() {
       // telling it where each tab belongs.
       pane: t.pane || 0,
       appId: t.appId ?? null,
-      title: t.kind === "app" ? t.title : t.view.webContents.getTitle() || t.pendingUrl || t.view.webContents.getURL(),
+      title: t.kind === "app" ? t.title : t.view.webContents.getTitle() || t.lastTitle || t.pendingUrl || t.view.webContents.getURL(),
       url: t.view.webContents.getURL() || t.pendingUrl || "",
       // asleep until he looks at it — the chip reads normally, nothing has been fetched
       asleep: !!t.pendingUrl,
-      favicon: t.favicon ?? null,
+      favicon: iconFor(t.view.webContents.getURL() || t.pendingUrl || "", t.favicon),
       loading: t.view.webContents.isLoading(),
       canGoBack: history(t.view.webContents).canGoBack(),
       canGoForward: history(t.view.webContents).canGoForward(),
@@ -266,7 +322,14 @@ function state() {
       // `favicon` is whatever its page happens to be showing right now and only exists once a tab
       // is open. The declared icon wins, so an app in the dock looks like itself before you open it.
       return {
-        id: a.id, title: a.title, tabId: t?.id ?? null, favicon: t?.favicon ?? null, icon: a.icon ?? null,
+        id: a.id, title: a.title, tabId: t?.id ?? null,
+        favicon: t ? iconFor(t.view.webContents.getURL() || t.pendingUrl || "", t.favicon) : null,
+        // THE DECLARED ICON IS A LIVE URL ON THE APP'S OWN SERVER — `http://localhost:3000/icon.png`
+        // — so it cannot load while the app is down, which is precisely when he is looking at the
+        // dock for the row that starts it. `iconData` is the same picture, kept, and the chrome
+        // prefers it. The url still goes over so a first-ever sighting has something to fetch.
+        icon: a.icon ?? null,
+        iconData: a.icon ? iconCache.read(icons, a.icon, Date.now()) : null,
         // what the dock's app menu needs: whether it is the shell's to manage, whether it opens
         // itself at boot, whether it can be launched, and whether the shell is the one running it.
         builtin: registry.isBuiltin(a.id),
@@ -673,7 +736,18 @@ function addTab({ url, kind = "web", title = "", appId = null, activate = true, 
                 // ...AND INTO THE SET HE IS IN. A tab opened from a page in the work set belongs
                 // to the work set; inheriting from the opener keeps a background open honest too.
                 set: set != null ? set : openerTab ? openerTab.set : activeSet };
-  tabs.splice(insertIndexFor(tabs, opener), 0, tab);
+  // WHERE IT LANDS IN THE LIST. Beside its opener normally — but a tab sent to the OTHER AREA has
+  // no business sitting beside a tab in the first one: the rails filter one array, so splicing it
+  // next to its opener drops it at an arbitrary spot in the other rail. It goes to the end of the
+  // rail it is actually joining.
+  const crossing = openerTab && (openerTab.pane || 0) !== (tab.pane || 0);
+  let at = insertIndexFor(tabs, opener);
+  if (crossing) {
+    let last = -1;
+    tabs.forEach((t, k) => { if (t.set === tab.set && (t.pane || 0) === (tab.pane || 0)) last = k; });
+    at = last === -1 ? tabs.length : last + 1;
+  }
+  tabs.splice(at, 0, tab);
   win.contentView.addChildView(view);
   const wc = view.webContents;
   for (const ev of ["page-title-updated", "did-navigate", "did-navigate-in-page", "did-start-loading", "did-stop-loading"])
@@ -687,15 +761,39 @@ function addTab({ url, kind = "web", title = "", appId = null, activate = true, 
   wc.on("did-start-navigation", (_e, _u, isInPlace, isMainFrame) => {
     if (isMainFrame && !isInPlace) { try { if (summoner) summoner.dismissForTab(tab.id); } catch {} }
   });
+  // A TITLE, ONCE EARNED, IS NEVER GIVEN BACK. `getTitle()` empties during a navigation and for a
+  // page that declares none, and the chip then falls through to "…" — which is the other half of
+  // "sometimes the name is gone". Keeping the last real one costs a string.
+  wc.on("page-title-updated", (_e, title) => { if (title && title.trim()) tab.lastTitle = title; });
   wc.on("did-navigate", (_e, url) => {
     try {
       sessions.emitAmbient({ kind: "page.navigated", url, title: wc.getTitle(), from: tab.lastUrl || "", tabId: tab.id });
       tab.lastUrl = url;
     } catch {}
   });
-  wc.on("page-favicon-updated", (_e, favicons) => { tab.favicon = favicons[0] ?? null; broadcast(); });
-  // target=_blank and friends become tabs, never new windows
-  wc.setWindowOpenHandler(({ url: u }) => { addTab({ url: u, openerId: tab.id }); return { action: "deny" }; });
+  wc.on("page-favicon-updated", (_e, favicons) => {
+    tab.favicon = favicons[0] ?? null;
+    // ...AND WRITE IT DOWN. The event is the only moment this url is ever offered; a tab that is
+    // closed, restored or left asleep never hears it again, which is why the image "came back"
+    // only when reopening forced the page to load a second time.
+    if (tab.favicon) cacheIcon(wc.getURL() || tab.pendingUrl || "", tab.favicon);
+    broadcast();
+  });
+  // target=_blank and friends become tabs, never new windows — and ⌘-click arrives here too, as
+  // a "background-tab" disposition, which is how it already worked before he asked.
+  wc.setWindowOpenHandler(({ url: u, disposition }) => {
+    // ⌘-CLICK IS A BACKGROUND TAB EVERYWHERE ELSE, and stealing the foreground is the thing that
+    // makes you stop ⌘-clicking. ⌘⇧-click ("foreground-tab") and target=_blank still come forward.
+    const background = disposition === "background-tab";
+    // "ONLY IF TWO TABS ARE OPEN ALREADY... THE NEXT SET OF TABS AND THE SPLIT IS WHAT I'M SAYING."
+    // With two areas live, a link that opens a new tab lands in the OTHER one — which is what the
+    // split is for: keep the page you are reading, put what you opened beside it. With one area
+    // there is no other area, so it opens beside its opener exactly as before.
+    const from = tab.pane || 0;
+    const landing = panes.paneForLink(tabs.filter((t) => t.set === tab.set), split, from);
+    addTab({ url: u, openerId: tab.id, activate: !background, pane: landing });
+    return { action: "deny" };
+  });
   // ...and tell a freshly-loaded app which theme it is in. The preload also asks synchronously, so
   // this is the belt to that's braces — a reload mid-toggle would otherwise land in the old theme.
   if (kind === "app") wc.on("did-finish-load", () => {

@@ -116,4 +116,25 @@ const live = {
   ok("an active set that no longer exists falls back to the first one");
 }
 
+// THE NAME COMES BACK WITH THE ADDRESS. "Sometimes the tabs are missing the name" — a restored
+// tab is asleep, so it has no page to ask, and a url with no host (a file, a bare ip) left the
+// chip reading "…". The title he already earned by visiting the page is free to carry.
+{
+  const withNames = {
+    ...live,
+    tabs: [
+      { id: 1, url: "file:///Users/x/notes.html", title: "Notes", kind: "web", set: 1, pane: 0 },
+      { id: 2, url: "https://cloud.digitalocean.com/droplets", title: "Droplets", kind: "web", set: 1, pane: 0 },
+      { id: 3, url: "http://10.0.0.4:8080/", title: "", kind: "web", set: 1, pane: 0 },
+    ],
+  };
+  const plan = S.planRestore(S.toPayload(withNames));
+  assert.strictEqual(plan.open[0].title, "Notes", "a file page keeps the only name it has");
+  assert.strictEqual(plan.open[1].title, "Droplets");
+  // AN ABSENT NAME IS NULL, NOT "" — the caller tests it to decide whether to set one at all, and
+  // an empty string would overwrite a real title with nothing.
+  assert.strictEqual(plan.open[2].title, null, "no name saved reads as none, never as empty");
+  ok("a restored tab comes back wearing the name it had, so an asleep chip is never just its host");
+}
+
 console.log(`\n  ${n} checks passed — his tabs, his sets and his split come back; only what shows loads.\n`);

@@ -207,7 +207,14 @@ body {
      keeps the original point that tabs must not eat the row. */
   flex: 0 1 auto;
   max-width: 240px;
-  min-width: 40px;      /* favicon + close when fully crowded */
+  /* THE FLOOR IS WHERE SHRINKING STOPS AND SCROLLING STARTS, and 40px was below the point where a
+     tab is still a tab: "favicon + close when fully crowded" means the NAME is squeezed out
+     entirely, which is half of his "the tabs are sometimes missing the name, or the image — one
+     or the other." They were not missing; the row had crushed them to nothing and kept going.
+     96px holds a favicon, a readable few characters and the close. Past that the row scrolls,
+     which is the behaviour he asked for: "the rows of tabs... need to at some point become
+     horizontally scrollable." */
+  min-width: 96px;
   padding: 4px 8px;
   border-radius: 8px;
   font-size: 12px;
@@ -1014,7 +1021,14 @@ body {
    whole rail, stranding the + at the far edge with a field of nothing between it and the tabs.
    `0 1 auto` still SHRINKS when the tabs outgrow the room — it just stops claiming room it has
    no tabs to put in. */
-.pane-rail-tabs { display: flex; align-items: center; gap: 3px; flex: 0 1 auto; min-width: 0; overflow: hidden; }
+/* ...AND THE SAME IN EACH AREA'S RAIL — "whether it's in one row or two rows". `overflow: hidden`
+   meant the tabs past the edge were not merely out of sight, they were unreachable. */
+.pane-rail-tabs {
+  display: flex; align-items: center; gap: 3px;
+  flex: 0 1 auto; min-width: 0;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+}
+.pane-rail-tabs::-webkit-scrollbar { display: none; }
 .pane-rail-new {
   border: 0; background: none; color: inherit; cursor: pointer; opacity: 0.55;
   font-size: 15px; line-height: 1; padding: 2px 7px; border-radius: 6px; flex: none;
