@@ -114,6 +114,15 @@ const measure = (win) => win.webContents.executeJavaScript(`(() => {
     // standing between him and a second one is this icon — if it ever hides with the bar, sets
     // become unreachable and the feature silently ceases to exist.
     newSetBtn: !!document.querySelector(".top-strip .set-new"),
+    // THE NEW-TAB + MUST STAY BESIDE THE TABS. Twice now a flex change has sent it to the far end
+    // of the row, and both times every assertion passed and the screenshot showed it instantly.
+    // The gap between the last chip and the + is the measurement that would have caught it.
+    plusGap: (() => {
+      const chips = [...document.querySelectorAll(".top-strip .strip-tabs .strip-tab")];
+      const plus = document.querySelector(".top-strip .new-tab");
+      if (!chips.length || !plus) return null;
+      return Math.round(plus.getBoundingClientRect().left - chips[chips.length - 1].getBoundingClientRect().right);
+    })(),
     setLabel: !!document.querySelector(".set-bar-label"),
     topPlus: !!document.querySelector(".top-strip .new-tab"),
     sawState: !!document.querySelector(".top-strip"),
@@ -321,6 +330,7 @@ app.whenReady().then(async () => {
     // ONE SET SHOWS NO SET UI AT ALL — scenes 1-5 all run with a single set, so this asserts the
     // absence across every one of them rather than in a scene built to prove it.
     oneSetShowsNoSetChips: (out.one.setChips === 0) && out.one.setLabel === false,
+    newTabPlusStaysWithTheTabs: typeof out.one.plusGap === "number" && out.one.plusGap >= 0 && out.one.plusGap < 40,
     oneSetStillOffersASecond: out.one.newSetBtn === true && out.two.newSetBtn === true,
     railsShowOnlyThisSet: sw.rails === 2 && sw.railChips === 4,
     // ...AND THE SPLIT DID NOT FOLLOW HIM. The junk set draws one rail in the top strip, no panes.

@@ -725,6 +725,9 @@ export default function App() {
             from the tabs"), square rather than pill, led by a stack glyph, and the count is small
             and muted instead of a badge that reads as another chip. The tabs change under him when
             he switches; the sets do not move, because they are not in that row any more. */}
+        {/* the slack, so the tabs keep their + and the sets keep their icons */}
+        <span className="strip-spacer" />
+
         <span className={`set-bar ${(state.sets || []).length < 2 ? "solo" : ""}`}
               title="sets of tabs — each keeps its own tabs and its own split">
           {/* WITH ONE SET THERE IS NOTHING TO INDICATE. "Why would there be an indication of a set

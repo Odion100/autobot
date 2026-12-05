@@ -181,17 +181,22 @@ body {
    mechanism behind "it just keeps pushing to the right". */
 .strip-tabs {
   -webkit-app-region: no-drag;
-  /* 1 1 auto NOW, and the reason it was 0 1 auto is gone. It was held back because greedy growth
-     shoved the new-tab + to the far end, away from the tabs it belongs beside — that + has since
-     moved out of this row. With the sets pinned right, holding the tabs back leaves a VOID in the
-     middle of the row instead: "the space grows from the right side towards the left instead of
-     having empty space, [so] the tabs have all the space." They do now. */
-  flex: 1 1 auto;
+  /* 0 1 auto, NOT 1 1 auto, and this is the second time that has been established: greedy growth
+     eats the whole row and shoves the new-tab + to the far end, away from the tabs it belongs
+     beside. I set it to 1 1 auto to kill the gap in the middle and put the + back out at the
+     icons — visible instantly in the screenshot, invisible to every assertion. The slack belongs
+     to a SPACER after the +, not to the tab list. */
+  flex: 0 1 auto;
   min-width: 0;
   display: flex; align-items: center; gap: 2px;
   overflow-x: auto; scrollbar-width: none;
 }
 .strip-tabs::-webkit-scrollbar { display: none; }
+/* WHERE THE SLACK LIVES. The tabs and their + stay together on the left; the sets stay packed
+   against the icons on the right; everything left over sits here between them. An `auto` margin on
+   the set bar did this before and was wrong in a way that showed: it belongs to the row, not to
+   one end of it. */
+.strip-spacer { flex: 1 1 auto; min-width: 0; }
 .strip-tab {
   display: flex; align-items: center; gap: 6px;
   /* A FIXED 140px BASIS CLIPPED THE ONLY TAB (his report, 2026-09-12: "SystemView" came
