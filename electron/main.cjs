@@ -123,6 +123,12 @@ let nextId = 1;
 // drop a tab on the floor. See electron/panes.cjs for the arithmetic, tests/panes.js for the rules.
 let split = null; // { side: "right"|"bottom", ratio }
 let activeIdB = null; // what the SECOND area is showing; `activeId` is the first area's
+// While a chip is being dragged, every view hides so the whole window is chrome — the only way
+// drop zones over the content area can receive the pointer, because a WebContentsView takes
+// OS-level input in its bounds and the chrome page underneath never hears it.
+let dragMode = false;
+
+const history = (wc) => wc.navigationHistory ?? wc;
 
 // SETS OF TABS — a workspace per context, each with its own tabs AND ITS OWN SPLIT. His ask,
 // 2026-12-04: "I use Chrome right now, I got a bunch of tabs open on Chrome. But when I'm working,
