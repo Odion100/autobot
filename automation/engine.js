@@ -98,6 +98,33 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
       return { typed: selector, rung, delta };
     },
 
+    // A key to the focused element — Enter after type is how a form submits. Recorded like
+    // any acting verb: the delta (often a navigation) is the result.
+    async press(key, { settleMs } = {}) {
+      const d = ensureDriver();
+      const { delta } = await withDelta(d, () => d.press(key), { settleMs });
+      state.lastAction = { verb: "press", key, changed: delta.changed };
+      if (recording) recording.push({ verb: "press", key, delta });
+      return { pressed: key, delta };
+    },
+
+    // Viewport movement — to an intent/selector (resolved and centered, eye drawn), or by
+    // half-viewport pages (direction + multiple). Not recorded: where the viewport sat is
+    // not an assertion about the page.
+    async scroll(options = {}) {
+      if (options.intent || options.item || options.container || options.selector) {
+        const { selector, rung } = await resolveTarget(options);
+        const d = ensureDriver();
+        await drawEye(selector, rung);
+        const res = await d.scroll({ selector });
+        state.lastAction = { verb: "scroll", selector, rung };
+        return { ...res, rung };
+      }
+      const res = await ensureDriver().scroll(options);
+      state.lastAction = { verb: "scroll", direction: options.direction || "down" };
+      return res;
+    },
+
     // The eye toggle — off by default; turning it off clears any drawn box.
     async eye(on = true) {
       state.eye = !!on;

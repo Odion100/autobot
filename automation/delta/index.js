@@ -12,7 +12,29 @@ export async function withDelta(driver, action, { settleMs = 120 } = {}) {
   await driver.observeMutations({ mode: "start" });
   const result = await action();
   await new Promise((r) => setTimeout(r, settleMs));
-  const delta = await driver.observeMutations({ mode: "collect" });
+  let delta;
+  try {
+    delta = await driver.observeMutations({ mode: "collect" });
+  } catch (err) {
+    // A DESTROYED CONTEXT IS THE DELTA. The action navigated (or spawned the tab we now
+    // follow) and took the observer with it — that is the biggest change a page can report,
+    // not a failure. Measured 2026-12-05: a search-button click surfaced as a 500 while the
+    // results page it caused sat right there.
+    if (/context was destroyed|navigation|Target closed|detached/i.test(err.message || ""))
+      return {
+        result,
+        delta: {
+          changed: true,
+          navigated: true,
+          url: typeof driver.url === "function" ? driver.url() : null,
+          signatures: {},
+          added: [],
+          removed: [],
+          mutationCount: 0,
+        },
+      };
+    throw err;
+  }
   return { result, delta: summarize(delta) };
 }
 
@@ -88,7 +110,9 @@ export async function replay(engine, recording, { settleMs } = {}) {
       live =
         step.verb === "click"
           ? await engine.click(step.target, { settleMs })
-          : await engine.type(step.target, step.text, { settleMs });
+          : step.verb === "press"
+            ? await engine.press(step.key, { settleMs })
+            : await engine.type(step.target, step.text, { settleMs });
     } catch (err) {
       steps.push({ verb: step.verb, target: step.target, diverged: true, error: err.message });
       continue;

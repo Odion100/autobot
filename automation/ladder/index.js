@@ -122,12 +122,21 @@ export function createLadder({
     }
     // 3b: the a11y tree — role/name structure over the whole page.
     const { nodes } = await driver.axTree();
-    const actionable = nodes.filter((n) =>
-      target.type === "typeable"
-        ? ["textbox", "searchbox", "combobox"].includes(n.role)
-        : ["button", "link", "checkbox", "radio", "combobox", "slider"].includes(n.role) ||
+    let actionable;
+    if (target.type === "typeable") {
+      // Real inputs outrank comboboxes: a <select> answers "combobox" too, and on a page
+      // with both, the dropdown beside a search bar can out-embed the bar itself (measured
+      // 2026-12-05: eBay's category select beat the search input for a type intent). The
+      // combobox is only a candidate when the page offers nothing to type into.
+      const inputs = nodes.filter((n) => ["textbox", "searchbox"].includes(n.role));
+      actionable = inputs.length ? inputs : nodes.filter((n) => n.role === "combobox");
+    } else {
+      actionable = nodes.filter(
+        (n) =>
+          ["button", "link", "checkbox", "radio", "combobox", "slider"].includes(n.role) ||
           !target.type
-    );
+      );
+    }
     if (actionable.length) {
       const ranked = await memory.searchLive(
         domain,

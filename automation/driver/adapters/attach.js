@@ -13,7 +13,7 @@
 // close() DISCONNECTS, never closes: the browser is his window. (puppeteer.connect makes that
 // distinction explicit — disconnect() detaches, close() would close HIS browser. Never close().)
 import puppeteer from "puppeteer";
-import { opsOver } from "./puppeteer.js";
+import { opsOver, followSpawnedTabs } from "./puppeteer.js";
 
 export default function attachAdapter({
   browserURL = `http://127.0.0.1:${process.env.AUTOBOT_CDP_PORT || "9223"}`,
@@ -35,8 +35,11 @@ export default function attachAdapter({
 
   const ensurePage = async () => {
     if (page && !page.isClosed()) return page;
-    if (!browser || !browser.isConnected())
+    if (!browser || !browser.isConnected()) {
       browser = await puppeteer.connect({ browserURL, defaultViewport: null });
+      // Children of the DRIVEN tab only — the opener check is what keeps his own tabs out.
+      followSpawnedTabs(browser, () => page, (np) => (page = np));
+    }
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
       page = await findPage();

@@ -9,6 +9,22 @@ import axScript from "../pageScripts/ax.js";
 import deltaScript from "../pageScripts/delta.js";
 import overlayScript from "../pageScripts/overlay.js";
 
+// FOLLOW A SPAWNED TAB. A click on a target=_blank link puts the action's consequence in a
+// child tab — staying on the opener means driving a page the story has left (measured
+// 2026-12-05: an eBay listing opened its item page in a new tab and the engine kept reading
+// the results). Only children OF THE DRIVEN PAGE are followed — the opener check is what
+// keeps the user's own tabs out when the browser is a shared shell.
+export function followSpawnedTabs(browser, getPage, setPage) {
+  browser.on("targetcreated", async (t) => {
+    try {
+      const current = getPage();
+      if (!current || t.type() !== "page" || t.opener() !== current.target()) return;
+      const np = await t.page();
+      if (np) setPage(np);
+    } catch {}
+  });
+}
+
 // The page-level ops over a puppeteer Page, shared with the attach adapter the same way
 // playwright.js shares its opsOver — one implementation of the ops, two ways of getting a page
 // (launch here, connect there).
@@ -34,6 +50,32 @@ export function opsOver({ ensurePage, requirePage }) {
       await intoView(p, selector);
       await p.type(selector, text, { delay: 20 });
       return { typed: selector };
+    },
+
+    // A key to whatever holds focus — Enter after a type is how a form submits. The old
+    // engine carried pressKey; the first live drive re-learned why (an un-submittable search).
+    async press(key) {
+      await requirePage().keyboard.press(key);
+      return { pressed: key };
+    },
+
+    // Viewport movement as a verb — to an element (centered), or by half-viewport pages the
+    // way the old engine's scrollUp/scrollDown moved. Answers where the viewport landed.
+    async scroll({ selector, direction = "down", multiple = 1 } = {}) {
+      const p = requirePage();
+      if (selector) {
+        await intoView(p, selector);
+        return { scrolled: selector };
+      }
+      return await p.evaluate((opts) => {
+        const dy = (window.innerHeight / 2) * opts.multiple * (opts.direction === "up" ? -1 : 1);
+        window.scrollBy(0, dy);
+        return {
+          scrolled: opts.direction,
+          top: window.pageYOffset || document.documentElement.scrollTop,
+          height: document.body.scrollHeight,
+        };
+      }, { direction, multiple });
     },
 
     // Declarative reads — the mode picks the shared page script; no code crosses this line
@@ -103,6 +145,7 @@ export default function puppeteerAdapter({
     if (page) return page;
     browser = await puppeteer.launch({ headless, args, ...launch });
     page = (await browser.pages())[0] || (await browser.newPage());
+    followSpawnedTabs(browser, () => page, (np) => (page = np));
     return page;
   };
 

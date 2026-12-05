@@ -30,6 +30,30 @@ export function opsOver({ ensurePage, requirePage }) {
       return { typed: selector };
     },
 
+    // A key to whatever holds focus — Enter after a type is how a form submits.
+    async press(key) {
+      await requirePage().keyboard.press(key);
+      return { pressed: key };
+    },
+
+    // Viewport movement as a verb — to an element (centered), or by half-viewport pages.
+    async scroll({ selector, direction = "down", multiple = 1 } = {}) {
+      const p = requirePage();
+      if (selector) {
+        await p.locator(selector).first().scrollIntoViewIfNeeded();
+        return { scrolled: selector };
+      }
+      return await p.evaluate((opts) => {
+        const dy = (window.innerHeight / 2) * opts.multiple * (opts.direction === "up" ? -1 : 1);
+        window.scrollBy(0, dy);
+        return {
+          scrolled: opts.direction,
+          top: window.pageYOffset || document.documentElement.scrollTop,
+          height: document.body.scrollHeight,
+        };
+      }, { direction, multiple });
+    },
+
     async readDom({ mode = "html", selector, ...options } = {}) {
       const p = requirePage();
       if (mode === "html") {
@@ -95,6 +119,8 @@ export default function playwrightAdapter({
     if (page) return page;
     browser = await chromium.launch({ headless, channel, ...launch });
     page = await browser.newPage();
+    // Follow a spawned tab — a target=_blank click's consequence lives in the child.
+    page.context().on("page", (np) => (page = np));
     return page;
   };
 

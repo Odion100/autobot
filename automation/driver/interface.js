@@ -18,6 +18,8 @@ export const DRIVER_OPS = [
   "observeMutations", //observeMutations({ start | collect })    install the observer / harvest the delta
   "axTree", //          axTree() → [{ ref, role, name, ... }]    the a11y snapshot with stable refs
   "screenshot", //      screenshot({ fullPage, selector, path }) the backup, not the path
+  "press", //           press(key) → { pressed }                 a key to the focused element (Enter submits)
+  "scroll", //          scroll({ selector | direction, multiple }) → where the viewport landed
 ];
 
 // Optional operations — a driver is complete without them; when an adapter carries one it

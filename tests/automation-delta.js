@@ -85,3 +85,19 @@ test("replay against a BROKEN page: the diff of diffs reports the divergence", a
   const step = result.steps.find((s) => s.diverged);
   assert.ok(step.divergences.some((d) => d.kind === "changed"), "named: the recorded run changed the page here, this run did not");
 });
+
+test("withDelta treats a destroyed context as the navigation it is, never a failure", async () => {
+  const { withDelta } = await import("../automation/delta/index.js");
+  const fake = {
+    observeMutations: async ({ mode }) => {
+      if (mode === "collect")
+        throw new Error("Execution context was destroyed, most likely because of a navigation.");
+    },
+    url: () => "https://example.com/after",
+  };
+  const { result, delta } = await withDelta(fake, async () => "acted");
+  assert.equal(result, "acted");
+  assert.equal(delta.navigated, true);
+  assert.equal(delta.changed, true, "a navigation is the biggest change a page can report");
+  assert.equal(delta.url, "https://example.com/after");
+});

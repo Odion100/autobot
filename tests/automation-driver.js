@@ -149,3 +149,53 @@ test("screenshot writes a file", async () => {
   const { existsSync } = await import("node:fs");
   assert.ok(existsSync(file));
 });
+
+test("press sends a key to the focused element", async () => {
+  const KEYPAGE = `data:text/html,${encodeURIComponent(
+    `<input id="k" onkeydown="document.getElementById('last').textContent=event.key" /><span id="last"></span>`
+  )}`;
+  await driver.goto(KEYPAGE);
+  await driver.click("#k"); // focus is the press's addressee
+  const { pressed } = await driver.press("Enter");
+  assert.equal(pressed, "Enter");
+  const last = await driver.readDom({ mode: "text", selector: "#last" });
+  assert.equal(last, "Enter");
+});
+
+test("scroll pages the viewport and answers where it landed; a selector centers its element", async () => {
+  const TALL = `data:text/html,${encodeURIComponent(
+    `<div style="height:5000px">tall</div><button id="end">the end</button>`
+  )}`;
+  await driver.goto(TALL);
+  const down = await driver.scroll({ direction: "down", multiple: 2 });
+  assert.ok(down.top > 0, "the viewport moved down");
+  const up = await driver.scroll({ direction: "up", multiple: 20 });
+  assert.equal(up.top, 0, "scrolling up past the top rests at 0");
+  const to = await driver.scroll({ selector: "#end" });
+  assert.equal(to.scrolled, "#end");
+});
+
+test("a target=_blank click is FOLLOWED — the driver moves to the spawned tab", async () => {
+  const { createServer } = await import("node:http");
+  const srv = createServer((req, res) => {
+    res.setHeader("content-type", "text/html");
+    res.end(
+      req.url === "/child"
+        ? "<h1 id='c'>the child page</h1>"
+        : `<a id="go" target="_blank" href="/child">go</a>`
+    );
+  });
+  await new Promise((r) => srv.listen(0, r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    await driver.goto(`${base}/`);
+    await driver.click("#go");
+    // the follow is event-driven; give the child a beat to exist
+    await new Promise((r) => setTimeout(r, 600));
+    assert.match(driver.url(), /\/child$/, "the driven page is the child, not the opener");
+    const text = await driver.readDom({ mode: "text", selector: "#c" });
+    assert.equal(text, "the child page");
+  } finally {
+    srv.close();
+  }
+});

@@ -42,6 +42,18 @@ export default {
     return await active().type(target, text);
   },
 
+  // A key to the focused element — Enter after a type is how a form submits.
+  async press({ key } = {}) {
+    if (!key) throw new Error('Automation.press: { key } is required — e.g. "Enter"');
+    return await active().press(key);
+  },
+
+  // Viewport movement — { intent } or { selector } scrolls the element into view (eye drawn);
+  // { direction: "down"|"up", multiple } pages by half-viewports.
+  async scroll(options = {}) {
+    return await active().scroll(options);
+  },
+
   // mode: text | html | containers | interactive — the declarative reads the driver offers.
   async read(options = {}) {
     return await active().read(options);
@@ -126,11 +138,20 @@ export default {
     if (!shell.Automation)
       throw new Error("Automation.pane: the shell is up but carries no staging verb — restart the shell");
     const staged = await shell.Automation.pane({ url });
+    // The outgoing engine CLOSES (disconnects — his tab lives on) and the eye CARRIES: both
+    // are state a caller set on "the automation", not on one engine instance. Measured
+    // 2026-12-05: pane→pane leaked the previous attach and silently turned the eye off.
+    const eyeWasOn = active().state().eye;
+    if (interactive) {
+      await interactive.engine.close();
+      interactive = null;
+    }
     const attached = createEngine({
       adapter: "attach",
       adapterOptions: { browserURL: staged.cdp, matchUrl: url },
     });
     await attached.goto(url); // attach to the staged tab (already on the url — finding it IS the attach)
+    if (eyeWasOn) await attached.eye(true);
     interactive = { engine: attached, tabId: staged.tabId, url };
     return { ...staged, mode: "interactive" };
   },
