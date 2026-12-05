@@ -114,6 +114,16 @@ function FindBar({ activeId }) {
   );
 }
 
+// A STACK WITH A +, so it reads as "another set" among the other icons rather than as a bare plus
+// that could mean anything in a row which also makes tabs.
+const SetIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+    <rect x="1.2" y="3.2" width="8.6" height="7.6" rx="1.4" />
+    <path d="M4 1.6h6.2a1.4 1.4 0 0 1 1.4 1.4v6" opacity=".55" />
+    <path d="M12.6 10.4v4M10.6 12.4h4" strokeLinecap="round" />
+  </svg>
+);
+
 export default function App() {
   const [state, setState] = useState({ tabs: [], apps: [], activeId: null, agentsOpen: false });
   const [urlDraft, setUrlDraft] = useState(null);
@@ -759,12 +769,13 @@ export default function App() {
               )}
             </span>
           ))}
-          {/* A BARE + IS FINE AGAIN now this bar lives at the far right behind its own label — the
-              reason it had to say "+ set" was that it sat directly beside the new-TAB +, and two
-              identical buttons meant one made a page and the other made a workspace. */}
-          <button type="button" className="set-new" title="new set of tabs"
-                  onClick={() => window.autobot.tabs("newSet", {})}>+</button>
         </span>
+
+        {/* MAKING A SET IS AN ACTION, SO IT SITS WITH THE ACTIONS — "the plus button for a new set
+            should be at the end among the icons." Beside agents and the theme toggle rather than
+            inside the set list, where it read as one more set-shaped thing to decode. */}
+        <button type="button" className="set-new" title="new set of tabs"
+                onClick={() => window.autobot.tabs("newSet", {})}><SetIcon /></button>
 
         <button
           className={`agents-btn ${state.agentsOpen ? "active" : ""} ${agentCount ? "lit" : ""}`}

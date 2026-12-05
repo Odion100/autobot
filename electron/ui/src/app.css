@@ -181,10 +181,12 @@ body {
    mechanism behind "it just keeps pushing to the right". */
 .strip-tabs {
   -webkit-app-region: no-drag;
-  /* 0 1 auto, NOT 1 1 auto: greedy growth ate the whole row and shoved the + button to the
-     far end, away from the tabs it belongs beside. The list takes what it needs and shrinks
-     when crowded; the leftover room falls AFTER the +, and agents is pinned right below. */
-  flex: 0 1 auto;
+  /* 1 1 auto NOW, and the reason it was 0 1 auto is gone. It was held back because greedy growth
+     shoved the new-tab + to the far end, away from the tabs it belongs beside — that + has since
+     moved out of this row. With the sets pinned right, holding the tabs back leaves a VOID in the
+     middle of the row instead: "the space grows from the right side towards the left instead of
+     having empty space, [so] the tabs have all the space." They do now. */
+  flex: 1 1 auto;
   min-width: 0;
   display: flex; align-items: center; gap: 2px;
   overflow-x: auto; scrollbar-width: none;
@@ -1013,6 +1015,9 @@ body {
    Dropped in without these the button inherited that shrink — measured in the shot: it collapsed
    to a sliver with "one" wrapping underneath, overlapping the + beside it. A control that is only
    reachable when the window is wide is not reachable. */
+/* WHILE SPLIT there is no tab list in this row to take the slack, so this holds it — otherwise
+   the sets slide left to meet the url bar and the row's shape changes on every split. */
+.split-note { margin-right: auto; }
 .split-note {
   /* NO-DRAG IS NOT OPTIONAL UP HERE. The top strip is a window drag region, so a control without
      this is dead to the mouse — it was inherited from `.strip-tabs` and had to come with the
@@ -1047,15 +1052,16 @@ body {
 .set-bar {
   -webkit-app-region: no-drag;
   display: flex; align-items: center; gap: 2px; flex: none;
-  margin-left: auto;                 /* pushed away from the tabs — "on the other side" */
-  padding-left: 10px; margin-right: 2px;
+  /* NO auto MARGIN. That is what created the gap: it swallowed every spare pixel and parked the
+     sets against nothing. The tab row takes the slack instead, so the sets sit snug against the
+     icons at the end and grow leftward as they are added. */
+  padding-left: 10px; margin-right: 0;
   border-left: 1px solid var(--sv-border);
 }
-/* ONE SET IS NOT A CHOICE, so there is nothing to show but the way to make a second — no divider,
-   no label, no chip, no count. The bar reappears the moment a second set exists. */
-.set-bar.solo { border-left: 0; padding-left: 0; }
-.set-bar.solo .set-new { opacity: .45; }
-.set-bar.solo .set-new:hover { opacity: 1; }
+/* ONE SET IS NOT A CHOICE, so with one set this bar renders NOTHING — no divider, no label, no
+   chip, no count. The way to make a second lives with the icons at the end of the row, where it is
+   an action rather than a set-shaped thing to decode. */
+.set-bar.solo { display: none; }
 .set-bar-label {
   font-size: 8.5px; letter-spacing: .16em; text-transform: uppercase;
   color: var(--sv-text-faint); padding-right: 4px; user-select: none;
@@ -1091,9 +1097,7 @@ body {
 }
 /* `.top-strip button` makes every button in this row a 28px square — a labelled or small control
    has to outrank it, which takes the descendant selector. Learned the hard way on `.unsplit-btn`. */
-.top-strip .set-new {
-  width: auto; height: auto; border: none; border-radius: 4px; flex: none; white-space: nowrap;
-  background: transparent; color: var(--sv-text-faint);
-  font: inherit; font-size: 14px; padding: 1px 6px; line-height: 1; cursor: pointer;
-}
+/* It lives among the icons at the end of the row now, so it takes their shape: the blanket
+   `.top-strip button` 28px square is exactly right here and nothing needs to outrank it. */
+.top-strip .set-new { color: var(--sv-text-muted); }
 .top-strip .set-new:hover { background: var(--sv-hover); color: var(--sv-text-strong); }
