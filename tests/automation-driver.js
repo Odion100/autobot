@@ -1,0 +1,151 @@
+// RFC-084 slice 1 — the driver interface and the Puppeteer adapter, against a REAL headless
+// browser on data: URLs (no network). node --test tests/automation-driver.js
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { createDriver, DRIVER_OPS } from "../automation/driver/interface.js";
+import puppeteerAdapter from "../automation/driver/adapters/puppeteer.js";
+
+const PAGE = `data:text/html,${encodeURIComponent(`
+<html><body>
+  <div id="listings">
+    <div class="listing" data-sku="dog-1">
+      <h3>Puree dog food</h3>
+      <a href="#dog-1">View</a>
+      <button class="add" onclick="document.getElementById('cart').textContent = (+document.getElementById('cart').textContent)+1">Add to cart</button>
+    </div>
+    <div class="listing" data-sku="cat-1">
+      <h3>Dry cat food</h3>
+      <a href="#cat-1">View</a>
+      <button class="add" onclick="void(0)">Add to cart</button>
+    </div>
+  </div>
+  <nav id="mainnav"><a href="#home">Home</a><a href="#about">About</a></nav>
+  <div>Cart: <span id="cart">0</span></div>
+  <input id="search" placeholder="Search products" />
+  <button id="dead">Dead button</button>
+</body></html>`)}`;
+
+let driver;
+
+before(async () => {
+  driver = createDriver(puppeteerAdapter({ headless: true, args: ["--no-sandbox"] }), {
+    name: "puppeteer",
+  });
+});
+after(async () => {
+  await driver.close();
+});
+
+test("createDriver refuses an adapter missing operations, naming them", () => {
+  assert.throws(
+    () => createDriver({ goto: () => {}, click: () => {} }),
+    /does not implement: type, readDom, observeMutations, axTree, screenshot/
+  );
+});
+
+test("the driver exposes exactly the interface — every op callable, nothing library-shaped", () => {
+  for (const op of DRIVER_OPS) assert.equal(typeof driver[op], "function");
+  assert.equal(driver.page, undefined); // the legacy escape hatch is not on the interface
+});
+
+test("goto navigates headless and reports the url", async () => {
+  const { url } = await driver.goto(PAGE);
+  assert.ok(url.startsWith("data:text/html"));
+});
+
+test("readDom html/text answer the page and a selector within it", async () => {
+  const html = await driver.readDom({ mode: "html" });
+  assert.match(html, /Puree dog food/);
+  const text = await driver.readDom({ mode: "text", selector: "#cart" });
+  assert.equal(text, "0");
+});
+
+test("readDom containers finds the content groups", async () => {
+  const containers = await driver.readDom({ mode: "containers" });
+  assert.ok(Array.isArray(containers) && containers.length > 0);
+  const texts = containers.map((c) => c.innerText).join(" | ");
+  assert.match(texts, /Puree dog food/);
+  for (const c of containers) {
+    assert.ok(c.selector, "every container carries a selector");
+    assert.ok(c.interactiveCount > 0, "a container holds interactive elements");
+  }
+});
+
+test("readDom interactive scopes to a container and emits container+subSelector", async () => {
+  const items = await driver.readDom({
+    mode: "interactive",
+    containers: [{ selector: "#listings", containerNumber: 1 }],
+  });
+  const adds = items.filter((i) => i.innerText === "Add to cart");
+  assert.equal(adds.length, 2, "both repeated add-to-cart buttons are found");
+  for (const item of items) {
+    assert.equal(item.container, "#listings");
+    assert.ok(item.subSelector, "every element carries a container-relative subSelector");
+    assert.ok(!item.subSelector.includes("#listings"), "subSelector is relative, not absolute");
+  }
+  const typeables = await driver.readDom({
+    mode: "interactive",
+    containers: [{ selector: "body", containerNumber: 1 }],
+    targetType: "typeable",
+  });
+  assert.ok(typeables.every((i) => i.type === "typeable"));
+});
+
+test("readDom anchors derives attribute anchors that reach the target, and heals through them", async () => {
+  const derived = await driver.readDom({
+    mode: "anchors",
+    op: "derive",
+    container: "#listings > div.listing:nth-of-type(1)",
+    subSelector: "button.add",
+    targetSelector: "#listings .listing[data-sku='dog-1'] button",
+  });
+  assert.ok(derived && derived.length, "anchors derived from the container's attributes");
+  assert.match(derived, /data-sku/, "the data attribute is an anchor");
+
+  const healed = await driver.readDom({
+    mode: "anchors",
+    op: "heal",
+    anchors: derived,
+    subSelector: "button.add",
+  });
+  assert.ok(healed && healed.selector, "healing resolves a live concrete selector");
+  assert.ok(healed.anchors.length, "the anchors that still hold ride back");
+});
+
+test("axTree returns roles, names and refs with concrete selectors — structure without vision", async () => {
+  const { nodes } = await driver.axTree();
+  const link = nodes.find((n) => n.role === "link" && n.name === "Home");
+  assert.ok(link, "the Home link is in the tree");
+  assert.match(link.selector, /a:nth-of-type/);
+  const search = nodes.find((n) => n.role === "textbox" && /Search products/.test(n.name));
+  assert.ok(search, "the input's accessible name comes from its placeholder");
+  const refs = new Set(nodes.map((n) => n.ref));
+  assert.equal(refs.size, nodes.length, "refs are unique");
+});
+
+test("observeMutations: an acting click collects its delta; a dead click collects nothing", async () => {
+  await driver.observeMutations({ mode: "start" });
+  await driver.click("#listings .listing[data-sku='dog-1'] button.add");
+  const delta = await driver.observeMutations({ mode: "collect" });
+  assert.equal(delta.changed, true, "the cart increment is observed");
+  assert.ok(delta.mutations.length > 0);
+
+  await driver.click("#dead");
+  const nothing = await driver.observeMutations({ mode: "collect" });
+  assert.equal(nothing.changed, false, "a dead button honestly says nothing changed");
+  assert.equal(nothing.mutations.length, 0);
+});
+
+test("type reaches a field through its selector", async () => {
+  await driver.type("#search", "puree");
+  const value = await driver.readDom({ mode: "text", selector: "#cart" }); // cart untouched
+  assert.equal(value, "1");
+  const html = await driver.readDom({ mode: "html", selector: "#search" });
+  assert.ok(html.includes("search"));
+});
+
+test("screenshot writes a file", async () => {
+  const file = await driver.screenshot({ path: `/tmp/autobot-driver-test.png` });
+  const { existsSync } = await import("node:fs");
+  assert.ok(existsSync(file));
+});

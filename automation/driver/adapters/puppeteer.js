@@ -1,0 +1,105 @@
+// Adapter #1 — Puppeteer behind the driver interface. Today's hands, unchanged in what they
+// do; what changed is that nothing above this file may name them. The page scripts are shared
+// with every other adapter — this file only carries them into the page.
+import puppeteer from "puppeteer";
+import containersScript from "../pageScripts/containers.js";
+import interactiveScript from "../pageScripts/interactive.js";
+import anchorsScript from "../pageScripts/anchors.js";
+import axScript from "../pageScripts/ax.js";
+import deltaScript from "../pageScripts/delta.js";
+
+export default function puppeteerAdapter({
+  headless = true,
+  args = [],
+  launch = {},
+} = {}) {
+  let browser = null;
+  let page = null;
+
+  const ensurePage = async () => {
+    if (page) return page;
+    browser = await puppeteer.launch({ headless, args, ...launch });
+    page = (await browser.pages())[0] || (await browser.newPage());
+    return page;
+  };
+
+  const requirePage = () => {
+    if (!page) throw new Error("driver: no page yet — goto(url) first");
+    return page;
+  };
+
+  return {
+    name: "puppeteer",
+
+    async goto(url) {
+      const p = await ensurePage();
+      await p.goto(url, { waitUntil: "domcontentloaded" });
+      return { url: p.url() };
+    },
+
+    async click(selector) {
+      await requirePage().click(selector);
+      return { clicked: selector };
+    },
+
+    async type(selector, text) {
+      await requirePage().type(selector, text, { delay: 20 });
+      return { typed: selector };
+    },
+
+    // Declarative reads — the mode picks the shared page script; no code crosses this line
+    // from above.
+    async readDom({ mode = "html", selector, ...options } = {}) {
+      const p = requirePage();
+      if (mode === "html") {
+        if (selector) {
+          const el = await p.$(selector);
+          if (!el) return null;
+          return await p.evaluate((e) => e.outerHTML, el);
+        }
+        return await p.content();
+      }
+      if (mode === "text") {
+        if (selector) {
+          const el = await p.$(selector);
+          if (!el) return null;
+          return await p.evaluate((e) => (e.innerText || e.textContent || "").trim(), el);
+        }
+        return await p.evaluate(() => document.body.innerText);
+      }
+      if (mode === "containers") return await p.evaluate(containersScript, options);
+      if (mode === "interactive") return await p.evaluate(interactiveScript, options);
+      if (mode === "anchors") return await p.evaluate(anchorsScript, options);
+      throw new Error(`readDom: unknown mode "${mode}"`);
+    },
+
+    async observeMutations({ mode = "start" } = {}) {
+      return await requirePage().evaluate(deltaScript, { mode });
+    },
+
+    async axTree(options = {}) {
+      return await requirePage().evaluate(axScript, options);
+    },
+
+    async screenshot({ fullPage = false, selector, path } = {}) {
+      const p = requirePage();
+      const file = path || `${process.cwd()}/screenshots/${Date.now()}.png`;
+      if (selector) {
+        const el = await p.$(selector);
+        if (!el) return null;
+        await el.screenshot({ path: file });
+      } else {
+        await p.screenshot({ path: file, fullPage });
+      }
+      return file;
+    },
+
+    url: () => (page ? page.url() : null),
+
+    async close() {
+      if (browser) await browser.close();
+      browser = null;
+      page = null;
+    },
+  };
+}
