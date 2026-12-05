@@ -1688,8 +1688,28 @@ app.whenReady().then(async () => {
   // existing second area when it is. His pane stays pane 0 either way.
   const openAutomationPane = async ({ url }) => {
     if (!url) throw new Error("openAutomationPane: { url } is required");
-    const tab = addTab({ url, activate: false });
-    await handleTabs(null, "moveToPane", { id: tab.id, pane: 1, side: "right" });
+    // REUSE a staged tab already on this url — repeated staging minted duplicates, and the
+    // engine then drove one tab while the user watched another (measured 2026-12-05, three
+    // identical HN tabs).
+    let tab = tabs.find(
+      (t) =>
+        (t.pane || 0) === 1 &&
+        t.view?.webContents &&
+        !t.view.webContents.isDestroyed() &&
+        (t.view.webContents.getURL() || "").startsWith(url)
+    );
+    if (!tab) {
+      tab = addTab({ url, activate: false });
+      await handleTabs(null, "moveToPane", { id: tab.id, pane: 1, side: "right" });
+    }
+    // SHOW it in its pane — the whole point of staging is that he watches it. Pane-local
+    // activation only: activeIdB moves, focus does not (focusTabView here would yank him
+    // out of pane 0 mid-keystroke).
+    if (state().split && activeIdB !== tab.id) {
+      activeIdB = tab.id;
+      layout();
+      broadcast();
+    }
     const st = state();
     return {
       tabId: tab.id,
