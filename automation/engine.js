@@ -211,26 +211,47 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
         return { onPage: true, url, domain, source: "live", query, hits };
       }
 
-      // REMEMBERED: the domain's learned shape, from the store.
-      const containers = await memory.getContainers(domain);
+      // REMEMBERED, BUT CHECKED AGAINST THE PAGE — his correction 2026-12-05: never insert the
+      // domain's whole accumulated memory, only what is ON THIS PAGE right now. A domain learns
+      // hundreds across all its pages; one page holds a handful, and that handful — a nav that is
+      // on every page, plus whatever is specific to here — is what belongs in the standing
+      // context. The page is the filter, which also makes the domain KEY forgiving: a slightly
+      // wrong bucket still only surfaces what actually resolves.
       const selectors = await memory.getSelectors(domain);
+      const containers = await memory.getContainers(domain);
+      const present = await d.readDom({
+        mode: "present",
+        records: selectors.map((s) => ({ id: s.id || s.selector, selector: s.selector, subSelector: s.subSelector, anchors: s.anchors })),
+      });
+      const order = new Map(present.map((p, i) => [p.id, i]));
+      const here = selectors
+        .filter((s) => order.has(s.id || s.selector))
+        .sort((a, b) => order.get(a.id || a.selector) - order.get(b.id || b.selector));
+      const liveContainers = new Set(here.map((s) => s.containerName).filter(Boolean));
       return {
         onPage: true,
         url,
         domain,
         source: "remembered",
-        containers: containers.slice(0, k).map((c) => ({
-          name: c.containerName,
-          functionality: c.containerFunctionality,
-          selector: c.selector,
-          interactive: (c.interactive || []).length,
-        })),
-        affordances: selectors.slice(0, k * 2).map((s) => ({
+        // only the containers that still have something present on this page
+        containers: containers
+          .filter((c) => liveContainers.has(c.containerName))
+          .map((c) => ({
+            name: c.containerName,
+            functionality: c.containerFunctionality,
+            selector: c.selector,
+            interactive: (c.interactive || []).length,
+          })),
+        // only the affordances the page actually has, in document order
+        affordances: here.map((s) => ({
           name: s.elementName,
           does: s.elementFunctionality,
           in: s.containerName,
           type: s.type,
         })),
+        // what is on THIS page vs the whole domain's accumulated memory — the surface and the
+        // loop both want the honest ratio, never the raw total
+        onThisPage: here.length,
         known: { containers: containers.length, selectors: selectors.length },
       };
     },

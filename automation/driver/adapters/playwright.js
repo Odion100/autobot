@@ -9,6 +9,7 @@ import anchorsScript from "../pageScripts/anchors.js";
 import axScript from "../pageScripts/ax.js";
 import deltaScript from "../pageScripts/delta.js";
 import overlayScript from "../pageScripts/overlay.js";
+import presentScript from "../pageScripts/present.js";
 
 // The seven operations over a playwright Page, shared by the launch adapter below and the
 // attach adapter (which drives a page living in SOMEBODY ELSE'S browser — the shell's).
@@ -75,6 +76,7 @@ export function opsOver({ ensurePage, requirePage }) {
       if (mode === "containers") return await p.evaluate(containersScript, options);
       if (mode === "interactive") return await p.evaluate(interactiveScript, options);
       if (mode === "anchors") return await p.evaluate(anchorsScript, options);
+      if (mode === "present") return await p.evaluate(presentScript, options);
       throw new Error(`readDom: unknown mode "${mode}"`);
     },
 

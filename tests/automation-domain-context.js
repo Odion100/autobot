@@ -54,6 +54,18 @@ test("REMEMBERED: after identify, domain context carries the url, domain and lea
   assert.ok(ctx.affordances.some((a) => /Add to cart/.test(a.name)));
 });
 
+test("REMEMBERED is CHECKED AGAINST THE PAGE — a learned element not on this page is not inserted", async () => {
+  // a real element that IS on the page, and a remembered one that is NOT (a page it learned
+  // elsewhere on the domain). Only the present one may be surfaced.
+  await memory.saveSelectors("localhost", [
+    { container: "#gone", subSelector: "button", selector: "#gone > button.vanished", elementName: "Checkout", elementFunctionality: "clickable — Checkout", containerName: "a cart page that is not open", type: "clickable" },
+  ]);
+  const ctx = await engine.domainContext({});
+  assert.ok(ctx.affordances.some((a) => /Add to cart/.test(a.name)), "what is on the page is surfaced");
+  assert.ok(!ctx.affordances.some((a) => /Checkout/.test(a.name)), "what the domain learned ELSEWHERE is not");
+  assert.ok(ctx.onThisPage < ctx.known.selectors, "the honest ratio: fewer on this page than the domain knows");
+});
+
 test("LIVE: a query searches meaning against the page as it is right now", async () => {
   const ctx = await engine.domainContext({ query: "put the puree dog food in my basket" });
   assert.equal(ctx.source, "live");
