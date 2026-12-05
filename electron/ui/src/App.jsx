@@ -100,6 +100,8 @@ function FindBar({ activeId }) {
         ref={inputRef}
         value={q}
         placeholder="find in page"
+        onFocus={() => window.autobot.tabs("chromeEditing", { on: true })}
+        onBlur={() => window.autobot.tabs("chromeEditing", { on: false })}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") { e.preventDefault(); step(!e.shiftKey); }
@@ -516,8 +518,11 @@ export default function App() {
             className="url-input"
             value={urlDraft[pane] ?? (isHome(t?.url) ? "" : t?.url ?? "")}
             onChange={(e) => setDraft(pane, e.target.value)}
-            onBlur={() => clearDraft(pane)}
-            onFocus={(e) => e.target.select()}
+            /* MAIN CANNOT SEE WHICH ELEMENT HOLDS THE CARET — it sees one renderer. So the chrome
+               says so, and an edit verb can then tell "he is typing a url" from "the chrome just
+               happens to own the window". Without it ⌘A in here would select the WEBSITE. */
+            onBlur={() => { clearDraft(pane); window.autobot.tabs("chromeEditing", { on: false }); }}
+            onFocus={(e) => { e.target.select(); window.autobot.tabs("chromeEditing", { on: true }); }}
             placeholder="search or enter address"
             spellCheck={false}
             disabled={!t}
@@ -850,7 +855,12 @@ export default function App() {
                   autoFocus
                   defaultValue={st.name}
                   onClick={(e) => e.stopPropagation()}
-                  onBlur={(e) => { window.autobot.tabs("renameSet", { id: st.id, name: e.target.value }); setRenaming(null); }}
+                  onFocus={() => window.autobot.tabs("chromeEditing", { on: true })}
+                  onBlur={(e) => {
+                    window.autobot.tabs("chromeEditing", { on: false });
+                    window.autobot.tabs("renameSet", { id: st.id, name: e.target.value });
+                    setRenaming(null);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") e.target.blur();
                     if (e.key === "Escape") setRenaming(null);

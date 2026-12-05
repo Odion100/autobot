@@ -26,17 +26,24 @@
  * @param {number|null} s.chrome   the shell's own chrome renderer
  * @param {number|null} s.active   the contents of the tab the window is showing
  * @param {number|null} [s.activeB] the second area's tab, when split
+ * @param {boolean} [s.chromeEditing] is a FIELD IN THE CHROME focused — the address box, the find
+ *   box, a set being renamed? The chrome reports this itself, because it is the only party that
+ *   can know it.
  * @returns {number|null} the contents id to send the verb to
  */
-function resolveEditTarget({ focused, chrome, active, activeB }) {
-  // SOMETHING IS GENUINELY FOCUSED — a url bar, a find box, a text field in a page. It wins, and
-  // it has to: aiming at the page while he is typing in the address bar would make ⌘A select the
-  // page instead of the url he is trying to replace.
-  if (focused != null) return focused;
+function resolveEditTarget({ focused, chrome, active, activeB, chromeEditing }) {
+  // HE IS TYPING IN THE BROWSER'S OWN INTERFACE. The address box must keep its own copy, cut and
+  // select-all, or ⌘A while editing a url selects the WEBSITE instead of the text he is replacing.
+  if (chromeEditing) return chrome ?? null;
 
-  // NOTHING IS FOCUSED, which is the state this browser sits in constantly because no tab is ever
-  // given focus when it is activated. Falling through to the chrome here is what makes copy
-  // silently do nothing: the chrome has no selection and never will.
+  // A FOCUSED PAGE WINS — but "focused" being the CHROME means nothing here, and that distinction
+  // is the whole repair. `getFocusedWebContents()` answers with the chrome renderer whenever he
+  // has touched the browser's interface at all, which is most of the time; an earlier version of
+  // this function trusted that and aimed every ⌘C at a renderer with no selection in it, which is
+  // indistinguishable from the bug it was written to fix.
+  if (focused != null && focused !== chrome) return focused;
+
+  // Otherwise: the page he is looking at. Never the chrome — it has no selection and never will.
   if (active != null) return active;
   if (activeB != null) return activeB;
   return chrome ?? null;

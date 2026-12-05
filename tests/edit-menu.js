@@ -32,12 +32,27 @@ const CHROME = 1, PAGE = 2, PAGE_B = 3, URLBAR = 1;
   // aim everything at the page and ⌘A while typing an address selects the WEBSITE instead of the
   // url he is trying to replace.
   assert.strictEqual(
-    E.resolveEditTarget({ focused: URLBAR, chrome: CHROME, active: PAGE }), URLBAR,
+    E.resolveEditTarget({ chromeEditing: true, focused: CHROME, chrome: CHROME, active: PAGE }), CHROME,
     "a focused chrome field keeps its own copy and select-all"
   );
   // The same rule covers a text field inside a page, which is the ordinary case.
   assert.strictEqual(E.resolveEditTarget({ focused: PAGE, chrome: CHROME, active: PAGE }), PAGE);
   ok("whatever is genuinely focused wins — typing in the address bar is not hijacked by the page");
+}
+
+{
+  // THE HOLE THE FIRST FIX STILL HAD, and the reason copy could stay broken after it.
+  // `getFocusedWebContents()` answers with the CHROME renderer whenever he has touched the
+  // browser's interface at all — which is most of the time, since the chrome owns the window.
+  // Trusting that aimed every ⌘C at a renderer with no selection in it: the original bug wearing
+  // the fix's clothes. The chrome is only the subject when it says it is EDITING.
+  assert.strictEqual(
+    E.resolveEditTarget({ focused: CHROME, chrome: CHROME, active: PAGE, chromeEditing: false }), PAGE,
+    "the chrome holding focus without editing is not a reason to copy nothing"
+  );
+  // ...and with no tab at all it is still the only thing to aim at.
+  assert.strictEqual(E.resolveEditTarget({ focused: CHROME, chrome: CHROME, active: null }), CHROME);
+  ok("the chrome merely HOLDING focus does not win — only the chrome actually being typed in does");
 }
 
 {

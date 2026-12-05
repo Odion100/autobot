@@ -173,13 +173,18 @@ app.whenReady().then(async () => {
   // same window, the same selection, and the same act — pressing Copy in the Edit menu — with the
   // item resolving its own target instead of relying on a role to guess which contents is meant.
   const em = require("./edit-menu.cjs");
-  const aim = (verb) => {
+  // `focusedOverride` and `editing` exist so the two branches that CANNOT be produced in a hidden
+  // window — where getFocusedWebContents() is always null — are still driven against real
+  // contents rather than asserted in the abstract.
+  const aim = (verb, focusedOverride, editing) => {
     let focused = null;
     try { focused = webContents.getFocusedWebContents() || null; } catch {}
+    const focusedId = focusedOverride !== undefined ? focusedOverride : (focused ? focused.id : null);
     const id = em.resolveEditTarget({
-      focused: focused ? focused.id : null,
+      focused: focusedId,
       chrome: shell.webContents.id,
       active: view.webContents.id,
+      chromeEditing: !!editing,
     });
     const target = [focused, view.webContents, shell.webContents].find((wc) => wc && wc.id === id);
     if (target && typeof target[verb] === "function") target[verb]();
@@ -200,6 +205,29 @@ app.whenReady().then(async () => {
   await new Promise((r) => setTimeout(r, 400));
   out.aimed = { hasItem: !!aimedCopy, landed: clipboard.readText() };
 
+  // ---- 6 · THE CHROME HOLDING FOCUS IS NOT THE CHROME BEING TYPED IN -------------------------
+  // The hole the first fix still had, and the reason copy could stay broken after it:
+  // getFocusedWebContents() answers with the CHROME whenever he has touched the browser's
+  // interface, which is most of the time. Trusting that aimed every ⌘C at a renderer with no
+  // selection — the original bug wearing the fix's clothes.
+  const reselect = () => view.webContents.executeJavaScript(`
+    (() => { const r = document.createRange(); r.selectNodeContents(document.getElementById("t"));
+      getSelection().removeAllRanges(); getSelection().addRange(r); return true; })()`);
+
+  await reselect();
+  clipboard.writeText("UNTOUCHED");
+  aim("copy", shell.webContents.id, false);     // chrome focused, NOT editing
+  await new Promise((r) => setTimeout(r, 300));
+  const chromeFocusedNotEditing = clipboard.readText();
+
+  await reselect();
+  clipboard.writeText("UNTOUCHED");
+  aim("copy", shell.webContents.id, true);      // he is typing a url — the chrome keeps its copy
+  await new Promise((r) => setTimeout(r, 300));
+  const chromeEditing = clipboard.readText();
+
+  out.chromeFocus = { chromeFocusedNotEditing, chromeEditing };
+
   // ---- the verdict ---------------------------------------------------------------------------
   const v = {
     // The one that explains "doesn't work on ANY website".
@@ -216,6 +244,10 @@ app.whenReady().then(async () => {
     roleBasedCopyMissesThePage: out.twoContents.viewFocused !== "PAGE-TEXT-TO-COPY",
     // THE FIX: an aimed Copy lands the page's selection with nothing focused at all.
     aimedCopyReachesThePage: out.aimed.landed === "PAGE-TEXT-TO-COPY",
+    // THE SECOND HOLE, CLOSED: the chrome owning the window is not a reason to copy nothing...
+    chromeFocusedStillCopiesThePage: out.chromeFocus.chromeFocusedNotEditing === "PAGE-TEXT-TO-COPY",
+    // ...but the address box being TYPED IN keeps its own copy, or ⌘A there would select the site.
+    chromeEditingKeepsItsOwnCopy: out.chromeFocus.chromeEditing === "UNTOUCHED",
   };
   const pass = Object.values(v).every(ok);
   console.log("CLIPBOARD:", pass ? "PASS" : "FAIL", JSON.stringify(v));
@@ -224,6 +256,7 @@ app.whenReady().then(async () => {
   console.log("  selection:", JSON.stringify(out.selection));
   console.log("  2 contents:", JSON.stringify(out.twoContents));
   console.log("  aimed   :", JSON.stringify(out.aimed));
+  console.log("  chromefx:", JSON.stringify(out.chromeFocus));
   try { served.srv.close(); } catch {}
   app.exit(pass ? 0 : 1);
 });

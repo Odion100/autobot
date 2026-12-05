@@ -500,8 +500,15 @@ function wireContextMenu(wc, ownerTabId = undefined) {
         { type: "separator" }
       );
     }
-    if (p.editFlags.canCopy) items.push({ role: "copy" });
-    if (p.editFlags.canPaste) items.push({ role: "paste" });
+    // AIMED AT THE CONTENTS THE MENU WAS RAISED ON, not at "the focused window". These were
+    // `{ role: "copy" }` and `{ role: "paste" }` — and a role in this shell is unaimable for the
+    // same reason the Edit menu's was: the window holds a chrome renderer AND the page's view, so
+    // the role resolves to the chrome and right-click → Copy silently does nothing. Here there is
+    // not even a question to get wrong: `wc` IS the page that was right-clicked.
+    if (p.editFlags.canCopy) items.push({ label: "Copy", click: () => { try { wc.copy(); } catch {} } });
+    if (p.editFlags.canCut) items.push({ label: "Cut", click: () => { try { wc.cut(); } catch {} } });
+    if (p.editFlags.canPaste) items.push({ label: "Paste", click: () => { try { wc.paste(); } catch {} } });
+    if (p.editFlags.canSelectAll) items.push({ label: "Select All", click: () => { try { wc.selectAll(); } catch {} } });
     if (items.length && items[items.length - 1].type !== "separator") items.push({ type: "separator" });
 
     // ----- RFC-083 §1 — SUMMON A COMPONENT ------------------------------------------------------
@@ -684,6 +691,11 @@ function zoomActive(dir) {
 // that was mid-mount (the find bar opening) cannot lose the race.
 // SEND AN EDIT VERB TO THE CONTENTS IT IS ACTUALLY FOR. The resolver is in `edit-menu.cjs` and
 // tested there; this is the IO half — find the ids, call the verb on the winner.
+// IS A FIELD IN THE BROWSER'S OWN INTERFACE FOCUSED? Only the chrome can know — main sees one
+// renderer, not which element inside it holds the caret — so the chrome reports it, and an edit
+// verb uses it to tell "he is typing a url" from "the chrome merely owns the window".
+let chromeEditing = false;
+
 function runEditVerb(verb) {
   if (!editMenu.VERBS.has(verb)) return;
   const { webContents } = require("electron");
@@ -698,10 +710,26 @@ function runEditVerb(verb) {
     chrome: chrome ? chrome.id : null,
     active: a ? a.id : null,
     activeB: b ? b.id : null,
+    chromeEditing,
   });
   const target = [focused, a, b, chrome].find((wc) => wc && wc.id === id);
   try { if (target && typeof target[verb] === "function") target[verb](); } catch {}
+
+  // A SMALL RECORD OF WHERE EACH EDIT VERB WENT, so "copy still doesn't work" is evidence rather
+  // than another round of guessing. It answers the two questions I could not answer from here:
+  // whether the accelerator reached us at all (an empty file means it never did — the keystroke is
+  // being eaten before the menu), and which contents it was aimed at when it did.
+  try {
+    editLog.push({
+      at: new Date().toISOString(), verb,
+      aimed: id === (chrome && chrome.id) ? "chrome" : id === (a && a.id) ? "pageA" : id === (b && b.id) ? "pageB" : id ? "focused" : "nothing",
+      chromeEditing, hadFocus: !!focused, hit: !!target,
+    });
+    if (editLog.length > 20) editLog.shift();
+    fs.writeFileSync(path.join(os.homedir(), ".autobot", "edit-verbs.json"), JSON.stringify(editLog, null, 1));
+  } catch {}
 }
+const editLog = [];
 
 function installEditMenu() {
   try {
@@ -1194,6 +1222,10 @@ async function handleTabs(_e, action, payload = {}) {
   }
   if (action === "appearance") return { dark: themeDark, choice: themeChoice, alsoSwitchSystem };
   if (action === "focusChrome") { claimChromeFocus(); return state(); }
+  // The chrome telling main that one of its own fields has the caret. Deliberately NOT a state
+  // broadcast: it fires on every focus and blur of the address box, and a re-render per keystroke
+  // boundary is a cost for something nothing on screen depends on.
+  if (action === "chromeEditing") { chromeEditing = !!payload.on; return { ok: true }; }
   if (action === "zoom") { zoomActive(payload.dir === "out" ? "out" : payload.dir === "reset" ? "reset" : "in"); return state(); }
   if (action === "find") {
     const wc = activeWc();
