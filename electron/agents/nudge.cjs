@@ -380,7 +380,6 @@ function pickNudge({ runs = [], session = "", now = Date.now(), quietMin = 0, ct
   const cfg = settings || readSettings();
   if (!cfg.on) return null;
   if (!cfg.giveUpAfter) return null; // 0 = no cycle length = the feature is off by that knob
-  if (quietMin < cfg.idleMin) return null;
   // ctxPct is ABSENT until a usage report has arrived, and absent must not mean "full" — a session
   // that has not reported yet is early, which is the safest time to nudge.
   if (ctxPct != null && Number(ctxPct) > cfg.ctxCeilingPct) return null;
@@ -388,6 +387,12 @@ function pickNudge({ runs = [], session = "", now = Date.now(), quietMin = 0, ct
   const candidates = (runs || []).filter((r) => {
     if (!r || !sameAgent(r.session, session)) return false;
     if (!sourceCounts(r.source, cfg.sources)) return false;
+    // RFC-084 slice 10 — THE RUN'S OWN CLOCK FIRST. A run whose skill/job declared its cadence is
+    // judged idle against THAT, not the chat's default — a long automation run asked to be left
+    // alone for 45 minutes, and the global idleMin must not overrule what its own definition said.
+    // The gate moved from the top of this function into the filter for exactly that reason: one
+    // global early-return cannot honor two clocks.
+    if (quietMin < (Number(r.idleMin) > 0 ? Number(r.idleMin) : cfg.idleMin)) return false;
     const total = Number(r.total) || 0;
     const done = Number(r.done) || 0;
     if (!total || done >= total) return false; // nothing open, or all-done: the run closed properly
@@ -403,7 +408,8 @@ function pickNudge({ runs = [], session = "", now = Date.now(), quietMin = 0, ct
     if (mutedOf(r)) return false;
     const n = r.nudges && typeof r.nudges === "object" ? r.nudges : null;
     const lastAt = Number(n && n.lastAt) || 0;
-    if (lastAt && now - lastAt < cfg.cooldownMin * 60000) return false; // cooling down
+    const cooldown = Number(r.cooldownMin) > 0 ? Number(r.cooldownMin) : cfg.cooldownMin;
+    if (lastAt && now - lastAt < cooldown * 60000) return false; // cooling down, on the run's own clock when it set one
     return true;
   });
   if (!candidates.length) return null;

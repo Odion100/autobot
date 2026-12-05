@@ -24,19 +24,10 @@ const AUTOMATION_URL =
   process.env.AUTOBOT_AUTOMATION_SERVICE || "http://localhost:6100/autobot/api";
 
 // ---- which skill/job a session is running, and what it declared ------------------------------
+// One reader for the whole settings category — runConfig.cjs — so loop context, the nudge
+// cadence and the reminders cannot drift apart on what a source's front matter says.
+const runConfig = require("./runConfig.cjs");
 
-const frontMatterOf = (file) => {
-  try {
-    const text = fs.readFileSync(file, "utf8");
-    const m = /^---\n([\s\S]*?)\n---/.exec(text);
-    return m ? m[1] : "";
-  } catch {
-    return "";
-  }
-};
-
-// The declaration: `loopContext: domain` (or `loopContext: domain, <other types>`), read off the
-// skill's or job's own document — the config lives where the procedure lives.
 const loopContextKey = (fm) => {
   const m = /^loopContext:\s*(.+)$/m.exec(fm);
   if (!m) return null;
@@ -44,35 +35,8 @@ const loopContextKey = (fm) => {
   return types.length ? types : null;
 };
 
-function skillFile(name) {
-  // Every configured skill source, not a hardcoded vendor path — resolved() knows them all.
-  try {
-    const { resolved } = require("./skillSources.cjs");
-    for (const src of resolved()) {
-      for (const dir of src.dirs || []) {
-        const p = path.join(dir, name, "SKILL.md");
-        if (fs.existsSync(p)) return p;
-      }
-    }
-  } catch {}
-  const home = path.join(os.homedir(), ".claude", "skills", name, "SKILL.md");
-  return fs.existsSync(home) ? home : null;
-}
-
-const jobFile = (name) => {
-  const p = path.join(os.homedir(), ".autobot", "jobs", name, "job.md");
-  return fs.existsSync(p) ? p : null;
-};
-
 // source "skill:x" | "job:y" → the declared loop-context types, or null.
-function configFor(source) {
-  const [kind, ...rest] = String(source || "").split(":");
-  const name = rest.join(":").trim();
-  if (!name) return null;
-  const file = kind === "skill" ? skillFile(name) : kind === "job" ? jobFile(name) : null;
-  if (!file) return null;
-  return loopContextKey(frontMatterOf(file));
-}
+const configFor = (source) => runConfig.configFor(source).loopContext;
 
 // ---- fetching domain context from the Automation service -------------------------------------
 
@@ -119,10 +83,27 @@ function renderBlock(ctx, types) {
 
 const _cache = new Map(); // sessionKey → { at, block, refreshing }
 
+// RFC-084 slice 10 — THE OBJECTIVE REMINDER: each turn names the objective the run is on, so an
+// agent mid-procedure cannot lose its place. Synchronous (one worklist read), and controlled by
+// the skill like everything else here: `remindAtObjectives: true` in its front matter.
+function objectiveReminder(runs, remindConfigFor) {
+  for (const r of runs || []) {
+    const cfg = remindConfigFor(r.source);
+    if (!cfg || !cfg.remindAtObjectives) continue;
+    const items = r.items || [];
+    const active = items.find((i) => i.state === "active");
+    if (!active) continue;
+    const done = items.filter((i) => i.state === "done").length;
+    return `<run-objective source="${r.source}" progress="${done}/${items.length}">\nYou are on: ${active.text}\n</run-objective>`;
+  }
+  return "";
+}
+
 function current(sessionKey, { session, deps } = {}) {
   const d = {
     openRunsFor: (deps && deps.openRunsFor) || worklist.openRunsFor,
     configFor: (deps && deps.configFor) || configFor,
+    remindConfigFor: (deps && deps.remindConfigFor) || runConfig.configFor,
     fetch: (deps && deps.fetch) || fetchDomainContext,
   };
   const entry = _cache.get(sessionKey) || { at: 0, block: "", refreshing: false };
@@ -151,7 +132,13 @@ function current(sessionKey, { session, deps } = {}) {
     })();
   }
 
-  return entry.block;
+  // The reminder is live state, never cached — one worklist read, synchronous.
+  let reminder = "";
+  try {
+    reminder = objectiveReminder(d.openRunsFor(session || sessionKey), d.remindConfigFor);
+  } catch {}
+
+  return [entry.block, reminder].filter(Boolean).join("\n");
 }
 
 const _reset = () => _cache.clear();
