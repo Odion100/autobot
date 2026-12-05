@@ -85,6 +85,10 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
     },
 
     async type(target, text, { settleMs } = {}) {
+      // A type action IS typeable — the verb declares the kind, so the ladder never hands back
+      // a link. Measured 2026-12-05 on the first live drive: an undeclared type intent resolved
+      // to HN's login anchor from memory and "typed" into it, a silent no-op.
+      if (target && !target.selector && !target.type) target = { ...target, type: "typeable" };
       const { selector, rung } = await resolveTarget(target);
       const d = ensureDriver();
       await drawEye(selector, rung);
