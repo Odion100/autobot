@@ -49,6 +49,20 @@ export default {
     return await engine.screenshot(options);
   },
 
+  // Record a run; replay it later as the regression — recorded deltas are the expectations.
+  async record({ on = true } = {}) {
+    return engine.record(on);
+  },
+
+  async recording() {
+    return { recording: engine.recording() };
+  },
+
+  async replay({ recording } = {}) {
+    if (!Array.isArray(recording)) throw new Error("Automation.replay: { recording } is required");
+    return await engine.replay(recording);
+  },
+
   async status() {
     return engine.state();
   },

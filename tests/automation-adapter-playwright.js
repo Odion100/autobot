@@ -82,10 +82,7 @@ test("the LADDER resolves an intent through the swapped adapter — identify, th
   assert.equal(Number(after), Number(before) + 1, "the intent-resolved click acted on the right element");
 });
 
-test("the delta observer runs in-page identically", async () => {
-  const d = engine.driver();
-  await d.observeMutations({ mode: "start" });
-  await engine.click({ selector: "#listings .listing[data-sku='dog-1'] button.add" });
-  const delta = await d.observeMutations({ mode: "collect" });
-  assert.equal(delta.changed, true);
+test("the delta rides the click result through the swapped adapter too", async () => {
+  const res = await engine.click({ selector: "#listings .listing[data-sku='dog-1'] button.add" });
+  assert.equal(res.delta.changed, true, "the change is the payload, same as under puppeteer");
 });

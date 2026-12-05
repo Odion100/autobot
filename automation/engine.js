@@ -8,6 +8,7 @@ import { createDriver } from "./driver/interface.js";
 import puppeteerAdapter from "./driver/adapters/puppeteer.js";
 import playwrightAdapter from "./driver/adapters/playwright.js";
 import { createLadder } from "./ladder/index.js";
+import { withDelta, replay as replayRecording } from "./delta/index.js";
 
 const ADAPTERS = { puppeteer: puppeteerAdapter, playwright: playwrightAdapter };
 
@@ -21,6 +22,7 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
   if (resolver === undefined) resolver = createLadder();
   let driver = null;
   const state = { adapter, headless, startedAt: null, lastAction: null };
+  let recording = null; // when set, every verb appends { verb, target, delta } — the regression
 
   const ensureDriver = () => {
     if (driver) return driver;
@@ -56,21 +58,42 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
     async goto(url) {
       const res = await ensureDriver().goto(url);
       state.lastAction = { verb: "goto", url: res.url };
+      if (recording) recording.push({ verb: "goto", url });
       return res;
     },
 
-    async click(target) {
+    // Acting verbs return THE CHANGE THEY CAUSED — the isolated DOM delta is the result
+    // payload, and delta.changed === false is the honest answer for a dead button.
+    async click(target, { settleMs } = {}) {
       const selector = await resolveTarget(target);
-      const res = await ensureDriver().click(selector);
-      state.lastAction = { verb: "click", selector };
-      return res;
+      const d = ensureDriver();
+      const { delta } = await withDelta(d, () => d.click(selector), { settleMs });
+      state.lastAction = { verb: "click", selector, changed: delta.changed };
+      if (recording) recording.push({ verb: "click", target, selector, delta });
+      return { clicked: selector, delta };
     },
 
-    async type(target, text) {
+    async type(target, text, { settleMs } = {}) {
       const selector = await resolveTarget(target);
-      const res = await ensureDriver().type(selector, text);
-      state.lastAction = { verb: "type", selector };
-      return res;
+      const d = ensureDriver();
+      const { delta } = await withDelta(d, () => d.type(selector, text), { settleMs });
+      state.lastAction = { verb: "type", selector, changed: delta.changed };
+      if (recording) recording.push({ verb: "type", target, text, selector, delta });
+      return { typed: selector, delta };
+    },
+
+    // ---- replay as regression: the recorded deltas are the expected deltas ----
+    record(on = true) {
+      recording = on ? [] : null;
+      return { recording: !!recording };
+    },
+
+    recording() {
+      return recording ? [...recording] : null;
+    },
+
+    async replay(recorded, options = {}) {
+      return await replayRecording(this, recorded, options);
     },
 
     async read({ selector, mode = "text", ...options } = {}) {
