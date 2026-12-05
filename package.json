@@ -6,7 +6,7 @@
     "node": ">=22"
   },
   "description": "",
-  "main": "index.js",
+  "main": "electron/launch.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "hub": "node systemview/service.js",

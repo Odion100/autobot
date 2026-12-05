@@ -1,0 +1,49 @@
+// RFC-084 slice 2 — the Automation module: the engine's front door on the SystemLynx service.
+// Any part of the system drives the browser over the wire through these methods; the ladder,
+// memory and vision stay inside autobot as this service's internals. The browser starts lazily
+// on the first verb and runs headless — the interactive pane (slice 7) is a different consumer
+// of the same engine, not a different engine.
+import { createEngine } from "../../automation/engine.js";
+
+const engine = createEngine({ headless: process.env.AUTOMATION_HEADLESS !== "0" });
+
+export { engine };
+
+export default {
+  async goto({ url } = {}) {
+    if (!url) throw new Error("Automation.goto: { url } is required");
+    return await engine.goto(url);
+  },
+
+  // target: { selector } today; { intent, container, item } once the ladder mounts (slice 4).
+  async click(target = {}) {
+    return await engine.click(target);
+  },
+
+  async type({ text, ...target } = {}) {
+    if (typeof text !== "string") throw new Error("Automation.type: { text } is required");
+    return await engine.type(target, text);
+  },
+
+  // mode: text | html | containers | interactive — the declarative reads the driver offers.
+  async read(options = {}) {
+    return await engine.read(options);
+  },
+
+  async axTree(options = {}) {
+    return await engine.axTree(options);
+  },
+
+  async screenshot(options = {}) {
+    return await engine.screenshot(options);
+  },
+
+  async status() {
+    return engine.state();
+  },
+
+  async close() {
+    await engine.close();
+    return { closed: true };
+  },
+};

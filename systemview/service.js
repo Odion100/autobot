@@ -4,12 +4,13 @@ import "dotenv/config";
 import { App } from "systemlynx";
 import SystemViewPlugin from "systemview-plugin";
 import Autobot from "./modules/Autobot.js";
+import Automation from "./modules/Automation.js";
 
 const route = "autobot/api";
 const port = process.env.AUTOBOT_SERVICE_PORT || 6100;
 const connection = process.env.SYSTEMVIEW_HOST || "http://localhost:3000/systemview/api";
 
-App.startService({ route, port }).module("Autobot", Autobot);
+App.startService({ route, port }).module("Autobot", Autobot).module("Automation", Automation);
 
 App.use(
   SystemViewPlugin({
