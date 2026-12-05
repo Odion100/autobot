@@ -1226,6 +1226,17 @@ ipcMain.handle("setup:remove-project", (_e, code) => {
   return map;
 });
 
+// THE BROWSER PRESENTS ITSELF AS A BROWSER — set BEFORE any window exists, because
+// `userAgentFallback` is read when each WebContents is created and a late change reaches nothing
+// already open. Measured 2026-12-04: a DigitalOcean session adopted out of Chrome 158 imported
+// correctly, survived a restart, and he was made to sign in again anyway — a valid session
+// arriving from a browser the site has never seen is a re-auth trigger, and Electron's default
+// agent announces both itself and this app. See electron/user-agent.cjs for what comes out.
+try {
+  const { chromeLikeUA, installedChromeVersion } = require("./user-agent.cjs");
+  app.userAgentFallback = chromeLikeUA(app.userAgentFallback, installedChromeVersion());
+} catch { /* a wrong user agent is cosmetic; failing to boot over it is not */ }
+
 app.whenReady().then(async () => {
 
   // BOOT TIMELINE (diagnostic, 2026-11-30) — where the seconds go on a cold start, written to

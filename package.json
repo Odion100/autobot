@@ -87,7 +87,8 @@
     "smoke:panes": "node tests/panes.js",
     "shots:split": "AUTOBOT_SHELL_SHOW=0 electron electron/split-shots.cjs",
     "smoke:sets": "node tests/sets.js",
-    "smoke:session": "node tests/session-store.js"
+    "smoke:session": "node tests/session-store.js",
+    "smoke:ua": "node tests/user-agent.js"
   },
   "repository": {
     "type": "git",
