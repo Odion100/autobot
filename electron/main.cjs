@@ -28,6 +28,7 @@ const panes = require("./panes.cjs");
 const tabsets = require("./sets.cjs");
 const address = require("./address.cjs");
 const iconCache = require("./apps/icons.cjs");
+const editMenu = require("./edit-menu.cjs");
 const sessionStore = require("./session-store.cjs");
 const { paneRects, railInset, RAIL_H, GUTTER } = panes;
 const jobs = require("./agents/jobs.cjs");
@@ -468,6 +469,7 @@ function setActive(id) {
     focusTrail = pushTrail(focusTrail, id);
     try { if (summoner) summoner.noteTabActivated(id); } catch {}
     layout();
+    focusTabView(id);
     broadcast();
     return;
   }
@@ -481,6 +483,8 @@ function setActive(id) {
   // which is what keeps the two kinds indistinguishable to the consumer downstream.
   try { if (summoner) summoner.noteTabActivated(id); } catch {}
   layout();
+  // AFTER layout, because a view that is not visible yet cannot take focus.
+  focusTabView(id);
   broadcast();
 }
 
@@ -678,6 +682,49 @@ function zoomActive(dir) {
 // Pulling the macOS first responder off a page view takes more than webContents.focus() — the
 // window focuses first, then the chrome's webContents, and again a beat later so a React render
 // that was mid-mount (the find bar opening) cannot lose the race.
+// SEND AN EDIT VERB TO THE CONTENTS IT IS ACTUALLY FOR. The resolver is in `edit-menu.cjs` and
+// tested there; this is the IO half — find the ids, call the verb on the winner.
+function runEditVerb(verb) {
+  if (!editMenu.VERBS.has(verb)) return;
+  const { webContents } = require("electron");
+  let focused = null;
+  try { focused = webContents.getFocusedWebContents() || null; } catch {}
+  const live = (t) => (t && t.view && !t.view.webContents.isDestroyed() ? t.view.webContents : null);
+  const a = live(tabs.find((t) => t.id === activeId));
+  const b = live(tabs.find((t) => t.id === activeIdB));
+  const chrome = win && !win.isDestroyed() ? win.webContents : null;
+  const id = editMenu.resolveEditTarget({
+    focused: focused ? focused.id : null,
+    chrome: chrome ? chrome.id : null,
+    active: a ? a.id : null,
+    activeB: b ? b.id : null,
+  });
+  const target = [focused, a, b, chrome].find((wc) => wc && wc.id === id);
+  try { if (target && typeof target[verb] === "function") target[verb](); } catch {}
+}
+
+function installEditMenu() {
+  try {
+    Menu.setApplicationMenu(Menu.buildFromTemplate(editMenu.buildTemplate({
+      verb: runEditVerb,
+      // ⌘W closes the TAB. With no tabs left there is nothing to close and the window stays —
+      // closing it on the last tab is how a browser disappears while he is still using it.
+      closeTab: () => { const id = activeId; if (id != null) closeTab(id); },
+      appName: app.getName() || "autobot",
+    })));
+  } catch {}
+}
+
+// HAND KEYBOARD FOCUS TO THE PAGE HE JUST SWITCHED TO. Nothing in this shell ever did, so which
+// contents held focus was decided by whatever he last clicked — and with nothing focused, an edit
+// verb had no page to aim at. It is also just correct on its own: switching to a tab and then
+// typing should type into that tab.
+function focusTabView(id) {
+  const t = tabs.find((x) => x.id === id);
+  if (!t || !t.view || t.view.webContents.isDestroyed()) return;
+  try { t.view.webContents.focus(); } catch {}
+}
+
 function claimChromeFocus() {
   const grab = () => { try { win.focus(); win.webContents.focus(); } catch {} };
   grab();
@@ -1537,6 +1584,11 @@ app.whenReady().then(async () => {
     cb(["media", "audioCapture", "clipboard-read", "notifications", "fullscreen"].includes(permission));
   });
   if (process.platform === "darwin") systemPreferences.askForMediaAccess("microphone").catch(() => {});
+
+  // THE EDIT MENU, AIMED. "Copy doesn't work on any website" — because every page lives in a
+  // WebContentsView over the chrome, and the default menu's `copy` ROLE cannot say which of the
+  // window's two contents it means. These items say.
+  installEditMenu();
 
   termHost.register();
   // WHICH APPLICATION IS USING THIS AGENT — his correction, 2026-08-25: "we're

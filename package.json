@@ -91,7 +91,9 @@
     "smoke:ua": "node tests/user-agent.js",
     "smoke:appearance": "node tests/appearance.js",
     "smoke:address": "node tests/address.js",
-    "smoke:icons": "node tests/icons.js"
+    "smoke:icons": "node tests/icons.js",
+    "smoke:clipboard": "AUTOBOT_SHELL_SHOW=0 electron electron/clipboard-smoke.cjs",
+    "smoke:edit-menu": "node tests/edit-menu.js"
   },
   "repository": {
     "type": "git",
