@@ -308,24 +308,66 @@
     // to stay reachable. The bar's own button and these share one `choice`, so pressing either
     // moves both — two controls for one fact that disagreed would be worse than one control.
     {
-      const sec = section("appearance", "Auto follows the window's own light/dark toggle.");
+      // THIS IS THE WHOLE BROWSER'S LIGHT/DARK NOW, not this page's. His report: "we have our own
+      // toggle... but then they got the system's, and websites respond to the system's. I want
+      // them to respond to ours." They do — the shell sets what Chromium reports to every page —
+      // so the control that decides it belongs here rather than in a page-local preference.
+      const sec = section(
+        "appearance",
+        "Every page follows this, including websites. “System” hands the decision back to macOS."
+      );
       const row = el("div", "row");
-      const opts = [["", "◐ auto"], ["light", "☀︎ light"], ["dark", "☾ dark"]];
+      const opts = [["dark", "☾ dark"], ["light", "☀︎ light"], ["system", "◐ system"]];
       const marks = [];
+      let current = "dark";
+      let alsoSystem = false;
+
+      const paint = () => {
+        for (const m of marks) m.el.setAttribute("aria-pressed", String(m.val === current));
+        sysBox.checked = alsoSystem;
+        sysLabel.style.opacity = current === "system" ? ".45" : "1";
+        sysBox.disabled = current === "system";
+      };
+      const push = async (next) => {
+        current = next;
+        paint();
+        try { await api.appearance.set(current, alsoSystem); } catch {}
+        // the page's own palette follows the shell again rather than a stored override
+        try { localStorage.removeItem(KEY); } catch {}
+        choice = "";
+        setAttr(resolve());
+        try { ctx.modeButton.textContent = ctx.label(); } catch {}
+      };
+
       for (const [val, label] of opts) {
-        const b = button(label, () => {
-          choice = val;
-          try { localStorage.setItem(KEY, choice); } catch {}
-          setAttr(resolve());
-          for (const m of marks) m.el.setAttribute("aria-pressed", String(m.val === choice));
-          // keep the bar's own button honest
-          try { ctx.modeButton.textContent = ctx.label(); } catch {}
-        });
-        b.setAttribute("aria-pressed", String(val === choice));
+        const b = button(label, () => push(val));
         marks.push({ el: b, val });
         row.appendChild(b);
       }
       sec.appendChild(row);
+
+      // ...AND macOS ITSELF, OPT-IN. "Maybe even toggle the system, optionally." It is optional
+      // because flipping it changes every other app he has open, which is a thing to offer and
+      // never a thing to assume. Meaningless while the choice IS the system, so it greys out.
+      const sysLabel = el("label", "row");
+      sysLabel.style.cursor = "pointer";
+      const sysBox = el("input");
+      sysBox.type = "checkbox";
+      sysBox.addEventListener("change", async () => {
+        alsoSystem = sysBox.checked;
+        try { await api.appearance.set(current, alsoSystem); } catch {}
+      });
+      sysLabel.append(sysBox, el("span", null, "Also switch macOS when I change this"));
+      sec.appendChild(sysLabel);
+
+      // Read what the shell is actually in, rather than assuming this page knows.
+      (async () => {
+        try {
+          const a = await api.appearance.get();
+          if (a && a.choice) { current = a.choice; alsoSystem = !!a.alsoSwitchSystem; }
+        } catch {}
+        paint();
+      })();
     }
 
     // ── the new tab ─────────────────────────────────────────────────────────────────────────

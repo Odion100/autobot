@@ -136,8 +136,14 @@ export default function App() {
     return off;
   }, []);
 
-  // theme — SystemView's convention: sv-dark stamped on the root, one override block
-  const [dark, setDark] = useState(() => localStorage.getItem("theme") !== "light");
+  // theme — SystemView's convention: sv-dark stamped on the root, one override block.
+  // THE SHELL OWNS THE DECISION NOW, not this component: it is what Chromium reports to every page
+  // ("websites respond to the system's light and dark mode, but I want them to respond to ours"),
+  // and it has three positions rather than two because "follow the system" is a real choice. So
+  // the chrome READS it from state and stops keeping a localStorage copy that could disagree with
+  // the settings area.
+  const dark = state.theme ? state.theme.dark !== false : true;
+  const themeChoice = (state.theme && state.theme.choice) || "dark";
   // SPLIT VIEW. Dragging a chip hides every native view (main's dragMode) so the window is pure
   // chrome — the only way drop zones over the content area can hear the pointer, because a
   // WebContentsView takes OS input inside its bounds. Zones: right half / bottom half.
@@ -241,14 +247,19 @@ export default function App() {
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
+  // Only paints. Telling the shell is what the BUTTON does — doing it here too meant every
+  // broadcast echoed a theme write back at main, which is a loop waiting for a slow disk.
   useEffect(() => {
     document.documentElement.classList.toggle("sv-dark", dark);
-    localStorage.setItem("theme", dark ? "dark" : "light");
-    // THE APPS LIVE IN THIS WINDOW TOO. Each one is a separate origin in its own tab, so nothing
-    // reaches them unless the browser says so — main broadcasts to every app view, and a tab that
-    // loads later asks for the current value itself.
-    window.autobot.tabs("theme", { dark });
   }, [dark]);
+
+  // THE BUTTON CYCLES ALL THREE, because a two-state control cannot reach "system" and a position
+  // you can leave but never return to is a trap. The settings area shows the same three with their
+  // names on; this is the quick one.
+  const cycleTheme = () => {
+    const next = themeChoice === "dark" ? "light" : themeChoice === "light" ? "system" : "dark";
+    window.autobot.tabs("theme", { choice: next });
+  };
 
   // the strip light: how many agents are alive, whether or not the panel is open
   useEffect(() => {
@@ -787,15 +798,15 @@ export default function App() {
         ><AgentsIcon />{agentCount ? <span className="agents-count">{agentCount}</span> : null}</button>
 
         {/* THEME, BACK IN THE CORNER (his call, 2026-09-14). The redesign cut it as "a preference,
-            not chrome" and that was wrong twice over: the state stayed (`dark`/`setDark` above),
+            not chrome" and that was wrong twice over: the state stayed (`dark` above, read from the shell),
             so the only way to change theme became editing localStorage by hand, and a browser you
             live in at night is not a browser where light/dark is a settings-screen decision. It
             costs 28px at the far right, past the tabs, which is the one place nothing competes. */}
         <button
           className="theme-btn"
-          title={dark ? "light mode" : "dark mode"}
-          onClick={() => setDark((d) => !d)}
-        >{dark ? "☀" : "☾"}</button>
+          title={`light / dark / system — now: ${themeChoice}${themeChoice === "system" ? ` (${dark ? "dark" : "light"})` : ""}. Websites follow this too.`}
+          onClick={cycleTheme}
+        >{themeChoice === "system" ? "◐" : themeChoice === "light" ? "☀" : "☾"}</button>
       </div>
 
       {state.agentsOpen && <AgentsPanel width={state.agentsWidth || 380} />}

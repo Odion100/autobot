@@ -19,6 +19,13 @@ const theme = {
 // WHICH VERSION OF THE LANDING PAGE OPENS, as a standing choice rather than a per-page setting.
 // Synchronous in both directions on purpose: the bar has to paint the right button on its FIRST
 // frame, and an awaited read means a visible wrong state on every new tab.
+// THE SHELL'S OWN LIGHT/DARK, which is what every page answers `prefers-color-scheme` from now —
+// three positions, because "follow the system" is a real choice and not an absence.
+const appearance = {
+  get: () => ipcRenderer.invoke("tabs", "appearance", {}),
+  set: (choice, alsoSwitchSystem) => ipcRenderer.invoke("tabs", "theme", { choice, alsoSwitchSystem }),
+};
+
 const version = {
   current: () => { try { return ipcRenderer.sendSync("home:version"); } catch { return "c"; } },
   set: (v) => { try { return ipcRenderer.sendSync("home:version", v); } catch { return null; } },
@@ -39,6 +46,7 @@ const browserProfile = {
 
 contextBridge.exposeInMainWorld("autobotHome", {
   theme,
+  appearance,
   version,
   browserProfile,
   // The doors the settings sheet offers rather than reimplementing: the apps page is its own page

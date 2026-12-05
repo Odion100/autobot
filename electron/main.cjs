@@ -6,7 +6,7 @@
 // on our own child only).
 // .cjs on purpose: the repo is ESM, but Electron's entry resolves the builtin
 // `electron` module reliably only through CommonJS.
-const { app, BrowserWindow, WebContentsView, ipcMain, Menu, clipboard, session, systemPreferences, dialog } = require("electron");
+const { app, BrowserWindow, WebContentsView, ipcMain, Menu, clipboard, session, systemPreferences, dialog, nativeTheme } = require("electron");
 const path = require("path");
 const fs = require("fs");
 // Hoisted to the top because the landing page's version preference (below) resolves a path in
@@ -223,6 +223,7 @@ function state() {
     activeIdB,
     // The whole list goes over, each tab carrying its set — the chrome needs the counts to draw a
     // set bar, and sending only the visible ones would make every count zero but one.
+    theme: { dark: themeDark, choice: themeChoice, alsoSwitchSystem },
     activeSet,
     sets: setList.map((x) => ({ id: x.id, name: x.name, count: tabs.filter((t) => t.set === x.id).length })),
     split: split ? { side: split.side, ratio: split.ratio } : null,
@@ -789,6 +790,42 @@ async function openApp(appId, { activate = true } = {}) {
 // so it is not gated. An app can do nothing with it except look right, and an app that must ask
 // permission to match its own window is an app that will look foreign by default.
 let themeDark = true;
+// LIGHT/DARK IS THREE POSITIONS NOW, not a boolean: "dark" | "light" | "system". The third is a
+// real choice (hand the decision back to macOS), and it is the position this shell used to be
+// stuck in for every page it did not write.
+let themeChoice = "dark";
+let alsoSwitchSystem = false; // opt-in; flipping macOS changes every other app he has open
+const appearance = require("./appearance.cjs");
+const APPEARANCE_FILE = path.join(os.homedir(), ".autobot", "appearance.json");
+function loadAppearance() {
+  try {
+    const d = JSON.parse(fs.readFileSync(APPEARANCE_FILE, "utf8"));
+    if (["dark", "light", "system"].includes(d.choice)) themeChoice = d.choice;
+    alsoSwitchSystem = !!d.alsoSwitchSystem;
+  } catch { /* no file is the default, not an error */ }
+}
+const saveAppearance = () => {
+  try {
+    fs.mkdirSync(path.dirname(APPEARANCE_FILE), { recursive: true });
+    fs.writeFileSync(APPEARANCE_FILE, JSON.stringify({ choice: themeChoice, alsoSwitchSystem }, null, 2));
+  } catch {}
+};
+
+// THE ONE PLACE THE DECISION LANDS. `nativeTheme.themeSource` is what every page that is not ours
+// answers `prefers-color-scheme` from — his report: "you visit websites and they respond to the
+// system's light and dark mode, but I want them to respond to ours." Our own pages are told
+// separately over IPC, because they read a boolean rather than a media query.
+function applyAppearance({ touchSystem = false } = {}) {
+  try { nativeTheme.themeSource = appearance.themeSourceFor(themeChoice); } catch {}
+  let systemIsDark = true;
+  try { systemIsDark = nativeTheme.shouldUseDarkColors; } catch {}
+  themeDark = appearance.darkFor(themeChoice, systemIsDark);
+  broadcastTheme();
+  broadcast();
+  // ...and macOS itself, only when he asked for that and only on a real change of his.
+  if (touchSystem && alsoSwitchSystem && themeChoice !== "system")
+    appearance.setSystemAppearance(themeDark, () => {});
+}
 function broadcastTheme() {
   for (const t of tabs) {
     if (!t.view || t.view.webContents.isDestroyed()) continue;
@@ -999,10 +1036,17 @@ async function handleTabs(_e, action, payload = {}) {
     return { ...state(), shots };
   }
   if (action === "theme") {
-    themeDark = payload.dark !== false;
-    broadcastTheme();
-    return { dark: themeDark };
+    // The chrome's own toggle still sends a boolean; the settings area sends a choice. Both land
+    // in the same place, so the two controls cannot disagree about what the window is in.
+    themeChoice = ["dark", "light", "system"].includes(payload.choice)
+      ? payload.choice
+      : payload.dark !== false ? "dark" : "light";
+    if (typeof payload.alsoSwitchSystem === "boolean") alsoSwitchSystem = payload.alsoSwitchSystem;
+    saveAppearance();
+    applyAppearance({ touchSystem: true });
+    return { dark: themeDark, choice: themeChoice, alsoSwitchSystem };
   }
+  if (action === "appearance") return { dark: themeDark, choice: themeChoice, alsoSwitchSystem };
   if (action === "focusChrome") { claimChromeFocus(); return state(); }
   if (action === "zoom") { zoomActive(payload.dir === "out" ? "out" : payload.dir === "reset" ? "reset" : "in"); return state(); }
   if (action === "find") {
@@ -1237,7 +1281,15 @@ try {
   app.userAgentFallback = chromeLikeUA(app.userAgentFallback, installedChromeVersion());
 } catch { /* a wrong user agent is cosmetic; failing to boot over it is not */ }
 
+// WHILE ON "system" THE OS CAN CHANGE UNDER US — a schedule, a shortcut, another app. Chromium
+// re-answers `prefers-color-scheme` by itself; our own pages have to be told.
+try {
+  nativeTheme.on("updated", () => { if (themeChoice === "system") applyAppearance(); });
+} catch {}
+
 app.whenReady().then(async () => {
+  loadAppearance();
+  applyAppearance();
 
   // BOOT TIMELINE (diagnostic, 2026-11-30) — where the seconds go on a cold start, written to
   // ~/.autobot/boot-timeline.json, OVERWRITTEN each boot so it never grows. Added to catch a
