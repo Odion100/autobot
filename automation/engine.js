@@ -223,7 +223,17 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
 
     async resolve(target = {}) {
       if (!resolver) throw new Error("engine: no resolver mounted");
-      return await resolver.resolve(ensureDriver(), target);
+      const hit = await resolver.resolve(ensureDriver(), target);
+      // A SELECTION IS SHOWN, acted on or not — his correction: "you should automatically
+      // scroll on your selections." Centered and boxed, so a co-driver sees what was picked
+      // before anything is done with it. Cheap when headless; the watcher is the point.
+      if (hit && hit.selector) {
+        try {
+          await ensureDriver().scroll({ selector: hit.selector });
+        } catch {}
+        await drawEye(hit.selector, hit.rung);
+      }
+      return hit;
     },
 
     async screenshot(options) {
