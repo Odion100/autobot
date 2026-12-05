@@ -51,8 +51,11 @@ export default {
     return await active().axTree(options);
   },
 
-  // Learn a page (or one container of it): structured identifications come back and become the
-  // domain's remembered selectors and container map. The caller never orchestrates an agent.
+  // INTENT-FIRST identification: you are mid-task, trying to get to something — pass what you
+  // are trying to do ({ intent } or { intents: [...] }) and ranked candidates per intent come
+  // back, the elements you would act on. The page is learned along the way (identifications
+  // become the domain's memory). No intent = the preload case: learn the page whole. The caller
+  // never orchestrates an agent.
   async identify(options = {}) {
     return await active().identify(options);
   },

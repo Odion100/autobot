@@ -208,12 +208,18 @@ export function createLadder({
       throw err;
     },
 
-    // The direct entry: learn a page (or a container of it) and persist what was found.
-    // Returns STRUCTURED identifications; they become the domain's remembered selectors and
-    // its container map — the next visit is a cheap hit.
-    async identify(driver, { container } = {}) {
+    // The direct entry — and it is INTENT-FIRST (his correction, 2026-12-05: "it's about your
+    // intent... you are doing something... you're trying to get to something. There might be
+    // multiple things you want to click"). The caller is mid-task and hands over what it is
+    // trying to do — one intent or several — and the answer is AIMED: ranked candidates per
+    // intent, the elements you would act on, not an undirected inventory. The page gets learned
+    // along the way (what was identified becomes the domain's memory, next visit is a cheap
+    // hit), but the learning rides the task; it is not the point. With NO intent this is the
+    // degenerate preload case: learn the page (or one container of it) whole.
+    async identify(driver, { intent, intents, container } = {}) {
       const domain = memory.parseDomain(driver.url());
       if (!domain) throw new Error("ladder: no page to identify — goto(url) first");
+      const wanted = [...(Array.isArray(intents) ? intents : []), ...(intent ? [intent] : [])].filter(Boolean);
 
       const containers = container
         ? [{ selector: container, containerNumber: 1 }]
@@ -297,7 +303,35 @@ export function createLadder({
         domain,
         identifications.flatMap((i) => i.elements)
       );
-      return { domain, containers: identifications.length, identifications };
+
+      // THE AIMED ANSWER. Each intent is matched against everything just identified — live
+      // content, temporarily embedded, searched by what the caller is trying to do — and comes
+      // back as ranked CANDIDATES (there may be several things worth clicking; the caller or its
+      // agent picks). Matching runs over the identified elements' two-level docs, so a repeated
+      // item is already disambiguated by its container.
+      let matched;
+      if (wanted.length) {
+        const elements = identifications.flatMap((i) => i.elements);
+        const live = elements.map((e, i) => ({
+          text: `${e.containerName}: ${e.containerFunctionality} → ${e.elementName}: ${e.elementFunctionality}`,
+          meta: { i },
+        }));
+        matched = [];
+        for (const want of wanted) {
+          const hits = await memory.searchLive(domain, live, want, 5);
+          matched.push({
+            intent: want,
+            candidates: hits.map((h) => ({ score: h.score, ...elements[h.meta.i] })),
+          });
+        }
+      }
+
+      return {
+        domain,
+        containers: identifications.length,
+        ...(matched ? { intents: matched } : {}),
+        identifications,
+      };
     },
   };
 

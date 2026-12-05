@@ -1,6 +1,6 @@
 [
   {
-    "title": "identify sweeps an unknown page into structured identifications that become the domain's memory",
+    "title": "identify is handed your INTENT and answers with the elements you would act on \u2014 learning the page along the way",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Automation",
@@ -70,7 +70,7 @@
     ],
     "Main": [
       {
-        "title": "identify the page in one call \u2014 no agent orchestrated by the caller",
+        "title": "mid-task: 'I want to add the puree dog food to my cart' \u2014 identify aimed at that intent",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Automation",
@@ -79,7 +79,9 @@
         "args": [
           {
             "name": "arg1",
-            "input": {},
+            "input": {
+              "intent": "add the puree dog food to my cart"
+            },
             "input_type": "object",
             "data_type": "",
             "targetValues": []
@@ -98,18 +100,29 @@
             "save": true
           },
           {
-            "namespace": "results.containers",
-            "expected_type": "number",
+            "namespace": "results.intents",
+            "expected_type": "array",
             "validations": [
               {
-                "name": "min",
+                "name": "lengthEquals",
                 "value": 1
               }
             ],
             "save": true
           },
           {
-            "namespace": "results.identifications",
+            "namespace": "results.intents.0.intent",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "add the puree dog food to my cart"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.intents.0.candidates",
             "expected_type": "array",
             "validations": [
               {
@@ -118,11 +131,90 @@
               }
             ],
             "save": true
+          },
+          {
+            "namespace": "results.intents.0.candidates.0.containerName",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Puree dog food"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.intents.0.candidates.0.type",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "clickable"
+              }
+            ],
+            "save": true
           }
         ]
       },
       {
-        "title": "what it found is now remembered \u2014 the domain answers from memory",
+        "title": "several things you might want: multiple intents, each answered with its own candidates",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Automation",
+          "methodName": "identify"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "intents": [
+                "search for products",
+                "view the dry cat food"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.intents",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.intents.0.candidates",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.intents.1.candidates.0.containerName",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "cat food"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "what it identified along the way is now the domain's memory",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Automation",
