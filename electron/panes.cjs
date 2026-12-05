@@ -124,7 +124,13 @@ function unsplit(s) {
 function paneForLink(tabs, split, fromPane) {
   const from = fromPane === 1 ? 1 : 0;
   if (!splitIsLive(tabs, split)) return from;
-  return from === 0 ? 1 : 0;
+  // WITH A SPLIT LIVE, A CHILD LANDS ON THE RIGHT — from either side. From pane 0 that is
+  // "keep the page you are reading, put what you opened beside it"; from pane 1 it is "all
+  // on one side": a tab already on the right spawning into pane 0 dumps its child into the
+  // pane he is working in, which is how an eBay listing opened by the automation landed on
+  // top of his work (his correction, 2026-12-05 — "it should open up on the right side if
+  // there's a split... that way it would have been all on one side").
+  return 1;
 }
 
 /** Which pane holds a tab — used to switch WITHIN a pane rather than promoting between them. */

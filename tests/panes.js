@@ -179,12 +179,12 @@ const BOX = { x: 0, y: 44, width: 1000, height: 700 };
   const two = [{ id: 1, pane: 0 }, { id: 2, pane: 1 }];
   const sp = { side: "right", ratio: 0.5 };
   assert.strictEqual(P.paneForLink(two, sp, 0), 1, "a link from the left opens on the right");
-  assert.strictEqual(P.paneForLink(two, sp, 1), 0, "...and the other way, so it works from both sides");
+  assert.strictEqual(P.paneForLink(two, sp, 1), 1, "a link from the right STAYS right — all on one side, never into his working pane");
 
   // A SPLIT THAT IS NOT LIVE IS NOT A SPLIT. One empty pane means one area, however the flag
   // reads — the same rule splitIsLive enforces everywhere else, asked at this door too.
   assert.strictEqual(P.paneForLink(one, sp, 0), 0, "a split with an empty second area sends nothing there");
-  ok("a link opens in the OTHER area when there are two, and beside its opener when there is one");
+  ok("a link opens on the RIGHT when two areas are live, and beside its opener when there is one");
 }
 
 console.log(`\n  ${n} checks passed — a split is two tab areas, and folding back loses nothing.\n`);
