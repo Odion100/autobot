@@ -7,10 +7,11 @@
 import { createDriver } from "./driver/interface.js";
 import puppeteerAdapter from "./driver/adapters/puppeteer.js";
 import playwrightAdapter from "./driver/adapters/playwright.js";
+import attachAdapter from "./driver/adapters/attach.js";
 import { createLadder } from "./ladder/index.js";
 import { withDelta, replay as replayRecording } from "./delta/index.js";
 
-const ADAPTERS = { puppeteer: puppeteerAdapter, playwright: playwrightAdapter };
+const ADAPTERS = { puppeteer: puppeteerAdapter, playwright: playwrightAdapter, attach: attachAdapter };
 
 export function registerAdapter(name, factory) {
   ADAPTERS[name] = factory;

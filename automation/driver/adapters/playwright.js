@@ -9,29 +9,10 @@ import anchorsScript from "../pageScripts/anchors.js";
 import axScript from "../pageScripts/ax.js";
 import deltaScript from "../pageScripts/delta.js";
 
-export default function playwrightAdapter({
-  headless = true,
-  channel = "chrome",
-  launch = {},
-} = {}) {
-  let browser = null;
-  let page = null;
-
-  const ensurePage = async () => {
-    if (page) return page;
-    browser = await chromium.launch({ headless, channel, ...launch });
-    page = await browser.newPage();
-    return page;
-  };
-
-  const requirePage = () => {
-    if (!page) throw new Error("driver: no page yet — goto(url) first");
-    return page;
-  };
-
+// The seven operations over a playwright Page, shared by the launch adapter below and the
+// attach adapter (which drives a page living in SOMEBODY ELSE'S browser — the shell's).
+export function opsOver({ ensurePage, requirePage }) {
   return {
-    name: "playwright",
-
     async goto(url) {
       const p = await ensurePage();
       await p.goto(url, { waitUntil: "domcontentloaded" });
@@ -92,7 +73,32 @@ export default function playwrightAdapter({
       }
       return file;
     },
+  };
+}
 
+export default function playwrightAdapter({
+  headless = true,
+  channel = "chrome",
+  launch = {},
+} = {}) {
+  let browser = null;
+  let page = null;
+
+  const ensurePage = async () => {
+    if (page) return page;
+    browser = await chromium.launch({ headless, channel, ...launch });
+    page = await browser.newPage();
+    return page;
+  };
+
+  const requirePage = () => {
+    if (!page) throw new Error("driver: no page yet — goto(url) first");
+    return page;
+  };
+
+  return {
+    name: "playwright",
+    ...opsOver({ ensurePage, requirePage }),
     url: () => (page ? page.url() : null),
 
     async close() {

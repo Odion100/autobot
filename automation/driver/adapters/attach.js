@@ -1,0 +1,71 @@
+// The ATTACH adapter — RFC-084 slice 7's seam. Instead of launching a browser, connect over CDP
+// to one that already exists: the Electron shell (remote-debugging-port, :9223 by default). The
+// page this drives is a REAL TAB in his window — which is what makes the split-screen surface
+// co-driven for free: he drives it by hand because it is his tab; the engine drives it over CDP;
+// neither locks the other out.
+//
+// Playwright's connectOverCDP carries this (its protocol handling tracks current Chromium, where
+// our pinned Puppeteer is a 2022 vintage), and the ops are the same opsOver the launch adapter
+// uses — one implementation of the seven, three ways of getting a page.
+//
+// close() DISCONNECTS, never closes: the browser is his window.
+import { chromium } from "playwright";
+import { opsOver } from "./playwright.js";
+
+export default function attachAdapter({
+  browserURL = `http://127.0.0.1:${process.env.AUTOBOT_CDP_PORT || "9223"}`,
+  matchUrl,
+  timeoutMs = 10000,
+} = {}) {
+  let browser = null;
+  let page = null;
+
+  const findPage = () => {
+    for (const context of browser.contexts())
+      for (const p of context.pages())
+        if (!matchUrl || p.url().startsWith(matchUrl)) return p;
+    return null;
+  };
+
+  const ensurePage = async () => {
+    if (page && !page.isClosed()) return page;
+    if (!browser) browser = await chromium.connectOverCDP(browserURL);
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      page = findPage();
+      if (page) return page;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    throw new Error(
+      `attach: no page matching ${JSON.stringify(matchUrl || "(any)")} in the browser at ${browserURL} within ${timeoutMs}ms`
+    );
+  };
+
+  const requirePage = () => {
+    if (!page || page.isClosed()) throw new Error("attach: no page attached yet — goto(url) first");
+    return page;
+  };
+
+  const ops = opsOver({ ensurePage, requirePage });
+
+  return {
+    name: "attach",
+    ...ops,
+
+    // goto on an attached page: find the tab first, then navigate IT. If the tab is already on
+    // the target url, finding it IS the navigation.
+    async goto(url) {
+      const p = await ensurePage();
+      if (p.url() !== url) await p.goto(url, { waitUntil: "domcontentloaded" });
+      return { url: p.url() };
+    },
+
+    url: () => (page && !page.isClosed() ? page.url() : null),
+
+    async close() {
+      if (browser) await browser.close(); // for connectOverCDP this DISCONNECTS; the shell lives on
+      browser = null;
+      page = null;
+    },
+  };
+}

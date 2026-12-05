@@ -17,10 +17,13 @@
 // visiting one). Publication is DECLARED, never inferred: a method is a tool only when it has a
 // schema AND `expose` names it, which is why there is no `evaluate` anywhere below.
 //
-// READ-ONLY, DELIBERATELY. Nothing here clicks, navigates, reloads or writes. The window is his
-// instrument; a door that could take it is not a proof door. `executeJavaScript` is used INTERNALLY
-// to read the page and is never exposed — and every selector crosses that boundary as a JSON
-// argument, never interpolated into the script body.
+// READ-ONLY, DELIBERATELY — with ONE decided exception. Nothing here clicks, navigates, reloads
+// or writes INTO A PAGE HE IS USING. The window is his instrument; a door that could take it is
+// not a proof door. `executeJavaScript` is used INTERNALLY to read the page and is never exposed —
+// and every selector crosses that boundary as a JSON argument, never interpolated into the script
+// body. The exception is RFC-084's staging verb: Automation.pane OPENS a new tab in the second
+// pane for the automated browser. It adds a surface beside his work; it never acts on anything he
+// already has open, and it is not published as an MCP tool.
 const path = require("path");
 
 const docs = require("./docs.cjs");
@@ -40,7 +43,7 @@ const MAX_TEXT = 2000;
  * @param deps.tabsNow  () => the shell's tab list, already in its reporting shape
  * @param deps.webContentsFor (appId) => the live webContents for that app's tab, or null
  */
-module.exports = function startShellService({ tabsNow, webContentsFor } = {}) {
+module.exports = function startShellService({ tabsNow, webContentsFor, openAutomationPane } = {}) {
   const tabs = typeof tabsNow === "function" ? tabsNow : () => [];
   const wcFor = typeof webContentsFor === "function" ? webContentsFor : () => null;
 
@@ -263,6 +266,15 @@ module.exports = function startShellService({ tabsNow, webContentsFor } = {}) {
     app = createApp();
     app.module("Window", Window);
     app.module("Docs", Docs);
+    // RFC-084 slice 7 — the staging write, served but NOT exposed as an MCP tool. The engine's
+    // Automation service calls this to put the automated browser in a pane; the engine then
+    // attaches to that tab over CDP, and both hands are on one live page.
+    if (typeof openAutomationPane === "function")
+      app.module("Automation", {
+        async pane({ url } = {}) {
+          return await openAutomationPane({ url });
+        },
+      });
 
     // MOUNTED on the service, not standing beside it: calls arrive through this service's own front
     // door, so middleware and auth apply to the agent exactly as to the spec.

@@ -93,7 +93,8 @@
     "smoke:address": "node tests/address.js",
     "smoke:icons": "node tests/icons.js",
     "smoke:clipboard": "AUTOBOT_SHELL_SHOW=0 electron electron/clipboard-smoke.cjs",
-    "smoke:edit-menu": "node tests/edit-menu.js"
+    "smoke:edit-menu": "node tests/edit-menu.js",
+    "smoke:automation-pane": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_CDP_PORT=9345 AUTOBOT_SHELL_SERVICE_PORT=6113 AUTOBOT_USER_DATA=/tmp/autobot-autopane-profile AUTOBOT_AUTOPANE_SMOKE=1 node electron/launch.js"
   },
   "repository": {
     "type": "git",

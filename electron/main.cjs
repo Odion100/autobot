@@ -39,6 +39,10 @@ const sessions = require("./agents/sessions.cjs");
 const CDP_PORT = process.env.AUTOBOT_CDP_PORT || "9223";
 app.commandLine.appendSwitch("remote-debugging-port", CDP_PORT);
 
+// A smoke instance beside the LIVE shell needs its own profile — two electrons sharing one
+// userData wedge on the storage dbs ("Database IO error") before a single log line prints.
+if (process.env.AUTOBOT_USER_DATA) app.setPath("userData", process.env.AUTOBOT_USER_DATA);
+
 // One shell per profile: a second launch focuses the first instead of fighting it
 // for the CDP port and the storage dbs ("Database IO error"). Headless test runs
 // (smoke, CDP checks) opt out — they use their own ports and die quickly.
@@ -1674,12 +1678,31 @@ app.whenReady().then(async () => {
   // Boots AFTER the registrations above and does not block any of them: if the hub or systemlynx is
   // absent it says so once and the shell carries on. A door that will not open beats a shell that
   // will not start.
+  // RFC-084 slice 7 — the ONE write the shell service carries: stage the automation pane.
+  // Opens the target as a real tab and puts it in pane 1 through the same verb the chrome's
+  // drag calls — moveToPane splits off when the screen is not split, and lands the tab in the
+  // existing second area when it is. His pane stays pane 0 either way.
+  const openAutomationPane = async ({ url }) => {
+    if (!url) throw new Error("openAutomationPane: { url } is required");
+    const tab = addTab({ url, activate: false });
+    await handleTabs(null, "moveToPane", { id: tab.id, pane: 1, side: "right" });
+    const st = state();
+    return {
+      tabId: tab.id,
+      url,
+      split: !!st.split,
+      pane: tab.pane || 0,
+      cdp: `http://127.0.0.1:${CDP_PORT}`,
+    };
+  };
+
   require("./agents/shellService.cjs")({
     tabsNow: () => state().tabs,
     webContentsFor: (appId) => {
       const t = tabs.find((x) => x.appId === appId);
       return t && t.view && !t.view.webContents.isDestroyed() ? t.view.webContents : null;
     },
+    openAutomationPane,
   });
 
   // HIS TABS COME BACK — "if I refresh the app, the tabs should be remembered." Sets, splits and
@@ -1863,6 +1886,60 @@ app.whenReady().then(async () => {
         console.log("SPLITSMOKE:", ok ? "PASS" : "FAIL");
         app.exit(ok ? 0 : 1);
       } catch (e) { console.log("SPLITSMOKE error:", e.message); app.exit(1); }
+    };
+    setTimeout(run, 4000);
+  }
+
+  // RFC-084 slice 7 — THE AUTOMATION PANE, END TO END IN A REAL SHELL. Stages the pane through
+  // the same verb the service calls, then attaches the ENGINE over CDP and clicks — and the
+  // proof of co-drive's substrate is read back through the TAB'S OWN webContents: the page the
+  // user is looking at is the page the engine changed. One page, two hands.
+  if (process.env.AUTOBOT_AUTOPANE_SMOKE === "1") {
+    const run = async () => {
+      let engine = null;
+      try {
+        const http = require("http");
+        const page = `<html><body><h1>pane target</h1>
+          <button id="add" onclick="document.getElementById('n').textContent=(+document.getElementById('n').textContent)+1">Add</button>
+          <span id="n">0</span></body></html>`;
+        const server = http.createServer((_q, r) => { r.setHeader("content-type", "text/html"); r.end(page); });
+        await new Promise((r) => server.listen(7344, "127.0.0.1", r));
+        const url = "http://127.0.0.1:7344/";
+
+        const staged = await openAutomationPane({ url });
+        await new Promise((r) => setTimeout(r, 1200));
+        const st = state();
+        const out = {
+          staged: !!staged.tabId,
+          splitLive: !!st.split,
+          inPaneOne: st.tabs.some((t) => t.id === staged.tabId && t.pane === 1),
+          userKeepsPaneZero: st.tabs.some((t) => t.pane === 0),
+        };
+
+        // The engine attaches to the STAGED TAB over CDP and drives it.
+        const { createEngine } = await import("../automation/engine.js");
+        engine = createEngine({ adapter: "attach", resolver: null, adapterOptions: { browserURL: staged.cdp, matchUrl: url } });
+        await engine.goto(url);
+        const res = await engine.click({ selector: "#add" });
+        out.engineActed = res.delta.changed === true;
+
+        // Read the USER'S view — the tab's own webContents, not the engine's answer.
+        const tab = tabs.find((t) => t.id === staged.tabId);
+        const n = await tab.view.webContents.executeJavaScript("document.getElementById('n').textContent");
+        out.userSeesTheChange = n === "1";
+
+        const ok = out.staged && out.splitLive && out.inPaneOne && out.userKeepsPaneZero &&
+                   out.engineActed && out.userSeesTheChange;
+        console.log("AUTOPANE:", JSON.stringify(out));
+        console.log("AUTOPANE:", ok ? "PASS" : "FAIL");
+        if (engine) await engine.close();
+        server.close();
+        app.exit(ok ? 0 : 1);
+      } catch (e) {
+        console.log("AUTOPANE error:", e.message);
+        try { if (engine) await engine.close(); } catch {}
+        app.exit(1);
+      }
     };
     setTimeout(run, 4000);
   }
