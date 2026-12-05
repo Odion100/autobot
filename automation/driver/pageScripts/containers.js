@@ -93,6 +93,11 @@ export default function findContainers({ chunkSize, elementLimit, maxInteractive
           interactiveCount: interactive.length,
           containerNumber,
         });
+        // STRUCTURE-FIRST: repeated siblings are the page's own grouping. A grid of listings
+        // reads as one container by the text budget, but its repeated children are the REAL
+        // units the two-level query scopes by — each one becomes a container too, so "the
+        // puree listing" and "the cat listing" embed apart instead of as one blob.
+        emitRepeatedSiblings(parent);
         return; // the container is the unit — do not re-walk its children
       }
     }
@@ -101,6 +106,49 @@ export default function findContainers({ chunkSize, elementLimit, maxInteractive
       if (!SKIP.has(child.tagName.toLowerCase())) walk(child);
     }
   };
+
+  // Walk DOWN from a kept container looking for groups of ≥2 siblings sharing tag+class, each
+  // visible and interactive — the repeated-sibling signature of listings, feed items, rows.
+  // Each repeat is emitted as its own container.
+  function emitRepeatedSiblings(root) {
+    const queue = [root];
+    while (queue.length) {
+      const node = queue.shift();
+      const children = Array.from(node.children).filter(
+        (c) => !SKIP.has(c.tagName.toLowerCase())
+      );
+      const groups = new Map();
+      for (const child of children) {
+        const sig = `${child.tagName}.${child.className || ""}`;
+        if (!groups.has(sig)) groups.set(sig, []);
+        groups.get(sig).push(child);
+      }
+      let emitted = false;
+      for (const members of groups.values()) {
+        if (members.length < 2) continue;
+        const qualifying = members.filter(
+          (m) => isVisible(m) && m.querySelectorAll(INTERACTIVE).length
+        );
+        if (qualifying.length < 2) continue;
+        for (const m of qualifying) {
+          const sel = cssPath(m);
+          if (!isValidCSSSelector(sel)) continue;
+          containerNumber++;
+          found.push({
+            selector: sel,
+            innerText: `${(m.innerText || "").replace(/\s+/g, " ").trim()} ${labelledText(m)}`.trim(),
+            interactiveCount: m.querySelectorAll(INTERACTIVE).length,
+            containerNumber,
+            repeatedSibling: true,
+          });
+        }
+        emitted = true;
+      }
+      // No repetition at this level — look one level deeper for it (a wrapper div between the
+      // container and its repeated rows is the commonest page shape there is).
+      if (!emitted) queue.push(...children);
+    }
+  }
 
   walk(document.body);
   return found;

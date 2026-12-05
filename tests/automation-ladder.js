@@ -1,0 +1,191 @@
+// RFC-084 slice 4 — the resolution ladder against a REAL browser and REAL local embeddings.
+// Two hostnames (localhost / 127.0.0.1) give two memory domains: one learned, one cold.
+// node --test tests/automation-ladder.js
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { createDriver } from "../automation/driver/interface.js";
+import puppeteerAdapter from "../automation/driver/adapters/puppeteer.js";
+import { createLadder } from "../automation/ladder/index.js";
+import memory from "../automation/memory/index.js";
+import vectors from "../electron/apps/vectors.cjs";
+
+const PORT = 7311;
+
+const storefront = (reordered) => `
+<html><body>
+  <div id="listings">
+    ${
+      reordered
+        ? `<div class="listing" data-sku="cat-1"><h3>Dry cat food</h3><a href="#cat">View</a><button class="add">Add to cart</button></div>
+           <div class="listing" data-sku="dog-1"><h3>Puree dog food</h3><a href="#dog">View</a><button class="add">Add to cart</button></div>`
+        : `<div class="listing" data-sku="dog-1"><h3>Puree dog food</h3><a href="#dog">View</a><button class="add">Add to cart</button></div>
+           <div class="listing" data-sku="cat-1"><h3>Dry cat food</h3><a href="#cat">View</a><button class="add">Add to cart</button></div>`
+    }
+  </div>
+  <nav id="mainnav"><a href="/home">Home</a><a href="/about">About</a></nav>
+  <input id="search" placeholder="Search products" />
+</body></html>`;
+
+let server;
+let driver;
+let visionCalls = 0;
+let ladder;
+
+before(async () => {
+  server = createServer((req, res) => {
+    res.setHeader("content-type", "text/html");
+    res.end(storefront(req.url.includes("v2")));
+  });
+  await new Promise((r) => server.listen(PORT, r));
+
+  await memory.clear("localhost");
+  await memory.clear("127_0_0_1");
+
+  ladder = createLadder({
+    vision: {
+      identify: async () => {
+        visionCalls++;
+        return null;
+      },
+    },
+  });
+  driver = createDriver(puppeteerAdapter({ headless: true, args: ["--no-sandbox"] }), {
+    name: "puppeteer",
+  });
+});
+
+after(async () => {
+  await driver.close();
+  server.close();
+  await memory.clear("localhost");
+  await memory.clear("127_0_0_1");
+  vectors.stop();
+});
+
+test("identify sweeps an unknown page into structured identifications, persisted per domain", async () => {
+  await driver.goto(`http://localhost:${PORT}/store`);
+  const result = await ladder.identify(driver, {});
+  assert.ok(result.containers >= 1, "containers were identified");
+  const elements = result.identifications.flatMap((i) => i.elements);
+  assert.ok(elements.length >= 4, "the interactive elements were identified");
+  assert.ok(elements.every((e) => e.container && e.subSelector), "every element carries its container + subSelector");
+  assert.ok(elements.some((e) => e.anchors && e.anchors.length), "anchors were derived at identify time");
+
+  const remembered = await memory.getSelectors("localhost");
+  assert.ok(remembered.length >= 4, "the identifications became the domain's remembered selectors");
+  const containers = await memory.getContainers("localhost");
+  assert.ok(containers.length >= 1, "the container→interactive map is remembered");
+  assert.ok(containers[0].interactive.length >= 1);
+});
+
+test("a learned domain resolves from memory — no vision call, the rung says so", async () => {
+  visionCalls = 0;
+  const hit = await ladder.resolve(driver, {
+    container: "the puree dog food product listing",
+    item: "add the puree dog food to the cart",
+    type: "clickable",
+  });
+  assert.equal(hit.rung, "memory", `expected the memory rung, got ${hit.rung} (trail: ${JSON.stringify(hit.trail)})`);
+  assert.equal(visionCalls, 0, "vision was never called");
+  const el = await driver.readDom({ mode: "html", selector: hit.selector });
+  assert.match(el, /Add to cart/);
+});
+
+test("the two-level query disambiguates the repeated item by its container", async () => {
+  const dog = await ladder.resolve(driver, {
+    container: "the puree dog food product listing",
+    item: "add to cart",
+    type: "clickable",
+  });
+  const cat = await ladder.resolve(driver, {
+    container: "the dry cat food product listing",
+    item: "add to cart",
+    type: "clickable",
+  });
+  assert.notEqual(dog.selector, cat.selector, "same item text, different containers, different elements");
+  const dogHtml = await driver.readDom({ mode: "html", selector: dog.container || dog.selector });
+  assert.match(dogHtml, /dog/i);
+  const catHtml = await driver.readDom({ mode: "html", selector: cat.container || cat.selector });
+  assert.match(catHtml, /cat/i);
+});
+
+test("a COLD domain resolves structurally — vision is not called when structure answers", async () => {
+  visionCalls = 0;
+  await driver.goto(`http://127.0.0.1:${PORT}/store`);
+  const hit = await ladder.resolve(driver, {
+    container: "the product listings",
+    item: "the product search box",
+    type: "typeable",
+  });
+  assert.ok(["structural", "container"].includes(hit.rung), `structure answered (got ${hit.rung})`);
+  assert.equal(visionCalls, 0, "vision fired only after memory AND structure miss — here they did not miss");
+  const html = await driver.readDom({ mode: "html", selector: hit.selector });
+  assert.match(html, /search/i);
+});
+
+test("on a reordered page, a dynamic target heals through its anchors to the RIGHT element", async () => {
+  // store v2 swaps the two listings: every nth-of-type concrete path now points at the other
+  // product. Resolution must come back through the data-sku anchors, not the stale path.
+  await driver.goto(`http://localhost:${PORT}/store-v2`);
+  const hit = await ladder.resolve(driver, {
+    container: "the puree dog food product listing",
+    item: "add the puree dog food to the cart",
+    type: "clickable",
+  });
+  assert.equal(hit.rung, "memory", `memory still answers after the reorder (trail: ${JSON.stringify(hit.trail)})`);
+  // In v2 the dog listing sits SECOND — the healed concrete path must land there, not at the
+  // old first position (where the CAT listing now sits). The path itself is the discriminator:
+  // both buttons' own HTML is identical, so only the position says which listing was reached.
+  const healedButton = await driver.readDom({ mode: "html", selector: hit.selector });
+  assert.ok(healedButton, "the healed selector resolves on the live page");
+  assert.match(
+    hit.selector,
+    /div:nth-of-type\(2\)/,
+    `the healed path names the dog listing's NEW position (got: ${hit.selector})`
+  );
+});
+
+test("a static target is trusted — resolved on its concrete selector with no re-search", async () => {
+  await memory.saveSelectors("localhost", [
+    {
+      id: "static-home",
+      elementName: "Home",
+      elementFunctionality: "navigate to the homepage",
+      containerName: "main navigation",
+      containerFunctionality: "the site's main nav bar",
+      container: "#mainnav",
+      subSelector: "a:nth-of-type(1)",
+      selector: "#mainnav a:nth-of-type(1)",
+      type: "clickable",
+      positionRefresh: "static",
+    },
+  ]);
+  const hit = await ladder.resolve(driver, {
+    container: "main navigation",
+    item: "navigate to the homepage",
+    type: "clickable",
+  });
+  assert.equal(hit.rung, "memory");
+  assert.equal(hit.selector, "#mainnav a:nth-of-type(1)", "the static selector is used as stored");
+  assert.equal(hit.healed, false, "no healing, no re-search — static is trusted");
+});
+
+test("a miss reports the rungs it tried — the trail is the honest account", async () => {
+  await driver.goto(`http://127.0.0.1:${PORT}/store`);
+  visionCalls = 0;
+  await assert.rejects(
+    () =>
+      ladder.resolve(driver, {
+        container: "the checkout flow",
+        item: "the gift-wrap toggle nobody built",
+        type: "clickable",
+      }),
+    (err) => {
+      assert.match(err.message, /could not resolve/);
+      assert.ok(Array.isArray(err.trail) && err.trail.length >= 2, "the trail names what was tried");
+      return true;
+    }
+  );
+  assert.equal(visionCalls, 1, "vision WAS consulted — it is the last resort, after everything else missed");
+});

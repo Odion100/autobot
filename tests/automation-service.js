@@ -70,17 +70,30 @@ test("type over the wire reaches the field", async () => {
   assert.ok(containers.length >= 1);
 });
 
-test("an intent with no selector and no ladder is refused honestly, over the wire", async () => {
+test("an INTENT click over the wire resolves through the ladder and acts", async () => {
+  // The ladder mounts by default (slice 4): a verb given words instead of a selector resolves
+  // its target and acts — resolution runs under every selection.
+  const before = await Automation.read({ selector: "#n", mode: "text" });
+  await Automation.click({ intent: "the add button that increments the counter" });
+  const after = await Automation.read({ selector: "#n", mode: "text" });
+  assert.equal(Number(after), Number(before) + 1, "the intent-resolved click changed the live page");
+});
+
+test("an unresolvable intent is refused honestly over the wire, naming the rungs tried", async () => {
   // The wire rejects with SystemLynx's error object — the refusal crosses intact, naming the
   // module, the method and the reason, rather than flattening to a bare 500.
   let refusal = null;
   try {
-    await Automation.click({ intent: "the add button" });
+    await Automation.click({
+      container: "the checkout flow",
+      intent: "the gift-wrap toggle nobody built",
+    });
   } catch (e) {
     refusal = e;
   }
   assert.ok(refusal, "the call was refused");
   assert.equal(refusal.fn, "click");
   assert.equal(refusal.status, 500);
-  assert.match(refusal.message, /no selector given and no resolver mounted/);
+  assert.match(refusal.message, /could not resolve/);
+  assert.match(refusal.message, /rungs tried/);
 });

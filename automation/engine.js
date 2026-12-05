@@ -6,6 +6,7 @@
 // browser library.
 import { createDriver } from "./driver/interface.js";
 import puppeteerAdapter from "./driver/adapters/puppeteer.js";
+import { createLadder } from "./ladder/index.js";
 
 const ADAPTERS = { puppeteer: puppeteerAdapter };
 
@@ -13,7 +14,10 @@ export function registerAdapter(name, factory) {
   ADAPTERS[name] = factory;
 }
 
-export function createEngine({ adapter = "puppeteer", headless = true, resolver = null, adapterOptions = {} } = {}) {
+export function createEngine({ adapter = "puppeteer", headless = true, resolver, adapterOptions = {} } = {}) {
+  // The ladder is the DEFAULT resolver — resolution runs under every selection. Pass
+  // resolver: null to run bare (selectors only, honest refusal on intent).
+  if (resolver === undefined) resolver = createLadder();
   let driver = null;
   const state = { adapter, headless, startedAt: null, lastAction: null };
 
@@ -76,6 +80,18 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver 
 
     async axTree(options) {
       return await ensureDriver().axTree(options);
+    },
+
+    // The resolve path exposed directly — learn or preload a page. One path, two entries.
+    async identify(options = {}) {
+      if (!resolver || typeof resolver.identify !== "function")
+        throw new Error("engine: no resolver mounted — identify needs the ladder");
+      return await resolver.identify(ensureDriver(), options);
+    },
+
+    async resolve(target = {}) {
+      if (!resolver) throw new Error("engine: no resolver mounted");
+      return await resolver.resolve(ensureDriver(), target);
     },
 
     async screenshot(options) {

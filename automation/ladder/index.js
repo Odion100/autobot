@@ -1,0 +1,323 @@
+// RFC-084 slice 4 — the resolution ladder: intent → element, cheapest first.
+//
+//   memory → container-isolate → structural → vision (last resort)
+//
+// Every rung REPORTS itself: a resolution says which rung answered (the eye overlay and the
+// specs read that), and a miss carries the trail of what each rung tried. The thresholds are
+// options, not constants — per-container calibration is the stated direction, so the numbers
+// have to be reachable before they can be tuned.
+//
+// The interface is the two-level query: a CONTAINER described by intent scopes and
+// disambiguates; the ITEM described by intent finds within it. A stored selector is the
+// container + subSelector + anchors triple — static containers are trusted without re-search,
+// dynamic ones re-resolve and SELF-HEAL through whichever anchors still match.
+import memoryDefault from "../memory/index.js";
+
+const describe = ({ container, item, intent } = {}) =>
+  [container, item || intent].filter(Boolean).join(" → ");
+
+export function createLadder({
+  memory = memoryDefault,
+  vision = null, // { identify({ driver, domain, target, trail }) } — the last resort, pluggable
+  thresholds = {},
+} = {}) {
+  // Measured 2026-12-05 over bge-small on short role:name texts: legitimate intent queries
+  // score ≥0.73 against their element, nonsense queries ≈0.44 against everything. The floors
+  // sit in the gap, not at its edge — and they are options because per-container calibration
+  // is the stated direction.
+  const T = { memory: 0.62, container: 0.55, item: 0.55, ...thresholds };
+
+  // ---- rung 1: memory ----
+  const tryMemory = async (driver, domain, target, trail) => {
+    const query = describe(target);
+    const hits = await memory.searchSelectors(domain, query, 3, target.type ? { type: target.type } : {});
+    trail.push({ rung: "memory", query, hits: hits.length, top: hits[0]?.score ?? null });
+    for (const hit of hits) {
+      if (hit.score < T.memory) break;
+      const meta = hit.meta;
+      // Static is TRUSTED: it exists or it doesn't — no re-search.
+      if (meta.positionRefresh === "static") {
+        const live = await driver.readDom({ mode: "text", selector: meta.selector });
+        if (live !== null) return { ...meta, rung: "memory", healed: false };
+        continue;
+      }
+      // Dynamic: resolution goes THROUGH the anchors, not the last-seen concrete path — on a
+      // reordered page the old path can still match SOMETHING, and that something is the wrong
+      // element. The anchors+subSelector pair is the real selector; the concrete path is a note.
+      if (meta.anchors && meta.subSelector) {
+        const healed = await driver.readDom({
+          mode: "anchors",
+          op: "heal",
+          anchors: meta.anchors,
+          subSelector: meta.subSelector,
+        });
+        if (healed && healed.selector) {
+          const moved = healed.selector !== meta.selector;
+          const repaired = { ...meta, selector: healed.selector, anchors: healed.anchors };
+          if (moved) await memory.saveSelectors(domain, [repaired]); // the repair is saved, not re-derived next visit
+          else await bumpUsage(domain, repaired, driver);
+          trail.push({ rung: "memory", healed: moved, selector: healed.selector });
+          return { ...repaired, rung: "memory", healed: moved };
+        }
+        continue; // anchors all dead — this memory is stale for today's page; let the next rung look
+      }
+      // No anchors stored: the concrete path is all there is.
+      const live = await driver.readDom({ mode: "text", selector: meta.selector });
+      if (live !== null) {
+        await bumpUsage(domain, meta, driver);
+        return { ...meta, rung: "memory", healed: false };
+      }
+    }
+    return null;
+  };
+
+  // ---- rung 2: a remembered container isolates its items — deterministic enumeration ----
+  const tryContainerMap = async (driver, domain, target, trail) => {
+    if (!target.container) return null;
+    const containers = await memory.searchContainers(domain, target.container, 2);
+    trail.push({ rung: "container", hits: containers.length, top: containers[0]?.score ?? null });
+    for (const c of containers) {
+      if (c.score < T.container) break;
+      const sel = c.meta.selector;
+      const live = await driver.readDom({ mode: "text", selector: sel });
+      if (live === null) continue;
+      // Enumerate the container's LIVE interactive elements and match the item within —
+      // scoped search, never the whole page.
+      const items = await driver.readDom({
+        mode: "interactive",
+        containers: [{ selector: sel, containerNumber: 1 }],
+        targetType: target.type,
+      });
+      if (!items.length) continue;
+      const hit = await matchItems(domain, items, target, trail, "container");
+      if (hit) return { ...hit, container: sel, rung: "container" };
+    }
+    return null;
+  };
+
+  // ---- rung 3: structural — live containers + the a11y tree, text-first, no vision ----
+  const tryStructural = async (driver, domain, target, trail) => {
+    // 3a: discover containers live and scope by the container description.
+    if (target.container) {
+      const found = await driver.readDom({ mode: "containers" });
+      if (found.length) {
+        const ranked = await memory.searchLive(
+          domain,
+          found.map((c) => ({ text: c.innerText.slice(0, 500), meta: { selector: c.selector } })),
+          target.container,
+          2
+        );
+        trail.push({ rung: "structural", step: "containers", hits: ranked.length, top: ranked[0]?.score ?? null });
+        for (const r of ranked) {
+          if (r.score < T.container) break;
+          const items = await driver.readDom({
+            mode: "interactive",
+            containers: [{ selector: r.meta.selector, containerNumber: 1 }],
+            targetType: target.type,
+          });
+          const hit = await matchItems(domain, items, target, trail, "structural");
+          if (hit) return { ...hit, container: r.meta.selector, rung: "structural" };
+        }
+      }
+    }
+    // 3b: the a11y tree — role/name structure over the whole page.
+    const { nodes } = await driver.axTree();
+    const actionable = nodes.filter((n) =>
+      target.type === "typeable"
+        ? ["textbox", "searchbox", "combobox"].includes(n.role)
+        : ["button", "link", "checkbox", "radio", "combobox", "slider"].includes(n.role) ||
+          !target.type
+    );
+    if (actionable.length) {
+      const ranked = await memory.searchLive(
+        domain,
+        actionable.map((n) => ({ text: `${n.role}: ${n.name}`, meta: { selector: n.selector, ref: n.ref } })),
+        describe(target),
+        3
+      );
+      trail.push({ rung: "structural", step: "axTree", hits: ranked.length, top: ranked[0]?.score ?? null });
+      if (ranked[0] && ranked[0].score >= T.item)
+        return { selector: ranked[0].meta.selector, ref: ranked[0].meta.ref, rung: "structural" };
+    }
+    return null;
+  };
+
+  // Item matching WITHIN a scoped container: live content embedded temporarily, searched by
+  // the item description — natural-language selection's working embed, not permanent memory.
+  const matchItems = async (domain, items, target, trail, rung) => {
+    if (!items.length) return null;
+    const ranked = await memory.searchLive(
+      domain,
+      items.map((el, i) => ({
+        text: `${el.innerText || ""} ${el.attributes || ""}`.trim() || el.tagName,
+        meta: { i },
+      })),
+      target.item || target.intent || "",
+      3
+    );
+    trail.push({ rung, step: "items", hits: ranked.length, top: ranked[0]?.score ?? null });
+    if (ranked[0] && ranked[0].score >= T.item) return items[ranked[0].meta.i];
+    return null;
+  };
+
+  // Usage economics, promoted from the legacy saveIdentifier: a selector that keeps resolving
+  // earns STATIC (trusted, never re-searched); young ones keep pruning their anchors.
+  const bumpUsage = async (domain, meta, driver) => {
+    const usage = (meta.usage || 0) + 1;
+    const update = { ...meta, usage };
+    if (usage > 3) update.positionRefresh = "static";
+    await memory.saveSelectors(domain, [update]);
+  };
+
+  return {
+    thresholds: T,
+
+    // The PRIMITIVE: intent → element. Runs under every selection; identify is the same path
+    // exposed directly.
+    async resolve(driver, target = {}) {
+      const domain = memory.parseDomain(driver.url());
+      if (!domain) throw new Error("ladder: no page to resolve against — goto(url) first");
+      const trail = [];
+
+      const rungs = [tryMemory, tryContainerMap, tryStructural];
+      for (const rung of rungs) {
+        const hit = await rung(driver, domain, target, trail);
+        if (hit) {
+          await learn(domain, hit, target, driver);
+          return { ...hit, trail };
+        }
+      }
+
+      // Vision, LAST — and only if mounted. The agent doing the work never runs the sweep;
+      // it receives the result.
+      if (vision) {
+        const hit = await vision.identify({ driver, domain, target, trail });
+        trail.push({ rung: "vision", hit: !!hit });
+        if (hit) {
+          await learn(domain, { ...hit, rung: "vision" }, target, driver);
+          return { ...hit, rung: "vision", trail };
+        }
+      }
+
+      const err = new Error(
+        `ladder: could not resolve ${JSON.stringify(describe(target))} on ${domain} — rungs tried: ${trail
+          .map((t) => `${t.rung}${t.step ? `/${t.step}` : ""}`)
+          .join(", ")}`
+      );
+      err.trail = trail;
+      throw err;
+    },
+
+    // The direct entry: learn a page (or a container of it) and persist what was found.
+    // Returns STRUCTURED identifications; they become the domain's remembered selectors and
+    // its container map — the next visit is a cheap hit.
+    async identify(driver, { container } = {}) {
+      const domain = memory.parseDomain(driver.url());
+      if (!domain) throw new Error("ladder: no page to identify — goto(url) first");
+
+      const containers = container
+        ? [{ selector: container, containerNumber: 1 }]
+        : await driver.readDom({ mode: "containers" });
+
+      // An element belongs to its MOST SPECIFIC container — the listing, not the grid, not the
+      // body. Repeated siblings first, then deepest paths; an element claimed once is not
+      // re-saved under an ancestor, or the broad record's doc (carrying every product's text)
+      // outranks the precise one and the two-level query stops disambiguating.
+      containers.sort(
+        (a, b) =>
+          (b.repeatedSibling === true) - (a.repeatedSibling === true) ||
+          b.selector.length - a.selector.length
+      );
+      const claimed = new Set();
+
+      const identifications = [];
+      for (const c of containers) {
+        const items = (
+          await driver.readDom({
+            mode: "interactive",
+            containers: [{ selector: c.selector, containerNumber: c.containerNumber || 1 }],
+          })
+        ).filter((el) => !claimed.has(el.selector));
+        if (!items.length) continue;
+        for (const el of items) claimed.add(el.selector);
+        const containerName = (c.innerText || "").slice(0, 80) || c.selector;
+        // Each element leaves with its anchors derived NOW — the resilience the next visit's
+        // healing spends. Derived at identify time because this is the moment the page is known good.
+        for (const el of items) {
+          el.anchors =
+            (await driver.readDom({
+              mode: "anchors",
+              op: "derive",
+              container: c.selector,
+              subSelector: el.subSelector,
+              targetSelector: el.selector,
+            })) || "";
+        }
+        identifications.push({
+          container: {
+            selector: c.selector,
+            containerName,
+            containerFunctionality: (c.innerText || "").slice(0, 200),
+            positionRefresh: "dynamic",
+            interactive: items.map(({ subSelector, innerText, type, tagName }) => ({
+              subSelector,
+              innerText,
+              type,
+              tagName,
+            })),
+          },
+          elements: items.map((el) => ({
+            elementName: el.innerText || el.tagName,
+            elementFunctionality: `${el.type} — ${el.innerText || el.attributes || el.tagName}`,
+            containerName,
+            containerFunctionality: (c.innerText || "").slice(0, 200),
+            container: c.selector,
+            subSelector: el.subSelector,
+            selector: el.selector,
+            anchors: el.anchors || "",
+            type: el.type,
+            positionRefresh: "dynamic",
+          })),
+        });
+      }
+
+      await memory.saveContainers(domain, identifications.map((i) => i.container));
+      await memory.saveSelectors(
+        domain,
+        identifications.flatMap((i) => i.elements)
+      );
+      return { domain, containers: identifications.length, identifications };
+    },
+  };
+
+  // Save-back: a successful resolution records what resolution learned — the anchors derived
+  // at the moment of success are what self-healing spends later.
+  async function learn(domain, hit, target, driver) {
+    if (!hit.selector || !hit.container || hit.rung === "memory") return;
+    let anchors = hit.anchors;
+    if (!anchors && hit.subSelector) {
+      anchors = await driver.readDom({
+        mode: "anchors",
+        op: "derive",
+        container: hit.container,
+        subSelector: hit.subSelector,
+        targetSelector: hit.selector,
+      });
+    }
+    await memory.saveSelectors(domain, [
+      {
+        elementName: target.item || target.intent || hit.innerText || hit.selector,
+        elementFunctionality: target.item || target.intent || "",
+        containerName: target.container || "",
+        containerFunctionality: target.container || "",
+        container: hit.container,
+        subSelector: hit.subSelector || "",
+        anchors: anchors || "",
+        selector: hit.selector,
+        type: hit.type || target.type || "",
+        positionRefresh: "dynamic",
+        usage: 1,
+      },
+    ]);
+  }
+}
