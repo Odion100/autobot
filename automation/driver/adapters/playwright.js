@@ -8,6 +8,7 @@ import interactiveScript from "../pageScripts/interactive.js";
 import anchorsScript from "../pageScripts/anchors.js";
 import axScript from "../pageScripts/ax.js";
 import deltaScript from "../pageScripts/delta.js";
+import overlayScript from "../pageScripts/overlay.js";
 
 // The seven operations over a playwright Page, shared by the launch adapter below and the
 // attach adapter (which drives a page living in SOMEBODY ELSE'S browser — the shell's).
@@ -59,6 +60,12 @@ export function opsOver({ ensurePage, requirePage }) {
 
     async axTree(options = {}) {
       return await requirePage().evaluate(axScript, options);
+    },
+
+    // Optional op — the eye. Draws the resolved box/rung on the live page; the delta observer
+    // ignores it by its data-autobot-overlay root.
+    async overlay(options = {}) {
+      return await requirePage().evaluate(overlayScript, options);
     },
 
     async screenshot({ fullPage = false, selector, path } = {}) {

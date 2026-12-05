@@ -20,6 +20,11 @@ export const DRIVER_OPS = [
   "screenshot", //      screenshot({ fullPage, selector, path }) the backup, not the path
 ];
 
+// Optional operations — a driver is complete without them; when an adapter carries one it
+// passes through. `overlay` is the eye (slice 8): drawing on the page is not something the
+// ladder NEEDS, so it is not on the required interface.
+export const OPTIONAL_OPS = ["overlay"];
+
 export function createDriver(adapter, { name } = {}) {
   if (!adapter || typeof adapter !== "object")
     throw new Error("createDriver: an adapter object is required");
@@ -30,6 +35,8 @@ export function createDriver(adapter, { name } = {}) {
     );
   const driver = { name: name || adapter.name || "adapter" };
   for (const op of DRIVER_OPS) driver[op] = (...args) => adapter[op](...args);
+  for (const op of OPTIONAL_OPS)
+    if (typeof adapter[op] === "function") driver[op] = (...args) => adapter[op](...args);
   // Lifecycle is pass-through and optional — the interface owns operations, not the process.
   driver.close = () => (typeof adapter.close === "function" ? adapter.close() : undefined);
   driver.url = () => (typeof adapter.url === "function" ? adapter.url() : null);

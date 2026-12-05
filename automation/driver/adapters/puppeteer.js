@@ -7,6 +7,7 @@ import interactiveScript from "../pageScripts/interactive.js";
 import anchorsScript from "../pageScripts/anchors.js";
 import axScript from "../pageScripts/ax.js";
 import deltaScript from "../pageScripts/delta.js";
+import overlayScript from "../pageScripts/overlay.js";
 
 export default function puppeteerAdapter({
   headless = true,
@@ -79,6 +80,12 @@ export default function puppeteerAdapter({
 
     async axTree(options = {}) {
       return await requirePage().evaluate(axScript, options);
+    },
+
+    // Optional op — the eye. Draws the resolved box/rung on the live page; the delta observer
+    // ignores it by its data-autobot-overlay root.
+    async overlay(options = {}) {
+      return await requirePage().evaluate(overlayScript, options);
     },
 
     async screenshot({ fullPage = false, selector, path } = {}) {

@@ -58,6 +58,12 @@ export default {
     return await active().screenshot(options);
   },
 
+  // The eye — the action-visibility overlay toggle. Off by default; when on, each action draws
+  // the resolved element's box, the click point, and the rung that resolved it, on the live page.
+  async eye({ on = true } = {}) {
+    return await active().eye(on);
+  },
+
   // Record a run; replay it later as the regression — recorded deltas are the expectations.
   async record({ on = true } = {}) {
     return active().record(on);

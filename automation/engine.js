@@ -22,8 +22,17 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
   // resolver: null to run bare (selectors only, honest refusal on intent).
   if (resolver === undefined) resolver = createLadder();
   let driver = null;
-  const state = { adapter, headless, startedAt: null, lastAction: null };
+  const state = { adapter, headless, startedAt: null, lastAction: null, eye: false };
   let recording = null; // when set, every verb appends { verb, target, delta } — the regression
+
+  // The eye — OFF by default. When on, every acting verb draws what it resolved (box, click
+  // point, rung) on the live page before acting. A draw failure never blocks the action.
+  const drawEye = async (selector, rung) => {
+    if (!state.eye || !driver || typeof driver.overlay !== "function") return;
+    try {
+      await driver.overlay({ op: "draw", selector, rung, label: rung ? `${rung} → ${selector}` : selector });
+    } catch {}
+  };
 
   const ensureDriver = () => {
     if (driver) return driver;
@@ -34,14 +43,14 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
     return driver;
   };
 
-  // intent → selector. Until the ladder plugs in, an intent with no selector is refused
-  // honestly rather than guessed at — a refusal is surfaced, never forced past.
+  // intent → selector (+ which rung answered). Until the ladder plugs in, an intent with no
+  // selector is refused honestly rather than guessed at — a refusal is surfaced, never forced past.
   const resolveTarget = async (target = {}) => {
-    if (typeof target === "string") return target;
-    if (target.selector) return target.selector;
+    if (typeof target === "string") return { selector: target, rung: "given" };
+    if (target.selector) return { selector: target.selector, rung: "given" };
     if (resolver) {
       const hit = await resolver.resolve(ensureDriver(), target);
-      if (hit && hit.selector) return hit.selector;
+      if (hit && hit.selector) return { selector: hit.selector, rung: hit.rung || null };
       throw new Error(`engine: could not resolve intent ${JSON.stringify(target.intent || target)}`);
     }
     throw new Error("engine: no selector given and no resolver mounted — pass { selector } or mount the ladder");
@@ -66,21 +75,34 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
     // Acting verbs return THE CHANGE THEY CAUSED — the isolated DOM delta is the result
     // payload, and delta.changed === false is the honest answer for a dead button.
     async click(target, { settleMs } = {}) {
-      const selector = await resolveTarget(target);
+      const { selector, rung } = await resolveTarget(target);
       const d = ensureDriver();
+      await drawEye(selector, rung);
       const { delta } = await withDelta(d, () => d.click(selector), { settleMs });
-      state.lastAction = { verb: "click", selector, changed: delta.changed };
+      state.lastAction = { verb: "click", selector, rung, changed: delta.changed };
       if (recording) recording.push({ verb: "click", target, selector, delta });
-      return { clicked: selector, delta };
+      return { clicked: selector, rung, delta };
     },
 
     async type(target, text, { settleMs } = {}) {
-      const selector = await resolveTarget(target);
+      const { selector, rung } = await resolveTarget(target);
       const d = ensureDriver();
+      await drawEye(selector, rung);
       const { delta } = await withDelta(d, () => d.type(selector, text), { settleMs });
-      state.lastAction = { verb: "type", selector, changed: delta.changed };
+      state.lastAction = { verb: "type", selector, rung, changed: delta.changed };
       if (recording) recording.push({ verb: "type", target, text, selector, delta });
-      return { typed: selector, delta };
+      return { typed: selector, rung, delta };
+    },
+
+    // The eye toggle — off by default; turning it off clears any drawn box.
+    async eye(on = true) {
+      state.eye = !!on;
+      if (!on && driver && typeof driver.overlay === "function") {
+        try {
+          await driver.overlay({ op: "clear" });
+        } catch {}
+      }
+      return { eye: state.eye };
     },
 
     // ---- replay as regression: the recorded deltas are the expected deltas ----
