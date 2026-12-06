@@ -58,10 +58,25 @@ async function fetchDomainContext() {
 // ---- the block ---------------------------------------------------------------------------------
 
 function renderBlock(ctx, types) {
-  if (!ctx || !ctx.onPage) return "";
+  const label = (types || ["domain"]).join(", ");
+  // THE MODE ALWAYS SPEAKS — on, or absent, never ambiguous. While a run declares domain context
+  // the mode is ON, and this block says so EVEN WITH NO PAGE DATA (off-page, or the engine not
+  // answering yet): the agent has to be able to tell the mode is live, not read an empty page as
+  // the mode being off. Absence of the WHOLE block is the only "off" (no declaring run holding it
+  // open). Odion, 2026-12-06: "the loop should let them know even if there's no information …
+  // so they know it's on and know it's off."
+  if (!ctx || !ctx.onPage)
+    return (
+      `<loop-context type="domain" state="on">\n` +
+      `Automation mode is ON — your run declares domain context (types: ${label}). No page is ` +
+      `attached yet: stage one (§1 of the web-automation skill) and this block fills with the page ` +
+      `and its affordances each turn. The mode stays on until your run's final "leave automation" ` +
+      `item is checked off.\n` +
+      `</loop-context>`
+    );
   const lines = [
-    `<loop-context type="domain" url="${ctx.url}" domain="${ctx.domain || ""}">`,
-    `You are on ${ctx.url}. This block stands on every turn while your run declares domain context (types: ${types.join(", ")}).`,
+    `<loop-context type="domain" state="on" url="${ctx.url}" domain="${ctx.domain || ""}">`,
+    `You are on ${ctx.url}. This block stands on every turn while your run declares domain context (types: ${label}).`,
   ];
   if (ctx.source === "remembered") {
     // ON THIS PAGE, not the domain's whole memory — the context loop inserts only what the page
@@ -156,11 +171,15 @@ function current(sessionKey, { session, deps } = {}) {
           if (types) break;
         }
         if (types) {
-          const ctx = await d.fetch();
+          // The mode is ON the moment a run declares it. A fetch failure (engine down, off-page)
+          // costs the PAGE DATA, not the mode signal — renderBlock still announces the mode so the
+          // agent never reads a quiet engine as "mode off". Only no declaring run leaves block "".
+          let ctx = null;
+          try { ctx = await d.fetch(); } catch { ctx = null; }
           block = renderBlock(ctx, types);
         }
       } catch {
-        block = ""; // a down engine is honest absence, never a stale copy shown
+        block = ""; // no declaring run resolvable — the mode is genuinely off
       }
       _cache.set(sessionKey, { at: Date.now(), block, refreshing: false });
     })();

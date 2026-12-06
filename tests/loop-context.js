@@ -64,7 +64,9 @@ test("a session whose run DECLARES domain context gets the standing block; one t
   assert.equal(loopContext.current("s2", { session: "sess", deps: none }), "", "no declaration, no block — the skill controls it, not a global");
 });
 
-test("a down engine is honest absence — the block is empty, never stale machinery", async () => {
+test("a down engine does NOT silence the mode — the block still says mode on, without stale data", async () => {
+  // The mode is ON the moment a run declares it; a down engine costs the PAGE DATA, not the mode
+  // signal. The agent must be able to tell the mode is live, never read a quiet engine as "off".
   loopContext._reset();
   const deps = {
     openRunsFor: () => [{ source: "skill:web-automation", items: [] }],
@@ -75,10 +77,13 @@ test("a down engine is honest absence — the block is empty, never stale machin
   };
   loopContext.current("s3", { session: "sess", deps });
   await tick();
-  assert.equal(loopContext.current("s3", { session: "sess", deps }), "");
+  const block = loopContext.current("s3", { session: "sess", deps });
+  assert.match(block, /state="on"/, "the mode is announced even with the engine down");
+  assert.match(block, /mode is ON/i);
+  assert.doesNotMatch(block, /petstore|product listings/i, "but no stale page data is shown");
 });
 
-test("off the page there is no block — nowhere is stated by absence", async () => {
+test("off the page the mode still speaks — mode on, no page attached yet", async () => {
   loopContext._reset();
   const deps = {
     openRunsFor: () => [{ source: "job:web-sweep", items: [] }],
@@ -87,7 +92,21 @@ test("off the page there is no block — nowhere is stated by absence", async ()
   };
   loopContext.current("s4", { session: "sess", deps });
   await tick();
-  assert.equal(loopContext.current("s4", { session: "sess", deps }), "");
+  const block = loopContext.current("s4", { session: "sess", deps });
+  assert.match(block, /state="on"/, "mode on even with no page");
+  assert.match(block, /no page/i);
+});
+
+test("no declaring run is the ONLY off — absence of the whole block means the mode is off", async () => {
+  loopContext._reset();
+  const deps = {
+    openRunsFor: () => [{ source: "skill:something-else", items: [] }],
+    configFor: () => null, // nothing declares domain context
+    fetch: async () => ({ onPage: true, url: "x", domain: "x" }),
+  };
+  loopContext.current("s5", { session: "sess", deps });
+  await tick();
+  assert.equal(loopContext.current("s5", { session: "sess", deps }), "", "no declaring run → no block → mode off");
 });
 
 test("a results-grid page is CAPPED, not enumerated — the block stays small and clipped (the 50KB-flood guard)", () => {
