@@ -1878,7 +1878,7 @@ app.whenReady().then(async () => {
     const run = async () => {
       try {
         const a = addTab({ url: "http://localhost:3200", kind: "app", appId: "blink", activate: true });
-        const b = addTab({ url: "http://localhost:3300", kind: "app", appId: "workers", activate: false });
+        const b = addTab({ url: "http://localhost:3300", kind: "app", appId: "workforce", activate: false });
         await new Promise((r) => setTimeout(r, 2500));
         // THE SAME VERBS THE CHROME CALLS, not the state they happen to write — a smoke that
         // assigns `split` directly proves the layout maths and nothing about whether the gesture

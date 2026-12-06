@@ -428,7 +428,7 @@ app.whenReady().then(async () => {
     split: null,
     apps: [
       // down, and never seen before — nothing kept, so it must fall all the way to the dot
-      { id: "down", title: "Workers", tabId: null, icon: "http://127.0.0.1:59999/icon.png", iconData: null, favicon: null },
+      { id: "down", title: "Workforce", tabId: null, icon: "http://127.0.0.1:59999/icon.png", iconData: null, favicon: null },
       // down, but SEEN BEFORE — the kept bytes are what make this row look like itself
       { id: "kept", title: "SystemView", tabId: null, icon: "http://127.0.0.1:59998/icon.png", iconData: pixel, favicon: null },
     ],
