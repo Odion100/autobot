@@ -1856,7 +1856,14 @@ function announceRegistry(abs, wasRows, by = "") {
   }
 }
 
-function emitAmbient(event = {}) {
+/**
+ * @param {object} event
+ * @param {object} [opts]
+ * @param {string} [opts.except] a sessionId to skip in the hook fan-out. For an event that is BOTH
+ *   one session's own (it goes in that session's feed and ledger through `emit`) AND everybody
+ *   else's business — `run.abandoned` is the case — the owner must not have its hook fired twice.
+ */
+function emitAmbient(event = {}, { except = null } = {}) {
   const e = { ...event, ts: Date.now(), ambient: true };
   ambient.push(e);
   if (ambient.length > AMBIENT_LIMIT) ambient.splice(0, ambient.length - AMBIENT_LIMIT);
@@ -1880,8 +1887,23 @@ function emitAmbient(event = {}) {
   // — but emit() downstream stamps fields onto whatever it is given, and one shared object stamped
   // by several sessions is the bug that would be invisible until two agents disagreed about which
   // session an event came from.
-  for (const s of sessions.values()) { try { fireHooks(s, { ...e }); } catch {} }
+  for (const s of ambientAudience(sessions.values(), except)) {
+    try { fireHooks(s, { ...e }); } catch {}
+  }
   return e;
+}
+
+/**
+ * WHO AN AMBIENT EVENT IS OFFERED TO. Pure, and separate from the loop, because "everyone except
+ * the one who already heard it" is the kind of condition that is wrong for months without anybody
+ * being able to point at it — and because the loop it came from cannot be driven from a test
+ * without a live session in the map.
+ *
+ * It is an OFFER, not a delivery: `fireHooks` fires only for a session that CARRIES the matching
+ * hook, so the real audience self-selects down from this list to whoever armed it.
+ */
+function ambientAudience(allSessions, except = null) {
+  return [...allSessions].filter((s) => s && (!except || s.sessionId !== except));
 }
 
 const ambientHistory = (limit = 100) => ambient.slice(-Math.max(1, Math.min(limit, AMBIENT_LIMIT)));
@@ -3154,7 +3176,26 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
     if (what === "status") {
       try {
         const ab = worklist.abandonmentOf(id);
-        if (ab) emit(s, { kind: "run.abandoned", ...ab });
+        if (ab) {
+          // THE OWNING SESSION, through emit: its feed, its ledger, its hooks. The ledger entry is
+          // why this is not simply swapped for the ambient call below — an accountability event
+          // that leaves no ledger record is the wrong trade to make for reach.
+          emit(s, { kind: "run.abandoned", ...ab });
+          // ...AND EVERY OTHER SESSION, because the one party who should hear an abandonment is the
+          // one who did not do it. The payload calls `accounted:false` the case most worth
+          // catching, and a manager or auditor is exactly the disinterested third party who should
+          // catch it — but session-scoped, the event reached only the interested party. Found and
+          // TESTED by systemview-8a (a probe abandonment at 17:05 while an auditor carried the
+          // hook: nothing arrived); their fallback was scanning run-*.json off disk.
+          //
+          // THIS IS NOT NOISY. `fireHooks` only fires for a session that CARRIES the hook, so
+          // going ambient self-selects the audience to whoever armed `run.abandoned` — the
+          // auditor — and reaches nobody else. `except` keeps the owner from hearing it twice.
+          emitAmbient(
+            { kind: "run.abandoned", ...ab, by: agent ? agent.id : s.projectCode, project: s.projectCode },
+            { except: s.sessionId }
+          );
+        }
       } catch {}
     }
   }, {
@@ -3951,7 +3992,7 @@ module.exports = {
   // nothing left answering" shape that cost the blank-code-panel hour. Anyone
   // who needs the store takes it from here, so the rename is one edit forever.
   EVENTS,
-  emitAmbient, ambientHistory, subscribeAmbient,
+  emitAmbient, ambientHistory, subscribeAmbient, ambientAudience, // ambientAudience: test seam — who an ambient event is offered to
   announceDocument, sweepDocuments, markBlock, releaseDocumentFires, documentFires,
   weights,
   loadSessionStore: loadStore,
