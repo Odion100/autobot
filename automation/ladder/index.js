@@ -34,30 +34,29 @@ export function createLadder({
   // is the stated direction.
   const T = { memory: 0.62, container: 0.55, item: 0.55, high: 0.75, margin: 0.04, ...thresholds };
 
-  // CONFIDENCE, not just a floor. The eval's worst failures were all the same shape: a borderline
-  // hit (just over threshold) trusted when a sibling scored almost the same — repeated listings
-  // whose embedded docs are near-identical, so the WRONG one answered confidently and vision never
-  // got a look. A clear win (>= T.high) is still trusted even if the runner-up is close; but a
-  // BORDERLINE win must separate from the pack by T.margin, or it is not trusted and the ladder
-  // falls through — to the next rung, and ultimately to the identify agent that disambiguates by
-  // looking. So "two listings score 0.67 and 0.66" stops being a confident wrong answer.
+  // CONFIDENCE, not just a floor — and SEPARATION decides even at the top of the range. The evals
+  // kept finding the same shape: two lexically-near candidates scoring almost the same, the WRONG
+  // one on top, trusted because it was "high", and vision never got a look. The first fix trusted
+  // any clear win (>= T.high) regardless of the runner-up — and that was exactly wrong for similar
+  // siblings: measured 2026-12-05, an axTree match returned "Acer Aspire A315-31-C33J" for an
+  // "Acer Aspire 3 Black" intent at 0.776 with a sibling right behind it, and the HN logo @0.796
+  // beat the real "new" link because both matched the "navigation bar" container phrase. Two things
+  // scoring within T.margin of each other means the query does NOT distinguish them — height does
+  // not rescue that. So:
+  //   • a real RUNNER-UP (another candidate over the floor) must be cleared by T.margin, at ANY
+  //     height — otherwise it is ambiguous and the ladder falls through to the identify agent, which
+  //     disambiguates by looking. This is what unstarves vision on the hard cases.
+  //   • a LONE candidate separates from nothing, so it stands on its own HEIGHT: it must clear the
+  //     midpoint from the floor to T.high. Below that it is "vaguely related, and the only thing
+  //     here" — the broad-container weak win (the whole laptop grid peaking at ~0.55) — and defers.
   const confident = (ranked, floor) => {
     const top = ranked && ranked[0] ? ranked[0].score : -1;
     if (top < floor) return false;
-    if (top >= T.high) return true; // a clear win is trusted even with a close runner-up
     const next = ranked && ranked[1] ? ranked[1].score : 0;
-    // BETWEEN THE FLOOR AND T.high A WIN MUST STAND ON ITS OWN HEIGHT, not only on separation.
-    // Measured 2026-12-05: on a broad container (the whole laptop grid) the best item match peaks
-    // at ~0.55 — barely over the floor — yet was trusted because the field was spread, so a
-    // margin over the runner-up existed. That "vaguely related, and it was there" win is the wrong
-    // item, and trusting it is also what starves vision (it never falls through). So require at
-    // least the midpoint from the floor to T.high; below it, NOT confident — the ladder falls
-    // through to a more specific container (the per-item card) and ultimately to the identify
-    // agent. At or above the midpoint, separation still decides: a real runner-up must be cleared
-    // by T.margin; a lone candidate that high stands on its own.
-    if (top < (floor + T.high) / 2) return false;
     const hasRunnerUp = next >= floor;
-    return hasRunnerUp ? top - next >= T.margin : true;
+    if (hasRunnerUp) return top - next >= T.margin; // separation decides, even above T.high
+    if (top >= T.high) return true; // a lone, clearly strong win stands alone
+    return top >= (floor + T.high) / 2; // a lone borderline win must clear the midpoint
   };
 
   // THE ITEM HALF, SCORED ON ITS OWN. A stored selector's doc is two-level — "container: purpose

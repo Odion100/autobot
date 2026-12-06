@@ -213,6 +213,26 @@ test("repeated siblings each resolve to their OWN element — a learned sibling 
   await memory.clear("127_0_0_1");
 });
 
+test("two lexically-identical siblings with no container to separate them DEFER to vision — ambiguity is not confidence (mechanism 2)", async () => {
+  // The storefront holds two identical "Add to cart" buttons. Asked for "add to cart" with NO
+  // container to disambiguate, the structural axTree rung sees two candidates scoring the SAME —
+  // a tie inside T.margin. Under the old rule the top one was trusted (it cleared T.high), which
+  // is how a lexically-near sibling answered for another. Now a tie is NOT confident: the ladder
+  // falls through to the identify agent, which disambiguates by looking, instead of guessing.
+  await memory.clear("127_0_0_1");
+  await driver.goto(`http://127.0.0.1:${PORT}/store`);
+  visionCalls = 0;
+  await assert.rejects(
+    () => ladder.resolve(driver, { item: "add to cart", type: "clickable" }),
+    (err) => {
+      assert.match(err.message, /could not resolve/);
+      return true;
+    }
+  );
+  assert.equal(visionCalls, 1, "the ambiguous tie reached vision instead of being resolved to the wrong sibling");
+  await memory.clear("127_0_0_1");
+});
+
 test("a dynamic hit whose ITEM half mismatches is not trusted even when the container match dominates past T.high (mechanism 1)", async () => {
   // The measured above-ceiling cross-match: a learned sibling's record matches a near-verbatim
   // container phrase so strongly the COMBINED score sails past T.high, while its element half is
