@@ -128,6 +128,10 @@ const EVENTS = [
   // machine that mysteriously crawls. Born from 2026-10-28: one CSS animation held the GPU at
   // ~110% for an evening, through two reboots, and nothing said so.
   { name: "perf.hot", what: "a shell process has been burning CPU — hot for ~45s of consecutive samples, announced once per process per cooldown; `pct` is of one core, `type` is gpu-process | renderer | utility | browser", fields: ["pct", "type", "pid", "sustainedSec"], values: { type: ["gpu-process", "renderer", "utility", "browser"] } },
+  // Ambient like perf.hot — the launcher owns app lifecycle, so a death is its to announce. The hub
+  // is collateral to any agent's port-scoped service kill (`lsof -ti:<port>` sweeps its registration
+  // socket), so "the dashboard went empty and nobody said why" needed a moment, not a silent log.
+  { name: "app.exited", what: "a shell-launched app exited (the systemview hub included). The launcher brings it back UNLESS the human stopped it or it is crash-looping. `deliberate` true = a Stop; false = it died — a crash, or a port-scoped kill from another service's restart sweeping the hub's socket. `respawning` says whether the launcher is bringing it back", fields: ["id", "code", "signal", "deliberate", "respawning"], values: { deliberate: ["true", "false"], respawning: ["true", "false"] } },
   // NOT LISTED: `hook.fired`. It is emitted (the receipt every hook writes to the feed) but it is
   // deliberately not hookable — a hook on it would deliver a pointer, which writes a receipt,
   // which fires the hook, at input-queue speed. hooks.fire() refuses the kind; leaving it out of
