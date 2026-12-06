@@ -25,6 +25,19 @@ const pidOf = (id) => launched.get(id) || null;
 function stopApp(id) {
   const pid = launched.get(id);
   if (!pid) return { error: "the shell did not launch this app — stop it in the app itself" };
+  // WHO ASKED — stamped before the kill. stopApp is the one in-shell path that SIGTERMs an app, and
+  // a recurrent hub death with no explanation needed this: the stack names which code path called
+  // it (the manage-UI `act`, a programmatic restart). Paired with the hub's own SIGTERM timestamp,
+  // a death with NO line here is an EXTERNAL kill — not the shell — which is how "does an agent's
+  // test run take the hub down" gets answered instead of guessed. Added 2026-12-06.
+  try {
+    const logDir = path.join(app.getPath("userData"), "logs");
+    fs.mkdirSync(logDir, { recursive: true });
+    fs.appendFileSync(
+      path.join(logDir, `${id}.log`),
+      `[launcher] ${id}: stopApp(pid ${pid}) called at ${new Date().toISOString()}\n${new Error("stopApp caller").stack}\n`,
+    );
+  } catch {}
   try {
     process.kill(-pid); // the group: detached spawn made the child its leader
   } catch {
