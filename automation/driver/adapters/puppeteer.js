@@ -41,11 +41,98 @@ export function opsOver({ ensurePage, requirePage }) {
     }, selector);
 
   return {
+    // CLICK — HIT-TEST, then dispatch BOUNDED, then VERIFY it landed. The old body was
+    // `await p.click(selector)`, and on an OAuth page mid-redirect that hung ~180s and NEVER
+    // physically clicked (measured 2026-12-06, DigitalOcean/Google login): puppeteer's page.click
+    // runs a `clickablePoint` CDP call that waits to the protocolTimeout ceiling when the element
+    // has no reachable point — a covered target has none (note f55a). So we do what page.click
+    // does, but we own every step and fail fast with WHY instead of hanging:
+    //   1. ask the page what is actually on top at the target's centre (elementFromPoint) — the
+    //      covered case is caught here in milliseconds rather than at the 180s ceiling;
+    //   2. dispatch at that verified point via the real mouse (it hit-tests like a human's click),
+    //      raced against a short timeout so a wedged CDP call fails in seconds;
+    //   3. read a one-shot witness to confirm a click event actually reached the target.
+    // The return REPORTS clicked-vs-not (his requirement: monitor whether the click happened), so a
+    // blocked click is a surfaced refusal — { dispatched:false, reason } — never a silent 180s stall.
     async click(selector) {
       const p = requirePage();
       await intoView(p, selector);
-      await p.click(selector);
-      return { clicked: selector };
+
+      const probe = await p.evaluate((sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return { ok: false, reason: `no element matches ${sel}` };
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height)
+          return { ok: false, reason: "the target has zero size (hidden or not laid out) — nothing to click" };
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight)
+          return { ok: false, reason: "the target's centre is outside the viewport after scrolling to it" };
+        const top = document.elementFromPoint(x, y);
+        // A child (icon inside a button) or a wrapper (clickable ancestor) still counts as a hit;
+        // an unrelated element on top is a real cover, which is exactly where page.click hangs.
+        if (!(top && (top === el || el.contains(top) || top.contains(el)))) {
+          const name = top
+            ? top.tagName.toLowerCase() + (top.id ? "#" + top.id : "")
+            : "nothing";
+          return {
+            ok: false,
+            reason: `the click point (${Math.round(x)},${Math.round(y)}) is covered by <${name}> — a click there would not reach the target`,
+            coveredBy: name,
+          };
+        }
+        // Arm a one-shot capture-phase witness: did a click actually reach the target?
+        window.__svClickFired = false;
+        const h = (e) => {
+          window.__svClickFired = !!(
+            el === e.target ||
+            el.contains(e.target) ||
+            (e.target && e.target.contains && e.target.contains(el))
+          );
+          document.removeEventListener("click", h, true);
+        };
+        document.addEventListener("click", h, true);
+        return { ok: true, x, y };
+      }, selector);
+
+      if (!probe.ok)
+        return { clicked: null, dispatched: false, landed: false, reason: probe.reason, coveredBy: probe.coveredBy };
+
+      const DISPATCH_TIMEOUT_MS = 10_000;
+      let timer;
+      try {
+        await Promise.race([
+          p.mouse.click(probe.x, probe.y),
+          new Promise((_, rej) => {
+            timer = setTimeout(
+              () =>
+                rej(
+                  new Error(
+                    `click did not dispatch within ${DISPATCH_TIMEOUT_MS}ms — the page is likely mid-navigation or the point is blocked`
+                  )
+                ),
+              DISPATCH_TIMEOUT_MS
+            );
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+
+      // A navigating click destroys the context before the witness can be read — that is itself
+      // proof the click did something, so an unreadable witness after a clean dispatch is "landed",
+      // never a failure.
+      let landed = true;
+      try {
+        landed = await p.evaluate(() => {
+          const fired = window.__svClickFired === true;
+          delete window.__svClickFired;
+          return fired;
+        });
+      } catch {
+        landed = true;
+      }
+      return { clicked: selector, dispatched: true, landed, x: probe.x, y: probe.y };
     },
 
     // HOVER — some things only appear or become clickable on hover (menus, tooltips). Routed
@@ -212,7 +299,11 @@ export default function puppeteerAdapter({
 
   const ensurePage = async () => {
     if (page) return page;
-    browser = await puppeteer.launch({ headless, args, ...launch });
+    // protocolTimeout is the per-CDP-command ceiling, and puppeteer's default is 180s — the exact
+    // length of the click hang. A 30s cap is the whole-browser backstop so ANY wedged command
+    // (hover, type, a read on a mid-navigation page) fails in 30s, not 3 minutes; navigation waits
+    // on events, not a blocking command, so goto is unaffected. Caller `launch` can still override.
+    browser = await puppeteer.launch({ headless, args, protocolTimeout: 30_000, ...launch });
     page = (await browser.pages())[0] || (await browser.newPage());
     followSpawnedTabs(browser, () => page, (np) => (page = np));
     return page;

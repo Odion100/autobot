@@ -160,10 +160,16 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
       const { selector, rung, info } = await resolveTarget(target);
       const d = ensureDriver();
       await drawEye(selector, rung, info);
-      const { delta } = await guardActing(() => withDelta(d, () => d.click(selector), { settleMs }));
-      state.lastAction = { verb: "click", selector, rung, changed: delta.changed };
+      const { result, delta } = await guardActing(() => withDelta(d, () => d.click(selector), { settleMs }));
+      // The adapter REPORTS whether the click physically landed (hit-tested, dispatched, witnessed)
+      // — carry that up so a blocked click is a surfaced refusal, not an invisible no-op. An older
+      // adapter that returns only { clicked } reads as dispatched (nothing says otherwise).
+      const dispatched = result ? result.dispatched !== false : true;
+      const landed = result ? result.landed : undefined;
+      const reason = result ? result.reason : undefined;
+      state.lastAction = { verb: "click", selector, rung, changed: delta.changed, dispatched, landed, reason };
       if (recording) recording.push({ verb: "click", target, selector, delta });
-      return { clicked: selector, rung, delta };
+      return { clicked: dispatched ? selector : null, rung, delta, dispatched, landed, reason };
     },
 
     // HOVER — reveal what only a hover shows. Wrapped in withDelta, so the menu/tooltip it

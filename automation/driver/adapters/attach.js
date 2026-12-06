@@ -36,7 +36,11 @@ export default function attachAdapter({
   const ensurePage = async () => {
     if (page && !page.isClosed()) return page;
     if (!browser || !browser.isConnected()) {
-      browser = await puppeteer.connect({ browserURL, defaultViewport: null });
+      // protocolTimeout: 30s — the LIVE hang site. The default is 180s, so a click (or any CDP
+      // command) that wedged on the co-driven tab mid-redirect sat for 3 minutes (measured
+      // 2026-12-06, DigitalOcean login). This caps every command on the attached browser; the
+      // click op above already fails much faster, this is the backstop for the rest.
+      browser = await puppeteer.connect({ browserURL, defaultViewport: null, protocolTimeout: 30_000 });
       // Children of the DRIVEN tab only — the opener check is what keeps his own tabs out.
       followSpawnedTabs(browser, () => page, (np) => (page = np));
     }
