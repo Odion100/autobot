@@ -8,6 +8,9 @@
 //   loopContext: domain          # standing context types this run carries (RFC-084 slice 9)
 //   nudgeIdleMin: 45             # this run's own idle clock — a long automation run is not
 //   nudgeCooldownMin: 60         #   nagged on the chat's default cadence
+//   nudgeCtxCeilingPct: 100      # this run's own context ceiling — context-maintenance must be
+//                                #   nudged to its last item PAST the default fill ceiling, because
+//                                #   finishing it is what triggers the compaction that relieves fill
 //   remindAtObjectives: true     # each turn names the objective the run is on
 //   ---
 //
@@ -75,12 +78,18 @@ const listOf = (fm, key) => {
 // no definition — the config layer's defaults stand underneath.
 function configFor(source, { file } = {}) {
   const f = file || fileFor(source);
-  if (!f) return { loopContext: null, nudgeIdleMin: null, nudgeCooldownMin: null, remindAtObjectives: false };
+  if (!f) return { loopContext: null, nudgeIdleMin: null, nudgeCooldownMin: null, nudgeCtxCeilingPct: null, remindAtObjectives: false };
   const fm = frontMatterOf(f);
   return {
     loopContext: listOf(fm, "loopContext"),
     nudgeIdleMin: intOf(fm, "nudgeIdleMin"),
     nudgeCooldownMin: intOf(fm, "nudgeCooldownMin"),
+    // THE CONTEXT CEILING, PER SKILL — the one knob context-maintenance needs. The chaser's default
+    // ceiling suppresses a nudge past (say) 65% fill, which is right for ordinary work: a nudge that
+    // late spends the context the agent needs to finish. But context-maintenance is the exception —
+    // its last item completing is what INITIATES the compaction, so it must keep being nudged ABOVE
+    // the default ceiling. A skill sets this to 100 to say "nudge me to the end regardless of fill".
+    nudgeCtxCeilingPct: intOf(fm, "nudgeCtxCeilingPct"),
     remindAtObjectives: boolOf(fm, "remindAtObjectives"),
   };
 }

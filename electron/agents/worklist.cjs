@@ -153,7 +153,7 @@ function save(owner, patch) {
     // because the chaser's stamp is bookkeeping and not movement: RFC-078's standing judge
     // (run-untouched-for-days) reads this field as "when did somebody move this", which is what
     // the comment above always promised it meant. Every ordinary write still stamps now.
-    const next = { owner, items: cur.items || [], source: cur.source, whiteboard: cur.whiteboard, session: cur.session, broughtIn: cur.broughtIn, status: cur.status, muted: cur.muted, repo: cur.repo, selfDirected: cur.selfDirected, attachments: cur.attachments, nudges: cur.nudges, brief: cur.brief, idleMin: cur.idleMin, cooldownMin: cur.cooldownMin, ...patch, updatedAt: Number(patch && patch.updatedAt) > 0 ? Number(patch.updatedAt) : Date.now() };
+    const next = { owner, items: cur.items || [], source: cur.source, whiteboard: cur.whiteboard, session: cur.session, broughtIn: cur.broughtIn, status: cur.status, muted: cur.muted, repo: cur.repo, selfDirected: cur.selfDirected, attachments: cur.attachments, nudges: cur.nudges, brief: cur.brief, idleMin: cur.idleMin, cooldownMin: cur.cooldownMin, ctxCeilingPct: cur.ctxCeilingPct, ...patch, updatedAt: Number(patch && patch.updatedAt) > 0 ? Number(patch.updatedAt) : Date.now() };
     if (!next.source) delete next.source;
     if (!next.whiteboard) delete next.whiteboard;
     if (!next.session) delete next.session;
@@ -590,6 +590,7 @@ function writeRun(id, session, items, source, { selfDirected, brief } = {}) {
       const rc = require("./runConfig.cjs").configFor(source);
       if (rc.nudgeIdleMin) cadence.idleMin = rc.nudgeIdleMin;
       if (rc.nudgeCooldownMin) cadence.cooldownMin = rc.nudgeCooldownMin;
+      if (rc.nudgeCtxCeilingPct) cadence.ctxCeilingPct = rc.nudgeCtxCeilingPct;
     } catch {}
   }
   save(owner, {
@@ -1255,6 +1256,10 @@ function all() {
         // matter. null when the source declared none; the nudge falls through to the global clock.
         idleMin: Number(r.idleMin) > 0 ? Number(r.idleMin) : null,
         cooldownMin: Number(r.cooldownMin) > 0 ? Number(r.cooldownMin) : null,
+        // THE RUN'S OWN CONTEXT CEILING — context-maintenance sets this to 100 so it keeps being
+        // nudged to its last item past the default fill ceiling (finishing it triggers compaction).
+        // null when the source declared none; the nudge falls through to the global ceiling.
+        ctxCeilingPct: Number(r.ctxCeilingPct) > 0 ? Number(r.ctxCeilingPct) : null,
       });
     } catch {}
   }

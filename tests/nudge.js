@@ -171,6 +171,31 @@ assert.ok(pick({}, { ctxPct: 40 }), "40% has room");
 assert.ok(pick({}, { ctxPct: null }), "an unknown context must not be treated as a full one");
 ok("the ceiling refuses a full session, and an unknown context is not a full one");
 
+// ---- 4b. THE CEILING IS PER-RUN — context-maintenance nudges to its end past the default --------
+// The gate moved from a global early return into the filter (same move slice 10 made for the idle
+// clock), so a run whose skill set `nudgeCtxCeilingPct` is judged against THAT. This is the whole
+// point of the change: context-maintenance must keep being nudged to its last item ABOVE the
+// default ceiling, because finishing it is what triggers the compaction that relieves the fill.
+assert.equal(pick({}, { ctxPct: 85 }), null, "a run with no ceiling of its own still obeys the default (70)");
+assert.ok(pick({ ctxCeilingPct: 100 }, { ctxPct: 85 }), "a run that declared a ceiling of 100 is nudged at 85%");
+assert.ok(pick({ ctxCeilingPct: 100 }, { ctxPct: 98 }), "…and at 98% — context-maintenance nudges to completion regardless of fill");
+assert.equal(pick({ ctxCeilingPct: 50 }, { ctxPct: 60 }), null, "a run can also set a LOWER ceiling than the default, and it is honored");
+assert.ok(pick({ ctxCeilingPct: 0 }, { ctxPct: 40 }), "0/absent ctxCeilingPct on a run falls through to the default");
+ok("the context ceiling is per-run: a skill's own nudgeCtxCeilingPct overrides the chaser default");
+
+// AND IT IS STAMPED AT BIRTH from the skill's front matter, the same path idleMin/cooldownMin take.
+// context-maintenance ships `nudgeCtxCeilingPct: 100`, so a real run opened for it carries 100 and
+// `all()` ships it — the field the selector above reads is not a test fixture, it is on disk.
+{
+  worklist.writeRun("cm1", "session:sv:1", [{ text: "square the list", state: "active" }], "skill:context-maintenance");
+  const r = worklist.all().find((x) => x.owner === "run:cm1");
+  assert.equal(r.ctxCeilingPct, 100, "a context-maintenance run is born carrying its skill's ceiling of 100");
+  worklist.writeRun("ord1", "session:sv:1", [{ text: "a", state: "active" }], "skill:does-not-exist");
+  const o = worklist.all().find((x) => x.owner === "run:ord1");
+  assert.equal(o.ctxCeilingPct, null, "a skill that declares none carries null, falling through to the chaser default");
+  ok("the per-run ceiling is stamped at birth from the skill's front matter and survives in all()");
+}
+
 // ---- 5. THE NUDGE IS THE BRIEFING ---------------------------------------------------------------
 const text = pick().text;
 assert.ok(text.includes("the thing it stopped on"), "it must name the item left active");

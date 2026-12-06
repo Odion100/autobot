@@ -380,13 +380,26 @@ function pickNudge({ runs = [], session = "", now = Date.now(), quietMin = 0, ct
   const cfg = settings || readSettings();
   if (!cfg.on) return null;
   if (!cfg.giveUpAfter) return null; // 0 = no cycle length = the feature is off by that knob
-  // ctxPct is ABSENT until a usage report has arrived, and absent must not mean "full" — a session
-  // that has not reported yet is early, which is the safest time to nudge.
-  if (ctxPct != null && Number(ctxPct) > cfg.ctxCeilingPct) return null;
+  // THE CONTEXT CEILING IS NO LONGER A GLOBAL EARLY RETURN — it moved into the filter below, the
+  // same move RFC-084 slice 10 made for the idle clock and for the same reason: one global gate
+  // cannot honor two ceilings. The chaser's default ceiling suppresses a nudge past (say) 65% fill
+  // — right for ordinary work, where a late nudge spends the context the agent needs to finish. But
+  // context-maintenance is the exception: finishing its LAST item is what triggers the compaction
+  // that relieves the fill, so it declares `nudgeCtxCeilingPct: 100` and must keep being nudged
+  // above the default ceiling. A global early return here meant the one run that most needed the
+  // nudge was the one it suppressed — an agent stuck at 4-of-6 in context-maintenance, past 65%,
+  // never pushed to the item that would have let the session compact. The per-run ceiling below
+  // fixes exactly that; `ctxPct` is still ABSENT until a usage report arrives, and absent must not
+  // read as "full" — a session that has not reported is early, the safest time to nudge.
 
   const candidates = (runs || []).filter((r) => {
     if (!r || !sameAgent(r.session, session)) return false;
     if (!sourceCounts(r.source, cfg.sources)) return false;
+    // THE RUN'S OWN CONTEXT CEILING, falling back to the chaser default. A run whose skill set
+    // `nudgeCtxCeilingPct` is judged against THAT; everything else against `cfg.ctxCeilingPct`, so
+    // ordinary runs behave exactly as before while context-maintenance nudges to its end.
+    const ceiling = Number(r.ctxCeilingPct) > 0 ? Number(r.ctxCeilingPct) : cfg.ctxCeilingPct;
+    if (ctxPct != null && Number(ctxPct) > ceiling) return false;
     // RFC-084 slice 10 — THE RUN'S OWN CLOCK FIRST. A run whose skill/job declared its cadence is
     // judged idle against THAT, not the chat's default — a long automation run asked to be left
     // alone for 45 minutes, and the global idleMin must not overrule what its own definition said.
