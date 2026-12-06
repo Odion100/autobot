@@ -138,13 +138,28 @@ export function createLadder({
       if (found.length) {
         const ranked = await memory.searchLive(
           domain,
-          found.map((c) => ({ text: c.innerText.slice(0, 500), meta: { selector: c.selector } })),
+          found.map((c) => ({ text: c.innerText.slice(0, 500), meta: { selector: c.selector, repeatedSibling: !!c.repeatedSibling } })),
           target.container,
-          2
+          6
         );
-        trail.push({ rung: "structural", step: "containers", hits: ranked.length, top: ranked[0]?.score ?? null });
-        for (const r of ranked) {
-          if (r.score < T.container) break;
+        // CONTAINERS BREAK DOWN TO CONTAINERS — his model: a container is supposed to get you
+        // DOWN to the element, not stop at a broad group holding three listings. The container
+        // script already emits each repeated sub-listing as its own candidate; the ranking is
+        // where the descent happens. Within the confidence band, a SPECIFIC sub-container (a
+        // repeated sibling, or simply a longer/more-nested selector) is preferred over the broad
+        // group it sits in — because the item lives in the one listing, and matching inside the
+        // broad group grabs whichever sibling's item comes first. Outside the band, score wins.
+        const viable = ranked.filter((r) => r.score >= T.container);
+        viable.sort((a, b) => {
+          if (Math.abs(a.score - b.score) < 0.08) {
+            const sib = (b.meta.repeatedSibling ? 1 : 0) - (a.meta.repeatedSibling ? 1 : 0);
+            if (sib) return sib;
+            return (b.meta.selector || "").length - (a.meta.selector || "").length; // more specific first
+          }
+          return b.score - a.score;
+        });
+        trail.push({ rung: "structural", step: "containers", hits: viable.length, top: viable[0]?.score ?? null, specific: viable[0]?.meta.repeatedSibling || false });
+        for (const r of viable) {
           const items = await driver.readDom({
             mode: "interactive",
             containers: [{ selector: r.meta.selector, containerNumber: 1 }],
