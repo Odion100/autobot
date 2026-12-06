@@ -149,6 +149,12 @@ mcp.schema("Automation", {
     input: { on: { type: "boolean" } },
     required: [],
   },
+  learnFromUser: {
+    description:
+      "Toggle the LEARN-FROM-USER recorder: while on, the human's own clicks/types on the co-driven (pane) page are learned as the domain's memory, so a resolve the agent got wrong — corrected by the person reaching for the right thing — teaches the domain. The engine's own acts are excluded. { on: false } stops it.",
+    input: { on: { type: "boolean", description: "default true" } },
+    required: [],
+  },
   recording: { description: "The current recording, if any.", input: {}, required: [] },
   replay: {
     description: "Replay a recording as the regression — each live delta diffed against the recorded one. Defaults to the current recording.",
@@ -231,6 +237,7 @@ mcp.serve("autobot-mcp", {
     "Automation.screenshot",
     "Automation.domainContext",
     "Automation.eye",
+    "Automation.learnFromUser",
     "Automation.record",
     "Automation.recording",
     "Automation.replay",

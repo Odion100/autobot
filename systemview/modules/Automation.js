@@ -115,6 +115,14 @@ export default {
     return await active().eye(on);
   },
 
+  // Learn from the USER — toggle the recorder that watches the human's own clicks/types on the
+  // co-driven page and learns each as memory. The fix for "a corrected resolve teaches nothing":
+  // when the agent resolves wrong and the person reaches for the right thing, the right thing is
+  // what gets learned. Most useful in interactive (pane) mode, where a human is actually driving.
+  async learnFromUser({ on = true } = {}) {
+    return await active().learnFromUser(on);
+  },
+
   // Record a run; replay it later as the regression — recorded deltas are the expectations.
   async record({ on = true } = {}) {
     return active().record(on);

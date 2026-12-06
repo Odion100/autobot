@@ -26,8 +26,11 @@ export const DRIVER_OPS = [
 
 // Optional operations — a driver is complete without them; when an adapter carries one it
 // passes through. `overlay` is the eye (slice 8): drawing on the page is not something the
-// ladder NEEDS, so it is not on the required interface.
-export const OPTIONAL_OPS = ["overlay"];
+// ladder NEEDS, so it is not on the required interface. `watchUserActs`/`unwatchUserActs` are the
+// learn-from-user recorder: a co-driven (attach) page reports the human's own clicks so a
+// corrected resolve teaches the domain — headless launch adapters carry it too, which is what
+// lets the recorder be tested without a real shell.
+export const OPTIONAL_OPS = ["overlay", "watchUserActs", "unwatchUserActs"];
 
 export function createDriver(adapter, { name } = {}) {
   if (!adapter || typeof adapter !== "object")

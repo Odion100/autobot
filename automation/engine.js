@@ -26,6 +26,63 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
   const state = { adapter, headless, startedAt: null, lastAction: null, eye: false };
   let recording = null; // when set, every verb appends { verb, target, delta } — the regression
 
+  // LEARN FROM THE USER. When on, the driver reports the human's own clicks/types on the co-driven
+  // page and the engine learns them — so an agent's wrong resolve, corrected by the person reaching
+  // for the right thing, teaches the domain. `acting` is the guard that keeps the engine's OWN acts
+  // out: a CDP click is a trusted event the page cannot tell from a human's, so the engine marks
+  // itself acting and HOLDS that mark briefly after each act, because the page→Node report is async.
+  let acting = false;
+  let watchingUser = false;
+  const guardActing = async (fn) => {
+    acting = true;
+    try {
+      return await fn();
+    } finally {
+      // hold past the async report round-trip; engine acts are deliberate and spaced, so a 150ms
+      // window never swallows a genuine user action that matters
+      setTimeout(() => {
+        acting = false;
+      }, 150);
+    }
+  };
+
+  const learnUserAct = async (rec) => {
+    if (acting || !driver || !rec || !rec.selector) return; // the engine's own act is not the user's
+    try {
+      const { default: memory } = await import("./memory/index.js");
+      const domain = memory.parseDomain(driver.url());
+      if (!domain) return;
+      let anchors = "";
+      try {
+        anchors =
+          (await driver.readDom({
+            mode: "anchors",
+            op: "derive",
+            container: rec.containerSel,
+            subSelector: rec.subSelector,
+            targetSelector: rec.selector,
+          })) || "";
+      } catch {}
+      await memory.saveSelectors(domain, [
+        {
+          elementName: rec.text || rec.selector,
+          elementFunctionality: `${rec.type} — ${rec.text || rec.tag}`.trim(),
+          containerName: rec.containerSel,
+          containerFunctionality: "",
+          container: rec.containerSel,
+          subSelector: rec.subSelector || "",
+          anchors,
+          selector: rec.selector,
+          type: rec.type,
+          positionRefresh: "dynamic",
+          usage: 1,
+          source: "user", // learned by watching the human, not by resolving — the honest provenance
+        },
+      ]);
+      state.lastAction = { verb: "learn-from-user", selector: rec.selector, name: rec.text || undefined };
+    } catch {}
+  };
+
   // The eye — OFF by default. When on, every acting verb draws what it resolved (box, click
   // point, rung) on the live page before acting. A draw failure never blocks the action.
   const drawEye = async (selector, rung, info) => {
@@ -103,7 +160,7 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
       const { selector, rung, info } = await resolveTarget(target);
       const d = ensureDriver();
       await drawEye(selector, rung, info);
-      const { delta } = await withDelta(d, () => d.click(selector), { settleMs });
+      const { delta } = await guardActing(() => withDelta(d, () => d.click(selector), { settleMs }));
       state.lastAction = { verb: "click", selector, rung, changed: delta.changed };
       if (recording) recording.push({ verb: "click", target, selector, delta });
       return { clicked: selector, rung, delta };
@@ -115,7 +172,7 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
       const { selector, rung, info } = await resolveTarget(target);
       const d = ensureDriver();
       await drawEye(selector, rung, info);
-      const { delta } = await withDelta(d, () => d.hover(selector), { settleMs });
+      const { delta } = await guardActing(() => withDelta(d, () => d.hover(selector), { settleMs }));
       state.lastAction = { verb: "hover", selector, rung, changed: delta.changed };
       if (recording) recording.push({ verb: "hover", target, selector, delta });
       return { hovered: selector, rung, delta };
@@ -135,7 +192,7 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
       // placeholder, the return carries no text, and a substituted type is marked so a watcher
       // knows a credential was used without seeing it.
       const resolved = credentials.resolve(d.url(), text);
-      const { delta } = await withDelta(d, () => d.type(selector, resolved.text), { settleMs });
+      const { delta } = await guardActing(() => withDelta(d, () => d.type(selector, resolved.text), { settleMs }));
       state.lastAction = { verb: "type", selector, rung, changed: delta.changed, credential: resolved.substituted.length > 0 };
       if (recording) recording.push({ verb: "type", target, text, selector, delta }); // placeholder, never the secret
       return { typed: selector, rung, delta, credential: resolved.substituted.length > 0 };
@@ -149,7 +206,7 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
       const { selector, rung, info } = await resolveTarget(t);
       const d = ensureDriver();
       await drawEye(selector, rung, info);
-      const { result, delta } = await withDelta(d, () => d.select(selector, option), { settleMs });
+      const { result, delta } = await guardActing(() => withDelta(d, () => d.select(selector, option), { settleMs }));
       state.lastAction = { verb: "select", selector, rung, option, changed: delta.changed };
       if (recording) recording.push({ verb: "select", target, option, selector, delta });
       return { selected: selector, option: result && result.option, rung, delta };
@@ -159,7 +216,7 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
     // any acting verb: the delta (often a navigation) is the result.
     async press(key, { settleMs } = {}) {
       const d = ensureDriver();
-      const { delta } = await withDelta(d, () => d.press(key), { settleMs });
+      const { delta } = await guardActing(() => withDelta(d, () => d.press(key), { settleMs }));
       state.lastAction = { verb: "press", key, changed: delta.changed };
       if (recording) recording.push({ verb: "press", key, delta });
       return { pressed: key, delta };
@@ -191,6 +248,25 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
         } catch {}
       }
       return { eye: state.eye };
+    },
+
+    // LEARN FROM THE USER — toggle the recorder. On: the driver reports the human's own
+    // clicks/types on the co-driven page and each becomes the domain's memory, guarded from the
+    // engine's own acts. This is the fix for "a corrected resolve teaches nothing": when the agent
+    // picks wrong and the person reaches for the right thing, the right thing is what gets learned.
+    // A bare adapter without the watcher refuses honestly rather than pretending to record.
+    async learnFromUser(on = true) {
+      const d = ensureDriver();
+      if (typeof d.watchUserActs !== "function")
+        return { learning: false, reason: "this adapter does not carry the user-act watcher" };
+      if (on && !watchingUser) {
+        await d.watchUserActs(learnUserAct);
+        watchingUser = true;
+      } else if (!on && watchingUser) {
+        if (typeof d.unwatchUserActs === "function") await d.unwatchUserActs();
+        watchingUser = false;
+      }
+      return { learning: watchingUser };
     },
 
     // ---- replay as regression: the recorded deltas are the expected deltas ----

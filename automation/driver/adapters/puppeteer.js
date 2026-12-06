@@ -10,6 +10,7 @@ import deltaScript from "../pageScripts/delta.js";
 import overlayScript from "../pageScripts/overlay.js";
 import presentScript from "../pageScripts/present.js";
 import labelScript from "../pageScripts/label.js";
+import captureUserScript from "../pageScripts/captureUser.js";
 
 // FOLLOW A SPAWNED TAB. A click on a target=_blank link puts the action's consequence in a
 // child tab — staying on the opener means driving a page the story has left (measured
@@ -157,6 +158,33 @@ export function opsOver({ ensurePage, requirePage }) {
     // ignores it by its data-autobot-overlay root.
     async overlay(options = {}) {
       return await requirePage().evaluate(overlayScript, options);
+    },
+
+    // Optional op — learn from the user. Exposes a Node callback the page reports to, then installs
+    // the capture-phase listeners (now, and on every future navigation). The callback round-trips
+    // asynchronously, which is exactly why the engine's acting-guard holds briefly AFTER its own
+    // act — a CDP click is a trusted event and otherwise indistinguishable from the human's.
+    async watchUserActs(onAct) {
+      const p = requirePage();
+      try {
+        await p.exposeFunction("__sv_onUserAct", (rec) => {
+          try {
+            onAct(rec);
+          } catch {}
+        });
+      } catch {
+        /* already exposed on this page — fine, re-installing the listener below is enough */
+      }
+      await p.evaluateOnNewDocument(captureUserScript); // survive navigations
+      await p.evaluate(captureUserScript); // and the current document
+      return { watching: true };
+    },
+
+    async unwatchUserActs() {
+      try {
+        await requirePage().evaluate(() => window.__sv_captureOff && window.__sv_captureOff());
+      } catch {}
+      return { watching: false };
     },
 
     async screenshot({ fullPage = false, selector, path } = {}) {
