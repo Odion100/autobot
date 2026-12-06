@@ -212,3 +212,67 @@ test("repeated siblings each resolve to their OWN element — a learned sibling 
   }
   await memory.clear("127_0_0_1");
 });
+
+test("a successful identify is the last resort, and its rich judgment becomes memory — the next visit is a cheap hit", async () => {
+  // The SUCCESS path of the vision rung: the identify agent LOOKS and returns a semantic name,
+  // what the element does, and its own static/dynamic call. That judgment must be SAVED as the
+  // domain's memory (not overwritten by the raw intent and a hard-coded "dynamic"), so the second
+  // visit resolves from memory without the agent being consulted again. This is the agent-native
+  // intelligence's whole payoff, and it is deterministic with a stub standing in for the agent.
+  await memory.clear("127_0_0_1");
+  await driver.goto(`http://127.0.0.1:${PORT}/store`);
+  let richCalls = 0;
+  const richLadder = createLadder({
+    vision: {
+      // Stands in for the identify SUB-AGENT: it looks at the live page, picks the add-to-cart
+      // button, and returns the rich record a real agent returns — a distinguishing name, what it
+      // does, and a static/dynamic judgment (static here, so the next visit is a trusted hit).
+      identify: async ({ driver }) => {
+        richCalls++;
+        const items = await driver.readDom({
+          mode: "interactive",
+          containers: [{ selector: "#listings", containerNumber: 1 }],
+        });
+        const btn = items.find((i) => i.innerText === "Add to cart");
+        return {
+          selector: btn.selector,
+          subSelector: btn.subSelector,
+          container: btn.container,
+          elementName: "Puree dog food — Add to cart",
+          elementFunctionality: "adds the puree dog food to the cart",
+          positionRefresh: "static",
+          type: "clickable",
+          rung: "vision",
+        };
+      },
+    },
+  });
+
+  // An intent memory and structure both miss on, so the ladder falls through to the agent.
+  const hit = await richLadder.resolve(driver, {
+    container: "the checkout flow nobody mapped",
+    item: "the gift-wrap toggle that was never built",
+    type: "clickable",
+  });
+  assert.equal(hit.rung, "vision", `vision answered after memory + structure missed (trail: ${JSON.stringify(hit.trail)})`);
+  assert.equal(richCalls, 1, "the agent was consulted exactly once");
+
+  // The agent's judgment is what got saved — not the intent text, not a hard-coded "dynamic".
+  const saved = await memory.getSelectors("127_0_0_1");
+  const learned = saved.find((s) => s.selector === hit.selector);
+  assert.ok(learned, "the identified element became the domain's memory");
+  assert.equal(learned.elementName, "Puree dog food — Add to cart", "the agent's name was saved, not the raw intent");
+  assert.equal(learned.positionRefresh, "static", "the agent's static/dynamic call was saved, not a hard-coded dynamic");
+  assert.ok(learned.anchors !== undefined, "anchors were derived for the identified element");
+
+  // THE LOOP CLOSES: a natural intent that matches the agent's learned name now resolves from
+  // memory, and the agent is NOT consulted a second time — the expensive look happened once.
+  const again = await richLadder.resolve(driver, {
+    container: "the puree dog food listing",
+    item: "add the dog food to the cart",
+    type: "clickable",
+  });
+  assert.equal(again.rung, "memory", `the learned identification answers from memory (trail: ${JSON.stringify(again.trail)})`);
+  assert.equal(richCalls, 1, "the agent was never consulted again — one look, then cheap memory");
+  await memory.clear("127_0_0_1");
+});
