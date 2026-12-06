@@ -365,18 +365,22 @@ export function createLadder({
         targetSelector: hit.selector,
       });
     }
+    // A RICH HIT CARRIES THE INTELLIGENCE — when the identify agent resolved it, the semantic
+    // name, what it does, and the static/dynamic judgment come FROM the agent and must be saved,
+    // not overwritten by the raw intent and a hard-coded "dynamic". A structural/container hit
+    // has none of those, so it falls back to the intent text and dynamic, exactly as before.
     await memory.saveSelectors(domain, [
       {
-        elementName: target.item || target.intent || hit.innerText || hit.selector,
-        elementFunctionality: target.item || target.intent || "",
-        containerName: target.container || "",
-        containerFunctionality: target.container || "",
+        elementName: hit.elementName || target.item || target.intent || hit.innerText || hit.selector,
+        elementFunctionality: hit.elementFunctionality || target.item || target.intent || "",
+        containerName: hit.containerName || target.container || "",
+        containerFunctionality: hit.containerFunctionality || target.container || "",
         container: hit.container,
         subSelector: hit.subSelector || "",
         anchors: anchors || "",
         selector: hit.selector,
         type: hit.type || target.type || "",
-        positionRefresh: "dynamic",
+        positionRefresh: hit.positionRefresh || "dynamic",
         usage: 1,
       },
     ]);

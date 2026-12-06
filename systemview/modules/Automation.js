@@ -4,14 +4,22 @@
 // on the first verb and runs headless — the interactive pane (slice 7) is a different consumer
 // of the same engine, not a different engine.
 import { createEngine } from "../../automation/engine.js";
+import { createLadder } from "../../automation/ladder/index.js";
+import createIdentifier from "../../automation/identify.js";
 import memory from "../../automation/memory/index.js";
 
 const HEADLESS = process.env.AUTOMATION_HEADLESS !== "0";
 
+// THE IDENTIFY SUB-AGENT IS MOUNTED HERE, on the live service — this is where the agent-native
+// last resort belongs (the harness's auth, not the unit tests). One ladder, shared across every
+// engine: resolve(driver, …) takes the driver as an argument, so the resolver holds no per-engine
+// state. On a memory+structure miss the ladder calls the identify agent, which looks and learns.
+const resolver = createLadder({ vision: createIdentifier() });
+
 // THE DRIVER IS SWAPPABLE AT THE FRONT DOOR — one headless engine per adapter, created lazily,
 // one of them active. Automation.adapter({ name }) is how a caller mounts the other hands; the
 // verbs above never change shape.
-const engines = { puppeteer: createEngine({ headless: HEADLESS }) };
+const engines = { puppeteer: createEngine({ headless: HEADLESS, resolver }) };
 let headlessName = "puppeteer";
 
 // TWO MODES, ONE ENGINE SHAPE. The headless run is the floor; the INTERACTIVE mode on top stages
@@ -128,7 +136,7 @@ export default {
   async adapter({ name } = {}) {
     if (!name || !["puppeteer", "playwright"].includes(name))
       throw new Error('Automation.adapter: { name } is "puppeteer" or "playwright"');
-    if (!engines[name]) engines[name] = createEngine({ adapter: name, headless: HEADLESS });
+    if (!engines[name]) engines[name] = createEngine({ adapter: name, headless: HEADLESS, resolver });
     headlessName = name;
     return { adapter: name };
   },
@@ -178,6 +186,7 @@ export default {
     const attached = createEngine({
       adapter: "attach",
       adapterOptions: { browserURL: staged.cdp, matchUrl: url },
+      resolver, // the interactive pane resolves on a miss too — the identify agent looks at his live tab
     });
     await attached.goto(url); // attach to the staged tab (already on the url — finding it IS the attach)
     if (eyeWasOn) await attached.eye(true);
