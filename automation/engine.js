@@ -256,6 +256,7 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
     // picks wrong and the person reaches for the right thing, the right thing is what gets learned.
     // A bare adapter without the watcher refuses honestly rather than pretending to record.
     async learnFromUser(on = true) {
+      if (!on && !watchingUser) return { learning: false }; // nothing to stop — never start a browser to turn OFF
       const d = ensureDriver();
       if (typeof d.watchUserActs !== "function")
         return { learning: false, reason: "this adapter does not carry the user-act watcher" };
