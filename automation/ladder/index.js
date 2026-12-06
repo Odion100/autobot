@@ -44,9 +44,39 @@ export function createLadder({
   const confident = (ranked, floor) => {
     const top = ranked && ranked[0] ? ranked[0].score : -1;
     if (top < floor) return false;
-    if (top >= T.high) return true;
+    if (top >= T.high) return true; // a clear win is trusted even with a close runner-up
     const next = ranked && ranked[1] ? ranked[1].score : 0;
-    return top - next >= T.margin;
+    // BETWEEN THE FLOOR AND T.high A WIN MUST STAND ON ITS OWN HEIGHT, not only on separation.
+    // Measured 2026-12-05: on a broad container (the whole laptop grid) the best item match peaks
+    // at ~0.55 — barely over the floor — yet was trusted because the field was spread, so a
+    // margin over the runner-up existed. That "vaguely related, and it was there" win is the wrong
+    // item, and trusting it is also what starves vision (it never falls through). So require at
+    // least the midpoint from the floor to T.high; below it, NOT confident — the ladder falls
+    // through to a more specific container (the per-item card) and ultimately to the identify
+    // agent. At or above the midpoint, separation still decides: a real runner-up must be cleared
+    // by T.margin; a lone candidate that high stands on its own.
+    if (top < (floor + T.high) / 2) return false;
+    const hasRunnerUp = next >= floor;
+    return hasRunnerUp ? top - next >= T.margin : true;
+  };
+
+  // THE ITEM HALF, SCORED ON ITS OWN. A stored selector's doc is two-level — "container: purpose
+  // → element: purpose" — and searchSelectors scores the whole thing against "container → item".
+  // On a listing/nav the CONTAINER phrase can dominate: a sibling's record matches the shared
+  // container so strongly the combined score sails past T.high while its ELEMENT half is the wrong
+  // item (measured 2026-12-05: quotes "world tag" → learned Einstein-author @0.915; HN "comments"
+  // → learned "new" @0.825). The combined score cannot see that mismatch; this scores ONLY the
+  // item intent against ONLY the stored element half, so the mismatch becomes visible. Returns
+  // null when there is no item intent or no element text to separate on (a container-only target),
+  // leaving the combined floor to decide.
+  const itemHalfScore = async (domain, hit, target) => {
+    const itemIntent = target.item || target.intent || "";
+    const elementText = `${hit.meta.elementName || ""}: ${hit.meta.elementFunctionality || ""}`
+      .replace(/^:\s*/, "")
+      .trim();
+    if (!itemIntent || !elementText) return null;
+    const res = await memory.searchLive(domain, [{ text: elementText, meta: {} }], itemIntent, 1);
+    return res && res[0] ? res[0].score : null;
   };
 
   // ---- rung 1: memory ----
@@ -54,18 +84,34 @@ export function createLadder({
     const query = describe(target);
     const hits = await memory.searchSelectors(domain, query, 3, target.type ? { type: target.type } : {});
     trail.push({ rung: "memory", query, hits: hits.length, top: hits[0]?.score ?? null, next: hits[1]?.score ?? null });
-    // REPEATED-SIBLING GUARD. The eval's worst bug: on a listing page every per-item record embeds
-    // almost identically, so a single learned sibling answers for ALL of them and heals to the
-    // WRONG element — measured, a cat intent resolving to the learned dog button at score 0.676. A
-    // margin cannot catch it: with one stored sibling there is no runner-up to separate from. The
-    // real tell is the SCORE. A DYNAMIC record is per-item, so it only answers on a STRONG match
-    // (>= T.high); a borderline score (0.62–0.75) means "a DIFFERENT item's record", and memory
-    // ABSTAINS so the live container/structural rungs (and the identify agent) resolve the right
-    // sibling fresh. STATIC hits (nav, a fixed control) are unique — a moderate match is fine, so
-    // they keep the lower T.memory floor and never hit this guard.
-    if (hits[0] && hits[0].meta.positionRefresh !== "static" && hits[0].score < T.high) {
-      trail.push({ rung: "memory", abstain: `dynamic hit ${hits[0].score.toFixed(3)} < ${T.high} — a sibling's record, resolving live` });
-      return null;
+    // REPEATED-SIBLING GUARD — a dynamic hit must be confident on BOTH halves. On a listing page
+    // every per-item record embeds almost identically, so a single learned sibling can answer for
+    // another and heal to the WRONG element. Two shapes of that bug, two conditions, and a dynamic
+    // hit is trusted only when it clears both:
+    //   (a) the COMBINED score reaches T.high. A borderline 0.62–0.75 means "a DIFFERENT item's
+    //       record" — measured, a cat intent resolving to the learned dog button at 0.676, with no
+    //       runner-up for a margin to catch. Below T.high, abstain.
+    //   (b) the ITEM half independently reaches T.item. The container phrase can dominate the
+    //       combined score past T.high while the element half is the wrong item (quotes "world
+    //       tag" → Einstein-author @0.915 combined; HN "comments" → "new" @0.825). The combined
+    //       score is blind to that; itemHalfScore is not.
+    // Either miss and memory ABSTAINS, so the live container/structural rungs (and the identify
+    // agent) resolve the right sibling fresh. STATIC hits (nav, a fixed control) are unique — a
+    // moderate match is fine, so they keep the lower T.memory floor and never reach this guard.
+    if (hits[0] && hits[0].meta.positionRefresh !== "static") {
+      const combined = hits[0].score;
+      const itemScore = await itemHalfScore(domain, hits[0], target);
+      const belowCombined = combined < T.high;
+      const belowItem = itemScore !== null && itemScore < T.item;
+      if (belowCombined || belowItem) {
+        trail.push({
+          rung: "memory",
+          abstain: `dynamic hit not confident on both halves — a sibling's record, resolving live`,
+          combined: Number(combined.toFixed(3)),
+          item: itemScore === null ? null : Number(itemScore.toFixed(3)),
+        });
+        return null;
+      }
     }
     for (const hit of hits) {
       if (hit.score < T.memory) break;

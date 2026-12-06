@@ -213,6 +213,59 @@ test("repeated siblings each resolve to their OWN element — a learned sibling 
   await memory.clear("127_0_0_1");
 });
 
+test("a dynamic hit whose ITEM half mismatches is not trusted even when the container match dominates past T.high (mechanism 1)", async () => {
+  // The measured above-ceiling cross-match: a learned sibling's record matches a near-verbatim
+  // container phrase so strongly the COMBINED score sails past T.high, while its element half is
+  // the WRONG item. The old guard (combined < T.high → abstain) could not see it; the item-half
+  // gate can. Store a stale DYNAMIC "New" nav record under a rich container phrase, then resolve a
+  // DIFFERENT item ("comments") against a container query that nearly quotes the stored container.
+  await memory.clear("127_0_0_1");
+  await driver.goto(`http://127.0.0.1:${PORT}/store`);
+  await memory.saveSelectors("127_0_0_1", [
+    {
+      elementName: "New",
+      elementFunctionality: "show the newest submissions",
+      containerName: "the top navigation bar",
+      containerFunctionality: "the site navigation holding new, past, comments, ask, show, jobs and submit",
+      container: "#mainnav",
+      subSelector: "a:nth-of-type(1)",
+      anchors: "",
+      selector: "#mainnav a:nth-of-type(1)",
+      type: "clickable",
+      positionRefresh: "dynamic",
+      usage: 1,
+    },
+  ]);
+
+  let hit = null;
+  let trail = null;
+  try {
+    hit = await ladder.resolve(driver, {
+      container: "the top navigation bar holding new, past, comments, ask, show, jobs and submit",
+      item: "the comments link",
+      type: "clickable",
+    });
+    trail = hit.trail;
+  } catch (e) {
+    trail = e.trail; // a miss is fine — the point is that the stale record did NOT answer
+  }
+
+  // The stale "New" record must NOT have answered for a "comments" intent.
+  if (hit) assert.notEqual(hit.selector, "#mainnav a:nth-of-type(1)", "the stale 'New' record answered for a 'comments' intent");
+
+  // And the abstain must be the ITEM-HALF gate firing specifically: a combined score at or above
+  // T.high (the container dominated) with the item half below T.item (the element was wrong).
+  const t = ladder.thresholds;
+  const itemGate = (trail || []).find(
+    (e) => e.rung === "memory" && e.combined != null && e.item != null && e.combined >= t.high && e.item < t.item
+  );
+  assert.ok(
+    itemGate,
+    `the item-half gate fired — combined >= ${t.high}, item < ${t.item} (trail: ${JSON.stringify(trail)})`
+  );
+  await memory.clear("127_0_0_1");
+});
+
 test("a successful identify is the last resort, and its rich judgment becomes memory — the next visit is a cheap hit", async () => {
   // The SUCCESS path of the vision rung: the identify agent LOOKS and returns a semantic name,
   // what the element does, and its own static/dynamic call. That judgment must be SAVED as the
