@@ -200,6 +200,20 @@ test("a target=_blank click is FOLLOWED — the driver moves to the spawned tab"
   }
 });
 
+test("hover dispatches the mouseover that reveals a control only a hover shows", async () => {
+  const HOVERPAGE = `data:text/html,${encodeURIComponent(
+    `<div id="menu" onmouseover="document.getElementById('sub').textContent='Deep link'">Menu</div>` +
+      `<span id="sub"></span>`
+  )}`;
+  await driver.goto(HOVERPAGE);
+  const before = await driver.readDom({ mode: "text", selector: "#sub" });
+  assert.equal(before, "", "the submenu is empty until hovered");
+  const { hovered } = await driver.hover("#menu");
+  assert.equal(hovered, "#menu", "hover reports the element it moved over");
+  const after = await driver.readDom({ mode: "text", selector: "#sub" });
+  assert.equal(after, "Deep link", "the hover brought the hidden control into being");
+});
+
 test("select chooses a <select> option by visible text, exact then contains", async () => {
   const SEL = `data:text/html,${encodeURIComponent(
     `<select id="sort" onchange="document.getElementById('o').textContent=this.value">
