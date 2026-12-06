@@ -141,6 +141,20 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
       return { typed: selector, rung, delta, credential: resolved.substituted.length > 0 };
     },
 
+    // SELECT a <select> option by its visible text — resolve the dropdown by intent, then choose
+    // within it. Wrapped in withDelta: choosing a sort/filter option usually reloads results, and
+    // that change is the returned delta.
+    async select(target, option, { settleMs } = {}) {
+      const t = target && !target.selector && !target.type ? { ...target, type: "clickable" } : target;
+      const { selector, rung, info } = await resolveTarget(t);
+      const d = ensureDriver();
+      await drawEye(selector, rung, info);
+      const { result, delta } = await withDelta(d, () => d.select(selector, option), { settleMs });
+      state.lastAction = { verb: "select", selector, rung, option, changed: delta.changed };
+      if (recording) recording.push({ verb: "select", target, option, selector, delta });
+      return { selected: selector, option: result && result.option, rung, delta };
+    },
+
     // A key to the focused element — Enter after type is how a form submits. Recorded like
     // any acting verb: the delta (often a navigation) is the result.
     async press(key, { settleMs } = {}) {

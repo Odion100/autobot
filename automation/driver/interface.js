@@ -15,6 +15,7 @@ export const DRIVER_OPS = [
   "click", //           click(selector) → { clicked }            act on a resolved selector
   "hover", //           hover(selector) → { hovered }            reveal menus/tooltips; delta is what appears
   "type", //            type(selector, text) → { typed }         type into a resolved selector
+  "select", //          select(selector, option) → { option }    choose a <select> option by its visible text
   "readDom", //         readDom({ mode, ... }) → data            html | text | containers | interactive | anchors | heal
   "observeMutations", //observeMutations({ start | collect })    install the observer / harvest the delta
   "axTree", //          axTree() → [{ ref, role, name, ... }]    the a11y snapshot with stable refs

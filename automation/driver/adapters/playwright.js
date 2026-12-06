@@ -34,6 +34,32 @@ export function opsOver({ ensurePage, requirePage }) {
       return { hovered: selector };
     },
 
+    // SELECT — choose a native <select> option by visible text (exact, then contains), value last.
+    async select(selector, option) {
+      const p = requirePage();
+      await p.locator(selector).first().scrollIntoViewIfNeeded().catch(() => {});
+      return await p.evaluate(
+        (sel, opt) => {
+          const el = document.querySelector(sel);
+          if (!el || el.tagName !== "SELECT") return { selected: sel, option: null, reason: "not a <select>" };
+          const opts = Array.from(el.options);
+          const norm = (s) => (s || "").replace(/\s+/g, " ").trim().toLowerCase();
+          const want = norm(opt);
+          const match =
+            opts.find((o) => norm(o.textContent) === want) ||
+            opts.find((o) => norm(o.textContent).includes(want)) ||
+            opts.find((o) => o.value === opt);
+          if (!match) return { selected: sel, option: null, options: opts.map((o) => o.textContent.trim()) };
+          el.value = match.value;
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+          return { selected: sel, option: { value: match.value, label: match.textContent.trim() } };
+        },
+        selector,
+        option
+      );
+    },
+
     async type(selector, text) {
       await requirePage().locator(selector).first().pressSequentially(text, { delay: 20 });
       return { typed: selector };

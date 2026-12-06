@@ -69,6 +69,18 @@ mcp.schema("Automation", {
     },
     required: [],
   },
+  select: {
+    description:
+      "Choose an option from a native <select> dropdown by its visible text. Target the dropdown ({ selector } or { intent }), and { option } is the option's visible text (exact match, then contains). Returns the chosen option, or the available options if none matched.",
+    input: {
+      option: { type: "string", description: "the option's visible text, e.g. 'Price: Low to High'" },
+      selector: { type: "string" },
+      intent: { type: "string" },
+      container: { type: "string" },
+      item: { type: "string" },
+    },
+    required: ["option"],
+  },
   press: {
     description: "Send a key to the focused element — 'Enter' after a type is how a form submits. Returns the delta (often a navigation).",
     input: { key: { type: "string", description: "e.g. 'Enter', 'Escape', 'Tab', 'ArrowDown'" } },
@@ -202,6 +214,7 @@ mcp.serve("autobot-mcp", {
     "Automation.click",
     "Automation.hover",
     "Automation.type",
+    "Automation.select",
     "Automation.press",
     "Automation.scroll",
     "Automation.read",

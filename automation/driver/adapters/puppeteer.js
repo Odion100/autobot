@@ -56,6 +56,34 @@ export function opsOver({ ensurePage, requirePage }) {
       return { hovered: selector };
     },
 
+    // SELECT — a native <select> is not a click target; its options are chosen by value. Match
+    // the option by VISIBLE TEXT (exact, then contains), fall back to value, set it and fire the
+    // change event the page listens on. Answers which option it landed on, or null if none matched.
+    async select(selector, option) {
+      const p = requirePage();
+      await intoView(p, selector);
+      return await p.evaluate(
+        (sel, opt) => {
+          const el = document.querySelector(sel);
+          if (!el || el.tagName !== "SELECT") return { selected: sel, option: null, reason: "not a <select>" };
+          const opts = Array.from(el.options);
+          const norm = (s) => (s || "").replace(/\s+/g, " ").trim().toLowerCase();
+          const want = norm(opt);
+          const match =
+            opts.find((o) => norm(o.textContent) === want) ||
+            opts.find((o) => norm(o.textContent).includes(want)) ||
+            opts.find((o) => o.value === opt);
+          if (!match) return { selected: sel, option: null, options: opts.map((o) => o.textContent.trim()) };
+          el.value = match.value;
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+          return { selected: sel, option: { value: match.value, label: match.textContent.trim() } };
+        },
+        selector,
+        option
+      );
+    },
+
     async type(selector, text) {
       const p = requirePage();
       await intoView(p, selector);

@@ -48,6 +48,13 @@ export default {
     return await active().hover(target);
   },
 
+  // Choose a <select> option by its visible text. Target the dropdown by intent/selector; { option }
+  // is the option's visible text (exact, then contains).
+  async select({ option, ...target } = {}) {
+    if (typeof option !== "string") throw new Error("Automation.select: { option } is required — the option's visible text");
+    return await active().select(target, option);
+  },
+
   // A key to the focused element — Enter after a type is how a form submits.
   async press({ key } = {}) {
     if (!key) throw new Error('Automation.press: { key } is required — e.g. "Enter"');

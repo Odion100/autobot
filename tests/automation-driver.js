@@ -39,7 +39,7 @@ after(async () => {
 test("createDriver refuses an adapter missing operations, naming them", () => {
   assert.throws(
     () => createDriver({ goto: () => {}, click: () => {} }),
-    /does not implement: hover, type, readDom, observeMutations, axTree, screenshot, press, scroll/
+    /does not implement: hover, type, select, readDom, observeMutations, axTree, screenshot, press, scroll/
   );
 });
 
@@ -198,4 +198,21 @@ test("a target=_blank click is FOLLOWED — the driver moves to the spawned tab"
   } finally {
     srv.close();
   }
+});
+
+test("select chooses a <select> option by visible text, exact then contains", async () => {
+  const SEL = `data:text/html,${encodeURIComponent(
+    `<select id="sort" onchange="document.getElementById('o').textContent=this.value">
+      <option value="feat">Featured</option>
+      <option value="lo">Price: Low to High</option>
+      <option value="hi">Price: High to Low</option>
+    </select><span id="o"></span>`
+  )}`;
+  await driver.goto(SEL);
+  const r = await driver.select("#sort", "Price: Low to High");
+  assert.equal(r.option.value, "lo", "the matching option is chosen");
+  assert.equal(await driver.readDom({ mode: "text", selector: "#o" }), "lo", "the change event fired");
+  const miss = await driver.select("#sort", "No Such Option");
+  assert.equal(miss.option, null, "a non-matching option reports null");
+  assert.ok(Array.isArray(miss.options), "and hands back the available options");
 });
