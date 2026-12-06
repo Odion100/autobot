@@ -349,3 +349,31 @@ test("a successful identify is the last resort, and its rich judgment becomes me
   assert.equal(richCalls, 1, "the agent was never consulted again — one look, then cheap memory");
   await memory.clear("127_0_0_1");
 });
+
+test("identify with an intent POINTS AT THE CONTAINER and drills in — it does not learn the whole page", async () => {
+  // Odion's model: map the containers (cheap), then narrow to the one the intent fits and learn
+  // only inside it. The storefront has two listings, a nav (Home/About) and a search box. Asking
+  // for the dog food's add-to-cart must learn the DOG listing's elements — never the nav links or
+  // the search input, which are nothing to do with the intent and are the "whole page" we refuse.
+  await memory.clear("127_0_0_1");
+  await driver.goto(`http://127.0.0.1:${PORT}/store`);
+  const result = await ladder.identify(driver, { intent: "add the puree dog food to the cart" });
+
+  // the aimed answer came back for the intent
+  assert.ok(result.intents && result.intents[0] && result.intents[0].candidates.length, "the intent got ranked candidates");
+
+  const learned = await memory.getSelectors("127_0_0_1");
+  assert.ok(learned.length, "something was learned");
+  // the dog add-to-cart is in memory — what we were looking for, kept
+  assert.ok(
+    learned.some((s) => /add to cart/i.test(`${s.elementName} ${s.elementFunctionality}`) && /dog/i.test(`${s.containerName} ${s.containerFunctionality}`)),
+    "the dog listing's add-to-cart was learned"
+  );
+  // the NAV and the SEARCH BOX were NOT learned — the page's junk we never looked at
+  assert.ok(!learned.some((s) => /\/home|\/about|^home$|^about$/i.test(`${s.selector} ${s.elementName}`)), "the nav links were not learned");
+  assert.ok(!learned.some((s) => /#search|search products/i.test(`${s.selector} ${s.elementName} ${s.elementFunctionality}`)), "the search box was not learned");
+  // and far fewer than the whole-page sweep would have left (that test learns >=4; this is scoped)
+  const containers = await memory.getContainers("127_0_0_1");
+  assert.ok(containers.length <= 3, `only the intent's area was mapped, not every container (got ${containers.length})`);
+  await memory.clear("127_0_0_1");
+});

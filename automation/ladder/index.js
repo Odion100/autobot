@@ -340,13 +340,34 @@ export function createLadder({
       );
       const claimed = new Set();
 
+      // INTENT-FIRST: POINT AT THE CONTAINER, THEN DRILL IN — do not learn the whole page. Odion's
+      // model (2026-12-06): map the containers (cheap, done above), then narrow to the one(s) the
+      // intent fits and enumerate/anchor ONLY inside those. The page is mostly distracting junk you
+      // would never click; looking at every element on it is the overwhelm he designed AGAINST. So
+      // when the caller handed intents (and did not name an explicit container), scope the per-
+      // element work to the containers whose own text matches the intent — searched over the
+      // container MAP, which is a handful of coarse groups, not the page's hundreds of elements.
+      let scoped = containers;
+      if (wanted.length && !container && containers.length > 1) {
+        const docs = containers.map((c, i) => ({ text: (c.innerText || c.selector).slice(0, 400), meta: { i } }));
+        const pick = new Set();
+        for (const want of wanted) {
+          const hits = await memory.searchLive(domain, docs, want, 3);
+          for (const h of hits) pick.add(h.meta.i);
+        }
+        if (pick.size) scoped = [...pick].map((i) => containers[i]);
+      }
+
       const identifications = [];
       // ORPHANS: page-level controls that sit inside no discovered container (a lone search box
       // beside the grid) still exist — they are identified under a page-level pseudo-container,
-      // or they would be invisible to memory while perfectly visible to the structural rung.
+      // or they would be invisible to memory while perfectly visible to the structural rung. The
+      // body-pseudo reads EVERY interactive element on the page, so it is the whole-page vacuum —
+      // kept ONLY for the bare preload (no intent, no named container), never when we narrowed by
+      // intent, or the narrowing it just did would be undone one line later.
       const withOrphans = [
-        ...containers,
-        ...(container ? [] : [{ selector: "body", containerNumber: 0, pseudo: true }]),
+        ...scoped,
+        ...(!container && !wanted.length ? [{ selector: "body", containerNumber: 0, pseudo: true }] : []),
       ];
       for (const c of withOrphans) {
         const all = await driver.readDom({
