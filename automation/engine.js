@@ -10,6 +10,7 @@ import playwrightAdapter from "./driver/adapters/playwright.js";
 import attachAdapter from "./driver/adapters/attach.js";
 import { createLadder } from "./ladder/index.js";
 import { withDelta, replay as replayRecording } from "./delta/index.js";
+import credentials from "./credentials.js";
 
 const ADAPTERS = { puppeteer: puppeteerAdapter, playwright: playwrightAdapter, attach: attachAdapter };
 
@@ -128,10 +129,16 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
       const { selector, rung, info } = await resolveTarget(target);
       const d = ensureDriver();
       await drawEye(selector, rung, info);
-      const { delta } = await withDelta(d, () => d.type(selector, text), { settleMs });
-      state.lastAction = { verb: "type", selector, rung, changed: delta.changed };
-      if (recording) recording.push({ verb: "type", target, text, selector, delta });
-      return { typed: selector, rung, delta };
+      // CREDENTIAL SUBSTITUTION — a {{username}}/{{password}} placeholder is swapped for the
+      // real stored secret HERE, against the live domain, the instant before typing. The secret
+      // never entered the caller's context and never leaves this line: the recording keeps the
+      // placeholder, the return carries no text, and a substituted type is marked so a watcher
+      // knows a credential was used without seeing it.
+      const resolved = credentials.resolve(d.url(), text);
+      const { delta } = await withDelta(d, () => d.type(selector, resolved.text), { settleMs });
+      state.lastAction = { verb: "type", selector, rung, changed: delta.changed, credential: resolved.substituted.length > 0 };
+      if (recording) recording.push({ verb: "type", target, text, selector, delta }); // placeholder, never the secret
+      return { typed: selector, rung, delta, credential: resolved.substituted.length > 0 };
     },
 
     // A key to the focused element — Enter after type is how a form submits. Recorded like

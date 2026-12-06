@@ -5,6 +5,7 @@ import { App, createMCPServer } from "systemlynx";
 import SystemViewPlugin from "systemview-plugin";
 import Autobot from "./modules/Autobot.js";
 import Automation from "./modules/Automation.js";
+import Credentials from "./modules/Credentials.js";
 import Test from "./modules/Test.js";
 import fixture from "./modules/fixture.js";
 
@@ -15,6 +16,7 @@ const connection = process.env.SYSTEMVIEW_HOST || "http://localhost:3000/systemv
 App.startService({ route, port })
   .module("Autobot", Autobot)
   .module("Automation", Automation)
+  .module("Credentials", Credentials)
   .module("Test", Test);
 
 // THE AUTOMATION MODULE AS TYPED MCP TOOLS — mounted on this service, so an agent's call goes
@@ -166,6 +168,32 @@ mcp.schema("Automation", {
     required: ["domain"],
   },
 });
+mcp.schema("Credentials", {
+  set: {
+    description: "Save a domain's login credentials (encrypted at rest). An agent never needs this — it types the {{username}}/{{password}} placeholder and the engine substitutes the real value at type-time. This door is for the user's credentials panel.",
+    input: {
+      domain: { type: "string", description: "e.g. 'github.com'" },
+      username: { type: "string" },
+      password: { type: "string" },
+    },
+    required: ["domain"],
+  },
+  has: {
+    description: "Whether a domain carries stored credentials, and which fields — never the values.",
+    input: { domain: { type: "string" } },
+    required: ["domain"],
+  },
+  list: {
+    description: "Every domain with stored credentials, masked (which fields are held, never the secrets).",
+    input: {},
+    required: [],
+  },
+  forget: {
+    description: "Delete a domain's stored credentials.",
+    input: { domain: { type: "string" } },
+    required: ["domain"],
+  },
+});
 // EXACTLY WHAT IS NAMED — forget (memory destruction) and close (kills the browser) stay off
 // the tool surface; they remain reachable by wire and specs, on purpose rather than by accident.
 mcp.serve("autobot-mcp", {
@@ -191,6 +219,10 @@ mcp.serve("autobot-mcp", {
     "Automation.status",
     "Automation.domains",
     "Automation.memory",
+    "Credentials.set",
+    "Credentials.has",
+    "Credentials.list",
+    "Credentials.forget",
   ],
 });
 
