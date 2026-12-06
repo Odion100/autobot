@@ -89,3 +89,39 @@ test("off the page there is no block — nowhere is stated by absence", async ()
   await tick();
   assert.equal(loopContext.current("s4", { session: "sess", deps }), "");
 });
+
+test("a results-grid page is CAPPED, not enumerated — the block stays small and clipped (the 50KB-flood guard)", () => {
+  // Measured 2026-12-06: switched on for the first time on amazon.com, the feed enumerated 122
+  // containers in full and injected 50.8KB EVERY turn. The cap keeps standing context bounded no
+  // matter how many listings a page holds, and no single entry can blow the budget.
+  const ctx = {
+    onPage: true,
+    url: "https://shop.example.com/search?q=x",
+    domain: "shop_example_com",
+    source: "remembered",
+    known: { containers: 300, selectors: 400 },
+    // 120 listing cards (1 interactive each) plus one real chrome group with many
+    containers: [
+      { name: "the top navigation bar with search and account", functionality: "site chrome", interactive: 40 },
+      ...Array.from({ length: 120 }, (_, i) => ({
+        name: `Product listing card number ${i} ` + "x".repeat(400),
+        functionality: "a product",
+        interactive: 1,
+      })),
+    ],
+    affordances: Array.from({ length: 200 }, (_, i) => ({
+      name: `element ${i} ` + "y".repeat(400),
+      type: "clickable",
+      in: "somewhere",
+      does: "clickable — " + "z".repeat(400),
+    })),
+  };
+  const block = loopContext.renderBlock(ctx, ["domain"]);
+  assert.ok(block.length < 4000, `the block is bounded, not a flood (was ${block.length} chars)`);
+  const longest = Math.max(...block.split("\n").map((l) => l.length));
+  assert.ok(longest < 300, `no single entry blows the budget (longest line ${longest})`);
+  // the durable chrome (40 interactive) floats above the single-interactive listing cards
+  assert.match(block, /top navigation bar/, "the high-interactive chrome container is surfaced");
+  assert.match(block, /116 more content groups|1\d\d more content groups/, "the rest are summarized, not listed");
+  assert.match(block, /more — resolve one by intent/, "surplus affordances are summarized, not listed");
+});

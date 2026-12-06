@@ -65,15 +65,42 @@ function renderBlock(ctx, types) {
   ];
   if (ctx.source === "remembered") {
     // ON THIS PAGE, not the domain's whole memory — the context loop inserts only what the page
-    // actually has (domainContext checks each learned record against the live DOM). The honest
-    // ratio names both: what is here, and how much more the domain knows elsewhere.
+    // actually has (domainContext checks each learned record against the live DOM). BUT "on this
+    // page" is not a cap: a search-results grid has 100+ listing cards present, and this block
+    // STANDS ON EVERY TURN — enumerating them injected 50KB of product titles the first time it
+    // was ever switched on (measured 2026-12-06, amazon.com). Standing context must be SMALL and
+    // DURABLE: the chrome an agent steers by (nav, search, filters), not the content it reads live.
+    // So cap hard, and prefer the durable groups — a chrome container holds many interactive
+    // elements; a single listing card holds one or two, so interactive-count DESC floats the nav
+    // and filters above the grid. The honest ratio still names how much more is here and in memory.
+    const MAX_CONTAINERS = 6;
+    const MAX_AFFORDANCES = 12;
+    // A single learned record can carry a huge concatenated label (Amazon's "All Departments"
+    // menu inlines its whole list — ~900 chars in ONE affordance). Standing context clips every
+    // entry so no one line can blow the budget; the agent reads the full thing live when it acts.
+    const clip = (s, n = 64) => {
+      const t = String(s || "").replace(/\s+/g, " ").trim();
+      return t.length > n ? t.slice(0, n - 1) + "…" : t;
+    };
     if (ctx.containers && ctx.containers.length) {
-      lines.push(`Containers on this page (${ctx.containers.length} of ${ctx.known.containers} the domain knows):`);
-      for (const c of ctx.containers) lines.push(`- ${c.name} — ${c.functionality || ""} (${c.interactive} interactive)`);
+      const sorted = [...ctx.containers].sort((a, b) => (b.interactive || 0) - (a.interactive || 0));
+      const show = sorted.slice(0, MAX_CONTAINERS);
+      lines.push(`Containers on this page (${ctx.containers.length} here, ${ctx.known.containers} known to the domain — the ${show.length} with the most to act on):`);
+      for (const c of show) lines.push(`- ${clip(c.name)} (${c.interactive} interactive)`);
+      if (ctx.containers.length > show.length)
+        lines.push(`- …and ${ctx.containers.length - show.length} more content groups here (read them live with Automation.read when you need one).`);
     }
     if (ctx.affordances && ctx.affordances.length) {
-      lines.push(`Affordances on this page (${ctx.affordances.length} of ${ctx.known.selectors} the domain knows):`);
-      for (const a of ctx.affordances) lines.push(`- ${a.name} [${a.type}] in ${a.in} — ${a.does || ""}`);
+      const show = ctx.affordances.slice(0, MAX_AFFORDANCES);
+      lines.push(`Affordances on this page (${ctx.affordances.length} here, ${ctx.known.selectors} known to the domain — first ${show.length}):`);
+      for (const a of show) {
+        // elementFunctionality is stored as "<type> — <text>"; the type is already in [brackets],
+        // so strip the redundant prefix rather than print "[clickable] — clickable — …".
+        const does = clip(String(a.does || "").replace(new RegExp(`^${a.type}\\s*—\\s*`), ""), 48);
+        lines.push(`- ${clip(a.name)} [${a.type}]${does ? ` — ${does}` : ""}`);
+      }
+      if (ctx.affordances.length > show.length)
+        lines.push(`- …and ${ctx.affordances.length - show.length} more — resolve one by intent (Automation.click/type with { intent }) rather than from this list.`);
     }
     if (!(ctx.containers || []).length && !(ctx.affordances || []).length)
       lines.push(
