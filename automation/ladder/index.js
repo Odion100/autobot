@@ -12,17 +12,20 @@
 // container + subSelector + anchors triple — static containers are trusted without re-search,
 // dynamic ones re-resolve and SELF-HEAL through whichever anchors still match.
 import memoryDefault from "../memory/index.js";
-import { createVision } from "../vision/index.js";
 
 const describe = ({ container, item, intent } = {}) =>
   [container, item || intent].filter(Boolean).join(" → ");
 
-// The vision rung is MOUNTED BY DEFAULT when a key is present (createVision returns null with
-// no key), so the ladder is smart out of the box and still honest where it cannot be. Pass
-// vision: null explicitly to run the cheap rungs only.
+// THE LAST RESORT IS AGENT-NATIVE, NOT AN API. When memory and structure both miss, the honest
+// move is not a model call baked into the engine — it is the identify SUB-AGENT (a harness agent
+// that holds the Automation tool, looks at the page, and returns a structured identification that
+// becomes memory). The engine provides the MECHANISM it uses (label, screenshot, the candidate
+// map); it never does the looking itself. So `vision` here is an injected identifier — default
+// null, and the ladder reports an honest miss when nothing is mounted. The old build's
+// OpenAI-in-a-loop is deliberately not ported; the identify skill is its modern, agent-driven form.
 export function createLadder({
   memory = memoryDefault,
-  vision = createVision(),
+  vision = null,
   thresholds = {},
 } = {}) {
   // Measured 2026-12-05 over bge-small on short role:name texts: legitimate intent queries
