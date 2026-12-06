@@ -135,6 +135,41 @@ function agentRuns() {
   return out;
 }
 
+// THE TOOL UNIVERSE A HUMAN SELECTS FROM — the honest half of "you just select them". `def.tools`
+// is an opt-OUT allowlist (empty/absent = ALL, same rule as skills): the moment it is pinned,
+// open() sets allowedTools to EXACTLY def.tools plus the harness tools it appends no matter what
+// (worklist, context, discovery, services — line ~474). So two facts shape this list:
+//   1. those appended tools RIDE REGARDLESS, so listing them is noise and un-listing one does
+//      nothing — they are returned as `always`, shown but not tickable.
+//   2. everything ELSE the SDK exposed is selectable, and the selectable set must be the WHOLE
+//      non-always universe — because narrowing a pinned def.tools silently drops anything not in
+//      it, so a short hand-picked universe would strip systemview/Skill/Workflow on the first
+//      exclusion. The ground truth is what the SDK actually reported for a real session
+//      (capabilities.tools, frozen at open — RFC-064): this agent's latest, else any agent's, else
+//      a built-in floor for a system that has never run one.
+const FLOOR_TOOLS = ["Task", "Bash", "Read", "Write", "Edit", "NotebookEdit", "WebFetch", "WebSearch"];
+function tools(id) {
+  const always = new Set([
+    ...worklist.TOOL_NAMES,
+    discovery.TOOL_NAME,
+    ...services.TOOL_NAMES,
+    ...context.TOOL_NAMES,
+  ]);
+  const runs = agentRuns();
+  const capsOf = (r) => (r && r.capabilities && Array.isArray(r.capabilities.tools) ? r.capabilities.tools : null);
+  let universe = capsOf(id && runs[id]);
+  let source = universe ? "sdk" : null;
+  if (!universe) {
+    for (const k of Object.keys(runs)) {
+      const c = capsOf(runs[k]);
+      if (c) { universe = c; source = "peer"; break; }
+    }
+  }
+  if (!universe) { universe = FLOOR_TOOLS; source = "floor"; }
+  const selectable = universe.filter((t) => !always.has(t));
+  return { selectable, always: [...always], source };
+}
+
 const definitions = require("./definitions.cjs");
 const hooks = require("./hooks.cjs");
 const ledger = require("./ledger.cjs");
@@ -3902,7 +3937,7 @@ module.exports = {
   sdkOptionsOf, // test seam (G-17): proves every session's options force auto-memory OFF
   composedStamp, skillsStamp, skillMtimes, compositionOf, // test seam: proves which fields staleness watches, and that the hot path is cached
   repoHolding, // test seam: a lane's branch may live in a COUPLED repo, not the session's own folder
-  purgeAgent, agentRuns,
+  purgeAgent, agentRuns, tools,
   // TEST SEAM: a subagent's liveness is kept in SESSION state because a subagent has no run
   // record to keep it in — so the only way to prove the clock starts, ticks, stops at the result
   // and is NOT reset by the nudge's own receipt is to drive these two directly.

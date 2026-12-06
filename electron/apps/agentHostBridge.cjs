@@ -82,6 +82,8 @@ module.exports = (ipcRenderer) => (
     saveDoc: (id, key, text) => ipcRenderer.invoke("agent:doc-save", id, key, text),
     // skills: shared on-demand docs (user + project scan), editable by name
     skills: (id) => ipcRenderer.invoke("agent:skills", id),
+    // tools: { selectable:[names], always:[names], source } — the universe a human ticks into def.tools
+    tools: (id) => ipcRenderer.invoke("agent:tools", id),
     // each source: name, pattern, writable, discoverable, count, unresolved, note
     skillSources: (id) => ipcRenderer.invoke("agent:skill-sources", id),
     saveSkill: (id, name, where, text) => ipcRenderer.invoke("agent:skill-save", id, name, where, text),

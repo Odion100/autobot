@@ -190,6 +190,11 @@ function register(surfaceOf) {
   ipcMain.handle("agent:doc-save", (_e, id, key, text) => definitions.saveDoc(id, key, text));
   // skills are docs that load ON DEMAND — shared files (user / project), editable like the rest
   ipcMain.handle("agent:skills", (_e, id) => definitions.skills(id));
+  // TOOLS — the SELECTABLE universe for def.tools (the SDK's real set minus the harness tools that
+  // ride regardless). Lives on sessions, not definitions, because the ground truth is the capability
+  // list a real session reported — and definitions must not require sessions (the cycle runs the
+  // other way).
+  ipcMain.handle("agent:tools", (_e, id) => sessions.tools(id));
   // WHERE SKILLS COME FROM — exposed in its own right, because a source that resolved to NOTHING
   // cannot be inferred from the skills list. "no skills here" and "this folder is not there" are
   // different facts, and the shipped source is absent between CLI versions by construction.
