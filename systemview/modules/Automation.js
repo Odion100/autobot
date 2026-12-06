@@ -165,6 +165,17 @@ export default {
     return { forgot: domain };
   },
 
+  // Drop ONE learned selector by its storeId (what memory() hands back on each selector) — the
+  // human pruning a single wrong thing the engine learned, without forgetting the whole domain.
+  // The id is the store address; a domain is still required because memory is one collection per
+  // domain. The surface's per-selector delete writes through here.
+  async forgetSelector({ domain, id } = {}) {
+    if (!domain || !id) throw new Error("Automation.forgetSelector: { domain, id } are required");
+    const d = memory.parseDomain(domain) || domain;
+    await memory.removeSelectors(d, [id]);
+    return { forgot: id, domain: d };
+  },
+
   // INTERACTIVE MODE — the split screen. Stages a real tab in the shell's second pane (the
   // shell service's one write), attaches to it over CDP, and routes every verb at that tab
   // until headless() is called. The user keeps their pane; both hands share the staged page.

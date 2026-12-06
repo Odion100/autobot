@@ -113,3 +113,23 @@ test("domains() lists the learned world — automation collections only, scratch
   assert.ok(!domains.some((d) => d.domain.endsWith("-live")), "scratch embeds are not domains");
   await mem.clear("domains_test_example_com");
 });
+
+test("getSelectors carries a storeId, and removeSelectors drops ONE by it — the panel's per-selector forget", async () => {
+  const DOM = "prune_test_example_com";
+  await memory.clear(DOM);
+  await memory.saveSelectors(DOM, [
+    { container: "#a", subSelector: "button", selector: "#a button", elementName: "keep me", elementFunctionality: "clickable — keep", type: "clickable" },
+    { container: "#b", subSelector: "button", selector: "#b button", elementName: "drop me", elementFunctionality: "clickable — drop", type: "clickable" },
+  ]);
+  const before = await memory.getSelectors(DOM);
+  assert.equal(before.length, 2);
+  assert.ok(before.every((s) => typeof s.storeId === "string" && s.storeId.startsWith("sel:")), "each selector carries its storeId");
+
+  const drop = before.find((s) => s.elementName === "drop me");
+  await memory.removeSelectors(DOM, [drop.storeId]);
+
+  const after = await memory.getSelectors(DOM);
+  assert.equal(after.length, 1, "exactly one selector was removed");
+  assert.equal(after[0].elementName, "keep me", "the other selector is untouched");
+  await memory.clear(DOM);
+});

@@ -81,7 +81,12 @@ export function createMemory({ store = vectors } = {}) {
 
     async getSelectors(domain) {
       const { records } = store.records(collectionOf(domain));
-      return records.filter((r) => r.meta.kind === "selector").map((r) => r.meta);
+      // storeId is the record's address in the store (`sel:<container>::<subSelector>`), carried
+      // out so a surface can delete ONE learned selector by name — removeSelectors takes it back
+      // verbatim. The meta keeps its own fields; storeId is additive, never overwriting one.
+      return records
+        .filter((r) => r.meta.kind === "selector")
+        .map((r) => ({ ...r.meta, storeId: r.id }));
     },
 
     async removeSelectors(domain, ids) {

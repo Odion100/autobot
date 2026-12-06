@@ -175,9 +175,17 @@ mcp.schema("Automation", {
     required: [],
   },
   memory: {
-    description: "One domain's learned shape whole — its remembered containers (with their interactive maps) and selectors (with usage). What the automation sees, inspectable.",
+    description: "One domain's learned shape whole — its remembered containers (with their interactive maps) and selectors (each carrying a storeId for per-selector deletion, and usage). What the automation sees, inspectable.",
     input: { domain: { type: "string", description: "e.g. 'news.ycombinator.com' or 'news_ycombinator_com'" } },
     required: ["domain"],
+  },
+  forgetSelector: {
+    description: "Drop ONE learned selector by its storeId (from memory()'s selector list) — pruning a single wrong thing the engine learned without forgetting the whole domain. Both { domain } and { id } are required.",
+    input: {
+      domain: { type: "string", description: "the domain the selector was learned on" },
+      id: { type: "string", description: "the selector's storeId, as memory() returns it" },
+    },
+    required: ["domain", "id"],
   },
 });
 mcp.schema("Credentials", {
@@ -232,6 +240,7 @@ mcp.serve("autobot-mcp", {
     "Automation.status",
     "Automation.domains",
     "Automation.memory",
+    "Automation.forgetSelector",
     "Credentials.set",
     "Credentials.has",
     "Credentials.list",
