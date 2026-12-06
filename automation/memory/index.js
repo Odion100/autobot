@@ -93,10 +93,14 @@ export function createMemory({ store = vectors } = {}) {
         );
       }
       if (!list.length) return { saved: 0, refused };
+      // SEEN-AT IS THE CLOCK THE SWEEP READS. Stamped on every write, and every successful
+      // resolve rewrites the record (bumpUsage, a healed repair) — so a selector he keeps using
+      // keeps resetting its own age, and only the ones nothing touches grow old.
+      const now = Date.now();
       const docs = list.map((s) => ({
         id: id("sel", s.id || `${s.container}::${s.subSelector || s.selector}`),
         text: selectorDoc(s),
-        meta: { ...s, kind: "selector" },
+        meta: { ...s, kind: "selector", seenAt: s.seenAt || now, misses: s.misses || 0 },
       }));
       const out = await store.upsert(collectionOf(domain), docs);
       return { saved: docs.length, refused, count: out.count };
@@ -117,6 +121,61 @@ export function createMemory({ store = vectors } = {}) {
       return records
         .filter((r) => r.meta.kind === "selector")
         .map((r) => ({ ...r.meta, storeId: r.id }));
+    },
+
+    // ---- expiry: a DYNAMIC memory is a claim about a page that has since moved on -------------
+    //
+    // A static selector is permanent structure (a nav, a header control) and is trusted forever.
+    // A dynamic one describes a listing, a feed row, a search result — it was true of the page on
+    // the day it was learned, and the page has changed since. Nothing expired them, so a domain's
+    // memory only ever grew, and the dead records kept being scored against every new intent.
+    //
+    // TWO SIGNALS, because age alone is a guess and a miss alone is a bad day:
+    //   · AGE — a dynamic record nothing has touched in `ttlMs` is swept on the next visit.
+    //   · MISSES — a record whose anchors all died is recorded as missing, and the SECOND
+    //     consecutive miss removes it. One miss is a page half-loaded, a logged-out view, a
+    //     filter applied; two is a record that no longer describes anything.
+    // A successful resolve clears the count and restamps the clock, so neither signal punishes a
+    // selector that still works.
+    async sweepDynamics(domain, { ttlMs = 14 * 24 * 60 * 60 * 1000, now = Date.now() } = {}) {
+      const { records } = store.records(collectionOf(domain));
+      const selectors = records.filter((r) => r.meta.kind === "selector" && r.meta.positionRefresh !== "static");
+
+      // GRANDFATHER WHAT PREDATES THE CLOCK. Every record learned before `seenAt` existed has
+      // none, and reading a missing stamp as 0 makes it epoch-old — which would have swept an
+      // entire live store (214 records, learned over weeks) on the very next goto. A missing
+      // stamp is not evidence of age; it is the absence of evidence. They are stamped as seen NOW
+      // and start their fourteen days from here.
+      const undated = selectors.filter((r) => !Number(r.meta.seenAt));
+      if (undated.length) {
+        await store.upsert(
+          collectionOf(domain),
+          undated.map((r) => ({ id: r.id, text: r.text, meta: { ...r.meta, seenAt: now } }))
+        );
+      }
+
+      const stale = selectors.filter((r) => {
+        const seen = Number(r.meta.seenAt);
+        return seen && now - seen > ttlMs;
+      });
+      if (!stale.length) return { swept: 0, grandfathered: undated.length };
+      await store.remove(collectionOf(domain), stale.map((r) => r.id));
+      return { swept: stale.length, grandfathered: undated.length, ids: stale.map((r) => r.id) };
+    },
+
+    // A dynamic record that could not be found on a live page. Returns what happened so the
+    // caller's trail can say it, rather than a silent mutation of the store.
+    async noteMiss(domain, record, { maxMisses = 2 } = {}) {
+      if (!record || record.positionRefresh === "static") return { noted: false };
+      const key = record.storeId || id("sel", `${record.container}::${record.subSelector || record.selector}`);
+      const misses = (Number(record.misses) || 0) + 1;
+      if (misses >= maxMisses) {
+        await store.remove(collectionOf(domain), [key]);
+        return { noted: true, forgotten: true, misses };
+      }
+      // Rewrite with the count, keeping seenAt where it was — a miss must not look like a sighting.
+      await this.saveSelectors(domain, [{ ...record, misses, seenAt: record.seenAt || Date.now() }]);
+      return { noted: true, forgotten: false, misses };
     },
 
     async removeSelectors(domain, ids) {

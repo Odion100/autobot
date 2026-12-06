@@ -184,13 +184,21 @@ export function createLadder({
         });
         if (healed && healed.selector) {
           const moved = healed.selector !== meta.selector;
-          const repaired = { ...meta, selector: healed.selector, anchors: healed.anchors };
+          // A SIGHTING RESETS BOTH EXPIRY SIGNALS — the clock and the miss count. A selector he
+          // keeps using can never age out from under him.
+          const repaired = { ...meta, selector: healed.selector, anchors: healed.anchors, misses: 0, seenAt: Date.now() };
           if (moved) await memory.saveSelectors(domain, [repaired]); // the repair is saved, not re-derived next visit
           else await bumpUsage(domain, repaired, driver);
           trail.push({ rung: "memory", healed: moved, selector: healed.selector });
           return { ...repaired, rung: "memory", healed: moved };
         }
-        continue; // anchors all dead — this memory is stale for today's page; let the next rung look
+        // ANCHORS ALL DEAD. The record described a listing that is no longer on this page, and
+        // nothing used to happen here: the dead record stayed, was scored against every future
+        // intent, and the domain's memory only ever grew. One miss is a page half-loaded or a
+        // logged-out view; the SECOND removes it.
+        const missed = await memory.noteMiss(domain, { ...meta, storeId: hit.id });
+        trail.push({ rung: "memory", missed: true, forgotten: !!missed.forgotten, misses: missed.misses });
+        continue; // let the next rung look at today's page
       }
       // No anchors stored: the concrete path is all there is.
       const live = await driver.readDom({ mode: "text", selector: meta.selector });
@@ -332,7 +340,7 @@ export function createLadder({
   // earns STATIC (trusted, never re-searched); young ones keep pruning their anchors.
   const bumpUsage = async (domain, meta, driver) => {
     const usage = (meta.usage || 0) + 1;
-    const update = { ...meta, usage };
+    const update = { ...meta, usage, misses: 0, seenAt: Date.now() };
     if (usage > 3) update.positionRefresh = "static";
     await memory.saveSelectors(domain, [update]);
   };

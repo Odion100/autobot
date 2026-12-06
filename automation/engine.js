@@ -150,6 +150,20 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
     async goto(url) {
       const res = await ensureDriver().goto(url);
       state.lastAction = { verb: "goto", url: res.url };
+      // THE SWEEP RIDES THE REVISIT, which is the only moment it costs nothing: we are already
+      // waiting on a page load, and arriving at a domain is exactly when its dynamic memory is
+      // about to be scored against a new intent. A failure here must never break a navigation —
+      // expiry is hygiene, not a precondition for going somewhere.
+      try {
+        // imported here, the way the recorder's learn path does — the module is not a module-scope
+        // binding in this file
+        const { default: memory } = await import("./memory/index.js");
+        const domain = memory.parseDomain(res.url);
+        if (domain) {
+          const { swept } = await memory.sweepDynamics(domain);
+          if (swept) state.lastAction.sweptDynamics = swept;
+        }
+      } catch {}
       if (recording) recording.push({ verb: "goto", url });
       return res;
     },

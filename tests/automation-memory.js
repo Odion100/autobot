@@ -180,3 +180,121 @@ test("a containerless element cannot be stored — the door refuses it, loudly",
 
   await memory.clear(DOM);
 });
+
+// ---- DYNAMIC MEMORY AGES OUT ------------------------------------------------------------------
+// A static selector is permanent structure and is trusted forever. A dynamic one describes a
+// listing, a feed row, a search result — true of the page the day it was learned, and the page has
+// moved on since. Nothing expired them, so a domain's memory only ever grew and the dead records
+// kept being scored against every new intent.
+test("a dynamic selector nothing has touched ages out on revisit — a static one never does", async () => {
+  const DOM = "expiry_example_com";
+  await memory.clear(DOM);
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = Date.now();
+
+  await memory.saveSelectors(DOM, [
+    { container: "div.listings", subSelector: "> button", selector: "#old-listing", elementName: "an old listing's add button",
+      type: "clickable", positionRefresh: "dynamic", seenAt: now - 20 * DAY },
+    { container: "div.listings", subSelector: "> button:nth-of-type(2)", selector: "#fresh-listing", elementName: "a listing seen yesterday",
+      type: "clickable", positionRefresh: "dynamic", seenAt: now - 1 * DAY },
+    { container: "nav#main", subSelector: "> a", selector: "#home", elementName: "the home link",
+      type: "clickable", positionRefresh: "static", seenAt: now - 400 * DAY },
+  ]);
+  assert.equal((await memory.getSelectors(DOM)).length, 3);
+
+  const { swept } = await memory.sweepDynamics(DOM, { ttlMs: 14 * DAY, now });
+  assert.equal(swept, 1, "exactly the stale dynamic one went");
+
+  const left = (await memory.getSelectors(DOM)).map((s) => s.selector).sort();
+  // THE STATIC ONE IS 400 DAYS OLD AND STAYS. Permanent structure does not rot, and sweeping it
+  // would throw away the cheapest, most reliable memory the engine has.
+  assert.deepEqual(left, ["#fresh-listing", "#home"]);
+  await memory.clear(DOM);
+});
+
+test("one miss is a bad day, two is a record that describes nothing — and a sighting resets both", async () => {
+  const DOM = "misses_example_com";
+  await memory.clear(DOM);
+  const rec = {
+    container: "div.listings", subSelector: "> button", selector: "#gone",
+    elementName: "a listing that has since gone", type: "clickable", positionRefresh: "dynamic",
+  };
+  await memory.saveSelectors(DOM, [rec]);
+
+  // ONE MISS KEEPS IT. A page half-loaded, a logged-out view or an applied filter all look like
+  // this, and forgetting on the first failure would throw away good memory on a bad day.
+  const first = await memory.noteMiss(DOM, rec);
+  assert.equal(first.forgotten, false);
+  assert.equal(first.misses, 1);
+  const after1 = await memory.getSelectors(DOM);
+  assert.equal(after1.length, 1, "still remembered after one miss");
+  assert.equal(after1[0].misses, 1, "but the miss is on the record");
+
+  // A SIGHTING CLEARS IT — this is what the ladder writes back on a successful heal, and it is
+  // what stops a selector that works from creeping toward removal over months.
+  await memory.saveSelectors(DOM, [{ ...after1[0], misses: 0 }]);
+  assert.equal((await memory.getSelectors(DOM))[0].misses, 0, "a sighting resets the count");
+
+  // ...and two CONSECUTIVE misses remove it.
+  await memory.noteMiss(DOM, { ...after1[0], misses: 0 });
+  const second = await memory.noteMiss(DOM, { ...after1[0], misses: 1 });
+  assert.equal(second.forgotten, true);
+  assert.equal((await memory.getSelectors(DOM)).length, 0, "the record is gone");
+
+  // A STATIC RECORD IS NEVER NOTED — it is trusted by definition; its absence today is the page's
+  // state, not evidence against the memory.
+  await memory.saveSelectors(DOM, [{ ...rec, selector: "#nav", positionRefresh: "static" }]);
+  const noted = await memory.noteMiss(DOM, { ...rec, selector: "#nav", positionRefresh: "static" });
+  assert.equal(noted.noted, false);
+  assert.equal((await memory.getSelectors(DOM)).length, 1, "the static record is untouched");
+  await memory.clear(DOM);
+});
+
+test("every saved selector carries the clock the sweep reads", async () => {
+  const DOM = "seenat_example_com";
+  await memory.clear(DOM);
+  const before = Date.now();
+  await memory.saveSelectors(DOM, [
+    { container: "div.card", subSelector: "> button", selector: "#b", elementName: "a button", type: "clickable" },
+  ]);
+  const [s] = await memory.getSelectors(DOM);
+  assert.ok(Number(s.seenAt) >= before, "seenAt is stamped on write, not left undefined");
+  assert.equal(s.misses, 0, "and a fresh record has missed nothing");
+  await memory.clear(DOM);
+});
+
+// THE ONE THAT WOULD HAVE WIPED A LIVE STORE. Every selector learned before `seenAt` existed has
+// none, and reading a missing stamp as 0 makes it epoch-old. The first sweep would then have
+// removed a whole domain's memory — weeks of learning — on an ordinary goto, which is exactly the
+// destructive move nobody asked for.
+test("records learned before the clock existed are grandfathered, never swept as ancient", async () => {
+  const DOM = "grandfather_example_com";
+  await memory.clear(DOM);
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = Date.now();
+
+  // WRITTEN STRAIGHT TO THE STORE, past saveSelectors — the door stamps every record now, so the
+  // only way to build the legacy shape is to bypass it. This is the real thing the live store
+  // holds, not a polite stand-in for it.
+  await vectors.upsert(memory.collectionOf(DOM), [
+    {
+      id: "sel:div.listings::> button",
+      text: "the listings: → learned weeks ago:",
+      meta: {
+        kind: "selector", container: "div.listings", subSelector: "> button", selector: "#legacy",
+        elementName: "learned weeks ago", type: "clickable", positionRefresh: "dynamic",
+        // no seenAt — this is the whole point
+      },
+    },
+  ]);
+  const [stripped] = await memory.getSelectors(DOM);
+  assert.ok(!Number(stripped.seenAt), "fixture is genuinely undated");
+
+  // sweep with a ttl that would doom anything read as epoch-old
+  const res = await memory.sweepDynamics(DOM, { ttlMs: 14 * DAY, now });
+  assert.equal(res.swept, 0, "nothing was swept on the first sight of an undated record");
+  const after = await memory.getSelectors(DOM);
+  assert.equal(after.length, 1, "the legacy record survived its first sweep");
+  assert.ok(Number(after[0].seenAt) > 0, "and it now carries a clock, starting from today");
+  await memory.clear(DOM);
+});
