@@ -115,6 +115,12 @@ export default {
     return await active().eye(on);
   },
 
+  // The container MAP overlay — draw every container's box on the live page, so what the engine
+  // groups the page into is visible, and the container dial can be judged by eye. Off clears it.
+  async showContainers({ on = true } = {}) {
+    return await active().showContainers(on);
+  },
+
   // Learn from the USER — toggle the recorder that watches the human's own clicks/types on the
   // co-driven page and learns each as memory. The fix for "a corrected resolve teaches nothing":
   // when the agent resolves wrong and the person reaches for the right thing, the right thing is

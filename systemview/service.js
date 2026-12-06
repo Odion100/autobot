@@ -144,6 +144,11 @@ mcp.schema("Automation", {
     input: { on: { type: "boolean", description: "default true" } },
     required: [],
   },
+  showContainers: {
+    description: "The container-map overlay — when on, draws every container's box across the live page (chrome groups and repeated-sibling listing cards, each labelled with its interactive count), so the page's grouping is visible and the container dial can be judged by eye. Off clears it.",
+    input: { on: { type: "boolean", description: "default true" } },
+    required: [],
+  },
   record: {
     description: "Start (or stop, { on: false }) recording the run — each verb's target and delta become the replayable expectation.",
     input: { on: { type: "boolean" } },
@@ -237,6 +242,7 @@ mcp.serve("autobot-mcp", {
     "Automation.screenshot",
     "Automation.domainContext",
     "Automation.eye",
+    "Automation.showContainers",
     "Automation.learnFromUser",
     "Automation.record",
     "Automation.recording",
