@@ -101,3 +101,33 @@ test("withDelta treats a destroyed context as the navigation it is, never a fail
   assert.equal(delta.changed, true, "a navigation is the biggest change a page can report");
   assert.equal(delta.url, "https://example.com/after");
 });
+
+test("withDelta reads a URL change as a navigation even when the observer SURVIVES it (soft/SPA nav)", async () => {
+  const { withDelta } = await import("../automation/delta/index.js");
+  // The observer lives — a pushState route change mutates in place and never destroys the context,
+  // so collect returns a normal (even empty) mutation set. The URL moving is what says "navigated".
+  let here = "https://shop.example.com/";
+  const fake = {
+    observeMutations: async ({ mode }) => (mode === "collect" ? { changed: false, mutations: [] } : undefined),
+    url: () => here,
+  };
+  const { delta } = await withDelta(fake, async () => {
+    here = "https://shop.example.com/search?q=headphones"; // the action navigated, observer intact
+  });
+  assert.equal(delta.navigated, true, "the URL moved, so it navigated");
+  assert.equal(delta.changed, true, "a navigation reads as changed, never as 'nothing happened'");
+  assert.equal(delta.url, "https://shop.example.com/search?q=headphones", "the delta carries where we landed");
+});
+
+test("withDelta leaves a non-navigating action's delta untouched — a same-URL mutation is not a nav", async () => {
+  const { withDelta } = await import("../automation/delta/index.js");
+  const fake = {
+    observeMutations: async ({ mode }) =>
+      mode === "collect" ? { changed: true, url: "https://x/", mutations: [{ type: "childList", added: [{ text: "a tooltip" }], removed: [] }] } : undefined,
+    url: () => "https://x/", // never moves
+  };
+  const { delta } = await withDelta(fake, async () => "hovered");
+  assert.equal(delta.navigated, undefined, "no URL change, so no navigation flag invented");
+  assert.equal(delta.changed, true);
+  assert.deepEqual(delta.added, ["a tooltip"], "the real in-page delta is preserved");
+});

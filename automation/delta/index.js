@@ -9,12 +9,14 @@
 // A short settle lets the MutationObserver's microtasks and the page's own handlers land
 // before harvest — collecting synchronously under-reports the change a click caused.
 export async function withDelta(driver, action, { settleMs = 120 } = {}) {
+  const urlOf = () => (typeof driver.url === "function" ? driver.url() : null);
+  const urlBefore = urlOf();
   await driver.observeMutations({ mode: "start" });
   const result = await action();
   await new Promise((r) => setTimeout(r, settleMs));
   let delta;
   try {
-    delta = await driver.observeMutations({ mode: "collect" });
+    delta = summarize(await driver.observeMutations({ mode: "collect" }));
   } catch (err) {
     // A DESTROYED CONTEXT IS THE DELTA. The action navigated (or spawned the tab we now
     // follow) and took the observer with it — that is the biggest change a page can report,
@@ -26,7 +28,7 @@ export async function withDelta(driver, action, { settleMs = 120 } = {}) {
         delta: {
           changed: true,
           navigated: true,
-          url: typeof driver.url === "function" ? driver.url() : null,
+          url: urlOf(),
           signatures: {},
           added: [],
           removed: [],
@@ -35,7 +37,20 @@ export async function withDelta(driver, action, { settleMs = 120 } = {}) {
       };
     throw err;
   }
-  return { result, delta: summarize(delta) };
+  // A URL CHANGE IS A NAVIGATION EVEN WHEN THE OBSERVER SURVIVED IT. The destroyed-context catch
+  // above only fires on a hard teardown; two navigations slip past it and read as "nothing
+  // happened". A SOFT route change (pushState / an SPA) mutates the DOM in place without
+  // destroying the context, so the URL moves while the observer lives; and on a full nav the
+  // settle-harvest can win the race before teardown and collect an empty set from the old
+  // document. Either way the page MOVED, which is the biggest change a click can cause — so the
+  // URL is the source of truth for "did we navigate", not the mutation harvest. Measured
+  // 2026-12-06: a nav that did not destroy the observer surfaced as changed:false with the
+  // destination sitting right there. This is the same honesty the catch gives, applied to the
+  // navigations that do not throw.
+  const urlAfter = urlOf();
+  if (urlAfter && urlBefore && urlAfter !== urlBefore)
+    return { result, delta: { ...delta, changed: true, navigated: true, url: urlAfter } };
+  return { result, delta };
 }
 
 // The comparable form of a delta: counts by mutation signature, plus the texts that appeared
