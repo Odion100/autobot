@@ -50,3 +50,27 @@ test("eye off clears the drawing", async () => {
   const status = engine.state();
   assert.equal(status.eye, false);
 });
+
+const MAP_PAGE = `data:text/html,${encodeURIComponent(`
+<html><body>
+  <header><a href="/">Logo</a><input id="s" placeholder="search" /></header>
+  <nav><a href="/a">A</a><a href="/b">B</a></nav>
+  <main><div class="row"><h3>One</h3><button>Add one</button></div>
+  <div class="row"><h3>Two</h3><button>Add two</button></div></main>
+</body></html>`)}`;
+
+test("showContainers draws the container MAP — every container's box on the page, dashed", async () => {
+  await engine.goto(MAP_PAGE);
+  const res = await engine.showContainers(true);
+  assert.ok(res.map === true, "the map is on");
+  assert.ok(res.drawn >= 1, `at least one container box was drawn (got ${res.drawn}, asked ${res.asked})`);
+  const overlay = await engine.read({ selector: "#autobot-eye", mode: "html" });
+  assert.ok(overlay, "the overlay root is on the page");
+  assert.match(overlay, /dashed/, "container boxes are drawn dashed — the map, not an action box");
+});
+
+test("showContainers(false) clears the map", async () => {
+  await engine.showContainers(false);
+  const overlay = await engine.read({ selector: "#autobot-eye", mode: "html" });
+  assert.equal(overlay, null, "the map is gone when turned off");
+});

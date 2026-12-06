@@ -250,6 +250,34 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
       return { eye: state.eye };
     },
 
+    // THE CONTAINER MAP OVERLAY — draw every container's box on the live page so the human can SEE
+    // the page's grouping as the engine maps it, and judge the container dial BY EYE (his ask
+    // 2026-12-06: "I want to see what the containers across the page look like"). Reads the
+    // containers the same way identify does and hands them to the overlay's `map` op; OFF clears
+    // it. Shares the overlay root with the eye — one visual surface, two modes.
+    async showContainers(on = true) {
+      state.containerMap = !!on;
+      if (!on) {
+        if (driver && typeof driver.overlay === "function") {
+          try {
+            await driver.overlay({ op: "clear" });
+          } catch {}
+        }
+        return { map: false };
+      }
+      const d = ensureDriver();
+      if (typeof d.overlay !== "function") return { map: false, reason: "this adapter does not draw an overlay" };
+      const containers = await d.readDom({ mode: "containers" });
+      const boxes = (containers || []).map((c) => ({
+        selector: c.selector,
+        label: (c.innerText || c.selector || "").slice(0, 40),
+        interactiveCount: c.interactiveCount,
+        repeatedSibling: c.repeatedSibling === true,
+      }));
+      const res = (await d.overlay({ op: "map", boxes })) || {};
+      return { map: true, containers: boxes.length, ...res };
+    },
+
     // LEARN FROM THE USER — toggle the recorder. On: the driver reports the human's own
     // clicks/types on the co-driven page and each becomes the domain's memory, guarded from the
     // engine's own acts. This is the fix for "a corrected resolve teaches nothing": when the agent

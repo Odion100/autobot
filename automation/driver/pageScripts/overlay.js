@@ -9,7 +9,7 @@
 // moves and REMOVES it when the element leaves the document — a box with nothing under it just
 // goes away. The box and point are click-through (the element stays usable); the BADGE is the
 // one interactive piece: pressing it opens a card with what the engine knows about the pick.
-export default function overlay({ op = "draw", selector, rung, label, info, container } = {}) {
+export default function overlay({ op = "draw", selector, rung, label, info, container, boxes } = {}) {
   const ROOT_ID = "autobot-eye";
   const state = (window.__autobotEye = window.__autobotEye || {});
 
@@ -25,6 +25,66 @@ export default function overlay({ op = "draw", selector, rung, label, info, cont
   if (op === "clear") {
     clear();
     return { cleared: true };
+  }
+
+  // THE CONTAINER MAP — draw EVERY container's box at once, so the whole page's grouping is
+  // visible as the engine sees it. His ask, 2026-12-06: "I want to see what the containers across
+  // the page look like" — this is how the container dial is judged BY EYE on a real page (too many
+  // boxes = grabbing junk; a tight set of meaningful groups = calibrated right). Same document-space
+  // re-seat as `draw`, so the boxes ride the scroll and drop when their element leaves the page.
+  if (op === "map") {
+    clear();
+    const list = Array.isArray(boxes) ? boxes : [];
+    const root = document.createElement("div");
+    root.id = ROOT_ID;
+    root.setAttribute("data-autobot-overlay", "1");
+    root.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483646;";
+    const drawn = [];
+    list.forEach((b, i) => {
+      let el = null;
+      try {
+        el = b && b.selector ? document.querySelector(b.selector) : null;
+      } catch {
+        el = null;
+      }
+      if (!el) return;
+      // repeated-sibling (listing) boxes in a cooler hue so the chrome groups read apart from cards
+      const hue = b.repeatedSibling ? "#a78bfa" : "#38bdf8";
+      const box = document.createElement("div");
+      box.style.cssText =
+        `position:absolute;border:2px dashed ${hue};border-radius:6px;pointer-events:none;background:${b.repeatedSibling ? "rgba(167,139,250,.05)" : "rgba(56,189,248,.06)"};`;
+      const lab = document.createElement("div");
+      lab.textContent = `${b.label || b.selector}${b.interactiveCount != null ? ` · ${b.interactiveCount}` : ""}`;
+      lab.style.cssText =
+        `position:absolute;background:${hue};color:#06283a;font:600 10px system-ui;padding:1px 6px;` +
+        "border-radius:4px;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;pointer-events:none;";
+      root.append(box, lab);
+      drawn.push({ el, box, lab });
+    });
+    const place = () => {
+      for (const d of drawn) {
+        if (!d.el.isConnected) {
+          d.box.style.display = "none";
+          d.lab.style.display = "none";
+          continue;
+        }
+        const r = d.el.getBoundingClientRect();
+        const x = r.left + window.scrollX;
+        const y = r.top + window.scrollY;
+        d.box.style.display = "";
+        d.lab.style.display = "";
+        d.box.style.left = `${x - 2}px`;
+        d.box.style.top = `${y - 2}px`;
+        d.box.style.width = `${r.width + 4}px`;
+        d.box.style.height = `${r.height + 4}px`;
+        d.lab.style.left = `${x}px`;
+        d.lab.style.top = `${Math.max(2, y)}px`;
+      }
+    };
+    place();
+    state.timer = setInterval(place, 300);
+    document.documentElement.appendChild(root);
+    return { drawn: drawn.length, asked: list.length };
   }
 
   if (op === "draw") {
