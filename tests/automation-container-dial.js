@@ -49,12 +49,37 @@ const page = () => `<!doctype html><html><body>
   <footer id="site-footer"><a href="/terms">Terms</a><a href="/privacy">Privacy</a></footer>
 </body></html>`;
 
+// THE SHAPE THAT PRODUCED EVERY BAD RECORD IN THE REAL STORE — a short page whose single mount
+// node wraps the entire app. Measured 2026-12-06 across the live memory: of 214 learned selectors,
+// 17 carry the page ROOT as their container, and they cluster exactly here — cloud.digitalocean.com
+// 11 of 16, dash.cloudflare.com 1 of 1, saucedemo.com 1 of 1, against amazon.com's 4 of 196. Login
+// pages are short, so the root fits the screen and passes a dial that asks "is this one group?"
+// with an OR. Odion's rule: there is NO finding an element outside a container — so a node that IS
+// the page cannot be the container it is found in.
+const loginPage = () => `<!doctype html><html><body>
+  <div id="root">
+    <div class="auth-card">
+      <h1>Sign in to your account</h1>
+      <form id="signin">
+        <label>Email<input id="email" type="email" placeholder="you@example.com" /></label>
+        <label>Password<input id="password" type="password" placeholder="Password" /></label>
+        <button id="submit" type="submit">Log in</button>
+      </form>
+      <a id="forgot" href="/forgot">Forgot your password?</a>
+    </div>
+    <div class="auth-alt">
+      <button id="google">Continue with Google</button>
+      <button id="github">Continue with GitHub</button>
+    </div>
+  </div>
+</body></html>`;
+
 let server, driver, ladder;
 
 before(async () => {
   server = createServer((req, res) => {
     res.setHeader("content-type", "text/html");
-    res.end(page());
+    res.end(/login/.test(req.url || "") ? loginPage() : page());
   });
   await new Promise((r) => server.listen(PORT, r));
   await memory.clear("localhost");
@@ -111,4 +136,43 @@ test("targeted resolves land on the right element — the search box, a card's a
   // ladder already clears so a dial change that regresses resolution fails here instead of silently.
   console.log(`[container-dial eval] targeted resolve ${score.hit}/${score.total} — ${JSON.stringify(score.detail)}`);
   assert.ok(score.hit >= 3, `at least 3 of 4 targeted intents resolve correctly (got ${score.hit}/4: ${JSON.stringify(score.detail)})`);
+});
+
+// ---- THE ROOT IS NOT A CONTAINER -------------------------------------------------------------
+test("a short page's mount node is never the container — the root is the page, not a group in it", async () => {
+  await driver.goto(`http://localhost:${PORT}/login`);
+  const containers = await driver.readDom({ mode: "containers" });
+  const sels = containers.map((c) => c.selector);
+  console.log(`[root-container eval] ${containers.length} containers: ${JSON.stringify(
+    containers.map((c) => ({ sel: c.selector, n: c.interactiveCount })))}`);
+
+  // A ROOT is the document's own node or the single mount point an app hangs off. Naming them is
+  // not a blocklist standing in for the rule — it is the rule's cheapest half; the structural half
+  // (a node holding essentially every interactive element on the page) is asserted below.
+  const ROOTY = /^(html|body|div#root|div#app|div#react-app|main)$/i;
+  assert.ok(!sels.some((s) => ROOTY.test(s)), `no container is the page root (got ${JSON.stringify(sels)})`);
+
+  const totalInteractive = 7; // 2 inputs + submit + forgot link + 2 oauth buttons + the form
+  const biggest = Math.max(0, ...containers.map((c) => c.interactiveCount || 0));
+  assert.ok(
+    biggest < totalInteractive * 0.8,
+    `no container swallows the whole login page (biggest held ${biggest} of ${totalInteractive})`
+  );
+  assert.ok(containers.length >= 2, `the card and the alternatives map as separate groups (got ${containers.length})`);
+});
+
+test("every resolution names the container it was found in — none is containerless", async () => {
+  await driver.goto(`http://localhost:${PORT}/login`);
+  // Odion's rule, as a property of the RESULT rather than of one rung: whatever path answers,
+  // the answer says which container it was found in. A hit with no container is an element found
+  // outside any container, which this system does not have.
+  for (const target of [
+    { container: "the sign in card", item: "the password field", type: "typeable" },
+    { container: "the sign in card", item: "the log in button", type: "clickable" },
+  ]) {
+    const r = await ladder.resolve(driver, target);
+    assert.ok(r.container, `${target.item} resolved with no container (rung=${r.rung}, selector=${r.selector})`);
+    assert.ok(!/^(html|body|div#root|div#app|div#react-app)$/i.test(r.container),
+      `${target.item} resolved against the page root as its container (${r.container})`);
+  }
 });

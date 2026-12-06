@@ -29,14 +29,23 @@ export default function captureUser() {
   };
 
   // The nearest ancestor that holds a GROUP of affordances is the element's container — the same
-  // two-level shape the ladder learns by. Falls back to body for a lone control.
+  // two-level shape the ladder learns by.
+  //
+  // IT NO LONGER FALLS BACK TO `body`. That fallback made every click on a lone control teach the
+  // engine an element whose container is THE PAGE — one of the four paths that produced the
+  // root-as-container records in the live store (Odion's rule, 2026-12-06: there is no finding an
+  // element outside a container). When no ancestor groups affordances, the tightest real ancestor
+  // is still a better container than the document; only an element whose parent IS the body has
+  // none, and that click is not learned rather than learned wrongly.
   const containerOf = (el) => {
     let n = el.parentElement;
-    while (n && n !== document.body) {
+    let nearest = null;
+    while (n && n !== document.body && n !== document.documentElement) {
       if (n.querySelectorAll(INTERACTIVE).length >= 2) return n;
+      if (!nearest) nearest = n;
       n = n.parentElement;
     }
-    return document.body;
+    return nearest; // null when the element hangs directly off <body>
   };
 
   const relative = (full, containerSel) =>
@@ -50,6 +59,7 @@ export default function captureUser() {
       if (!el || el.nodeType !== 1 || SKIP.has(el.nodeName.toLowerCase())) return;
       if (!(el.matches && el.matches(INTERACTIVE))) return; // only real affordances become memory
       const container = containerOf(el);
+      if (!container) return; // no container, nothing to teach — see containerOf
       const selector = cssPath(el);
       const containerSel = container === document.body ? "body" : cssPath(container);
       const tag = el.nodeName.toLowerCase();

@@ -59,6 +59,57 @@ export function createLadder({
     return top >= (floor + T.high) / 2; // a lone borderline win must clear the midpoint
   };
 
+  // A TIE IS NOT BROKEN BY A BETTER SCORE — it is broken by a DISTINGUISHING WORD.
+  //
+  // When two candidates sit within T.margin, the ladder deferred to vision. That is right when the
+  // intent is genuinely ambiguous and wrong when it is not: embedding two short, structurally
+  // identical strings ("textbox: Email" / "textbox: Password") packs them close together no matter
+  // how different they read to a person. Measured on a live Google account chooser the same day:
+  // four identical rows, a strong top at 0.957, a margin of 0.038 under a 0.04 threshold — so it
+  // deferred, and vision then failed twice. No better picture would have separated them; the
+  // account name in the intent would have, instantly.
+  //
+  // So before deferring: do the intent's distinctive words single one candidate out? Only a UNIQUE
+  // winner counts. Four identical rows share every word, nothing is unique, and the tie stands —
+  // which is correct, because there the intent really has not said which row it means.
+  const STOP = new Set(["the", "a", "an", "my", "this", "that", "of", "for", "to", "in", "on", "and",
+    "or", "with", "button", "link", "field", "box", "input", "click", "please", "it", "its"]);
+  const distinctive = (phrase) =>
+    String(phrase || "").toLowerCase().split(/[^a-z0-9@._-]+/).filter((w) => w.length > 2 && !STOP.has(w));
+
+  const lexicalWinner = (ranked, phrase, floor) => {
+    const words = distinctive(phrase);
+    if (!words.length || !ranked || !ranked.length) return null;
+    const hits = (r) => {
+      const text = String(r.text || "").toLowerCase();
+      return words.filter((w) => text.includes(w)).length;
+    };
+    // Word hits are counted over EVERY candidate, so a below-floor rival that the intent names
+    // more precisely can still block a pick — but only a candidate the embedding also put above
+    // the floor may WIN. Lexical evidence corroborates a semantic result; it never overrides one.
+    const scored = ranked.map((r) => ({ r, n: hits(r) }));
+    const best = Math.max(...scored.map((x) => x.n));
+    if (!best) return null;
+    const winners = scored.filter((x) => x.n === best);
+    if (winners.length !== 1) return null; // a tie on words is still a tie — four identical rows
+    const winner = winners[0];
+    return (winner.r.score ?? -1) >= floor ? winner.r : null;
+  };
+
+  // confident() OR a unique lexical winner. One door, so every rung breaks ties the same way.
+  //
+  // This also rescues the LONE BORDERLINE WIN, which confident() sends to vision: one candidate
+  // over the floor but under the midpoint between floor and T.high. Measured on a login fixture
+  // 2026-12-06 — "textbox: Password" at 0.618 against "textbox: Email" at 0.435, under a 0.65
+  // midpoint, so the right answer was already in hand and thrown away. A single candidate the
+  // intent names by word is not a borderline guess; it is the answer with a second witness.
+  const pick = (ranked, floor, phrase, trail, rung) => {
+    if (confident(ranked, floor)) return ranked[0];
+    const byWord = lexicalWinner(ranked, phrase, floor);
+    if (byWord && trail) trail.push({ rung, step: "lexical-tiebreak", on: String(phrase).slice(0, 60) });
+    return byWord || null;
+  };
+
   // THE ITEM HALF, SCORED ON ITS OWN. A stored selector's doc is two-level — "container: purpose
   // → element: purpose" — and searchSelectors scores the whole thing against "container → item".
   // On a listing/nav the CONTAINER phrase can dominate: a sibling's record matches the shared
@@ -240,8 +291,21 @@ export function createLadder({
         3
       );
       trail.push({ rung: "structural", step: "axTree", hits: ranked.length, top: ranked[0]?.score ?? null, next: ranked[1]?.score ?? null });
-      if (confident(ranked, T.item))
-        return { selector: ranked[0].meta.selector, ref: ranked[0].meta.ref, rung: "structural" };
+      const chosen = pick(ranked, T.item, describe(target), trail, "structural");
+      if (chosen) {
+        // ...AND IT NAMES THE CONTAINER IT WAS FOUND IN. This rung searched the a11y tree over the
+        // whole page, so without this the answer is an element belonging to no container — which
+        // is the one thing the system does not have ("there is NO finding an element outside a
+        // container"). The map answers which container holds it; if none does, the hit is dropped
+        // rather than returned as an orphan.
+        const holder = await driver.readDom({ mode: "containers", of: chosen.meta.selector });
+        const container = holder && holder[0] ? holder[0].selector : null;
+        if (!container) {
+          trail.push({ rung: "structural", step: "axTree", dropped: "no container holds it" });
+          return null;
+        }
+        return { selector: chosen.meta.selector, ref: chosen.meta.ref, container, rung: "structural" };
+      }
     }
     return null;
   };
@@ -260,8 +324,8 @@ export function createLadder({
       3
     );
     trail.push({ rung, step: "items", hits: ranked.length, top: ranked[0]?.score ?? null, next: ranked[1]?.score ?? null });
-    if (confident(ranked, T.item)) return items[ranked[0].meta.i];
-    return null;
+    const chosen = pick(ranked, T.item, target.item || target.intent || "", trail, rung);
+    return chosen ? items[chosen.meta.i] : null;
   };
 
   // Usage economics, promoted from the legacy saveIdentifier: a selector that keeps resolving

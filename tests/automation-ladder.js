@@ -23,8 +23,16 @@ const storefront = (reordered) => `
            <div class="listing" data-sku="cat-1"><h3>Dry cat food</h3><a href="#cat">View</a><button class="add">Add to cart</button></div>`
     }
   </div>
-  <nav id="mainnav"><a href="/home">Home</a><a href="/about">About</a></nav>
-  <input id="search" placeholder="Search products" />
+  <!-- THE SEARCH BOX LIVES IN A HEADER, not loose under <body>. It was a direct child of body,
+       which is a page shape the design excludes: Odion's rule (2026-12-06) is that every element
+       is resolved WITHIN a container, so an element whose only ancestor is the document has no
+       container by construction and the a11y rung now drops it rather than returning an orphan.
+       The test's subject is "a cold domain resolves structurally" — unchanged by giving the input
+       the wrapper every real page gives it. -->
+  <header id="site-header">
+    <nav id="mainnav"><a href="/home">Home</a><a href="/about">About</a></nav>
+    <input id="search" placeholder="Search products" />
+  </header>
 </body></html>`;
 
 let server;

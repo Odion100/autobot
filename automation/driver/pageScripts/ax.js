@@ -52,12 +52,28 @@ export default function axTree({ maxNodes = 1500 } = {}) {
       if (ref) return (ref.innerText || "").replace(/\s+/g, " ").trim();
     }
     if (el.tagName.toLowerCase() === "img") return el.getAttribute("alt") || "";
-    if (el.tagName.toLowerCase() === "input") {
+    if (["input", "textarea", "select"].includes(el.tagName.toLowerCase())) {
       if (el.id) {
         const label = document.querySelector(`label[for="${el.id}"]`);
         if (label) return (label.innerText || "").replace(/\s+/g, " ").trim();
       }
-      return el.getAttribute("placeholder") || el.value || "";
+      // THE IMPLICIT LABEL — `<label>Email<input></label>`, standard HTML and not covered by the
+      // `for=` lookup above. Without it a labelled field is NAMELESS, and a nameless field cannot
+      // be told from the one beside it: measured 2026-12-06 on a login fixture, both inputs
+      // embedded as the identical string "textbox: " and scored identically (0.448), so the rung
+      // could not separate them at any threshold and every login deferred to vision.
+      const wrapping = el.closest("label");
+      if (wrapping) {
+        const text = (wrapping.innerText || "").replace(/\s+/g, " ").trim();
+        if (text) return text;
+      }
+      const attr = el.getAttribute("placeholder") || el.getAttribute("name") || el.getAttribute("id") || "";
+      // A name/id is machine text ("user_password"), so make it read like a name — it is being
+      // embedded against a person's words.
+      const humanised = attr.replace(/[_-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").trim();
+      // ...and the TYPE is itself a name when nothing else is: a password field says what it is.
+      const type = el.getAttribute("type");
+      return humanised || (type && type !== "text" ? type : "") || el.value || "";
     }
     return (el.innerText || "").replace(/\s+/g, " ").trim().slice(0, 120);
   };

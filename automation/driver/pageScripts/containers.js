@@ -7,7 +7,38 @@
 // elements, and is small enough to read as ONE GROUP (text under chunkSize, or few enough
 // interactive elements). Children of a kept container are not re-walked — the container IS
 // the unit; its items are the interactive script's job.
-export default function findContainers({ chunkSize, elementLimit, maxInteractive = 250 } = {}) {
+export default function findContainers({
+  chunkSize,
+  elementLimit,
+  // A CEILING, not an alternative. It was the second half of an OR at 250, which on any ordinary
+  // page is "yes" — so the text budget was the only real test, and a short page's mount node
+  // passed it with the whole app inside. `elementLimit` was computed on the next line and never
+  // read; it is the budget that belongs in that OR, and it is small.
+  maxInteractive = 250,
+  // ONE affordance is enough to be a container — a search box alone in a header is a real
+  // section of a real page, and its control has to be reachable. Tried at 2 first, on the
+  // reasoning that "a group holds more than one thing": it bought nothing (the repeated-sibling
+  // path below emits single-control containers regardless, so the map was inconsistent with
+  // itself) and it cost the lone control in a header its only container, making it both
+  // unresolvable and unlearnable. The root and swallow rules are what keep the map tight; this
+  // number was never what was doing that work.
+  minInteractive = 1,
+  // ...AND A GROUP IS A PART OF THE PAGE, NOT THE PAGE. Odion's rule, 2026-12-06: there is no
+  // finding an element outside a container — which is empty if the container can BE the page.
+  // Measured across the live store the same day: 17 of 214 learned selectors carry the page root
+  // as their container, concentrated on short pages (cloud.digitalocean.com 11 of 16,
+  // dash.cloudflare.com 1 of 1, saucedemo.com 1 of 1) against amazon.com's 4 of 196 — because a
+  // short page's root FITS THE SCREEN and so passed every test this function had.
+  rootShare = 0.8,
+  // Below this the page has nothing to divide and one container legitimately holds all of it —
+  // a bare login form is four interactive elements and the form IS its container. Applying the
+  // share rule there would leave the page with no container at all.
+  dividable = 6,
+  // `of: "<selector>"` answers a different question with the same map: which container holds THIS
+  // element? The ladder needs it to attach a container to a hit found over the a11y tree, where
+  // the answer would otherwise be an element with no container — the thing the rule forbids.
+  of = null,
+} = {}) {
   const pageLength = document.body.innerText.length;
   if (!chunkSize) chunkSize = Math.max(200, pageLength * 0.27);
   if (!elementLimit) elementLimit = Math.max(3, chunkSize * 0.05);
@@ -75,14 +106,26 @@ export default function findContainers({ chunkSize, elementLimit, maxInteractive
   const found = [];
   let containerNumber = 0;
 
-  const walk = (parent) => {
+  // How much of the page one node holds. Counted once: the denominator for "is this a part, or is
+  // this the whole thing?"
+  const pageInteractive = document.body.querySelectorAll(INTERACTIVE).length;
+  const isDocRoot = (el) => el === document.body || el === document.documentElement;
+  const swallowsPage = (n) => pageInteractive >= dividable && n >= pageInteractive * rootShare;
+
+  // `relaxed` is the second pass: if the rules above leave a page with NO container, the honest
+  // answer is still not "the document" — it is the tightest node that is not the document. A page
+  // with one form and three inputs has nothing to divide, and that form is its container.
+  const walk = (parent, relaxed) => {
     const innerText = (parent.innerText || "").replace(/\s+/g, " ").trim();
     const interactive = parent.querySelectorAll(INTERACTIVE);
 
     if (
       isVisible(parent) &&
-      interactive.length &&
-      (innerText.length <= chunkSize || interactive.length <= maxInteractive)
+      !isDocRoot(parent) &&
+      interactive.length >= (relaxed ? 1 : minInteractive) &&
+      interactive.length <= maxInteractive &&
+      (relaxed || !swallowsPage(interactive.length)) &&
+      (innerText.length <= chunkSize || interactive.length <= elementLimit)
     ) {
       const selector = cssPath(parent);
       if (isValidCSSSelector(selector) && fitsScreen(parent)) {
@@ -103,7 +146,7 @@ export default function findContainers({ chunkSize, elementLimit, maxInteractive
     }
 
     for (const child of Array.from(parent.children)) {
-      if (!SKIP.has(child.tagName.toLowerCase())) walk(child);
+      if (!SKIP.has(child.tagName.toLowerCase())) walk(child, relaxed);
     }
   };
 
@@ -150,6 +193,48 @@ export default function findContainers({ chunkSize, elementLimit, maxInteractive
     }
   }
 
-  walk(document.body);
-  return found;
+  walk(document.body, false);
+  // NEVER NOTHING. An empty map is what sent the identify path to the body element as a
+  // container, which is the violation arriving by another door.
+  if (!found.length) walk(document.body, true);
+
+  // THE FLAT PAGE — and the one bounded place the document may stand in as a container.
+  //
+  // A page whose controls hang directly off <body> (a two-field form, a minimal app, an error
+  // page) has no grouping ancestor to find: a leaf control has no interactive DESCENDANTS, so no
+  // walk can promote it or its parents. Left at zero containers the engine cannot resolve
+  // anything there at all — which is a worse answer than the honest one.
+  //
+  // This cannot reintroduce the bug it sits next to, and the bound is the same `dividable` number
+  // used above: it applies ONLY below the threshold where a page has enough affordances to divide
+  // at all. The login page that started this carries seven and is well over it, so its root stays
+  // rejected. And `pageLevel` marks the record for what it is — memory refuses to LEARN a
+  // page-level container, so a flat page can be acted on without ever being remembered as one.
+  if (!found.length && pageInteractive && pageInteractive < dividable) {
+    const all = document.body.querySelectorAll(INTERACTIVE);
+    found.push({
+      selector: "body",
+      innerText: (document.body.innerText || "").replace(/\s+/g, " ").trim(),
+      interactiveCount: all.length,
+      containerNumber: 1,
+      pageLevel: true,
+    });
+  }
+
+  if (!of) return found;
+
+  // WHICH CONTAINER HOLDS THIS ELEMENT — the deepest one, so the answer is the tightest true
+  // statement rather than the outermost box that happens to contain it.
+  let node = null;
+  try { node = document.querySelector(of); } catch { node = null; }
+  if (!node) return [];
+  const holding = found.filter((c) => {
+    let host = null;
+    try { host = document.querySelector(c.selector); } catch { return false; }
+    return host && host !== node && host.contains(node);
+  });
+  if (!holding.length) return [];
+  // deepest = the one contained by all the others
+  holding.sort((a, b) => (b.selector.match(/>/g) || []).length - (a.selector.match(/>/g) || []).length);
+  return [holding[0]];
 }

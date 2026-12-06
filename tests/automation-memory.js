@@ -133,3 +133,50 @@ test("getSelectors carries a storeId, and removeSelectors drops ONE by it — th
   assert.equal(after[0].elementName, "keep me", "the other selector is untouched");
   await memory.clear(DOM);
 });
+
+// ---- THE CONTAINER-FIRST RULE, ENFORCED AT THE DOOR ------------------------------------------
+// Odion's correction, 2026-12-06: in this system there is NO finding an element outside a
+// container — every element is resolved WITHIN one. So there is no storing one either, and the
+// guarantee lives here rather than in each caller, because every write path comes through this
+// function and a rule enforced at the door cannot be forgotten by the next path somebody adds.
+test("a containerless element cannot be stored — the door refuses it, loudly", async () => {
+  const DOM = "container_rule_example_com";
+  await memory.clear(DOM);
+
+  const warnings = [];
+  const realWarn = console.warn;
+  console.warn = (...a) => warnings.push(a.join(" "));
+  let res;
+  try {
+    res = await memory.saveSelectors(DOM, [
+      // the good one
+      { container: "div.auth-card", subSelector: "input", selector: "input#password",
+        elementName: "the password field", elementFunctionality: "typeable", type: "typeable" },
+      // no container at all — what the a11y rung used to return before it named its container
+      { container: "", subSelector: "", selector: "input#orphan", elementName: "an orphan", type: "typeable" },
+      { subSelector: "", selector: "input#missing", elementName: "no container key at all", type: "typeable" },
+      // ...and THE PAGE WEARING A CONTAINER'S CLOTHES, which is the shape actually found in the
+      // live store: a real-looking record whose container is the app's mount node.
+      { container: "div#root", subSelector: "> div > button", selector: "button#submit", elementName: "log in", type: "clickable" },
+      { container: "div#react-app", subSelector: "> a", selector: "a#link", elementName: "a sidebar link", type: "clickable" },
+      { container: "body", subSelector: "> button", selector: "button#b", elementName: "a button", type: "clickable" },
+    ]);
+  } finally {
+    console.warn = realWarn;
+  }
+
+  assert.equal(res.saved, 1, "only the element with a real container was stored");
+  assert.equal(res.refused, 5, "the orphan, the missing key and the three page-roots were refused");
+
+  const stored = await memory.getSelectors(DOM);
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0].selector, "input#password");
+
+  // A SILENT DROP WOULD HIDE THE BUG THIS RULE EXISTS TO CATCH — a refusal means some rung
+  // resolved an element without a container, and the engine would merely look like it failed
+  // to learn.
+  assert.equal(warnings.length, 1, "the refusal is reported, not swallowed");
+  assert.match(warnings[0], /refused 5 containerless/, warnings[0] || "(no warning)");
+
+  await memory.clear(DOM);
+});

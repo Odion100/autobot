@@ -27,8 +27,13 @@ test("createIdentifier returns an identify function", () => {
 test("no interactive candidates → an honest null, and the trail says why (no agent is consulted)", async () => {
   const id = createIdentifier();
   const trail = [];
+  // A CONTAINER BUT NOTHING IN IT. The container map has to answer for this path to be the one
+  // under test — with an empty map the run stops earlier now (see the next test), which would
+  // make this assertion pass or fail for the wrong reason.
   const out = await id.identify({
-    driver: fakeDriver(),
+    driver: fakeDriver({
+      readDom: async ({ mode }) => (mode === "containers" ? [{ selector: "div.card", containerNumber: 1 }] : []),
+    }),
     domain: "example_com",
     target: { intent: "anything at all" },
     trail,
@@ -37,6 +42,34 @@ test("no interactive candidates → an honest null, and the trail says why (no a
   assert.ok(
     trail.some((t) => t.rung === "vision" && t.step === "no-candidates"),
     "the trail records why it missed — no candidates to reason over"
+  );
+});
+
+// THE `body` FALLBACK IS GONE, and its absence is a behaviour worth pinning. identify used to
+// enumerate the whole document as one container when the map came back empty — which is how an
+// element came to be stored with the PAGE as its container (Odion's correction, 2026-12-06:
+// there is no finding an element outside a container). An empty map is now a miss.
+test("an empty container map is a MISS — the page is never enumerated as its own container", async () => {
+  const id = createIdentifier();
+  const trail = [];
+  const asked = [];
+  const out = await id.identify({
+    driver: fakeDriver({
+      readDom: async ({ mode, containers }) => {
+        asked.push({ mode, containers: (containers || []).map((c) => c.selector) });
+        return [];
+      },
+    }),
+    domain: "example_com",
+    target: { intent: "anything at all" },
+    trail,
+  });
+  assert.equal(out, null);
+  assert.ok(trail.some((t) => t.rung === "vision" && t.step === "no-containers"), "the trail names the reason");
+  // the load-bearing half: nothing was ever asked for with `body` standing in as a container
+  assert.ok(
+    !asked.some((a) => (a.containers || []).some((c) => /^(body|html)$/i.test(c))),
+    `body was offered as a container: ${JSON.stringify(asked)}`
   );
 });
 

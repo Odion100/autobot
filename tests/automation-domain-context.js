@@ -14,7 +14,14 @@ const PAGE = `
     <div class="listing" data-sku="dog-1"><h3>Puree dog food</h3><button class="add">Add to cart</button></div>
     <div class="listing" data-sku="cat-1"><h3>Dry cat food</h3><button class="add">Add to cart</button></div>
   </div>
-  <input id="q" placeholder="Search products" />
+  <!-- IN A HEADER, not loose under body. An element whose only ancestor is the document has no
+       container, and this engine resolves and learns elements WITHIN containers (Odion's rule,
+       2026-12-06) — so a floating control is a page shape the design excludes, and it is not the
+       shape any real storefront has. -->
+  <header id="site-header">
+    <input id="q" placeholder="Search products" />
+    <a id="cart" href="/cart">Cart</a>
+  </header>
 </body></html>`;
 
 let server;

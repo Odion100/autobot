@@ -13,9 +13,16 @@ import vectors from "../electron/apps/vectors.cjs";
 const PORT = 7319;
 const DOMAIN = "127_0_0_1";
 const PAGE = `<html><body>
+  <!-- WRAPPED, because an element whose only ancestor is <body> has no container — and this
+       engine resolves and learns elements WITHIN containers (Odion's rule, 2026-12-06). The
+       recorder used to fall back to the body element as the container for a lone control, which
+       is one of
+       the four paths that put the page itself into the learned store. The subject here is
+       unchanged: a user's own click becomes memory. -->
+  <main id="actions">
   <button id="target">Save the thing</button>
   <button id="other">Something else entirely</button>
-</body></html>`;
+</main></body></html>`;
 
 let server;
 let engine;

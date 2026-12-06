@@ -33,9 +33,18 @@ export function createIdentifier({ model, maxCandidates = 60 } = {}) {
         // STRUCTURE — the candidates the agent reasons over, each with the selector triple the
         // ladder needs to turn a pick back into a real element.
         const containers = await driver.readDom({ mode: "containers" });
+        // NO `body` FALLBACK. This used to enumerate the whole document as one container when the
+        // map came back empty, which produced exactly the records Odion called out — an element
+        // whose container is the page. The map now always answers with something that is not the
+        // document (it falls back to a relaxed walk rather than to the root), so an empty answer
+        // here means a page with nothing interactive on it, and the honest move is a miss.
+        if (!containers.length) {
+          trail.push({ rung: "vision", step: "no-containers" });
+          return null;
+        }
         const items = await driver.readDom({
           mode: "interactive",
-          containers: containers.length ? containers : [{ selector: "body", containerNumber: 1 }],
+          containers,
           targetType: target.type,
         });
         if (!items.length) {

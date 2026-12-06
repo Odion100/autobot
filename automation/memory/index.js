@@ -36,6 +36,16 @@ const containerDoc = (c) => `${c.containerName || c.selector}: ${c.containerFunc
 
 const id = (prefix, key) => `${prefix}:${key}`;
 
+// A CONTAINER, AND NOT THE PAGE. These names are the mount points every SPA uses; the rule they
+// stand for — a container is a PART of the page — is enforced structurally in
+// pageScripts/containers.js, where the DOM is actually visible. Here there is only a string, so
+// the names are what can be checked, and they are what the bad records actually held.
+const ROOT_CONTAINER = /^\s*(html|body|:root|div#root|#root|div#app|#app|div#react-app|#react-app|main|\[data-reactroot\])\s*$/i;
+const isContained = (s) => {
+  const c = String((s && s.container) || "").trim();
+  return !!c && !ROOT_CONTAINER.test(c);
+};
+
 export function createMemory({ store = vectors } = {}) {
   return {
     collectionOf,
@@ -60,16 +70,36 @@ export function createMemory({ store = vectors } = {}) {
     },
 
     // ---- selectors (the learned elements) ----
+    // THE DOOR REFUSES A CONTAINERLESS ELEMENT. Odion's rule, 2026-12-06: in this system there is
+    // no finding an element outside a container — so there is no STORING one either, and the
+    // guarantee belongs here rather than in each caller. Every write path (the ladder's learn, the
+    // identify sweep, a usage bump) comes through this one function, and a rule enforced at the
+    // door cannot be forgotten by the next path somebody adds.
+    //
+    // Measured before this existed: 17 of 214 learned selectors across the live store carried the
+    // page ROOT as their container — cloud.digitalocean.com 11 of 16, dash.cloudflare.com 1 of 1,
+    // saucedemo.com 1 of 1, against amazon.com's 4 of 196.
     async saveSelectors(domain, identifiers) {
-      const list = (Array.isArray(identifiers) ? identifiers : [identifiers]).filter(Boolean);
-      if (!list.length) return { saved: 0 };
+      const all = (Array.isArray(identifiers) ? identifiers : [identifiers]).filter(Boolean);
+      const list = all.filter(isContained);
+      const refused = all.length - list.length;
+      if (refused) {
+        // LOUD, NEVER SILENT. A refusal means some rung resolved an element without a container,
+        // which is a bug upstream — and a quiet drop would hide the very thing this rule exists
+        // to catch, leaving the engine looking like it simply failed to learn.
+        console.warn(
+          `[automation/memory] refused ${refused} containerless selector(s) on ${domain}: ` +
+            all.filter((x) => !isContained(x)).map((x) => x.selector || x.elementName || "?").join(", ")
+        );
+      }
+      if (!list.length) return { saved: 0, refused };
       const docs = list.map((s) => ({
         id: id("sel", s.id || `${s.container}::${s.subSelector || s.selector}`),
         text: selectorDoc(s),
         meta: { ...s, kind: "selector" },
       }));
       const out = await store.upsert(collectionOf(domain), docs);
-      return { saved: docs.length, count: out.count };
+      return { saved: docs.length, refused, count: out.count };
     },
 
     async searchSelectors(domain, description, k = 5, where = {}) {
