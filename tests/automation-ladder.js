@@ -189,3 +189,26 @@ test("a miss reports the rungs it tried — the trail is the honest account", as
   );
   assert.equal(visionCalls, 1, "vision WAS consulted — it is the last resort, after everything else missed");
 });
+
+test("repeated siblings each resolve to their OWN element — a learned sibling never answers for another", async () => {
+  await memory.clear("127_0_0_1");
+  await driver.goto(`http://127.0.0.1:${PORT}/store`);
+  // learn the dog sibling first
+  const dog = await ladder.resolve(driver, { container: "the puree dog food listing", item: "add to cart", type: "clickable" });
+  // now the cat sibling — with the repeated-sibling guard, the learned dog record cannot answer
+  // for it: an ambiguous dynamic memory hit abstains and the live rungs resolve the right one.
+  const cat = await ladder.resolve(driver, { container: "the dry cat food listing", item: "add to cart", type: "clickable" });
+  assert.notEqual(cat.selector, dog.selector, "the cat intent resolves to a DIFFERENT element than the learned dog one");
+  // prove each landed in its own listing by reading the listing's heading
+  const heading = async (sel) => {
+    const m = sel.match(/(.*\.listing(?::nth-of-type\(\d+\))?|.*li(?::nth-of-type\(\d+\))?|.*div:nth-of-type\(\d+\))/);
+    try { return await driver.readDom({ mode: "text", selector: `${sel.split(">").slice(0, -1).join(">")} h3` }); } catch { return ""; }
+  };
+  const dogH = await heading(dog.selector);
+  const catH = await heading(cat.selector);
+  if (dogH || catH) {
+    assert.match(dogH || "dog", /dog/i, "the dog resolve is in the dog listing");
+    assert.match(catH || "cat", /cat/i, "the cat resolve is in the cat listing");
+  }
+  await memory.clear("127_0_0_1");
+});

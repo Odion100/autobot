@@ -32,13 +32,41 @@ export function createLadder({
   // score ≥0.73 against their element, nonsense queries ≈0.44 against everything. The floors
   // sit in the gap, not at its edge — and they are options because per-container calibration
   // is the stated direction.
-  const T = { memory: 0.62, container: 0.55, item: 0.55, ...thresholds };
+  const T = { memory: 0.62, container: 0.55, item: 0.55, high: 0.75, margin: 0.04, ...thresholds };
+
+  // CONFIDENCE, not just a floor. The eval's worst failures were all the same shape: a borderline
+  // hit (just over threshold) trusted when a sibling scored almost the same — repeated listings
+  // whose embedded docs are near-identical, so the WRONG one answered confidently and vision never
+  // got a look. A clear win (>= T.high) is still trusted even if the runner-up is close; but a
+  // BORDERLINE win must separate from the pack by T.margin, or it is not trusted and the ladder
+  // falls through — to the next rung, and ultimately to the identify agent that disambiguates by
+  // looking. So "two listings score 0.67 and 0.66" stops being a confident wrong answer.
+  const confident = (ranked, floor) => {
+    const top = ranked && ranked[0] ? ranked[0].score : -1;
+    if (top < floor) return false;
+    if (top >= T.high) return true;
+    const next = ranked && ranked[1] ? ranked[1].score : 0;
+    return top - next >= T.margin;
+  };
 
   // ---- rung 1: memory ----
   const tryMemory = async (driver, domain, target, trail) => {
     const query = describe(target);
     const hits = await memory.searchSelectors(domain, query, 3, target.type ? { type: target.type } : {});
-    trail.push({ rung: "memory", query, hits: hits.length, top: hits[0]?.score ?? null });
+    trail.push({ rung: "memory", query, hits: hits.length, top: hits[0]?.score ?? null, next: hits[1]?.score ?? null });
+    // REPEATED-SIBLING GUARD. The eval's worst bug: on a listing page every per-item record embeds
+    // almost identically, so a single learned sibling answers for ALL of them and heals to the
+    // WRONG element — measured, a cat intent resolving to the learned dog button at score 0.676. A
+    // margin cannot catch it: with one stored sibling there is no runner-up to separate from. The
+    // real tell is the SCORE. A DYNAMIC record is per-item, so it only answers on a STRONG match
+    // (>= T.high); a borderline score (0.62–0.75) means "a DIFFERENT item's record", and memory
+    // ABSTAINS so the live container/structural rungs (and the identify agent) resolve the right
+    // sibling fresh. STATIC hits (nav, a fixed control) are unique — a moderate match is fine, so
+    // they keep the lower T.memory floor and never hit this guard.
+    if (hits[0] && hits[0].meta.positionRefresh !== "static" && hits[0].score < T.high) {
+      trail.push({ rung: "memory", abstain: `dynamic hit ${hits[0].score.toFixed(3)} < ${T.high} — a sibling's record, resolving live` });
+      return null;
+    }
     for (const hit of hits) {
       if (hit.score < T.memory) break;
       const meta = hit.meta;
@@ -151,8 +179,8 @@ export function createLadder({
         describe(target),
         3
       );
-      trail.push({ rung: "structural", step: "axTree", hits: ranked.length, top: ranked[0]?.score ?? null });
-      if (ranked[0] && ranked[0].score >= T.item)
+      trail.push({ rung: "structural", step: "axTree", hits: ranked.length, top: ranked[0]?.score ?? null, next: ranked[1]?.score ?? null });
+      if (confident(ranked, T.item))
         return { selector: ranked[0].meta.selector, ref: ranked[0].meta.ref, rung: "structural" };
     }
     return null;
@@ -171,8 +199,8 @@ export function createLadder({
       target.item || target.intent || "",
       3
     );
-    trail.push({ rung, step: "items", hits: ranked.length, top: ranked[0]?.score ?? null });
-    if (ranked[0] && ranked[0].score >= T.item) return items[ranked[0].meta.i];
+    trail.push({ rung, step: "items", hits: ranked.length, top: ranked[0]?.score ?? null, next: ranked[1]?.score ?? null });
+    if (confident(ranked, T.item)) return items[ranked[0].meta.i];
     return null;
   };
 
