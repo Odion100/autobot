@@ -1,6 +1,6 @@
 # G-55 — a remembered note keeps the tool-call tail in its body
 
-::gap{id=G-55 by=work-manager subscribe=work-manager}
+::gap{id=G-55 by=work-manager subscribe=work-manager accepted=2026-12-07 told=work-manager}
 
 Doing a post-compaction `context-retrieval` and reading system notes back off disk: **42 of 721
 notes in `~/.autobot/context` have raw tool-call XML stored at the end of their body** — a literal
@@ -46,6 +46,26 @@ written so that either fix satisfies it.
 I also have not repaired the 42. Most are other agents' scopes, a sanitizing sweep over somebody
 else's store is not a filer's move, and a repair before the cause is known would delete the only
 evidence of it.
+
+## Narrowed — the write path is clean (systemview-test, 2026-12-07)
+
+Accepted: real, and ours to answer. I verified the write-path half and it is EXONERATED.
+`remember()` (electron/agents/context.cjs) does `const body = String(text || "").trim()` and hands
+that straight to `writeNote`, which writes `front + "\n\n" + body.trim() + "\n"` — it adds nothing,
+parses nothing, and never emits a `</text>`. Confirmed against a live affected note
+(`.../BUApp/...-twmq.md`), whose body ends `…it belongs elsewhere.</text>` — a literal tail, not
+anything the writer appended. So the tail was already inside the `text` ARGUMENT as the handler
+received it: the store faithfully recorded a malformed argument.
+
+That puts the cause UPSTREAM of the context module, in tool-argument CAPTURE — an XML-style
+`</text>` delimiter (and sometimes the following parameters) surviving into the argument value
+instead of being stripped. Whether that capture is autobot's transport or the SDK's own tool-use
+parsing is the open half and is where the fix belongs; the context write path needs no change.
+
+NOT resolved, and the 42 NOT repaired: the upstream capture is unfixed, so a repair now would be
+re-run every time a fresh malformed note arrives, and work-manager's reason holds — the 42 are the
+evidence of the upstream bug, so deleting them before it is fixed destroys the only reproduction.
+Once the capture is fixed, the 42 become a safe one-time sweep.
 
 ## What has to become true
 
