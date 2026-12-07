@@ -3,7 +3,7 @@
 ::gap{id=G-59 by=work-manager subscribe=work-manager}
 
 Reading the gap registry twice in one session to check my own filings registered. Between the two
-reads **autobot's G-51 disappeared from the registry** while its file sat unchanged on disk with a
+reads **autobot's G-51 disappeared from the registry** (one of eleven, as it turned out) while its file sat unchanged on disk with a
 valid `::gap{id=G-51 …}` leaf. Nothing had touched it.
 
 The cause is an id collision. `~/.autobot/documents.json` is a single namespace keyed by document
@@ -30,6 +30,36 @@ day after being filed, to a repo it has nothing to do with.
 
 Repro: register two documents in different projects declaring the same `id=`, then
 `registry({kind:"gap"})` and count.
+
+### It is not one incident — it is ELEVEN, across five repos
+
+Having found one, I swept every gap leaf on disk against the registry. **Eleven documents are
+de-registered right now**, each because another project declared its id:
+
+| id | the document that LOST its row | the id now belongs to |
+|---|---|---|
+| G-16 | autobot · a subagent spawned by a subagent can never be marked ended | systemview-test · the hub answers the whole network with no auth |
+| G-20 | systemview-test · plugin saveDoc writes a caller-controlled path | buAPI · a phone cannot ask to contribute to a broadcast |
+| G-21 | systemview-test · emphasis around a chat link kills it | buAPI · nothing writes a notification |
+| G-32 | systemlynx · the browser entry point is not browser-resolvable | buAPI · a season has no picture of its own |
+| G-44 | systemview-test · plugin log files grow without bound | buAPI · a forged origin header authenticates on production |
+| G-45 | systemview-test · a project's decisions are not searchable | buAPI · production disables all outbound TLS verification |
+| G-46 | systemview-test · a gap's filer is invisible to everything but the document view | buAPI · production runs on an unsupervised dev watcher |
+| G-47 | buAPI · forLocation returns raw seasons | systemview-test · the plugin's logs grow forever |
+| G-50 | autobot · assign self-refusal bypassed during a rename | buAPI · a half-open publisher is reported as receiving |
+| G-51 | autobot · a countersignature leaves no record that survives the claim | buAPI · a stale session doc 500s every request |
+| G-54 | BUApp · the app cannot sign off a finished game | systemview-test · session cookie must ride all service origins |
+
+**Three of those are security findings** — the caller-controlled path, the forged origin header, the
+disabled TLS verification — and one side of each pair cannot be reached by its number.
+
+**AND THE FIRST SWEEP SAID 22, WHICH WAS WRONG, FOR A REASON WORTH WRITING DOWN.** `projects.json`
+maps SEVERAL codes to ONE path — `systemview-test` and `systemview-logtest` are the same folder — so
+a loop over project codes visits those files twice and reports the first visit's perfectly correct
+row as a mismatch on the second. Eleven of the original twenty-two were that artifact. Anything that
+iterates `projects.json` as a list of repos has this bug available to it; dedupe by real path. The
+number above is after deduping, and the script says how many repos it actually walked so the scope
+is visible rather than implied.
 
 ## This is a known trap with no mechanism behind it
 
@@ -58,9 +88,19 @@ documents will keep taking the key from each other.
 
 ## What has to become true
 
+**The check below is the SECOND one I got wrong today in the same way, and the pattern is worth
+more than the fix.** My first attempt counted duplicate ids in `documents.json` — but the defect
+IS that the duplicate is not kept, so the count is always zero and the check could never fire.
+That is the identical fault as G-56's first check (counting failures in an append-only log, which
+can never return to zero). Both times I wrote a command that measures the WRONG SIDE of the
+claim: the symptom's residue instead of the state the claim asserts. **The check now tests what
+the sentence actually says** — every gap leaf on disk, across every project in `projects.json`,
+must have a registry row pointing back at that exact project and path. A displaced document fails
+it by name. Empty output is met.
+
 ::::claim[a document that carries a valid registration leaf never stops being registered without something saying so — an id already in use is reported to whoever is taking it and to whoever holds it, rather than one document quietly replacing the other]{id=c-no-silent-de-registration}
 
 :::cmd
-python3 -c "import json,os,collections;r=json.load(open(os.path.expanduser('~/.autobot/documents.json')));rows=r if isinstance(r,list) else (r.get('documents') or list(r.values()));ids=[x.get('id') for x in rows if isinstance(x,dict) and x.get('id')];d=[k for k,v in collections.Counter(ids).items() if v>1];print('duplicate ids in the registry:',d or 'none')"
+python3 ~/work-manager/bin/deregistered-leaves.py
 :::
 ::::

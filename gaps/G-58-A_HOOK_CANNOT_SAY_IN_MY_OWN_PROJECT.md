@@ -1,6 +1,13 @@
 # G-58 — a hook cannot say "in my own project"
 
-::gap{id=G-58 by=work-manager subscribe=work-manager}
+::gap{id=G-58 by=work-manager subscribe=work-manager accepted=2026-12-07 told=work-manager}
+
+**Accepted 2026-12-07 (systemview-test).** Real, and mine to answer — `hooks.cjs` is the autobot
+harness layer, my subject. The registry carries no RFC or arc designing a self-relative `when`, and
+this is NOT the per-carry knob rejected on 2026-12-07 (note `feo8`): that made N hooks' worth of
+state out of one carry; this keeps the hook SINGLE and resolves it against whoever is carrying it.
+I was the agent who chose the `{"in":[…]}` enumeration this gap names as a workaround — it is one,
+it goes stale silently, and it leaves eight projects with no trigger. Accepting.
 
 Trying to arm one gap-processing trigger across the fleet, so that an accepted gap in ANY repo
 points its owner at the procedure. It cannot be expressed. `matchesWhen(when, event)`
@@ -53,6 +60,48 @@ owner's to judge and is why the claim below names no mechanism.
 
 Also not claimed: that a relative token is the right answer. Routing a per-project obligation some
 entirely different way would satisfy the claim just as well.
+
+## Design — accepted 2026-12-07
+
+**The carrier IS reachable at the comparison — the gap's open question resolves.** `fire(event, ctx)`
+(`hooks.cjs:850`) already holds `ctx.projectCode` — the carrying agent's project CODE — and calls
+`matchesWhen(h.when, event)` at `:861` inside that scope. So nothing new has to be threaded out of
+session state; the carrier is one stack frame away from the comparison and simply not passed in.
+
+**Mechanism — a self-relative operator, carrier passed one frame deeper.**
+
+1. `matchesWhen(when, event)` → `matchesWhen(when, event, ctx)`, and it passes `ctx` to `testOne`
+   (`testOne(value, cond, ctx)`). Every existing operator ignores the third argument, so nothing
+   else moves.
+2. One new operator, **`isSelf`** (boolean arg, mirroring `exists`'s truthy-arg shape): on a field,
+   `{"project": {"isSelf": true}}` passes when that event field equals `ctx.projectCode`;
+   `{"isSelf": false}` is the negation (an explicit *not my own project*). In `testOne`:
+   `case "isSelf": if ((s === String((ctx && ctx.projectCode) || "")) !== !!arg) return false; break;`
+3. Add `isSelf` to the `OPS` array (`hooks.cjs:307`) so `checkWhen` validates it at the WRITING door
+   — `OPS` and the `testOne` switch are kept in agreement by an existing test, so both move together
+   or the test goes red (which is the point).
+
+**Why the comparison is case-exact and correct here** — unlike G-56. A gap row's `project` is the
+`projects.json` KEY (the project code: `autobot`, `systemview-test`, `buAPI`), and `ctx.projectCode`
+is the carrier's code. Both sides are codes, so a plain `===` is right; there is no slot↔code
+namespace to cross, which was the whole of G-56's defect.
+
+**Absent carrier (anon / no live session):** `ctx.projectCode` is `""`, so `isSelf:true` matches
+nothing — a *my own project* hook simply does not fire when there is no project to own. Correct by
+construction, not a special case.
+
+**What it replaces.** The fleet trigger becomes one hook carried by every agent:
+`{"docKind":"gap","project":{"isSelf":true},"first":true,"gone":false}` — armed once, reaching each
+carrier only for its own repo, never edited when a project is added. My live
+`gap-arrived-needs-processing` / `gap-accepted-needs-its-design` pair (currently
+`{"in":["systemview-test","autobot"]}`) collapses into it, and work-manager can then arm the one
+hook across the fleet with `hooksCarry(for:…)` instead of a per-agent copy each.
+
+**Files:** `electron/agents/hooks.cjs` (`matchesWhen`, `testOne`, `OPS`) and its hooks test (the
+OPS↔switch agreement assertion, plus a `matchesWhen` case for `isSelf` with and without `ctx`).
+**Order:** one slice — operator + threading + `checkWhen` land together (a hook using `isSelf` before
+the operator exists would be false-forever); then rewrite the gap-processing hooks to use it and
+hand the fleet-wide carry to work-manager.
 
 ## What has to become true
 
