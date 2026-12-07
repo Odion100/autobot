@@ -1597,7 +1597,8 @@ function toolsFor(identity = {}) {
                   `human just asked for. \`deliver:\` overrides either way.` +
                   `\n\nA hook only fires for an agent that CARRIES it, and writing one does not arm ` +
                   `it. Carry it on YOURSELF with hooksCarry — your own context, your own continuation, ` +
-                  `no press needed; carrying it on ANOTHER agent is the human's, through the profile. ` +
+                  `no press needed; carrying it on ANOTHER agent is a MANAGER'S — \`hooksCarry({for})\`, gated on ` +
+                  `the same \`managers\` list that gates \`assign\`. ` +
                   `And carrying is a TOGGLE, not a deliverable: whether a hook is on right now is a ` +
                   `hooksList question, never a line in a plan — a plan owes only that the hook EXISTS ` +
                   `and is correct (right event, real \`when\` fields, a \`rate\` so it cannot leak, a ` +
@@ -1788,9 +1789,11 @@ function toolsFor(identity = {}) {
                 // stopped being true (2026-10-12, `hooksCarry`). A tool describing a permission
                 // the system does not have is worse than silence: it teaches the agent to go and
                 // ask for something it could have done, which is exactly the bottleneck the verb
-                // was added to remove.
+                // was added to remove. AND IT HAPPENED AGAIN, to the half this comment did not
+                // cover: cross-agent carry became a manager's on 2026-12-07 (a4162b1) and this
+                // string, plus hooksList's own trailing advice, went on saying it was his.
                 `It is INERT — written is not armed. Arm it on YOURSELF with \`hooksCarry\`; ` +
-                `another agent's carry list is the human's. Either way say it is there and what ` +
+                `another agent's carry list is a MANAGER'S, with \`hooksCarry({for})\`. Either way say it is there and what ` +
                 `it is for.${warn}` }],
             };
           } catch (e) {
