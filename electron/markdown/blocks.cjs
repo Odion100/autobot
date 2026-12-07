@@ -567,11 +567,14 @@ function deriveState(blocks, kind, source) {
   // SAID were met. When they differ, the gap between them is the number of claims resting on
   // testimony with nothing embedded — which is the one thing nobody could see before.
   //
-  // AND THE OTHER HALF IS `spec'd`, WHICH THIS ROW DID NOT CARRY AT ALL. `met` and `unproved` are
-  // both the PROOF question — is there evidence in the fold — and a `:::cmd` satisfies it. They say
-  // nothing about the CONTRACT question: does a defence stand that the change loop re-runs without
-  // anybody remembering to. The window derived that for itself and the row could not answer it, so
-  // the same document read "44 of 45 met" to an agent and "0 of 45 spec'd" to a person.
+  // AND THE OTHER HALF IS `spec'd`, WHICH THIS ROW DID NOT CARRY AT ALL. `met` and `unproved` ask the
+  // PROOF question — does the fold carry the proof THIS CLAIM'S KIND owes (claimProved → kindOf.proof)
+  // — and that is KIND-AWARE: a `:::cmd` satisfies a behavioural or experiential claim, but a
+  // CONTRACTUAL one, and a kind-less one since silence reads contractual, owes test/run, so a cmd
+  // leaves it `unproved`, NOT met. `spec'd` is the narrower CONTRACT question asked over the
+  // contractual claims ALONE: does a defence stand that the change loop re-runs without anybody
+  // remembering to. The window derived that for itself and the row could not answer it, so the same
+  // document could read "met" to an agent and "0 spec'd" to a person.
   //
   // Measured on RFC-076, 2026-11-11: 45 claims, 44 marked met, 46 `:::cmd` blocks, zero `::test`
   // and zero `:::run`, and not one `kind=experiential` — so all 45 owe a spec and none has one.
