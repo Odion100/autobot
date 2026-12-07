@@ -53,6 +53,48 @@ function parseBag(inner) {
 }
 const bagToString = (pairs) => pairs.map((p) => (p.key ? `${p.key}=${p.val}` : p.val)).join(" ");
 
+// FIND THE TRAILING ATTRIBUTE BAG — quote- AND label-aware, the ported twin of SystemView's shared
+// findAttrBag (src/shared/docHash.js). A character class `/\{([^}]*)\}\s*$/` used to FIND the bag,
+// and it cannot cross a `}`: so a note that already carries one — written by another door, or by
+// hand — made the match FAIL, and the next write appended a second bag (`…note="…}…"}{told=x}`),
+// after which the claim lost its id/state/by and a countersignature landed in the orphan block
+// (G-53, measured on BUApp RFC-74 line 229). sanitizeValue keeps THIS writer from adding a raw
+// brace; the finder is what lets it still read back a line some other door braced. Two copies
+// until the RFC-053 §4 package seam retires this one; tests/markdown-write.js holds them to one
+// behaviour. The bag is the top-level `{` whose `}` closes the line; a `{`/`}` inside a quoted
+// value or a directive label is not it.
+function findBag(row) {
+  const line = String(row == null ? "" : row);
+  const lastNonSpace = line.replace(/\s+$/, "").length - 1;
+  if (lastNonSpace < 0 || line[lastNonSpace] !== "}") return null;
+  let labelDepth = 0;
+  let quote = null;
+  let bagStart = -1;
+  let start = -1;
+  let close = -1;
+  for (let i = 0; i <= lastNonSpace; i += 1) {
+    const c = line[i];
+    if (quote) {
+      if (c === quote) quote = null;
+      continue;
+    }
+    if (bagStart >= 0) {
+      if (c === '"' || c === "'") quote = c;
+      else if (c === "}") {
+        start = bagStart;
+        close = i;
+        bagStart = -1;
+      }
+      continue;
+    }
+    if (c === "[") labelDepth += 1;
+    else if (c === "]" && labelDepth > 0) labelDepth -= 1;
+    else if (c === "{" && labelDepth === 0) bagStart = i;
+  }
+  if (close !== lastNonSpace) return null;
+  return { index: start, inner: line.slice(start + 1, close), full: line.slice(start) };
+}
+
 // One attribute on one line — the ported body.
 // The three characters the attribute grammar cannot round-trip, and what they become. `"` would
 // terminate the value early; `{`/`}` would confuse the end-of-line bag matcher.
@@ -70,14 +112,14 @@ function setOne(source, line, key, value) {
   // quote a block (`::claim[Write \`::rfc{id=…}\` …]{id=c8}`), and matching the first braces wrote
   // the told= stamp INTO THE EXAMPLE (measured 2026-10-25, RFC-073 c8/c9). A directive's own
   // attributes always close the line.
-  const braces = row.match(/\{([^}]*)\}\s*$/);
+  const braces = findBag(row);
   if (value == null) {
     if (!braces) return null;
-    const pairs = parseBag(braces[1]);
+    const pairs = parseBag(braces.inner);
     const kept = pairs.filter((p) => p.key !== key);
     if (kept.length === pairs.length) return null;
     const rebuilt = kept.length ? `{${bagToString(kept)}}` : "";
-    const next = row.slice(0, braces.index) + rebuilt + row.slice(braces.index + braces[0].length).replace(/\s+$/, "");
+    const next = row.slice(0, braces.index) + rebuilt + row.slice(braces.index + braces.full.length).replace(/\s+$/, "");
     if (next === row) return null;
     lines[i] = next;
     return lines.join("\n");
@@ -102,11 +144,11 @@ function setOne(source, line, key, value) {
   if (!braces) {
     next = `${row}{${key}=${encoded}}`;
   } else {
-    const pairs = parseBag(braces[1]);
+    const pairs = parseBag(braces.inner);
     const hit = pairs.find((p) => p.key === key);
     if (hit) hit.val = encoded;
     else pairs.push({ key, val: encoded });
-    next = row.slice(0, braces.index) + `{${bagToString(pairs)}}` + row.slice(braces.index + braces[0].length);
+    next = row.slice(0, braces.index) + `{${bagToString(pairs)}}` + row.slice(braces.index + braces.full.length);
   }
   if (next === row) return null;
   lines[i] = next;
@@ -148,10 +190,10 @@ function writeAttr(absPath, line, pairs) {
  * unquoted; a bare word is ignored.
  */
 function attrsOf(row) {
-  const braces = String(row == null ? "" : row).match(/\{([^}]*)\}\s*$/);
+  const braces = findBag(row);
   if (!braces) return {};
   const out = {};
-  for (const p of parseBag(braces[1])) {
+  for (const p of parseBag(braces.inner)) {
     if (!p.key) continue;
     const v = String(p.val == null ? "" : p.val);
     out[p.key] = /^"[\s\S]*"$|^'[\s\S]*'$/.test(v) ? v.slice(1, -1) : v;

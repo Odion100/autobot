@@ -120,6 +120,22 @@ console.log("\nwriteAttr — the file door");
     assert.strictEqual((braced.line.match(/\}\{/g) || []).length, 0, "a second write extends the bag, never appends one");
     ok("a brace in a value no longer makes the next write append a second attribute bag");
 
+    // THE G-53 CASE PROPER: a brace this writer did NOT put there. sanitizeValue stops write.cjs
+    // from adding a raw brace, so the finder bug only ever showed on a line braced by ANOTHER door
+    // (the renderer, the hub, a hand-edit) — which is why the case above passed even while broken.
+    // Seed a braced note directly and stamp onto it: the finder must still locate the real bag.
+    fs.writeFileSync(file, '::claim[x]{id=c1 note="missing = |abandoned with {atts}|" state=met}\n');
+    const marked = writeAttr(file, 1, { told: "buapi" });
+    assert.ok(marked.ok && marked.changed, "the stamp onto a pre-braced line is a real change");
+    const preLine = fs.readFileSync(file, "utf8");
+    const preOut = await parse(preLine);
+    const preClaims = ((preOut && preOut.blocks) || (Array.isArray(preOut) ? preOut : [])).filter((b) => b.name === "claim");
+    assert.strictEqual(preClaims.length, 1, "a pre-braced line keeps its claim after a second write");
+    assert.strictEqual((preLine.match(/\}\{/g) || []).length, 0, "no second bag appended onto a pre-braced line");
+    assert.match(preLine, /told=buapi/, "the stamp landed");
+    assert.match(preLine, /id=c1/, "the id survived — the claim did not de-register");
+    ok("a brace written by another door no longer de-registers the claim on the next write (G-53)");
+
     for (const [what, note] of [
       ["pipes and equals", "a|b c=d"],
       ["an arrow", "then → e"],
