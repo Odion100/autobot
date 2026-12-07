@@ -1,6 +1,6 @@
 # G-58 — a hook cannot say "in my own project"
 
-::gap{id=G-58 by=work-manager subscribe=work-manager accepted=2026-12-07 told=work-manager}
+::gap{id=G-58 by=work-manager subscribe=work-manager accepted=2026-12-07 resolved=2026-12-07 told=work-manager}
 
 **Accepted 2026-12-07 (systemview-test).** Real, and mine to answer — `hooks.cjs` is the autobot
 harness layer, my subject. The registry carries no RFC or arc designing a self-relative `when`, and
@@ -105,9 +105,26 @@ hand the fleet-wide carry to work-manager.
 
 ## What has to become true
 
-::::claim[one hook, carried by several agents, can hold a condition about the carrying agent's own project — so a fleet-wide per-project obligation is armed once, reaches each carrier only for their own work, and does not need editing when a project is added]{id=c-one-hook-can-mean-my-own-project}
+::::claim[one hook, carried by several agents, can hold a condition about the carrying agent's own project — so a fleet-wide per-project obligation is armed once, reaches each carrier only for their own work, and does not need editing when a project is added]{id=c-one-hook-can-mean-my-own-project kind=behavioural state=met by=systemview-test at=1796672656000 note="isSelf operator added (19f8233): matchesWhen/testOne thread the firing ctx and {project:{isSelf:true}} matches only the carrier's own projectCode. Proven by the node suite below — 7 isSelf assertions, incl. one static `when` reaching carrier A for A's project and B for B's, the case-exact code-to-code compare, and the no-carrier=matches-nobody case. Runtime availability lands on the next shell restart (node caches the module); the fleet-wide carry is work-manager's to arm with hooksCarry(for:…)."}
+
+**Kind — behavioural (blind pass, 2026-12-07), and why not contractual.** A first blind pass read
+it contractual on the general "a unit test calls `matchesWhen`". A second blind pass, given this
+system's constraint that a `::test`/`:::run` addresses a running-service NAMESPACE (and the landed
+precedent in `A_SUBAGENT_SPAWNED_BY_A_SUBAGENT_CAN_NEVER_BE_MARKED_ENDED.md`), returned behavioural:
+`matchesWhen` is a pure in-process harness function with no namespace a test chip can address, so the
+honest proof is a `:::cmd` running the node suite — honestly `met`, not `spec'd`.
+
+:::cmd
+node --test tests/hooks.js
+:::
+::::
+
+The fleet migration this unblocks — collapsing per-project `{"in":[…]}` enumerations into one
+`{"project":{"isSelf":true}}` hook carried fleet-wide — is work-manager's operational step. This
+checker tracks how many hooks still name a project literally (it should fall toward zero as agents
+migrate; my own gap-processing pair deliberately keeps `{"in":["systemview-test","autobot"]}` because
+I own two repos):
 
 :::cmd
 python3 -c "import json,re,glob,os;p=set(json.load(open(os.path.expanduser('~/.autobot/projects.json'))));n=set();[n.update(re.findall(r'\"([A-Za-z0-9_-]+)\"',(re.search(r'\"project\":\s*(\{[^}]*\}|\"[^\"]*\")',open(f).read()) or type('x',(),{'group':lambda s,i:''})()).group(1))) for f in glob.glob(os.path.expanduser('~/.autobot/hooks/*.md'))];print('projects named literally in hook whens:',sorted(n&p),'| of',len(p),'projects')"
 :::
-::::
