@@ -1595,8 +1595,13 @@ function toolsFor(identity = {}) {
                   `over immediately — those exist to land near the action. Every other hook is held ` +
                   `until the agent yields the turn, so the pointer never competes with what the ` +
                   `human just asked for. \`deliver:\` overrides either way.` +
-                  `\n\nA hook only fires for an agent that CARRIES it — that tick lives on the agent's ` +
-                  `profile and is the human's. Writing one does not arm it.`,
+                  `\n\nA hook only fires for an agent that CARRIES it, and writing one does not arm ` +
+                  `it. Carry it on YOURSELF with hooksCarry — your own context, your own continuation, ` +
+                  `no press needed; carrying it on ANOTHER agent is the human's, through the profile. ` +
+                  `And carrying is a TOGGLE, not a deliverable: whether a hook is on right now is a ` +
+                  `hooksList question, never a line in a plan — a plan owes only that the hook EXISTS ` +
+                  `and is correct (right event, real \`when\` fields, a \`rate\` so it cannot leak, a ` +
+                  `\`do:\` that resolves).`,
               },
             ],
           };
