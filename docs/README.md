@@ -42,6 +42,12 @@ chroma run --path ./vectorStore && node index    # the automation half
 | [agent-sessions.md](agent-sessions.md) | hosting Claude sessions: the SDK, permission modes, the event contract |
 | [verification.md](verification.md) | how harness work is proven, and the number-scope class of bug |
 | [automation.md](automation.md) | the driver, the element pipeline, the selector store, agentci |
+| [mcp-servers.md](mcp-servers.md) | how a tool reaches an agent: the three tiers, the two membership lists, the result budget |
+| [context-layers.md](context-layers.md) | what reaches an agent, and when |
+| [hooks.md](hooks.md) | pointing an agent at a procedure, at the moment it matters |
+| [jobs.md](jobs.md) | the written agreement an agent is given |
+| [runs-and-worklists.md](runs-and-worklists.md) | the only proof a procedure was followed |
+| [skill-sources.md](skill-sources.md) | where skills come from, and which ones you can edit |
 
 ## Where decisions live
 
