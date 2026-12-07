@@ -1627,9 +1627,13 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
         "Your whiteboard — the freeform markdown surface beside the worklist, for the CONVERSATION'S " +
           "working state: drafts being refined, values under discussion, open threads — the things " +
           "that otherwise float up the chat and have to be re-said. Send the WHOLE board each time; " +
-          "it replaces what was there. Send nothing to wipe it. It renders live for the user (who " +
-          "can also wipe it at any time), and it survives compaction — `get` returns it with the " +
-          "list. Worklist items are tasks; this is prose. Long artifacts belong in files, not here.",
+          "it replaces what was there. Send nothing to wipe it. It survives compaction — `get` " +
+          "returns it with the list — which is the whole reason it exists. IT IS YOURS, NOT HIS: it " +
+          "renders beside the chat and he can wipe it, but he does not read it (his words: \"I don't " +
+          "look at the whiteboard, it's never for me — I have access, but it's not something I use, " +
+          "something you use\"). So nothing you want him to SEE goes here: that is your reply, a " +
+          "document he opens, or a board card. Worklist items are tasks; this is prose. Long " +
+          "artifacts belong in files, not here.",
         {
           markdown: z
             .string()
