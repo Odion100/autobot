@@ -1,6 +1,6 @@
-# G-16 — a subagent spawned by a subagent can never be marked ended, so it nudges forever
+# G-68 — a subagent spawned by a subagent can never be marked ended, so it nudges forever
 
-::gap{id=G-16 subscribe=buapp resolved=2026-11-13}
+::gap{id=G-68 subscribe=buapp resolved=2026-11-13 renumberedFrom=G-16}
 
 **The work that hit it.** Launch planning in BUApp, 2026-11-13. I spawned three `general-purpose`
 research agents (Apple store requirements, Google Play requirements, US privacy law). All three
