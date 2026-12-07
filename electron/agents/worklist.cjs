@@ -1465,8 +1465,11 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
           if (!list.length) return refuse("a run with no steps is nothing to act on");
           const src = sourceOf(source) || `correction:${me}`;
           // THE SESSION IS THE OWING AGENT'S PLACE, three segments because every reader parses it
-          // that way (the board and the lane rows both do). The chase compares the FIRST segment,
-          // so this run is picked up by whichever session of that slot next sits idle.
+          // that way (the board and the lane rows both do). The chase compares the FIRST segment
+          // against a live session's `session:<projectCode>:<id>` — case-sensitively — so what goes
+          // here is the PROJECT CODE resolved just above, never the slot the caller named. Those
+          // are two namespaces and they differ for half the agents on a typical machine; stamping
+          // the slot made assigned work unchaseable in principle for every one of them (G-56).
           const id = newRunId();
           // THE ANSWER CARRIES THE SIZE, not a boolean — the manager caught this from the caller’s
           // side, 2026-11-09: “and a brief” reads identically whether the prose landed whole or was

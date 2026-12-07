@@ -65,9 +65,16 @@ defect, on the lines above.
 
 ## What has to become true
 
+**The evidence block below was WRONG AS FILED and this is the filer correcting it, not the owner.**
+It counted `0 session(s) told` lines in `agents.log` — an append-only log, so the historical
+failures never leave it and the count could never return to zero. A claim whose check can never
+show success is unprovable by construction, which is the same defect I had just assigned a
+correction for elsewhere. It now reads CURRENT state: every open assigned run's place segment
+must name a real project code. Empty output is met.
+
 ::::claim[work assigned to any agent on this machine reaches that agent and is chased, however that agent's slot and project code happen to be spelled]{id=c-assigned-work-reaches-its-agent state=met by=systemview-test at=1796669830000 note="assign resolves the slot to its project code and stamps session:projectCode:assigned (worklist.cjs, commit 6ffc224); verified all five case-mismatched agents go unchaseable to chaseable and systemview-test unchanged; the four already-stuck runs migrated in place. New assigns take effect on next shell restart."}
 
 :::cmd
-grep 'session(s) told' ~/.autobot/logs/agents.log | grep -c '0 session'
+for p in $(grep -ho 'session:[^:]*:assigned' ~/.autobot/worklists/run-*.json|cut -d: -f2|sort -u); do grep -q "\"$p\"" ~/.autobot/projects.json||echo "UNREACHABLE $p"; done
 :::
 ::::
