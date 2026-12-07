@@ -1445,6 +1445,22 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
           const target = String(owes || "").trim();
           if (!target) return refuse("a run has to name the agent that owes it — `for` is the whole point of the field");
           if (target === me) return refuse("assigning to yourself is `set`, not `assign` — this verb exists to reach another agent");
+          // THE SESSION KEY CARRIES THE PROJECT CODE, NOT THE SLOT (G-56). A live session is
+          // `session:<projectCode>:<id>` (keyOf), and the chase (nudge.placeOf/sameAgent), `get`'s
+          // own-run matching and the announce all read segment one as the PROJECT CODE. But `for`
+          // names the agent's SLOT, and five of ten agents have a slot that differs from their
+          // project code by case (buapi/buAPI, buapp/BUApp, bustudio/BUStudio, buvision/BUVision,
+          // relativescaletheory/RelativeScaleTheory). Stamping the slot made their assigned work
+          // unmatchable by ANY clock — unchaseable in principle, expiring at 0/N with no account.
+          // Resolve the slot to its project code so the run lands in the place the owing agent runs
+          // in; fall back to the slot when the definition cannot be resolved (an unknown name keeps
+          // the old behaviour rather than vanishing). Lazy require: definitions.cjs pulls context.cjs
+          // for purgeAgent, so requiring it at call time — not module load — avoids the cycle.
+          let place = target;
+          try {
+            const rec = require("./definitions.cjs").resolve(target);
+            if (rec && rec.projectCode) place = rec.projectCode;
+          } catch {}
           const list = normalize(items);
           if (!list.length) return refuse("a run with no steps is nothing to act on");
           const src = sourceOf(source) || `correction:${me}`;
@@ -1458,13 +1474,16 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
           // cannot see. It is the same shape as a subscribed note quietly passing its delivery
           // ceiling, which is a fault this system has already paid for once.
           const note = String(brief || "").trim();
-          writeRun(id, `session:${target}:assigned`, list, src, { brief: note });
+          writeRun(id, `session:${place}:assigned`, list, src, { brief: note });
           // THE WRITE IS NOT THE ARRIVAL. The owing agent's window re-reads the run files on a tick
           // from its OWN session's events, so a run written from here produced nothing it could
           // notice: measured 2026-11-09 with a real assign from the manager, both runs were on disk
           // and the owing agent's band read "0 corrections". The host announces it into that
           // agent's sessions, the same way a removed lane is announced to every watcher.
-          try { if (identity.onAssigned) identity.onAssigned({ slot: target, source: src, runId: id }); } catch {}
+          // Announce into the PROJECT CODE's sessions (announceAssigned matches s.projectCode), the
+          // same place the run now lands — so the owing agent is actually told, not just the runs
+          // whose slot happens to equal their project code.
+          try { if (identity.onAssigned) identity.onAssigned({ slot: place, source: src, runId: id }); } catch {}
           return {
             content: [{
               type: "text",
