@@ -1527,9 +1527,10 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
         TOOL_STATUS,
         "Say what is happening with the run that is open — one dated, attributed line that " +
           "becomes the row's headline. An empty text clears it. A status STARTING \"abandoned\" " +
-          "WITH the account attached (at least one attachment, normally the report) is the only " +
-          "thing besides completion that stops the idle nudging — the word and the account " +
-          "together, never either alone.",
+          "WITH a REPORT attached is the only thing besides completion that stops the idle " +
+          "nudging — the word and the report together, never either alone. A report and nothing " +
+          "else: the chase reads ACCOUNT_KINDS, which is {report}, so a branch, a gap or a " +
+          "document attachment says what the work TOUCHED and leaves the run chased anyway.",
         {
           text: z
             .string()
