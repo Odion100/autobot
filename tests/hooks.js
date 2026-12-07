@@ -155,7 +155,7 @@ try {
   // list that the switch does not implement would fall through to `default: return false` and the
   // door would be blessing a condition that can never be true.
   {
-    const PASSES = { equals: "x", not: "y", contains: "x", startsWith: "x", endsWith: "x", matches: "^x$", in: ["x"], gt: 1, gte: 5, lt: 9, lte: 5, exists: true, was: "x", wasNot: "y" };
+    const PASSES = { equals: "x", not: "y", contains: "x", startsWith: "x", endsWith: "x", matches: "^x$", in: ["x"], gt: 1, gte: 5, lt: 9, lte: 5, exists: true, isSelf: false, was: "x", wasNot: "y" };
     // THE FIXTURE CARRIES A PRIOR, because `was`/`wasNot` are the one pair that changes WHICH value
     // is read rather than how it is compared — against an event with no `was`, they would read
     // undefined and this check would report them unimplemented when they work exactly as designed.
@@ -171,6 +171,22 @@ try {
   eq("no condition at all is fine", hooks.checkWhen(undefined), "");
   ok("a typo'd operator is NAMED, with the field it is on", /"greaterThan" is not an operator \(on field "pct"\)/.test(hooks.checkWhen({ pct: { greaterThan: 70 } })));
   ok("...and the refusal says why it matters: false forever, not noisy", /false forever/.test(hooks.checkWhen({ pct: { greaterThan: 70 } })));
+
+  // `isSelf` — ONE hook, carried by many, reaches each carrier only for its OWN project. The whole
+  // of G-58: a self-relative condition resolved against the carrier (ctx) at fire time, so nothing
+  // in the `when` names a project and nothing needs editing when a project is added.
+  {
+    const w = { project: { isSelf: true } };
+    ok("isSelf matches the carrier's own project", hooks.matchesWhen(w, { project: "autobot" }, { projectCode: "autobot" }));
+    ok("isSelf does NOT match another agent's project", !hooks.matchesWhen(w, { project: "buAPI" }, { projectCode: "autobot" }));
+    // THE SAME STATIC `when`, a different carrier — reaches buAPI for buAPI, which is "armed once,
+    // each carrier gets their own" stated as a test.
+    ok("…and the same hook reaches a different carrier for THEIR project", hooks.matchesWhen(w, { project: "buAPI" }, { projectCode: "buAPI" }));
+    ok("isSelf is case-exact, code-to-code (no slot↔code crossing)", !hooks.matchesWhen(w, { project: "Autobot" }, { projectCode: "autobot" }));
+    ok("with no carrier project, a my-own-project hook fires for nobody", !hooks.matchesWhen(w, { project: "autobot" }, {}));
+    ok("isSelf:false is the explicit not-mine negation", hooks.matchesWhen({ project: { isSelf: false } }, { project: "buAPI" }, { projectCode: "autobot" }));
+    eq("the writing door accepts isSelf", hooks.checkWhen({ project: { isSelf: true } }), "");
+  }
 
   // REFUSED AT THE WRITING DOOR, like the rate and the event name before it.
   {

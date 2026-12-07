@@ -248,9 +248,9 @@ const isContent = (hook) => CONTENT_KINDS.has(targetOf(hook).kind);
 // ---------------------------------------------------------------------------------------------
 const at = (obj, dotted) => String(dotted).split(".").reduce((o, k) => (o == null ? o : o[k]), obj);
 
-function testOne(value, cond) {
+function testOne(value, cond, ctx) {
   if (cond === null || typeof cond !== "object" || Array.isArray(cond)) {
-    if (Array.isArray(cond)) return cond.some((c) => testOne(value, c));
+    if (Array.isArray(cond)) return cond.some((c) => testOne(value, c, ctx));
     return value === cond || String(value) === String(cond);
   }
   const s = value == null ? "" : String(value);
@@ -284,6 +284,16 @@ function testOne(value, cond) {
       case "lt": if (!(Number(value) < Number(arg))) return false; break;
       case "lte": if (!(Number(value) <= Number(arg))) return false; break;
       case "exists": if ((value != null && s !== "") !== !!arg) return false; break;
+      // SELF-RELATIVE — the only operator that reads the CARRIER rather than the event. `ctx`
+      // is the agent this hook is firing for (threaded from fire()), and `isSelf: true` passes
+      // when this field equals the carrier's own project code — so one hook, carried by many,
+      // reaches each only for its own repo and never names a project in the `when`. Comparison is
+      // code-to-code and case-exact: a document row's `project` is the projects.json key and so is
+      // ctx.projectCode, so unlike slot↔code (G-56) there is no namespace to cross. A missing
+      // carrier project (anon / no session) is "", so `isSelf: true` matches nothing — a
+      // my-own-project hook simply does not fire where there is no project to own. `isSelf: false`
+      // is the explicit negation (a NOT-mine condition).
+      case "isSelf": if ((s === String((ctx && ctx.projectCode) || "")) !== !!arg) return false; break;
       default: return false; // an operator we do not know must NEVER silently pass
     }
   }
@@ -291,11 +301,11 @@ function testOne(value, cond) {
 }
 
 // `when: {}` means "always, for this event" — the common case, and it reads right.
-function matchesWhen(when, event) {
+function matchesWhen(when, event, ctx) {
   if (!when || typeof when !== "object") return true;
   return Object.entries(when).every(([field, cond]) => {
     const op = cond && typeof cond === "object" && !Array.isArray(cond) ? Object.keys(cond)[0] : "";
-    return testOne(at(event, PRIOR_OPS.has(op) ? priorField(field) : field), cond);
+    return testOne(at(event, PRIOR_OPS.has(op) ? priorField(field) : field), cond, ctx);
   });
 }
 
@@ -304,7 +314,7 @@ function matchesWhen(when, event) {
 // TYPO into a condition that is false forever: a hook that looks correct, lists correctly, and
 // never fires. So the same vocabulary is checkable at a writing door, where somebody is watching.
 // Derived from the switch by hand and kept beside it on purpose; a test asserts they agree.
-const OPS = ["equals", "not", "contains", "startsWith", "endsWith", "matches", "in", "gt", "gte", "lt", "lte", "exists", "was", "wasNot"];
+const OPS = ["equals", "not", "contains", "startsWith", "endsWith", "matches", "in", "gt", "gte", "lt", "lte", "exists", "isSelf", "was", "wasNot"];
 
 // `was` / `wasNot` — THE OPERATOR READS A DIFFERENT SNAPSHOT, which is the only operator pair here
 // that changes WHICH value is tested rather than how. His design: one field with `is | is not | was
@@ -858,7 +868,7 @@ function fire(event = {}, ctx = {}) {
   const out = [];
   for (const h of hooks) {
     if (!inScope(h, ctx)) continue;
-    if (!matchesWhen(h.when, event)) {
+    if (!matchesWhen(h.when, event, ctx)) {
       // THE FALLING EDGE — the only place in this file where a NON-match does work. A
       // `once-per-rise` hook is re-armed the moment its condition stops holding, so the next
       // crossing fires. Safe to key on "being in this loop": `hooks` came from
