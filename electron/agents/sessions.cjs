@@ -3385,6 +3385,14 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
   }
 
   sessions.set(key, s);
+  // ARM THE IDLE CLOCK AT OPEN, NOT ONLY AT TURN-END (G-57). The clock was armed exclusively by
+  // armTurnEnd (on the SDK `result` message), so a session RESUMED but not yet driven — exactly the
+  // state of an agent that owes assigned work and is doing nothing — had `idleTimer: null` and no
+  // clock at all: the chase could keep an agent going but never GET one going. idleWakeMs already
+  // counts the nudge as a listener, so arming here gives an undriven session the same clock a driven
+  // one gets after its first yield. Safe on a cold open with a pending prompt: the turn starting
+  // clears this timer in fireHooks before it could fire.
+  armIdle(s);
   startWatcher(s);
   // RFC-073 slice 4 — a session arriving is one cause of a parse: whatever fired while nobody was
   // running is delivered now, and told= keeps it to exactly what is still owed.
