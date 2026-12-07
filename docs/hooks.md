@@ -203,7 +203,7 @@ targeting rule.
 | | |
 |---|---|
 | **on yourself** | `hooksCarry({name, carry})` — your own context, your own continuation, no press required. It takes effect immediately: the carry list is read per fire, not snapshotted when the session opened |
-| **on another agent** | the human's. It imposes standing behaviour on context somebody else pays for every turn, which is a different act — the verb refuses it by name rather than being silently unable |
+| **on another agent** | a MANAGER'S, since 2026-12-07 (`a4162b1`). `hooksCarry({name, for, carry})` is gated on the `managers` list in `nudge.json` — the same list that gates `assign` — and refused by name for anyone not on it. It was the human's alone until then, on the argument that it imposes standing behaviour on context somebody else pays for; what retired that argument is that the hooks a manager arms are ALREADY written and carried by his own hand, so nothing new is imposed — only who flips a switch he owns. Every state change emits `hook.carried`, so it is never silent |
 
 **The old rule was "a human ticks it", and it was wrong.** His argument: an agent sent out to watch
 something has to be able to put a hook down and arm it — *"you might see a sign, put a hook down for
