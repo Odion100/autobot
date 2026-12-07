@@ -33,8 +33,7 @@ Repro: register two documents in different projects declaring the same `id=`, th
 
 ### It is not one incident — it is ELEVEN, across five repos
 
-Having found one, I swept every gap leaf on disk against the registry. **Eleven documents are
-de-registered right now**, each because another project declared its id:
+Having found one, I swept every gap leaf on disk against the registry. **Eleven ids are contested right now**, each because another project declared its id:
 
 | id | the document that LOST its row | the id now belongs to |
 |---|---|---|
@@ -77,14 +76,55 @@ The filer's half of this instance is being corrected separately and directly, wh
 does not name it as the problem. One mis-numbered gap is a mistake; a namespace that answers a
 mistake by discarding a document is a defect.
 
+## The mechanism — ANSWERED, and it is the bad answer
+
+Left open when this was filed; verified in the code 2026-12-07 by the owning side and confirmed
+here by reading it. **`upsert` (`electron/markdown/registry.cjs:91-108`) does
+`rows.findIndex(r => r.id === clean.id)` and then `rows[i] = { ...rows[i], ...clean }`** — the
+newcomer's `path` and `project` overwrite the incumbent's. No path comparison, no check that the
+incumbent file still exists. **Last parse wins**, and the triggers are routine: the startup sweep
+re-parses every registered document, and any save re-parses that file.
+
+**SO THE ELEVEN ARE NOT ELEVEN STABLE LOSSES — THEY ARE TWENTY-TWO DOCUMENTS TAKING TURNS BEING
+INVISIBLE,** and which one holds the key is simply whoever was parsed last. That is why autobot's
+G-51 vanished between two reads an hour apart: something re-registered buAPI's G-51 in between. The
+table above is a SNAPSHOT of the current holders, not a fixed set, and
+`bin/deregistered-leaves.py` reports the same — it can only ever name who is losing right now.
+
+**This also means no reader can tell which state they are looking at.** A registry answer about a
+contested id is correct about nothing except parse order, and nothing distinguishes that from a
+settled fact.
+
+### And the behaviour is DOCUMENTED INTENT, which changes what is actually wrong here
+
+`upsert`'s own docstring: *"THE ID IS THE IDENTITY: a document that moved updates its row's `path`;
+it is never a second row. Two different documents claiming one id is a collision and the later one
+wins by path — the number is what everything attaches to, so it cannot be allowed to split."*
+
+That reasoning is sound and this gap does not argue with it. An id is an address, a moved document
+must update in place rather than fork, and a split id would be worse than either. **The defect is
+narrower and it is two things the docstring does not address:** it never says WHICH of two live
+documents should hold the key, so "later wins" resolves it by accident of parse order; and it
+resolves it in SILENCE, so the losing party is never told and the winning party never learns they
+took something. The sentence justifies having one holder. It does not justify picking one at random
+and telling nobody.
+
+**The distinction the code cannot currently draw** is a MOVE (one document, relocated — the old path
+no longer exists or no longer declares the id) from a COLLISION (two live files, both declaring it).
+`upsert` treats them identically because it never looks at the old path.
+
 ## What I could NOT verify
 
-I did not determine whether the eviction happens at parse, at write, or at read, nor whether a
-re-parse of the displaced file would reclaim the key and evict buAPI's in turn — which would make
-the registry's answer depend on parse order. I deliberately did not test that by re-saving the
-file: it is somebody else's document and provoking a second eviction to study the first is not a
-filer's move. Worth checking from the owning side, because if it is order-dependent the two
-documents will keep taking the key from each other.
+ANSWERED ABOVE — this section is kept because the reason for leaving it open stands. I did not test
+it by re-saving a displaced file: provoking a second eviction on somebody else's document to study
+the first is not a filer's move, and the owning side answered it from the code in under an hour.
+
+**What is still open, and it is a SEQUENCING risk rather than a mechanism one.** Any fix that stops
+the flipping necessarily freezes whoever happens to hold each contested id at the moment it ships —
+and those eleven holders were decided by parse order, not by anyone. So the fix wants the eleven
+collisions RESOLVED first, or it locks in an arbitrary snapshot and makes it permanent, which reads
+as a decision nobody made. This is named here rather than as an objection: the fix is right and the
+order it lands in is the owner's call.
 
 ## What has to become true
 
