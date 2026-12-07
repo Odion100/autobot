@@ -132,6 +132,12 @@ const EVENTS = [
   // is collateral to any agent's port-scoped service kill (`lsof -ti:<port>` sweeps its registration
   // socket), so "the dashboard went empty and nobody said why" needed a moment, not a silent log.
   { name: "app.exited", what: "a shell-launched app exited (the systemview hub included). The launcher brings it back UNLESS the human stopped it or it is crash-looping. `deliberate` true = a Stop; false = it died — a crash, or a port-scoped kill from another service's restart sweeping the hub's socket. `respawning` says whether the launcher is bringing it back", fields: ["id", "code", "signal", "deliberate", "respawning"], values: { deliberate: ["true", "false"], respawning: ["true", "false"] } },
+  // A HOOK WAS ARMED OR DISARMED — the flip that otherwise left no trace. A carry changes standing
+  // behaviour and until now only the agent's own account said it happened; an agent switching one
+  // off because it felt blocked, or a manager arming the team onto an arc, both now leave a row.
+  // `firedEver` is honest (a real last-fire stamp, never absence-in-the-rate-ledger): a DISARM with
+  // `firedEver:false` is the one most worth catching — a hook turned off that never did anything.
+  { name: "hook.carried", what: "a hook was armed or disarmed on an agent. `carry` true=armed / false=disarmed; `by` who flipped it (self, or a manager arming across the team); `agent` whose carry list changed; `hook` its name; `do` its pointer; `firedEver` whether this hook had ever fired for this agent before the flip (a disarm with firedEver:false is the one most worth catching)", fields: ["by", "agent", "hook", "carry", "do", "firedEver"], values: { carry: [true, false], firedEver: [true, false] } },
   // NOT LISTED: `hook.fired`. It is emitted (the receipt every hook writes to the feed) but it is
   // deliberately not hookable — a hook on it would deliver a pointer, which writes a receipt,
   // which fires the hook, at input-queue speed. hooks.fire() refuses the kind; leaving it out of
@@ -731,19 +737,50 @@ function rateAllows(hook, fired, ctx = {}) {
 // the agent's daily allowance.
 function recordFired(hook, ctx = {}) {
   const r = parseRate(rateOf(hook));
-  // NOTHING DURABLE TO REMEMBER for either session-scoped family — the session's map holds their
-  // count. Persisting an edge rate would be worse than useless: a restart would find it still
-  // "fired" and stay silent on a window that is a fresh context, the exact failure it exists to end.
-  if (!r || r.family === "session" || r.family === "edge") return;
-  const st = readFiredState();
-  const key = firedKey(hook, ctx);
-  const prev = st[key];
   const now = Date.now();
+  const key = firedKey(hook, ctx);
+  // A HONEST `firedEver`, costed at one write per agent+hook EVER. `hook.carried` wants to say
+  // whether a hook ever fired before it was disarmed, and the rate ledger below cannot answer for a
+  // hook with no rate (the common case — arc-development has none) because this used to return
+  // before writing anything. So stamp `lastFired` ONCE, on the first fire, for every hook; absence
+  // of the field then means never-fired rather than merely has-no-rate. Only the first fire writes
+  // (prev.lastFired gates it), so a frequent rate-less hook is not a write per tick.
+  // NOTHING DURABLE TO REMEMBER for either session-scoped family's COUNT — the session's map holds
+  // it, and persisting an edge rate's bucket would be worse than useless (a restart would find it
+  // still "fired" and stay silent on a fresh window). That still holds; only `lastFired` is kept.
+  if (!r || r.family === "session" || r.family === "edge") {
+    const prev = readFiredState()[key];
+    if (!prev || !prev.lastFired) {
+      const st = readFiredState();
+      st[key] = { ...(st[key] || {}), lastFired: now, hook: hook.name };
+      writeFiredState(st);
+    }
+    return;
+  }
+  const st = readFiredState();
+  const prev = st[key];
   // INSIDE THE SAME BUCKET THE COUNT CLIMBS; a new bucket starts at one. `ts` stays the LATEST
   // fire, because that is what both the bucket comparison and a cooldown's gap are measured from.
   const same = r.family === "cal" && prev && prev.ts && periodKey(r.cat, prev.ts) === periodKey(r.cat, now);
-  st[key] = { ts: now, hook: hook.name, n: same ? (prev.n || 1) + 1 : 1 };
+  st[key] = { ts: now, lastFired: (prev && prev.lastFired) || now, hook: hook.name, n: same ? (prev.n || 1) + 1 : 1 };
   writeFiredState(st);
+}
+
+// HAS THIS HOOK EVER FIRED FOR THIS AGENT — honest, off the `lastFired` stamp above (or a legacy
+// rate `ts`), never off mere presence-in-the-ledger. Checks every identity the fire path might
+// have keyed under (agentId, the slot/id, projectCode), because the carry knows the agent by its
+// definition and the fire knew it by its session envelope, and those are not always the same string.
+function firedEver(candidates, hookName) {
+  try {
+    const st = readFiredState();
+    const ids = (Array.isArray(candidates) ? candidates : [candidates]).filter(Boolean);
+    return ids.some((id) => {
+      const e = st[`${id}|${hookName}`];
+      return !!(e && (e.lastFired || e.ts));
+    });
+  } catch {
+    return false;
+  }
 }
 
 // the old name, kept so nothing that calls it has to care which axis it was asking about
@@ -1192,6 +1229,7 @@ module.exports = {
   guardAllows,
   rateAllows,
   recordFired,
+  firedEver,
   parseDur,
   RATE_FORMS,
   parseRate,

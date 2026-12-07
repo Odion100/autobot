@@ -1843,36 +1843,70 @@ function toolsFor(identity = {}) {
       // "a hook that looks correct, appears in the list, and silently never runs." `run-the-path-
       // check` sat written, correct, and inert for four days waiting for a tick.
       //
-      // SELF ONLY, FOR NOW. Arming another agent imposes standing behaviour on context somebody
-      // else pays for every turn, which is a different act and needs its own say-so. It is refused
-      // BY NAME here rather than being impossible, so the boundary is legible instead of absent.
+      // SELF IS ALWAYS YOURS; ANOTHER AGENT IS A MANAGER'S. Arming your own hook asks nobody —
+      // nobody else's attention is spent. Arming ANOTHER agent's does impose standing behaviour on
+      // context they pay for every turn, so it is gated — not on a press, but on the SAME `managers`
+      // list the chaser already reads to gate `assign` (nudge.json, his to set). That is the whole
+      // of the manager layer's arming half: he arms everybody onto the arc and stands them down,
+      // without visiting twenty profiles by hand, and without his hand being the only one that may
+      // flip a switch he already owns. The refusal for a non-manager is by name, mirroring assign,
+      // so the boundary is legible rather than absent. (The old rule — "refused and left to the
+      // human" — was right about an unnamed agent and wrong about a named manager; same sentence,
+      // one layer down, as the hooksList carry-is-the-human's fix of 45ddb7a. 2026-12-07, at his
+      // direction via work-manager.) Every carry — self or cross-agent — writes a `hook.carried`
+      // ambient event, because a carry that leaves no trace is the hole he is closing: agents
+      // switch one off because they feel blocked and nothing records it.
       tool(
         "hooksCarry",
-        "Arm or disarm a hook ON YOURSELF — add it to, or remove it from, the hooks this agent " +
-          "carries. A hook exists for everybody the moment it is written and fires for nobody " +
-          "until somebody carries it, and this is how you carry one: your own context, your own " +
-          "continuation, no press required. Use it when you have written a hook you intend to act " +
-          "on, or when you need to be woken later by something you noticed now — put the hook " +
-          "down and arm it in the same breath. It takes effect immediately; nothing needs a " +
-          "restart. ANOTHER AGENT'S carry list is not yours to write: that imposes standing " +
-          "behaviour on context they pay for every turn, so it is refused and left to the human.",
+        "Arm or disarm a hook — add it to, or remove it from, an agent's carry list. A hook exists " +
+          "for everybody the moment it is written and fires for nobody until somebody carries it, " +
+          "and this is how one is carried: no press required, live immediately, no restart. ON " +
+          "YOURSELF (the default) it asks nobody — your own context, your own continuation; use it " +
+          "when you wrote a hook you intend to act on, or need to be woken later by something you " +
+          "noticed now. ON ANOTHER AGENT (`for`) it is a MANAGER'S act — gated on the `managers` " +
+          "list in the chaser's settings (the same list that gates assigning work), refused by " +
+          "name for anyone not on it — and it is how a manager arms a shared hook across a team " +
+          "(get everybody onto the arc) and stands them down. The hook's own parameters (what it " +
+          "aims at, how often it fires) live ON the hook and are edited in place with hooksWrite — " +
+          "one hook, re-aimed for everyone who carries it; this verb only decides WHO carries it. " +
+          "Every carry is recorded as a `hook.carried` event.",
         {
           name: z.string().describe("the hook's name, as hooksList shows it"),
           carry: z
             .boolean()
             .optional()
-            .describe("true to arm it on yourself (the default), false to disarm it"),
+            .describe("true to arm it (the default), false to disarm it"),
+          for: z
+            .string()
+            .optional()
+            .describe(
+              "an agent SLOT to arm/disarm the hook on, when it is not yourself — a manager's act, " +
+                "gated on the `managers` list; omit to carry on your own list",
+            ),
         },
-        async ({ name, carry }) => {
+        async ({ name, carry, for: forSlot }) => {
           try {
             const defs = require("./definitions.cjs");
-            if (!scopes.slot)
-              return {
-                content: [{ type: "text", text:
-                  `This session has no agent slot, so there is no carry list to write. A hook is ` +
-                  `carried BY an agent; a session that is not one cannot hold it.` }],
-                isError: true,
-              };
+            const self = scopes.slot;
+            const target = (forSlot && String(forSlot).trim()) || self;
+            const crossAgent = !!(target && target !== self);
+            // ARMING ANOTHER AGENT IS A MANAGER'S — gated on the SAME list assign reads.
+            if (crossAgent) {
+              let managers = [];
+              try { managers = require("./nudge.cjs").readSettings().managers || []; } catch {}
+              if (!managers.length)
+                return { content: [{ type: "text", text:
+                  `No agent is named among the managers in the worklist settings, so nobody may arm ` +
+                  `another agent's hooks — that field is his to set.` }], isError: true };
+              if (!self || !managers.includes(self))
+                return { content: [{ type: "text", text:
+                  `Arming another agent's hook is a manager's, and ${managers.length === 1 ? "that is" : "the managers are"} ` +
+                  `${managers.join(", ")} — not ${self || "an unnamed session"}.` }], isError: true };
+            }
+            if (!target)
+              return { content: [{ type: "text", text:
+                `This session has no agent slot and named no \`for\` target, so there is no carry ` +
+                `list to write. A hook is carried BY an agent; name one, or be one.` }], isError: true };
             const want = carry !== false;
             const h = hooks.list().find((x) => x.name === name);
             // THE HOOK MUST EXIST TO BE ARMED — arming a name nothing answers to is the precise
@@ -1897,16 +1931,16 @@ function toolsFor(identity = {}) {
             // A GHOST IS REPORTED AS WHAT IT IS, so removing one does not read like removing a
             // working hook.
             const ghost = !h;
-            const rec = defs.resolve(scopes.slot);
+            const rec = defs.resolve(target);
             if (!rec)
-              return { content: [{ type: "text", text: `No agent definition for "${scopes.slot}".` }], isError: true };
+              return { content: [{ type: "text", text: `No agent definition for "${target}".` }], isError: true };
             const had = Array.isArray(rec.def && rec.def.hooks) ? rec.def.hooks.map(String) : [];
             if (want === had.includes(name))
               return {
                 content: [{ type: "text", text:
                   `${name} is already ${want ? "armed" : "not armed"} on ${rec.id}. Nothing written.` }],
               };
-            const next = want ? [...had, name] : had.filter((n) => n !== name);
+            const next = want ? [...new Set([...had, name])] : had.filter((n) => n !== name);
             // save() MERGES (it spreads the previous record and its def before the input), so a
             // write of one field cannot empty the rest — checked, because an earlier version of
             // that function did exactly that and silently emptied agents.
@@ -1923,6 +1957,25 @@ function toolsFor(identity = {}) {
                   `on disk. Nothing is carrying it; do not report it as armed.` }],
                 isError: true,
               };
+            // EVERY CARRY LEAVES A TRACE. A carry that records nothing is the hole this closes —
+            // an agent (or a manager) flips a hook and nobody can see who, when, on whom. Ambient
+            // because the act belongs to no one session; `hook.carried` is a real event anything
+            // may hook. Best-effort: a failure to announce must never fail the write that stuck.
+            let firedEver = false;
+            try { firedEver = hooks.firedEver([rec.agentId, rec.id, rec.projectCode], name); } catch {}
+            try {
+              require("./sessions.cjs").emitAmbient({
+                kind: "hook.carried",
+                by: self || "(no slot)",
+                agent: rec.id,
+                hook: name,
+                carry: want,
+                do: (h && h.do) || "",
+                firedEver,
+                project: rec.projectCode || (rec.def && rec.def.projectCode) || null,
+                summary: `${want ? "armed" : "disarmed"} ${name} on ${rec.id}${self && self !== rec.id ? ` by ${self}` : ""}${!want && !firedEver ? " — never fired" : ""}`,
+              });
+            } catch {}
             const what = (h && h.do) || "(no pointer)";
             return {
               content: [{ type: "text", text: want
@@ -1936,7 +1989,7 @@ function toolsFor(identity = {}) {
   BUT IT IS PARKED (enabled: false), so it still fires for nobody.` : ""}`
                 : ghost
                   ? `Removed ${name} from ${rec.id}'s carry list — NO SUCH HOOK EXISTS, so this was a dead entry carrying nothing. Nothing stopped firing, because nothing was firing.`
-                  : `Disarmed ${name} on ${rec.id} — it no longer fires for you. It still exists for everyone else.` }],
+                  : `Disarmed ${name} on ${rec.id} — it no longer fires for ${crossAgent ? "them" : "you"}. It still exists for everyone else.` }],
             };
           } catch (e) {
             return { content: [{ type: "text", text: e.message }], isError: true };
