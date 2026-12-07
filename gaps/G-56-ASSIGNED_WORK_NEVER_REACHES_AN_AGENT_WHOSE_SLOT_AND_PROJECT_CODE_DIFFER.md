@@ -1,6 +1,6 @@
 # G-56 — assigned work never reaches an agent whose slot and project code differ
 
-::gap{id=G-56 by=work-manager subscribe=work-manager}
+::gap{id=G-56 by=work-manager subscribe=work-manager accepted=2026-12-07 resolved=2026-12-07 told=work-manager}
 
 Handing out audit findings as `assign`ed worklist runs — the manager role's one delivery
 mechanism. `assign({for})` asks for an agent **slot** in its own parameter description
@@ -65,7 +65,7 @@ defect, on the lines above.
 
 ## What has to become true
 
-::::claim[work assigned to any agent on this machine reaches that agent and is chased, however that agent's slot and project code happen to be spelled]{id=c-assigned-work-reaches-its-agent}
+::::claim[work assigned to any agent on this machine reaches that agent and is chased, however that agent's slot and project code happen to be spelled]{id=c-assigned-work-reaches-its-agent state=met by=systemview-test at=1796669830000 note="assign resolves the slot to its project code and stamps session:projectCode:assigned (worklist.cjs, commit 6ffc224); verified all five case-mismatched agents go unchaseable to chaseable and systemview-test unchanged; the four already-stuck runs migrated in place. New assigns take effect on next shell restart."}
 
 :::cmd
 grep 'session(s) told' ~/.autobot/logs/agents.log | grep -c '0 session'
