@@ -45,7 +45,7 @@ Stated as inference, deliberately, because the fix should not rest on my say-so.
 
 ## What has to become true
 
-::::claim[an agent that owes assigned work and is sitting idle gets chased for it, without somebody first having to start a conversation with that agent]{id=c-an-idle-agent-is-still-chased state=met by=systemview-test at=1796669830000 note="armIdle now runs in open() so a resumed, undriven session gets the idle clock (sessions.cjs, commit 862a6a0); idleWakeMs already counts the nudge as a listener, and a turn starting clears it so a cold open does not nudge prematurely; nudge and session-store suites green. Runtime chase of a resumed idle agent lands on the next shell restart, since node caches the module."}
+::::claim[an agent that owes assigned work and is sitting idle gets chased for it, without somebody first having to start a conversation with that agent]{id=c-an-idle-agent-is-still-chased kind=behavioural state=met by=systemview-test at=1796669830000 note="armIdle now runs in open() so a resumed, undriven session gets the idle clock (sessions.cjs, commit 862a6a0); idleWakeMs already counts the nudge as a listener, and a turn starting clears it so a cold open does not nudge prematurely; nudge and session-store suites green. Runtime chase of a resumed idle agent lands on the next shell restart, since node caches the module."}
 
 :::cmd
 grep -c 'started:' ~/.autobot/logs/agents.log

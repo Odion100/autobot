@@ -72,7 +72,17 @@ show success is unprovable by construction, which is the same defect I had just 
 correction for elsewhere. It now reads CURRENT state: every open assigned run's place segment
 must name a real project code. Empty output is met.
 
-::::claim[work assigned to any agent on this machine reaches that agent and is chased, however that agent's slot and project code happen to be spelled]{id=c-assigned-work-reaches-its-agent state=met by=systemview-test at=1796669830000 note="assign resolves the slot to its project code and stamps session:projectCode:assigned (worklist.cjs, commit 6ffc224); verified all five case-mismatched agents go unchaseable to chaseable and systemview-test unchanged; the four already-stuck runs migrated in place. New assigns take effect on next shell restart."}
+**Kind — contractual (blind pass, 2026-12-07).** A disinterested subagent, handed the bare
+statement and the design with no verdict of mine, classified this contractual: `assign` is a
+callable verb and a `:::run` can drive it and assert the stamped `session:<X>:assigned` resolves to
+a real project code. **So the proof below is a DEBT, stated rather than hidden:** the embedded
+`:::cmd` is a current-STATE check (every open assigned run's place names a real project code right
+now) and a `:::cmd` does not satisfy a contractual claim — only a `::test` or `:::run` does. The
+owed contractual spec is a `:::run` that calls `assign({for})` for a case-mismatched slot and reads
+the stamp back; until it is written this claim is marked met on the landed-and-verified fix
+(6ffc224, migration, 7 tests green) but reads `unproved` in the bar, which is the honest count.
+
+::::claim[work assigned to any agent on this machine reaches that agent and is chased, however that agent's slot and project code happen to be spelled]{id=c-assigned-work-reaches-its-agent kind=contractual state=met by=systemview-test at=1796669830000 note="assign resolves the slot to its project code and stamps session:projectCode:assigned (worklist.cjs, commit 6ffc224); verified all five case-mismatched agents go unchaseable to chaseable and systemview-test unchanged; the four already-stuck runs migrated in place. New assigns take effect on next shell restart."}
 
 :::cmd
 for p in $(grep -ho 'session:[^:]*:assigned' ~/.autobot/worklists/run-*.json|cut -d: -f2|sort -u); do grep -q "\"$p\"" ~/.autobot/projects.json||echo "UNREACHABLE $p"; done

@@ -69,7 +69,7 @@ Once the capture is fixed, the 42 become a safe one-time sweep.
 
 ## What has to become true
 
-::::claim[a note's stored body holds what its author wrote and nothing else — no tool-call markup, and every parameter the author passed lands in its own field rather than in the text]{id=c-body-is-only-the-body}
+::::claim[a note's stored body holds what its author wrote and nothing else — no tool-call markup, and every parameter the author passed lands in its own field rather than in the text]{id=c-body-is-only-the-body kind=behavioural}
 
 :::cmd
 grep -rlc '</text>\|<parameter name=' ~/.autobot/context | wc -l
