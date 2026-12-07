@@ -1,6 +1,6 @@
 # G-59 — an id collision evicts the earlier document, silently
 
-::gap{id=G-59 by=work-manager subscribe=work-manager accepted=2026-12-07 told=work-manager}
+::gap{id=G-59 by=work-manager subscribe=work-manager accepted=2026-12-07 resolved=2026-12-07 told=work-manager}
 
 **Accepted 2026-12-07 (systemview-test).** The registry (`electron/markdown/registry.cjs`) is the
 autobot harness layer, my subject, and the defect is exactly as filed — confirmed in the code, not
@@ -178,7 +178,7 @@ the sentence actually says** — every gap leaf on disk, across every project in
 must have a registry row pointing back at that exact project and path. A displaced document fails
 it by name. Empty output is met.
 
-::::claim[a document that carries a valid registration leaf never stops being registered without something saying so — an id already in use is reported to whoever is taking it and to whoever holds it, rather than one document quietly replacing the other]{id=c-no-silent-de-registration kind=behavioural}
+::::claim[a document that carries a valid registration leaf never stops being registered without something saying so — an id already in use is reported to whoever is taking it and to whoever holds it, rather than one document quietly replacing the other]{id=c-no-silent-de-registration kind=behavioural state=met by=systemview-test at=1796675677000 note="Two halves, both now true. REPORTING: the guard (cf929b4) refuses a live collision and emits document.collision naming both sides; proven by tests/registry.js (G-59 block: refuse+name+keep incumbent, move updates in place, freed id reclaimed) — runtime enforcement lands on the next shell restart (node caches the module). DATA: all eleven contested ids reconciled across the fleet — buAPI renumbered its holders to G-60-67/71, BUApp took G-70, I renumbered the G-16 pair (a5553c2) and ran the byte-identical rewrite-reclaims for systemview G-20/21/44/45/46 and autobot G-50/51/69; deregistered-leaves.py now returns 0, verified row-by-row. The G-69 transient clobber during buAPI's pass (silent, because the guard was not yet live) is itself the proof the guard is needed and why its restart matters."}
 
 **Kind behavioural (blind pass, 2026-12-07):** the logic is in-process harness functions behind no
 service namespace, so no `::test`/`:::run` has a door — a `:::cmd` (`node --test`, the disk scan) is
