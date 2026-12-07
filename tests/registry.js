@@ -399,31 +399,35 @@ console.log("\na relation that ENDED leaves the row");
   // `undefined` means "not saying", explicit `null` means "gone". Without the distinction a merge
   // can only ever ADD: an attribute deleted from a document stays on its row forever, so detaching
   // a plan from an objective is invisible and the arc counts it as planned for good.
-  const arc = path.join(sv, "RFCs", "arcs", "ARC-700-detach.md");
-  fs.writeFileSync(arc, "::arc{id=ARC-700 owner=systemview}\n\n:::objective{id=O1 owner=systemview state=open}\na\n:::\n");
+  // A FRESH id for this block (RFC-710/ARC-710). It once reused RFC-700 from the retire block
+  // above, whose fixture file is still on disk declaring RFC-700 — which is now correctly a
+  // COLLISION (G-59), not a silent re-registration. Two scenarios are two documents.
+  const arc = path.join(sv, "RFCs", "arcs", "ARC-710-detach.md");
+  fs.writeFileSync(arc, "::arc{id=ARC-710 owner=systemview}\n\n:::objective{id=O1 owner=systemview state=open}\na\n:::\n");
   await reg.register(arc);
 
-  const plan = path.join(sv, "RFCs", "RFC-700-serves-it.md");
-  fs.writeFileSync(plan, "::rfc{id=RFC-700 arc=ARC-700-O1}\n\nthe plan\n");
+  const plan = path.join(sv, "RFCs", "RFC-710-serves-it.md");
+  fs.writeFileSync(plan, "::rfc{id=RFC-710 arc=ARC-710-O1}\n\nthe plan\n");
   await reg.register(plan);
   await new Promise((r) => setTimeout(r, 30));
-  assert.strictEqual(reg.get("RFC-700").arc, "ARC-700-O1");
-  assert.strictEqual(reg.get("ARC-700").state.objectives.planned, 1);
+  assert.strictEqual(reg.get("RFC-710").arc, "ARC-710-O1");
+  assert.strictEqual(reg.get("ARC-710").state.objectives.planned, 1);
   ok("a plan attached by an objective's address is on the row, and the arc counts it");
 
   // Take the attachment out of the document and change nothing else.
-  fs.writeFileSync(plan, "::rfc{id=RFC-700}\n\nthe plan, no longer serving anything\n");
+  fs.writeFileSync(plan, "::rfc{id=RFC-710}\n\nthe plan, no longer serving anything\n");
   await reg.register(plan);
   await new Promise((r) => setTimeout(r, 30));
-  assert.strictEqual(reg.get("RFC-700").arc, undefined, "the relation is GONE, not remembered");
-  assert.strictEqual(reg.get("ARC-700").state.objectives.planned, 0, "and the arc stops counting it");
+  assert.strictEqual(reg.get("RFC-710").arc, undefined, "the relation is GONE, not remembered");
+  assert.strictEqual(reg.get("ARC-710").state.objectives.planned, 0, "and the arc stops counting it");
   ok("detaching it removes the field AND moves the arc — a row cannot outlive the fact behind it");
 
   // The partial-caller contract still holds: a caller that says nothing about a field keeps it.
-  reg.upsert({ id: "RFC-700", kind: "rfc", path: "RFCs/RFC-700-serves-it.md", project: "systemview", arc: "ARC-700-O1" });
-  reg.upsert({ id: "RFC-700", kind: "rfc", path: "RFCs/moved.md", project: "systemview" });
-  assert.strictEqual(reg.get("RFC-700").arc, "ARC-700-O1", "undefined is not a removal");
-  assert.strictEqual(reg.get("RFC-700").path, "RFCs/moved.md");
+  // Same path both calls, so this is an in-place update (a move), never a collision.
+  reg.upsert({ id: "RFC-710", kind: "rfc", path: "RFCs/RFC-710-serves-it.md", project: "systemview", arc: "ARC-710-O1" });
+  reg.upsert({ id: "RFC-710", kind: "rfc", path: "RFCs/RFC-710-serves-it.md", project: "systemview" });
+  assert.strictEqual(reg.get("RFC-710").arc, "ARC-710-O1", "undefined is not a removal");
+  assert.strictEqual(reg.get("RFC-710").path, "RFCs/RFC-710-serves-it.md");
   ok("a caller that is silent about a field leaves it alone — only an explicit null removes one");
 }
 
@@ -575,16 +579,16 @@ console.log("\nthe spec inventory — grabbing run blocks without parsing markdo
   // you don't have to parse it." The parse already happens here to derive state, so the row records
   // the addresses and every later reader — the hub's collector, the arc diagram, the drawer —
   // grabs them out of JSON.
-  const file = path.join(sv, "RFCs", "RFC-700-carries-specs.md");
+  const file = path.join(sv, "RFCs", "RFC-720-carries-specs.md");
   fs.writeFileSync(
     file,
-    "::rfc{id=RFC-700}\n\n" +
+    "::rfc{id=RFC-720}\n\n" +
       "::test[Math.add]\n\n" +
       ':::run{title="Seed and chain"}\n- Math.add { "a": 1, "b": 2 }\n:::\n\n' +
       ":::cmd\nyarn test\n:::\n",
   );
   await reg.register(file);
-  const row = reg.get("RFC-700");
+  const row = reg.get("RFC-720");
   assert.strictEqual(row.specs.length, 2, "two runnable specs — the cmd is not one of them");
   assert.deepStrictEqual(
     row.specs.map((s) => s.kind),
@@ -630,11 +634,11 @@ console.log("\nthe spec inventory — grabbing run blocks without parsing markdo
 
   // A DOCUMENT THAT STOPS CARRYING SPECS STOPS CLAIMING THEM. The field goes, rather than sitting
   // there as an empty array that reads like an answer.
-  fs.writeFileSync(file, "::rfc{id=RFC-700}\n\nthe specs were taken out\n");
+  fs.writeFileSync(file, "::rfc{id=RFC-720}\n\nthe specs were taken out\n");
   await reg.register(file);
-  assert.strictEqual(reg.get("RFC-700").specs, undefined, "the inventory is gone, not empty");
+  assert.strictEqual(reg.get("RFC-720").specs, undefined, "the inventory is gone, not empty");
   ok("losing the last spec removes the field — absence stated, not an empty list shown");
-  reg.remove("RFC-700");
+  reg.remove("RFC-720");
 
   // PER FILE, NOT PER LEAF — both rows of a two-leaf document carry the same inventory, which is
   // why a collector walking rows has to dedupe by path or it runs one document twice.
@@ -699,13 +703,15 @@ console.log("\nthe spec inventory — grabbing run blocks without parsing markdo
   // AND SEVERAL LEAVES IN ONE FILE GO TOGETHER. A path is not one row (his design, 2026-10-29 —
   // the spec fixture carrying the mock leaf it exercises), so reaping the first and stopping would
   // leave the rest behind, which is the same bug with a smaller number.
-  const twin = path.join(sv, "RFCs", "RFC-801-two-leaves.md");
-  fs.writeFileSync(twin, "::rfc{id=RFC-801}\n\n::report{id=REP-801}\n\ntwo leaves, one file\n");
+  // Fresh ids (RFC-811/REP-811): RFC-801 is already live from the arc-upward block above, so
+  // reusing it here is now a COLLISION (G-59), not a silent re-registration.
+  const twin = path.join(sv, "RFCs", "RFC-811-two-leaves.md");
+  fs.writeFileSync(twin, "::rfc{id=RFC-811}\n\n::report{id=REP-811}\n\ntwo leaves, one file\n");
   await reg.register(twin);
   assert.strictEqual(reg.rowsAtPath(twin).length, 2, "one file, two rows");
   fs.rmSync(twin);
   const both = await reg.register(twin);
-  assert.deepEqual(both.reaped.sort(), ["REP-801", "RFC-801"], "both rows named");
+  assert.deepEqual(both.reaped.sort(), ["REP-811", "RFC-811"], "both rows named");
   assert.strictEqual(reg.rowsAtPath(twin).length, 0, "and both gone");
   ok("every row a deleted file owned is reaped, not just the first one found");
 
@@ -931,6 +937,50 @@ console.log("a nested checkout is not this project — a copy must not take the 
   assert.equal(watched(""), false, "an empty path is nothing to watch");
   assert.ok(WATCH_IGNORE instanceof RegExp, "the rule is exported as the value the watcher uses, not a copy of it");
   ok("a nested checkout and the build output are out; the project's own documents and .systemview are in");
+}
+
+console.log("\nG-59 — an id collision is refused and reported, never a silent eviction");
+{
+  // Two DIFFERENT live documents claiming one id. The second must be turned away and the FIRST must
+  // keep its registration — the old code let the later parse silently take the key and the earlier
+  // document vanished from the registry with no warning.
+  const held = path.join(sv, "RFCs", "RFC-910-incumbent.md");
+  fs.writeFileSync(held, "::rfc{id=RFC-910}\n\nthe first document to claim 910\n");
+  await reg.register(held);
+  assert.strictEqual(reg.get("RFC-910").path, "RFCs/RFC-910-incumbent.md", "the incumbent holds the id");
+
+  const taker = path.join(sv, "RFCs", "RFC-910-collider.md");
+  fs.writeFileSync(taker, "::rfc{id=RFC-910}\n\na different document claiming the same id\n");
+  const res = await reg.register(taker);
+  assert.ok(res.collisions && res.collisions.length === 1, "the collision is reported, not swallowed");
+  assert.strictEqual(res.collisions[0].id, "RFC-910");
+  assert.strictEqual(res.collisions[0].held.path, "RFCs/RFC-910-incumbent.md", "it names who holds the id");
+  assert.strictEqual(res.collisions[0].taker.path, "RFCs/RFC-910-collider.md", "and who was taking it");
+  assert.strictEqual(reg.get("RFC-910").path, "RFCs/RFC-910-incumbent.md", "the incumbent is NOT evicted");
+  ok("a second live document claiming a held id is refused and both sides are named — no silent eviction (G-59)");
+
+  // A genuine MOVE still updates in place: with the incumbent file gone, the same id from a new
+  // path is a relocation, not a collision.
+  fs.rmSync(held);
+  const moved = path.join(sv, "RFCs", "RFC-910-moved.md");
+  fs.writeFileSync(moved, "::rfc{id=RFC-910}\n\nthe same document, relocated\n");
+  const mv = await reg.register(moved);
+  assert.ok(!mv.collisions, "a move is not a collision");
+  assert.strictEqual(reg.get("RFC-910").path, "RFCs/RFC-910-moved.md", "the row follows the move");
+  ok("a move — the old path gone — updates the row in place rather than being refused as a collision");
+
+  // Lifting the holder's leaf FREES the id, and the next document takes it cleanly.
+  fs.writeFileSync(moved, "<!-- parked: ::rfc{id=RFC-910} -->\n\nparked\n");
+  await reg.register(moved);
+  assert.ok(!reg.get("RFC-910"), "the freed id has no holder");
+  const other = path.join(sv, "RFCs", "RFC-910-after-lift.md");
+  fs.writeFileSync(other, "::rfc{id=RFC-910}\n\nreclaiming a freed id\n");
+  const rc = await reg.register(other);
+  assert.ok(!rc.collisions, "a freed id is not contested");
+  assert.strictEqual(reg.get("RFC-910").path, "RFCs/RFC-910-after-lift.md", "the freed id is reclaimed cleanly");
+  ok("when the holder lifts its leaf the id frees and the next document takes it without a collision");
+
+  reg.remove("RFC-910");
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });

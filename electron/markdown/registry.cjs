@@ -82,10 +82,37 @@ function locate(absPath) {
 }
 
 /**
+ * Is the incumbent row still a LIVE document that declares this id — as opposed to a stale row left
+ * by a file that moved or had its leaf lifted? This is the one question `upsert` could not ask
+ * before (G-59), and it is what separates a MOVE from a COLLISION: a renamed file's old path is
+ * gone, a real collision has both files on disk still declaring the id. A file that exists but
+ * cannot be read is treated as live — reporting a collision that might be real beats evicting a
+ * document that is.
+ */
+function incumbentStillLive(incAbs, id) {
+  if (!incAbs || !fs.existsSync(incAbs)) return false; // moved / deleted → stale → not a collision
+  const text = readFile(incAbs);
+  if (text == null) return true; // exists but unreadable → do not silently evict; report it
+  const esc = String(id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp("::\\w+\\{[^}]*\\bid=" + esc + "(?=[\\s}])").test(text);
+}
+
+/**
  * Add or update one row. THE ID IS THE IDENTITY: a document that moved updates its row's `path`; it
- * is never a second row. Two different documents claiming one id is a collision and the later one
- * wins by path — the number is what everything attaches to, so it cannot be allowed to split.
- * Returns the row as written, with `dropped` naming any field that was refused.
+ * is never a second row. ONE id has ONE holder, and that does not change — the number is what
+ * everything attaches to, so it cannot be allowed to split.
+ *
+ * But two DIFFERENT live documents claiming one id is a COLLISION, and the old code resolved it by
+ * silent last-write-wins — whichever was parsed last took the key and the other's registration
+ * vanished with no warning, no flag, no row (G-59). Having one holder is right; picking it by parse
+ * order and telling nobody is the defect. So a collision is now REFUSED and REPORTED: the incumbent
+ * keeps its registration, the newcomer is turned away with `collision` naming BOTH sides, and
+ * nothing is evicted and nothing is silently blessed. The contest stays visible until a human or an
+ * agent renumbers one side onto a free id. A genuine MOVE (the incumbent's file is gone or no longer
+ * declares the id) still updates the path in place, exactly as before.
+ *
+ * Returns the row as written, with `dropped` naming any field that was refused; or
+ * `{ ok: false, collision: { id, held, taker } }` when a live document already holds the id.
  */
 function upsert(row = {}) {
   const dropped = Object.keys(row).filter((k) => !FIELDS.includes(k));
@@ -108,6 +135,23 @@ function upsert(row = {}) {
   const rows = read();
   const i = rows.findIndex((r) => r.id === clean.id);
   if (i >= 0) {
+    const inc = rows[i];
+    const incAbs = absPathOf(inc);
+    const newAbs = absPathOf(clean);
+    const samePlace = incAbs && newAbs && path.resolve(incAbs) === path.resolve(newAbs);
+    // A DIFFERENT, STILL-LIVE document already holds this id → collision. Refuse, report both
+    // sides, evict nothing (G-59). A move/stale incumbent falls through and updates in place.
+    if (!samePlace && incumbentStillLive(incAbs, clean.id)) {
+      return {
+        ok: false,
+        collision: {
+          id: clean.id,
+          held: { project: inc.project || "", path: inc.path || "" },
+          taker: { project: clean.project || "", path: clean.path || "" },
+        },
+        dropped,
+      };
+    }
     rows[i] = { ...rows[i], ...clean };
     gone.forEach((k) => delete rows[i][k]);
   } else rows.push(clean);
@@ -231,6 +275,7 @@ function registerParsed(absPath, reg, blocks, text) {
     ),
   ];
   let first = null;
+  const collisions = [];
   for (const g of regs) {
     // WHAT IT SERVED BEFORE THIS PARSE, read before the row is overwritten — because a DETACH has
     // to move the arc it just left, and after the upsert there is nothing left to say which arc
@@ -253,6 +298,9 @@ function registerParsed(absPath, reg, blocks, text) {
       // filer was REMOVED, and a field merely absent from the new registration is kept by the merge.
       by: g.by || null,
     });
+    // A COLLISION is refused, not fatal: this leaf is turned away and reported, the rest of the
+    // file's leaves still register, and the incumbent is untouched. G-59.
+    if (r.collision) { collisions.push(r.collision); continue; }
     if (!r.ok) return r;
     // RFC-073 §1.4 — identity above is written only by registration; this `state` is derived ONLY
     // here, by the parse that just happened, BY THIS ROW'S OWN KIND — the spec row reads the
@@ -279,7 +327,13 @@ function registerParsed(absPath, reg, blocks, text) {
     // an arc moving ITSELF lives in `reparseArcOf`, which refuses a cycle by id.
     new Set([String(g.arc || "").trim(), served].filter(Boolean)).forEach((a) => reparseArcOf(a, new Set([g.id.toUpperCase()])));
   }
-  return { ok: true, registered: true, row: first.row, updated: first.updated, rows: regs.length, refused };
+  // EVERY leaf may have collided — then `first` is null and nothing of this file registered. That
+  // is a reported non-registration, not a crash: carry the collisions out so the caller can surface
+  // them (announceDocument logs and emits them). A partial file (some leaves registered, some
+  // collided) returns its first registered row AND the collisions.
+  const collided = collisions.length ? { collisions } : {};
+  if (!first) return { ok: true, registered: false, refused, ...collided };
+  return { ok: true, registered: true, row: first.row, updated: first.updated, rows: regs.length, refused, ...collided };
 }
 
 /**

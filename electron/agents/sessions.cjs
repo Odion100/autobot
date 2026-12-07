@@ -2027,6 +2027,25 @@ async function announceDocument(absPath, opts = {}) {
         documents.locate(abs).rel || abs
       } — ${reg.refused.map((r) => `line ${r.line}: ${r.why}`).join("; ")}`,
     });
+  // AN ID COLLISION IS REPORTED, NEVER SILENT (G-59). `registerParsed` refuses a newcomer that
+  // would take an id a different live document already holds — it keeps the holder registered and
+  // returns the contest. The old behaviour evicted the earlier document with no warning, no flag
+  // and no row. This emits the same kind of visible event `document.refused` does, so the contest
+  // reaches the taker's session AND the life log, naming BOTH sides so one can be renumbered onto a
+  // free id.
+  if (reg && reg.collisions && reg.collisions.length)
+    emitAmbient({
+      kind: "document.collision",
+      by: opts.by || "",
+      project: documents.locate(abs).project || "",
+      path: documents.locate(abs).rel || abs,
+      collisions: reg.collisions,
+      text: `${reg.collisions.length} id collision${reg.collisions.length === 1 ? "" : "s"} in ${
+        documents.locate(abs).rel || abs
+      } — ${reg.collisions
+        .map((c) => `${c.id} is already held by ${c.held.project || "?"}/${c.held.path || "?"}, so this document was refused`)
+        .join("; ")} — renumber one side onto a free id (the registry max + 1, globally)`,
+    });
   // THE REGISTRY IS THE FILTER (§3): only a registered document fires. Everything else cost one
   // lookup and one parse that also answered "should I care".
   const row = documents.byPath(abs);

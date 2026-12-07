@@ -387,24 +387,26 @@ console.log("a lifted leaf takes its row — THROUGH THIS DOOR, which is where t
   // IT HAS TO BE ASSERTED HERE AND NOT IN tests/registry.js. A case calling `registerParsed`
   // directly passes with the gate restored, because the gate is in THIS function — proved by
   // mutation the same day. The test has to come through the door the shell uses.
-  const lifted = path.join(root, "RFCs", "RFC-201-leaf-lifted.md");
-  fs.writeFileSync(lifted, ["# RFC-201", "", "::rfc{id=RFC-201}", "", "body"].join("\n"));
+  // A FRESH id (RFC-210): RFC-201 is already live from the marks block above and its fixture is
+  // still on disk, which is now correctly a COLLISION (G-59) rather than a silent re-registration.
+  const lifted = path.join(root, "RFCs", "RFC-210-leaf-lifted.md");
+  fs.writeFileSync(lifted, ["# RFC-210", "", "::rfc{id=RFC-210}", "", "body"].join("\n"));
   const on = await sessions.announceDocument(lifted);
   assert.ok(on.ok && on.registered, "with a leaf, the door registers it");
-  assert.ok(reg.get("RFC-201"), "and the row is there");
+  assert.ok(reg.get("RFC-210"), "and the row is there");
 
   // Parked off line-start, the way the proof fixtures park theirs, so nothing parses it as a leaf.
-  fs.writeFileSync(lifted, ["# RFC-201", "", "<!-- parked: ::rfc{id=RFC-201} -->", "", "body"].join("\n"));
+  fs.writeFileSync(lifted, ["# RFC-210", "", "<!-- parked: ::rfc{id=RFC-210} -->", "", "body"].join("\n"));
   const off2 = await sessions.announceDocument(lifted);
   assert.ok(off2.ok, "the door still answers for a document that now claims nothing");
   assert.equal(off2.registered, false, "and says it registered nothing");
-  assert.equal(reg.get("RFC-201"), undefined, "THE ROW IS GONE — the identity left, so the row did");
+  assert.equal(reg.get("RFC-210"), undefined, "THE ROW IS GONE — the identity left, so the row did");
 
   // Reversible: the park is verbatim, so putting the line back restores the document unchanged.
-  fs.writeFileSync(lifted, ["# RFC-201", "", "::rfc{id=RFC-201}", "", "body"].join("\n"));
+  fs.writeFileSync(lifted, ["# RFC-210", "", "::rfc{id=RFC-210}", "", "body"].join("\n"));
   await sessions.announceDocument(lifted);
-  assert.ok(reg.get("RFC-201"), "putting the leaf back re-registers it");
-  reg.remove("RFC-201");
+  assert.ok(reg.get("RFC-210"), "putting the leaf back re-registers it");
+  reg.remove("RFC-210");
   fs.rmSync(lifted, { force: true });
   ok("a lifted leaf takes its row with it through the announce door, and restoring it re-registers");
 }
