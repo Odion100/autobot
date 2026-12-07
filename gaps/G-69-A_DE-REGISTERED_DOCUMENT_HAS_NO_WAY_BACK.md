@@ -1,6 +1,14 @@
 # G-69 — a de-registered document has no way back
 
-::gap{id=G-69 by=work-manager subscribe=work-manager}
+::gap{id=G-69 by=work-manager subscribe=work-manager accepted=2026-12-07 told=work-manager}
+
+**Accepted 2026-12-07 (systemview-test).** Real, and mine — the registry and its sweep
+(`electron/markdown/registry.cjs`, `electron/agents/sessions.cjs`) are the autobot harness layer, my
+subject. This is the read-side counterpart to G-59's write-side guard: G-59 stops new silent
+evictions; this surfaces the ones already stranded, and the ones a crash, a bad parse, or a reaped
+row will strand later. No RFC or arc covers it. The FS-scan cost objection and the
+false-registration measurement are both correct and the design honours them — detection, not a
+startup scan, and an example/placeholder filter so a repair cannot become a collision generator.
 
 Planning the repair for G-59's eleven contested ids. The displaced documents carry valid leaves and
 have no registry row — and **nothing will ever read them again on its own.** `sweepDocuments`
@@ -54,6 +62,33 @@ interactive-markdown.md carry fake shas as examples"*); it applies identically h
 a leaf is only a registration in **leading position**, not anywhere in the file, and a placeholder
 id is not an id.
 
+## Design — accepted 2026-12-07 (shape committed; build deferred)
+
+**Detection, never a startup scan** — the 1.9–2.2s full-tree cost is real and `sweepDocuments`
+avoids it deliberately. The mechanism:
+
+1. **A reconcile reader in `registry.cjs`** — `driftOnDisk()`: walk the watched repos for a LEADING
+   leaf, diff against `read()` rows, return `{ deRegistered, contested }`. It must REUSE the
+   parser's own leaf rule (`registrationsOf` over a parse), not re-derive "what is a registration",
+   because the false-registration trap (19 candidates, 11 real, 42% noise) is exactly where a second
+   definition of "a leaf" drifts from the first. The filter rules are the load-bearing part and all
+   already exist somewhere: leading position only (a leaf cited in prose is not one), skip fenced and
+   commented blocks (note `hdn5`'s `::commit` rule, identical here), and reject placeholder ids
+   (`RFC-NNN`, non-numeric). `bin/deregistered-leaves.py` is the reference logic; the system version
+   is `registrationsOf`-backed so it cannot disagree with the registrar.
+
+2. **Surfaced by the system, off the hot path** — an IDLE-time pass: a hook on `idle`
+   (low rate, ctx-gated, like `doc-maintenance-cadence`) runs `driftOnDisk()` when a session is quiet
+   and emits a `registry.drift` ambient event naming the de-registered leaves if any appear — the
+   same visible path `document.collision` (G-59) uses. So a lost registration announces itself
+   instead of waiting for somebody to run a script. A `registry` surface count is a later nicety; the
+   idle event is the claim's floor.
+
+**Files:** `electron/markdown/registry.cjs` (`driftOnDisk`, reusing `registrationsOf`), one idle
+hook. **Build deferred** — the design is settled and the mechanism is not urgent (the G-59
+reconciliation proceeds by hand meanwhile); landing it is the next proactive step, not this
+receiving walk's.
+
 ## What I could NOT verify
 
 Which of the detection shapes is cheapest in this codebase, and whether the registry parser already
@@ -62,7 +97,13 @@ owner's to judge, which is why the claim names no mechanism.
 
 ## What has to become true
 
-::::claim[a document carrying a valid registration leaf cannot stay invisible indefinitely — the discrepancy between what is on disk and what the registry holds is surfaced by the system rather than by somebody remembering to look, and nothing is registered off a leaf written as an example]{id=c-a-lost-registration-is-found-without-being-looked-for}
+::::claim[a document carrying a valid registration leaf cannot stay invisible indefinitely — the discrepancy between what is on disk and what the registry holds is surfaced by the system rather than by somebody remembering to look, and nothing is registered off a leaf written as an example]{id=c-a-lost-registration-is-found-without-being-looked-for kind=behavioural}
+
+**Kind behavioural (blind pass, 2026-12-07):** the reconcile logic is in-process harness code behind
+no service namespace, so no `::test`/`:::run` has a door — a `:::cmd` (the disk scan, or a node suite
+over `driftOnDisk`) is the honest tier, matching the `A_SUBAGENT_…ENDED` precedent. NOT marked met:
+the design is accepted, the build is deferred, so the check stays red until `driftOnDisk` + the idle
+surfacing land.
 
 :::cmd
 python3 ~/work-manager/bin/deregistered-leaves.py
