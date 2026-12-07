@@ -460,6 +460,18 @@ const lastClosed = (source, place = "") => lastClosedBySource(place)[sourceOf(so
 let runSeq = 0;
 const newRunId = () => `r${Date.now().toString(36)}${(runSeq++ % 1296).toString(36).padStart(2, "0")}`;
 const runOwner = (id) => `run:${id}`;
+// WHEN A RUN STARTED, read back out of its own id. `newRunId` is `r<base36 ms><2-char seq>`, so the
+// creation time is baked into every run file name and recoverable with no stored field and no
+// migration — which is what lets an EXISTING run show when it began, not just when it last moved.
+// A file that is not a `run-…` (the session's own plan is owner-named) or an id that does not parse
+// to a plausible recent ms returns 0, and the caller falls back to `updatedAt`.
+const startFromRunFile = (name) => {
+  const m = String(name || "").match(/^run-r([0-9a-z]+)[0-9a-z]{2}\.json$/);
+  if (!m) return 0;
+  const ms = parseInt(m[1], 36);
+  // sane window: after 2020-09-13 (the base36 length this decoder assumes) and not in the future
+  return ms > 1600000000000 && ms < Date.now() + 86400000 ? ms : 0;
+};
 // THE RUN A VERB ACTS ON, RESOLVED THE SAME WAY `get` RESOLVES IT — off disk, by agent.
 //
 // `attach` and `status` both read the in-memory `currentRun` slot, and a HARNESS RESTART empties
@@ -1220,6 +1232,10 @@ function all() {
         session: r.session || "",
         file: path.join(DIR, n),
         updatedAt: r.updatedAt || 0,
+        // WHEN THIS RUN STARTED — a stored field if one was ever written, else decoded from the id
+        // in the file name, else the last-moved time as a floor. This is what lets the drawer say
+        // "this one began, then that one" rather than only "last moved".
+        startedAt: Number(r.startedAt) || startFromRunFile(n) || (r.updatedAt || 0),
         items,
         whiteboard: String(r.whiteboard || ""),
         // THE SENDER'S PROSE, on the row because the band draws from here. Empty string rather
