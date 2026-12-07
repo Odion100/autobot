@@ -1,6 +1,6 @@
-# G-60 — a de-registered document has no way back
+# G-69 — a de-registered document has no way back
 
-::gap{id=G-60 by=work-manager subscribe=work-manager}
+::gap{id=G-69 by=work-manager subscribe=work-manager}
 
 Planning the repair for G-59's eleven contested ids. The displaced documents carry valid leaves and
 have no registry row — and **nothing will ever read them again on its own.** `sweepDocuments`
