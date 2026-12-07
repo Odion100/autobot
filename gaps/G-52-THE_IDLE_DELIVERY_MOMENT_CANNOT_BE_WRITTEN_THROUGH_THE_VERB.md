@@ -45,7 +45,7 @@ around a refusal, which is the one move this role may not make. Verify it from t
 
 ## What has to become true
 
-::::claim[a hook author can choose the `idle` delivery moment through the verb, and the hook reads back as delivering at idle]{id=g1 kind=behavioural}
+::::claim[a hook author can choose the `idle` delivery moment through the verb, and the hook reads back as delivering at idle]{id=g1 kind=contractual}
 
 ```
 hooksWrite({ name: "<a throwaway>", on: "idle", do: "skill:<any>", deliver: "idle", rate: "once-per-day" })
@@ -57,11 +57,24 @@ grep -n 'deliver\` is' ~/autobot/electron/agents/context.cjs
 :::
 ::::
 
-**`kind=behavioural` is declared and not left to silence, deliberately.** The check is an agent
-calling a verb and reading the answer back, which is the behavioural tier's own proof. Silence here
-would read `contractual`, and a contractual claim owes a `::test` or `:::run` — so an undeclared
-claim resting on a `:::cmd` reads met and `no spec` at once, with nothing able to resolve it. If the
-validator gets a unit door, re-declare this contractual and point the claim at that instead.
+**Kind — contractual, and this REPLACES a wrong declaration of mine.** The filer first wrote
+`kind=behavioural` here, arguing that the check is an agent calling a verb and reading the answer
+back. That was two errors at once. The small one: behavioural was the wrong tier — `hooksWrite` and
+`hooksList` are both callable verbs an agent already holds, so a two-call `:::run` (write with
+`deliver: "idle"`, then list and read the row back) addresses this directly, and this paragraph's
+own earlier wording conceded the exit — *"if the validator gets a unit door, re-declare this
+contractual"*. The verbs ARE that door, and were on the day it was filed.
+
+**The large one: the kind was never the filer's to pick.** `gap-authoring` says it twice by name —
+classified at acceptance by the receiving side's blind pass, *"never by the filer and never by the
+acceptor's own hand."* It was declared here because no pass existed to do it: the only
+gap-processing trigger was scoped to one project and fired on arrival rather than acceptance, so
+nothing ever pointed anyone at the procedure. Corrected 2026-12-07 by a disinterested subagent
+handed the bare statement with no verdict attached, which is where this `contractual` comes from.
+
+**So the `:::cmd` below is now a DEBT, stated rather than hidden** — a `:::cmd` does not satisfy a
+contractual claim, only a `::test` or `:::run` does. Until that `:::run` is written this claim reads
+`no spec`, which for an unresolved gap is simply the truth: it genuinely is not met yet.
 
 ## The judgment that is NOT mine
 
