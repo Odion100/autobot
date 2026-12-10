@@ -50,8 +50,13 @@ he should not have to be your eyes."* He was the eyes. That is author error and 
 left after subtracting it is the thing worth fixing: **the jam is visible only to whoever is looking
 at the screen**, and most documents in this system are written by something that never looks.
 
-::claim{id=c-fence-jam-reaches-the-writer}
-An agent that saves a document with an unbalanced container fence LEARNS THAT IT DID, without a
-human reading the screen and without knowing to ask — and what it learns names where the balance
-broke.
-:::
+::::claim[an agent that saves a document with an unbalanced container fence LEARNS THAT IT DID — without a human reading the screen, and without having known to ask — and what it learns names where the balance broke]{id=c-fence-jam-reaches-the-writer kind=behavioural}
+
+**Kind behavioural, and the outcome is deliberately not a mechanism.** The surfaces that could carry
+it are in-process harness code behind no service namespace, so no `::test`/`:::run` has a door — a
+`:::cmd` that writes a jammed document and shows what came back is the evidence this can carry. The
+sentence names only that the writer finds out: whether that arrives as a `deriveState` entry on the
+row, a refusal at save, a CLI verb `arc-planning:208` can finally point at, or something better is
+autobot's to design. A filer who owns neither the code nor the suite naming the fix writes a claim
+that reads met while the real fix goes further.
+::::
