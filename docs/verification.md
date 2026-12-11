@@ -1,5 +1,29 @@
 # Verification — how harness work is proven
 
+## The gate — one command, and the only one you need to know
+
+```bash
+npm test            # == npm run gate: 61 suites, serially, ~3 minutes, exit 0 or 1
+npm run gate -- --all   # also the 15 shell smokes — only with no other shell running
+```
+
+**It derives its own list from `package.json`**, so a newly registered `smoke:*` joins the gate by
+the same act that makes it runnable, and no list can drift out of date. The scripts that boot a
+real Electron shell are excluded **by rule** (their command names `electron` or `launch.js`) rather
+than by name — a second shell cannot boot while the user's own holds the ports, so including them
+would paint the gate red for a reason that has nothing to do with the code. The number skipped is
+printed on every run, because a gate that quietly covers less than it appears to is worse than one
+that covers little and says so. A failing suite prints its own tail.
+
+Before it existed, `npm test` was still npm's default `exit 1`, and the real suites were ~60
+separately-named scripts findable only by reading `package.json`.
+
+**There is deliberately no lint step.** Measured 2026-12-06 rather than assumed: eslint installs
+here in two seconds, and one rule (`no-unused-vars`) reports **2372 warnings** across the repo's
+two codebases. A baseline pinned at 2372 is a number nobody reads and nobody can move, and the one
+real defect that rule would have caught would sit buried inside it. `tests/gate.js` carries the
+reasoning; revisit when that number is small enough for a new warning to be visible.
+
 ## The smoke pattern
 
 Harness behaviour is proven by the `smoke:*` scripts in `package.json`. They are not unit tests:

@@ -29,10 +29,15 @@ test("runConfig reads the whole settings category off a definition's front matte
     "---\nname: web-automation\nloopContext: domain\nnudgeIdleMin: 45\nnudgeCooldownMin: 60\nremindAtObjectives: true\n---\n# body\n"
   );
   const cfg = runConfig.configFor("skill:web-automation", { file });
+  // DEEP-EQUAL ON THE WHOLE CATEGORY, which is the point of the test and why it went red the day
+  // the category grew: `nudgeCtxCeilingPct` arrived in 0388787 as a per-skill override of the
+  // chaser's context ceiling. A front matter that does not set it reads null — a setting absent
+  // is not a setting at zero, and the chaser's own default stands.
   assert.deepEqual(cfg, {
     loopContext: ["domain"],
     nudgeIdleMin: 45,
     nudgeCooldownMin: 60,
+    nudgeCtxCeilingPct: null,
     remindAtObjectives: true,
   });
   const none = runConfig.configFor("assignment:whatever");
