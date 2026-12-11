@@ -89,6 +89,47 @@ const toDirectiveBag = (pairs) => {
 const leafLine = (indent, name, label, bag) =>
   `${indent}::${name}${label ? `[${label}]` : ""}${bag ? `{${bag}}` : ""}`;
 
+// THE INLINE PASS — a tag INSIDE a sentence becomes the inline directive (one colon): a file
+// LINKED in prose, an ns chip, a ui link. Position decides kind exactly as the colon grammar does:
+// the same tag alone on its line is the leaf (embed), woven into a sentence it is the link.
+// Backtick spans are split out first so an example in inline code stays an example, and only
+// registered names translate — bare prose cannot trip it because the match requires real tag
+// syntax (`<name …/>` or `<name>body</name>` on one line).
+const INLINE_PAIR = /<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)>([^<>]*)<\/\1>/g;
+const INLINE_SELF = /<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)\s*\/>/g;
+
+const inlineDirective = (name, attrsRaw, body) => {
+  const attrs = parseTagAttrs(attrsRaw);
+  if (!attrs) return null;
+  const d = toDirectiveBag(attrs);
+  if (!d) return null;
+  const txt = (body || "").trim();
+  if (d.label && txt) return null; // two labels is an authoring error — stay text
+  const label = txt || d.label;
+  if (label && label.includes("]")) return null;
+  return `:${name}${label ? `[${label}]` : ""}${d.bag ? `{${d.bag}}` : ""}`;
+};
+
+const translateInline = (line, registered) => {
+  const parts = line.split(/(`[^`]*`)/); // inline code is quoted speech, never structure
+  let changed = false;
+  const swap = (m, name, a, body) => {
+    if (!registered.has(name)) return m;
+    const t = inlineDirective(name, a, body);
+    if (t == null) return m;
+    changed = true;
+    return t;
+  };
+  const out = parts
+    .map((seg) =>
+      seg.startsWith("`")
+        ? seg
+        : seg.replace(INLINE_PAIR, (m, n2, a, b) => swap(m, n2, a, b)).replace(INLINE_SELF, (m, n2, a) => swap(m, n2, a, ""))
+    )
+    .join("");
+  return changed ? out : null;
+};
+
 // Rebuild every container fence bottom-up (children + 1, min 3) — the host's normalizeFences rule,
 // run over the translated document so mixing tag containers into existing colon fences cannot leave
 // an outer fence at or below an inner one. Unbalanced comes back untouched: guessing at repair
@@ -168,6 +209,9 @@ const tagsToFences = (source, names) => {
       const attrs = parseTagAttrs(m[3]);
       if (!attrs) continue;
       stack.push({ line: n, name: m[2], indent: m[1], attrs });
+    } else if (line.includes("<")) {
+      const t = translateInline(line, registered);
+      if (t != null) edits.set(n, t);
     }
   }
   // anything still on the stack never closed — it stays text, visibly
@@ -205,6 +249,39 @@ const parseBag = (raw) => {
   });
   if (s.replace(BAG_TOKEN, "").trim() !== "") return null;
   return out;
+};
+
+// The inline inverse — `:file[notes]{src=x}` in a sentence → `<file src="x">notes</file>`. The
+// match demands a label or a bag right after the name (a bare `:word` in prose — a ratio, a time,
+// an emoticon — never translates), exactly one leading colon, and backtick spans are left alone.
+const INLINE_DIR = /(^|[^:\w]):([a-z][\w-]*)((?:\[[^\]]*\]\{[^}]*\})|(?:\[[^\]]*\])|(?:\{[^}]*\}))/g;
+
+const inlineToTag = (line, registered) => {
+  const parts = line.split(/(`[^`]*`)/);
+  let changed = false;
+  const out = parts
+    .map((seg) => {
+      if (seg.startsWith("`")) return seg;
+      return seg.replace(INLINE_DIR, (m, pre, name, rest) => {
+        if (!registered.has(name)) return m;
+        const lm = rest.match(/^\[([^\]]*)\]/);
+        const bm = rest.match(/\{([^}]*)\}$/);
+        const label = lm ? lm[1] : "";
+        const pairs = parseBag(bm ? bm[1] : "");
+        if (!pairs) return m;
+        const attrs = toTagAttrs(pairs, "");
+        if (attrs == null || label.includes("<")) return m;
+        changed = true;
+        return (
+          pre +
+          (label
+            ? `<${name}${attrs ? ` ${attrs}` : ""}>${label}</${name}>`
+            : `<${name}${attrs ? ` ${attrs}` : ""}/>`)
+        );
+      });
+    })
+    .join("");
+  return changed ? out : null;
 };
 
 const toTagAttrs = (pairs, label) => {
@@ -269,6 +346,9 @@ const fencesToTags = (source, names) => {
           ? `${indent}<${name}${attrs ? ` ${attrs}` : ""}>${lbl}</${name}>`
           : `${indent}<${name}${attrs ? ` ${attrs}` : ""}/>`
       );
+    } else if (line.includes(":")) {
+      const t = inlineToTag(line, registered);
+      if (t != null) edits.set(n, t);
     }
   }
   if (!edits.size) return text;

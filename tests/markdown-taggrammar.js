@@ -78,6 +78,14 @@ test("EQUIVALENCE through the real parser: a tag-authored document parses to exa
   assert.strictEqual(fromColons.length, 4, "the fixture parses to its four blocks");
 });
 
+test("the inline pass rides every seam — a tag in a sentence is the link form, both copies agree", () => {
+  const win = require(WINDOW_PATH);
+  const prose = 'See the <file src="notes.md">spec</file> and the <ns ref="Math.add"/> chip.';
+  const expected = "See the :file[spec]{src=notes.md} and the :ns{ref=Math.add} chip.";
+  assert.strictEqual(host.tagsToFences(prose), expected);
+  assert.strictEqual(win.tagsToFences(prose), expected);
+});
+
 test("a source with no tags is returned IDENTICAL — two parses that differ in a pre-pass are two parses", () => {
   assert.strictEqual(host.tagsToFences(COLON_DOC), COLON_DOC);
 });
