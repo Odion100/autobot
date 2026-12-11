@@ -29,6 +29,7 @@ const HISTORY_LIMIT = 2000;
 // than a boolean so a caller can say WHERE the branch lives instead of only that it exists.
 const { buildUpdate } = require("../apps/documentUpdate.cjs");
 const documents = require("../markdown/registry.cjs");
+const tagGrammar = require("../markdown/tagGrammar.cjs");
 const docFires = require("../markdown/fires.cjs");
 const docWrite = require("../markdown/write.cjs");
 const PROJECTS_FILE = () => path.join(require("os").homedir(), ".autobot", "projects.json");
@@ -1960,8 +1961,24 @@ async function announceDocument(absPath, opts = {}) {
     } catch {
       return { ok: false, error: `cannot read ${abs}` };
     }
-    if (!/^::(arc|rfc|report|gap)\{/m.test(head)) return { ok: true, registered: false, parsed: false };
+    // The leaf may be spelled either way — a tag-authored document introduces itself as
+    // `<report id="…"/>` (tagGrammar translates it before the parse), so the head filter accepts
+    // both spellings or a tag-born document could never register at all.
+    if (!/^::(arc|rfc|report|gap)\{/m.test(head) && !/^<(arc|rfc|report|gap)[\s/>]/m.test(head))
+      return { ok: true, registered: false, parsed: false };
   }
+  // THE SETTLE — DISK HOLDS THE CANONICAL FORM (the tags plan, reports/2026-12-11 in systemview).
+  // This parse is the save moment (documents are saved by writing files), so a registered document
+  // written in tag form is rewritten here to the one spelling every downstream consumer matches —
+  // presses, marks, claims parsing, every `^::` grep. The translator is line-preserving and returns
+  // the SAME string when no tag is present, so the second pass this write triggers is a no-op and
+  // the loop closes itself. An unclosed tag does not translate (it stays visible text), so a jammed
+  // document settles only what is sound and never has lines swallowed.
+  try {
+    const rawSrc = fs.readFileSync(abs, "utf8");
+    const settled = tagGrammar.tagsToFences(rawSrc);
+    if (settled !== rawSrc) fs.writeFileSync(abs, settled);
+  } catch {}
   const res = await docFires.scan(abs, opts.source);
   if (!res.ok) return res;
   // EVERY leaf registers — a document can carry several identities now (the spec fixture holding

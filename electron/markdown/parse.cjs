@@ -18,6 +18,8 @@
 // The remark packages are ESM-only and this host is CJS, so they are imported lazily and once. The
 // parse is therefore async; nothing that needs it is on a hot path, and a sync parser would mean a
 // second copy of the grammar, which is the thing being removed.
+const { tagsToFences } = require("./tagGrammar.cjs");
+
 const TYPES = {
   textDirective: "inline",
   leafDirective: "leaf",
@@ -77,7 +79,13 @@ function innerSource(source, node) {
  * `d` prefix. `src` is a container's raw inner source and "" otherwise.
  */
 async function parse(source) {
-  const text = String(source == null ? "" : source);
+  // EVERY BLOCK ANSWERS TO A TAG — the host's parse seam. Tag-form blocks translate to the one
+  // directive grammar before remark sees them; a tagless source comes back IDENTICAL (===), so
+  // every existing document parses exactly as it always has. Line-preserving, so every line this
+  // parse reports still addresses the file on disk. The window and chat apply the same pre-pass
+  // through the byte-identical twin (tests/markdown-taggrammar.js holds them together), which is
+  // what keeps "two parses that differ in a pre-pass are two parses" satisfied rather than violated.
+  const text = tagsToFences(String(source == null ? "" : source));
   const { processor, visit } = await load();
   const tree = processor.parse(text);
   const blocks = [];

@@ -95,7 +95,8 @@
     "smoke:clipboard": "AUTOBOT_SHELL_SHOW=0 electron electron/clipboard-smoke.cjs",
     "smoke:edit-menu": "node tests/edit-menu.js",
     "smoke:automation-pane": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_CDP_PORT=9345 AUTOBOT_SHELL_SERVICE_PORT=6113 AUTOBOT_USER_DATA=/tmp/autobot-autopane-profile AUTOBOT_AUTOPANE_SMOKE=1 node electron/launch.js",
-    "test:automation": "node --test --test-concurrency=1 tests/automation-driver.js tests/automation-click.js tests/automation-memory.js tests/automation-ladder.js tests/automation-identify.js tests/automation-recorder.js tests/automation-delta.js tests/automation-adapter-playwright.js tests/automation-eye.js tests/automation-domain-context.js tests/automation-service.js tests/automation-credentials.js tests/loop-context.js tests/automation-spine.js"
+    "test:automation": "node --test --test-concurrency=1 tests/automation-driver.js tests/automation-click.js tests/automation-memory.js tests/automation-ladder.js tests/automation-identify.js tests/automation-recorder.js tests/automation-delta.js tests/automation-adapter-playwright.js tests/automation-eye.js tests/automation-domain-context.js tests/automation-service.js tests/automation-credentials.js tests/loop-context.js tests/automation-spine.js",
+    "smoke:markdown-taggrammar": "node --test tests/markdown-taggrammar.js"
   },
   "repository": {
     "type": "git",

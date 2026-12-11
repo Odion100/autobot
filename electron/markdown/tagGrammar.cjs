@@ -1,0 +1,278 @@
+// EVERY BLOCK ANSWERS TO A TAG — one grammar, two spellings, translated at the seams.
+// (The plan: reports/2026-12-11-tags-as-authoring-form-planning.md. RFC-085 stood down on his word.)
+//
+// `tagsToFences(source)` turns tag-form blocks (`<decision id="x">` … `</decision>`) into the
+// directive form every parser already reads; `fencesToTags(source)` is its inverse, kept for the
+// sweep that runs on his word alone. Both are pure source→source transforms applied BEFORE any
+// parse, so no parser ever learns a second grammar.
+//
+// TWO BYTE-IDENTICAL COPIES, because three parse seams sit in two trees and CRA will not import
+// from outside `src/` while the host must not require into it:
+//   - systemview `src/shared/tagGrammar.js` — the window pipeline (Markdown.js) and the chat
+//     renderer (chatMessage.js)
+//   - autobot `electron/markdown/tagGrammar.cjs` — the host (parse.cjs, the watcher's settle)
+// A parity test in autobot's `tests/` asserts the files are IDENTICAL and runs fixtures through
+// both — stronger than the shape-compare the runSpec twins settle for, possible here because both
+// copies are plain CommonJS.
+//
+// THE INVARIANTS, each one load-bearing:
+//   - LINE-PRESERVING. One tag line becomes one directive line, so every line-addressed consumer
+//     (presses, marks, task check-offs) stays correct against the file on disk.
+//   - REGISTERED NAMES ONLY. An unknown tag is inert text — this is never a general HTML door.
+//   - NO TAGS, NO TOUCH. A source with no registered tag line returns IDENTICAL (===), so every
+//     existing document parses exactly as it always has — two parses that differ in a pre-pass are
+//     two parses.
+//   - COMPUTED FENCES. Named closers make depth derivable, so the translator computes every colon
+//     count itself (children + 1, min 3 — the normalizeFences rule) over the WHOLE document after
+//     translating, so a tag container wrapping or wrapped by existing colon fences still lands with
+//     every outer fence longer than every inner one. A tag-authored document cannot hold a
+//     fence-length error.
+//   - A JAM STAYS VISIBLE. An unclosed or mismatched tag does not translate — it stays literal
+//     text on the page, which is the opposite of the anonymous-closer jam (G-72) that silently
+//     swallowed 400 lines.
+//   - THE QUOTE TRAP IS REFUSED, NOT SPRUNG. A tag attribute whose value holds a literal `"` (via
+//     single quotes) cannot be carried by the directive bag — one such value deleted 22 claim
+//     blocks on a later write — so that line is left untranslated rather than written into the trap.
+
+// The registered block names — the window registry's keys, duplicated here because the host has no
+// registry to read. The parity test holds this list to `registry.js`; a block added there without
+// landing here fails that test by name.
+const NAMES = [
+  "ns", "ui", "file", "diff", "help", "chart", "test", "image", "members", "run", "cmd", "load",
+  "topology", "logs", "question", "ask", "thread", "reply", "arc", "rfc", "report", "gap",
+  "objective", "cue", "prompt", "credentials", "objectives", "progress", "claim", "claims",
+  "approval", "decision", "tasks", "task", "group", "decisions", "commit", "record", "branch",
+  "instructions", "step", "walkthrough", "walkstep", "component", "callout", "glance", "details",
+  "columns", "col", "tabs", "tab", "carousel", "slide",
+];
+
+const CODE_FENCE = /^\s*(```|~~~)/;
+const TAG_CLOSE = /^(\s*)<\/([A-Za-z][\w-]*)>\s*$/;
+const TAG_SELF = /^(\s*)<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)\s*\/>\s*$/;
+const TAG_ONELINE = /^(\s*)<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)>(.*)<\/\2>\s*$/;
+const TAG_OPEN = /^(\s*)<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)>\s*$/;
+const ATTR = /([A-Za-z_][\w:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+)))?/g;
+
+// HTML-style attr string → ordered [{key, val}] (val undefined for a bare key). Null when the
+// string holds anything the tokenizer cannot account for — an unparseable bag means the line stays
+// text rather than translating into something the author did not write.
+const parseTagAttrs = (raw) => {
+  const out = [];
+  const s = raw || "";
+  s.replace(ATTR, (m, key, dq, sq, bare) => {
+    out.push({ key, val: dq != null ? dq : sq != null ? sq : bare });
+    return m;
+  });
+  if (s.replace(ATTR, "").trim() !== "") return null;
+  return out;
+};
+
+// The directive bag from tag attrs: label= lifts into the bracket label; everything else lands as
+// key=value, quoted when it must be. Null refuses the line (the quote trap, a `]` in a label).
+const toDirectiveBag = (pairs) => {
+  let label = "";
+  const parts = [];
+  for (const { key, val } of pairs) {
+    if (val != null && val.includes('"')) return null; // the deletion trap — refuse, never spring
+    if (key === "label") {
+      if (val != null && val.includes("]")) return null;
+      label = val || "";
+      continue;
+    }
+    if (val == null) parts.push(key);
+    else if (val !== "" && !/[\s"'{}]/.test(val)) parts.push(`${key}=${val}`);
+    else parts.push(`${key}="${val}"`);
+  }
+  return { label, bag: parts.join(" ") };
+};
+
+const leafLine = (indent, name, label, bag) =>
+  `${indent}::${name}${label ? `[${label}]` : ""}${bag ? `{${bag}}` : ""}`;
+
+// Rebuild every container fence bottom-up (children + 1, min 3) — the host's normalizeFences rule,
+// run over the translated document so mixing tag containers into existing colon fences cannot leave
+// an outer fence at or below an inner one. Unbalanced comes back untouched: guessing at repair
+// could eat someone's writing.
+const normalizeAllFences = (lines) => {
+  let inCode = false;
+  const stack = [];
+  const roots = [];
+  for (let n = 0; n < lines.length; n++) {
+    if (CODE_FENCE.test(lines[n])) { inCode = !inCode; continue; }
+    if (inCode) continue;
+    if (/^\s*:{3,}\s*[a-zA-Z]/.test(lines[n])) {
+      const node = { open: n, close: -1, children: [] };
+      (stack.length ? stack[stack.length - 1].children : roots).push(node);
+      stack.push(node);
+    } else if (/^\s*:{3,}\s*$/.test(lines[n])) {
+      if (!stack.length) return lines;
+      stack.pop().close = n;
+    }
+  }
+  if (stack.length || inCode) return lines;
+  const apply = (node) => {
+    let maxChild = 0;
+    node.children.forEach((c) => { maxChild = Math.max(maxChild, apply(c)); });
+    const len = Math.max(3, maxChild + 1);
+    lines[node.open] = lines[node.open].replace(/:{3,}/, ":".repeat(len));
+    lines[node.close] = lines[node.close].replace(/:{3,}/, ":".repeat(len));
+    return len;
+  };
+  roots.forEach(apply);
+  return lines;
+};
+
+/**
+ * Tag-form blocks → directive form. Pure, line-preserving; returns the SAME string when no
+ * registered tag line is present.
+ */
+const tagsToFences = (source, names) => {
+  const text = String(source == null ? "" : source);
+  const registered = new Set(names || NAMES);
+  if (!/<[A-Za-z]/.test(text)) return text; // fast path — most documents
+  const lines = text.split("\n");
+
+  // First walk: classify candidate tag lines and match container pairs. A closer that does not
+  // match the innermost open, or an open never closed, leaves BOTH sides as text.
+  let inCode = false;
+  const stack = []; // open tag candidates: { line, name, indent, attrs }
+  const edits = new Map(); // lineNo → replacement
+  const pairs = []; // matched containers: { open, close, name, indent, attrs }
+  for (let n = 0; n < lines.length; n++) {
+    const line = lines[n];
+    if (CODE_FENCE.test(line)) { inCode = !inCode; continue; }
+    if (inCode) continue;
+    let m;
+    if ((m = line.match(TAG_SELF)) && registered.has(m[2])) {
+      const attrs = parseTagAttrs(m[3]);
+      if (!attrs) continue;
+      const d = toDirectiveBag(attrs);
+      if (!d) continue;
+      edits.set(n, leafLine(m[1], m[2], d.label, d.bag));
+    } else if ((m = line.match(TAG_ONELINE)) && registered.has(m[2])) {
+      const attrs = parseTagAttrs(m[3]);
+      if (!attrs) continue;
+      const body = m[4].trim();
+      if (body.includes("]") || body.includes("<")) continue; // not carryable as a bracket label
+      const d = toDirectiveBag(attrs);
+      if (!d || (d.label && body)) continue; // two labels is an authoring error — stay text
+      edits.set(n, leafLine(m[1], m[2], body || d.label, d.bag));
+    } else if ((m = line.match(TAG_CLOSE))) {
+      const top = stack[stack.length - 1];
+      if (top && top.name === m[2]) {
+        stack.pop();
+        pairs.push({ open: top.line, close: n, name: top.name, indent: top.indent, attrs: top.attrs });
+      }
+      // no match → the closer stays text, and whatever it failed to close stays text too
+    } else if ((m = line.match(TAG_OPEN)) && registered.has(m[2])) {
+      const attrs = parseTagAttrs(m[3]);
+      if (!attrs) continue;
+      stack.push({ line: n, name: m[2], indent: m[1], attrs });
+    }
+  }
+  // anything still on the stack never closed — it stays text, visibly
+
+  for (const p of pairs) {
+    const d = toDirectiveBag(p.attrs);
+    if (!d) continue;
+    // Three colons is enough everywhere — normalizeAllFences recomputes every container's true
+    // depth (children + 1) over the finished document, tag-born and colon-born fences alike.
+    const fence = ":::";
+    edits.set(p.open, `${p.indent}${fence}${p.name}${d.label ? `[${d.label}]` : ""}${d.bag ? `{${d.bag}}` : ""}`);
+    edits.set(p.close, `${p.indent}${fence}`);
+  }
+
+  if (!edits.size) return text;
+  const out = lines.map((l, n) => (edits.has(n) ? edits.get(n) : l));
+  return normalizeAllFences(out).join("\n");
+};
+
+const DIR_LEAF = /^(\s*)::(?!:)([A-Za-z][\w-]*)(?:\[([^\]]*)\])?\s*(?:\{([^}]*)\})?\s*$/;
+const DIR_OPEN = /^(\s*)(:{3,})([A-Za-z][\w-]*)(?:\[([^\]]*)\])?\s*(?:\{([^}]*)\})?\s*$/;
+const DIR_CLOSE = /^(\s*)(:{3,})\s*$/;
+const BAG_TOKEN = /([#.]?[A-Za-z_][\w:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s}]+)))?/g;
+
+// Directive bag → ordered [{key, val}], with remark-directive's #id/.class shorthand resolved.
+const parseBag = (raw) => {
+  const out = [];
+  const s = raw || "";
+  s.replace(BAG_TOKEN, (m, key, dq, sq, bare) => {
+    const val = dq != null ? dq : sq != null ? sq : bare;
+    if (key.startsWith("#")) out.push({ key: "id", val: key.slice(1) });
+    else if (key.startsWith(".")) out.push({ key: "class", val: key.slice(1) });
+    else out.push({ key, val });
+    return m;
+  });
+  if (s.replace(BAG_TOKEN, "").trim() !== "") return null;
+  return out;
+};
+
+const toTagAttrs = (pairs, label) => {
+  const parts = [];
+  if (label) {
+    if (label.includes('"')) return null;
+    parts.push(`label="${label}"`);
+  }
+  for (const { key, val } of pairs) {
+    if (val == null) parts.push(key);
+    else if (val.includes('"')) return null;
+    else parts.push(`${key}="${val}"`);
+  }
+  return parts.join(" ");
+};
+
+/**
+ * Directive form → tag form — the sweep's instrument, inverse of tagsToFences. Pure and
+ * line-preserving the same way. Containers carry their label as label="…"; a leaf's label becomes
+ * the tag body (`<task id="t1">label</task>`), a bare leaf self-closes.
+ */
+const fencesToTags = (source, names) => {
+  const text = String(source == null ? "" : source);
+  const registered = new Set(names || NAMES);
+  const lines = text.split("\n");
+  let inCode = false;
+  const stack = []; // every open container; translated ones carry their name
+  const edits = new Map();
+  for (let n = 0; n < lines.length; n++) {
+    const line = lines[n];
+    if (CODE_FENCE.test(line)) { inCode = !inCode; continue; }
+    if (inCode) continue;
+    let m;
+    if ((m = line.match(DIR_OPEN))) {
+      // INDEXED, NOT DESTRUCTURED — sparse elision destructuring (`const [, a, , b] = m`) makes
+      // CRA's webpack lose this whole CJS module's exports: every import of it then fails with
+      // "does not contain a default export". Bisected to exactly this syntax, 2026-12-12.
+      const indent = m[1], name = m[3], label = m[4], bag = m[5];
+      if (!registered.has(name)) { stack.push(null); continue; }
+      const pairs = parseBag(bag);
+      const attrs = pairs && toTagAttrs(pairs, label || "");
+      if (attrs == null) { stack.push(null); continue; }
+      stack.push({ open: n, name, indent, attrs });
+    } else if ((m = line.match(DIR_CLOSE))) {
+      const top = stack.pop();
+      if (top) {
+        edits.set(top.open, `${top.indent}<${top.name}${top.attrs ? ` ${top.attrs}` : ""}>`);
+        edits.set(n, `${top.indent}</${top.name}>`);
+      }
+    } else if ((m = line.match(DIR_LEAF))) {
+      const indent = m[1], name = m[2], label = m[3], bag = m[4];
+      if (!registered.has(name)) continue;
+      const pairs = parseBag(bag);
+      if (!pairs) continue;
+      const attrs = toTagAttrs(pairs, "");
+      if (attrs == null) continue;
+      const lbl = label || "";
+      if (lbl.includes("<")) continue;
+      edits.set(
+        n,
+        lbl
+          ? `${indent}<${name}${attrs ? ` ${attrs}` : ""}>${lbl}</${name}>`
+          : `${indent}<${name}${attrs ? ` ${attrs}` : ""}/>`
+      );
+    }
+  }
+  if (!edits.size) return text;
+  return lines.map((l, n) => (edits.has(n) ? edits.get(n) : l)).join("\n");
+};
+
+module.exports = { tagsToFences, fencesToTags, NAMES };
