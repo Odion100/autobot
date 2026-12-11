@@ -1977,7 +1977,31 @@ async function announceDocument(absPath, opts = {}) {
   try {
     const rawSrc = fs.readFileSync(abs, "utf8");
     const settled = tagGrammar.tagsToFences(rawSrc);
-    if (settled !== rawSrc) fs.writeFileSync(abs, settled);
+    if (settled !== rawSrc) {
+      fs.writeFileSync(abs, settled);
+      // THE LEDGER — the settle is the ONE moment the system observes tag authoring (the rewrite
+      // erases the evidence from disk by design), so his question "which form is being used?" is
+      // answerable only if this moment writes itself down. One JSONL line per settle: who, which
+      // file, how many lines translated. Append-only, grep-friendly, never read on any hot path.
+      try {
+        const a1 = rawSrc.split("\n");
+        const b1 = settled.split("\n");
+        const translated = a1.reduce((c, l, i) => (l !== b1[i] ? c + 1 : c), 0);
+        const entry = {
+          ts: new Date().toISOString(),
+          by: opts.by || "",
+          project: documents.locate(abs).project || "",
+          path: documents.locate(abs).rel || abs,
+          lines: translated,
+        };
+        fs.appendFileSync(path.join(os.homedir(), ".autobot", "tag-usage.jsonl"), JSON.stringify(entry) + "\n");
+        emitAmbient({
+          kind: "document.settled",
+          ...entry,
+          text: `${entry.path} was authored in tag form — ${translated} line${translated === 1 ? "" : "s"} settled to canonical by the watcher${entry.by ? ` (written by ${entry.by})` : ""}`,
+        });
+      } catch {}
+    }
   } catch {}
   const res = await docFires.scan(abs, opts.source);
   if (!res.ok) return res;
