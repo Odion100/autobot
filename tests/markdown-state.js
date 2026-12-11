@@ -579,3 +579,28 @@ console.log("\na gap's accepted — the owner taking it on, carried onto the row
   assert.ok(!none.accepted, "a gap nobody took on carries nothing");
   ok("and a gap with no accepted= carries no flag — absence is absence");
 }
+
+{
+  // THE TASK LIST COUNTS — the third outcome's tracker (systemview's ::::tasks block; the derive
+  // only READS: silence = written, the review gate lives at the doors, never here).
+  const doc = [
+    "# a plan",
+    '::report{id="p" as=planning retain=permanent}',
+    "",
+    "::::tasks",
+    ":::group[The panel]",
+    "::task[one]{id=t1 at=1700000000000}",
+    "::task[two]{id=t2 state=reviewed by=odion at=1700000000000}",
+    ":::",
+    '::task[three]{id=t3 state=done by=you at=1700000000000 became="abc123"}',
+    "::::",
+    "",
+  ].join("\n");
+  const st = deriveState(await parse(doc), "report", doc);
+  assert.deepStrictEqual(st.tasks, { done: 1, reviewed: 1, written: 1 }, JSON.stringify(st.tasks));
+  ok("::task leaves count onto the row — done/reviewed/written, silence reading written");
+
+  const none = deriveState(await parse("# p\n::report{id=\"q\" as=planning retain=7d}\n\nprose\n"), "report", "");
+  assert.ok(!none.tasks, "no tasks, no key — absence is absence");
+  ok("and a document with no tasks carries no tasks key");
+}

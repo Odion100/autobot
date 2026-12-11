@@ -497,6 +497,17 @@ function deriveState(blocks, kind, source) {
   const state = { done, approvals: waiting, parsed: Date.now() };
   if (verdict) state.verdict = verdict;
   if (objectives.length) state.objectives = { done: objDone, total: objectives.length };
+  // THE TASK LIST — the plan-and-execute-directly outcome's tracker (the manager plan's scaffold;
+  // systemview's ::::tasks block renders it). An arc tracks through objectives and an RFC through
+  // claims; a direct plan tracks through ::task leaves, so the row carries their counts the same
+  // way it carries the decisions bar. Silence is `written` (being defined); `reviewed` means he
+  // read it and it held; check-off is gated on review AT THE DOORS, so the derive only reads.
+  const tasks = all.filter((b) => b.name === "task");
+  if (tasks.length) {
+    const tDone = tasks.filter((b) => (b.attrs || {}).state === "done").length;
+    const tReviewed = tasks.filter((b) => (b.attrs || {}).state === "reviewed").length;
+    state.tasks = { done: tDone, reviewed: tReviewed, written: tasks.length - tDone - tReviewed };
+  }
   // A REPORT'S SUBTYPE RIDES THE ROW. `as=` picks what done means for a report (an OPEN vocabulary
   // — nothing branches on it), and the band fans reports out by it, so the row has to carry the
   // word: a surface that had to open every file to group a list would not group it.
