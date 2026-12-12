@@ -35,6 +35,36 @@ called `lane/engagement` takes `source: "lane:lane/engagement"` — doubled, and
 stutter and is not one: the strip filters on `startsWith("lane:")`, so a run sourced `lane/engagement`
 gets no lane row.
 
+## What a skill's run carries — the run-capability surface
+
+A run sourced `skill:<name>` or `job:<name>` is a MODE, and the skill's own document declares
+everything the mode does — read once at the run's birth (`runConfig.configFor`), so editing a
+skill changes the NEXT run, never a live one. The whole surface, all front matter unless said:
+
+- **`milestones: a, b, c`** — the skill's fixed posts. The agent writes its own steps and carries
+  each milestone's id on the item that reaches it (the item's existing `id` field — zero new
+  syntax); the `set` door REFUSES a skill-sourced run missing one, naming it
+  (`worklist.milestoneRefusal`). `run.step` carries the id when that item goes active, so a hook
+  matches `{step: "b"}` however the agent worded the line.
+- **`hooks: x, y`** — library hooks armed for the LIFE of the run: armed at open, dead at close,
+  no carry-list mutation (`sessions.carriesOf` folds every open run's declaration per fire).
+- **`subscriptions: note:<id>@<scope>, corpus:…`** — pointers delivered at session-start and
+  post-compaction while the run is open; derived rows, never persisted to the agent's own list.
+- **`loopContext: domain`** and the **`## Loop context` body section** — the standing feed type,
+  and the procedure's own standing text, each turn the run is open. The section existing is the
+  declaration; same line rule in `runConfig.loopNoteOf` and the Worklist tab's editor.
+- **`nudgeIdleMin` / `nudgeCooldownMin` / `nudgeCtxCeilingPct`** — this skill's own chase clock
+  and ceiling, stamped on the run at birth. Set the ceiling to 100 for a procedure that must be
+  driven to its end regardless of fill (context-maintenance — its last item triggers the
+  compaction that relieves it).
+- **`nudgeOff: true`** — the declared never-chase. The run still shows, still closes the
+  ordinary ways; it is simply never nudged. Not a timeout, not a mute: a choice the skill makes.
+- **`remindAtObjectives: true`** — each turn names the objective the run is on.
+
+The `run.step` event is the piece that makes injection AGNOSTIC: a skill declares a milestone,
+arms a hook on `run.step` with `when: {step: "<id>"}`, and context arrives at a MOMENT inside
+the procedure — any skill, any step, nothing bespoke.
+
 ## The `lane:` write IS the registration
 
 A lane is one worktree + one branch + one **registered** run (2026-10-08), and the `worklist set`
