@@ -1141,6 +1141,10 @@ function AgentsPanel({ width, dark }) {
   const startResize = (e) => {
     dragW.current = { x: e.clientX, w };
     e.target.setPointerCapture(e.pointerId);
+    // THE VIEWS GO BLIND FOR THE DRAG, same cure as the split divider: a WebContentsView takes OS
+    // input inside its bounds, so a shrink-drag whose pointer crosses into the page area stopped
+    // hearing moves — the drawer could be dragged open but never closed (his catch).
+    window.autobot.tabs("dragMode", { on: true });
   };
   const moveResize = (e) => {
     if (!dragW.current) return;
@@ -1155,7 +1159,10 @@ function AgentsPanel({ width, dark }) {
       });
     }
   };
-  const endResize = () => { dragW.current = null; };
+  const endResize = () => {
+    if (dragW.current) window.autobot.tabs("dragMode", { on: false });
+    dragW.current = null;
+  };
   const resetResize = () => { setW(380); window.autobot.tabs("agents", { open: true, width: 380 }); };
 
   // the SystemView voice flow: words paint while you talk, pauses commit into the
@@ -1646,19 +1653,9 @@ function AgentsPanel({ width, dark }) {
           title="all agents — open, start, manage"
           onClick={() => setManage((m) => !m)}
         >⋯</button>
-        {current && !manage && (
-          <button
-            className="agent-iconbtn"
-            title="float over the page — the panel lets it go"
-            onClick={async () => {
-              const r = await window.autobot.tabs("floatChat", {
-                projectCode: current.projectCode,
-                sessionId: current.sessionId,
-              });
-              if (!r || r.ok !== false) { detach(); setManage(true); }
-            }}
-          >↗</button>
-        )}
+        {/* THE FLOAT-OUT IS PARKED (his call: "forget the floating chat, hide that feature since
+            it's not working") — the ↗ button is hidden, the overlay machinery sleeps in main.
+            Un-hide here when the feature earns its way back. */}
         <button
           className="agent-iconbtn"
           title="setup — sign-in, keys, projects"

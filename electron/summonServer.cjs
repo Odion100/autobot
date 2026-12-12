@@ -31,7 +31,7 @@ const MIME = { ".js": "text/javascript", ".json": "application/json", ".css": "t
 // `agent` is injected rather than required here so the transport can be tested without a live
 // session substrate — and so the ONE place that decides what a summoned frame may reach is this
 // file, not a module it happens to import.
-module.exports = function summonServer({ onEvent = () => {}, agent = null, dictation = null } = {}) {
+module.exports = function summonServer({ onEvent = () => {}, agent = null, dictation = null, voice = null } = {}) {
   const live = new Map(); // token -> { tag, attrs }
   let server = null;
   let port = 0;
@@ -165,6 +165,14 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null, dicta
         return call("transcribe", btoa(b), mimeType, opts || {});
       },
     },
+    // Speech OUT rides the same wire: samples come back base64 (voiceBridge's own shape) and the
+    // chat's player decodes them — the frame never does inference.
+    voice: {
+      status: () => call("voiceStatus"),
+      voices: () => call("voiceVoices"),
+      speak: (text, opts) => call("voiceSpeak", text, opts || {}),
+      stop: () => call("voiceStop"),
+    },
   };
 
   try {
@@ -289,6 +297,12 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null, dicta
       if (!dictation) return null;
       return dictation(Buffer.from(String(args[0] || ""), "base64"), args[1], args[2] || {});
     }
+    // SPEECH OUT, same standing: the shell generates samples, the frame plays them. Absent
+    // substrate answers null and the chat's voice reads as unavailable rather than broken.
+    if (method === "voiceStatus") return voice ? voice.status() : null;
+    if (method === "voiceVoices") return voice ? voice.voices() : [];
+    if (method === "voiceSpeak") return voice ? voice.speak(args[0], args[1] || {}) : null;
+    if (method === "voiceStop") return voice ? voice.stop() : null;
     // Everything else acts on a key, and only on a key THIS frame opened.
     const key = args[0];
     if (!entry.keys.has(key)) throw new Error("not this frame's session");

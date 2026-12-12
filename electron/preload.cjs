@@ -32,8 +32,24 @@ contextBridge.exposeInMainWorld("autobot", {
     ipcRenderer.on("autobot:state", listener);
     return () => ipcRenderer.removeListener("autobot:state", listener);
   },
+  // THE SHELL'S LIGHT, readable synchronously — the library chat's theme module (appTheme.js)
+  // adopts the HOST's truth at module load when the host publishes it, and without this door it
+  // fell back to its own localStorage (light) and stripped sv-dark off the chrome at boot — the
+  // "panel comes up white in dark mode" bug, cured only by toggling.
+  theme: {
+    current: () => { try { return ipcRenderer.sendSync("app:theme"); } catch { return { dark: true }; } },
+    onChange: (cb) => {
+      const l = (_e, t) => cb(t);
+      ipcRenderer.on("autobot:theme", l);
+      return () => ipcRenderer.removeListener("autobot:theme", l);
+    },
+  },
   // Same voice behavior SystemView's chat has — one shared implementation
   dictation: require("./apps/dictationBridge.cjs")(ipcRenderer),
+  // SPEECH OUT, the mirror of dictation — the chat's auto-speak rides the harness voice
+  // (kokoro in a node child; the renderer only plays samples). Without this door the panel's
+  // chat said "voice failed": speech is a harness capability and the chrome is a host too.
+  voice: require("./apps/voiceBridge.cjs")(ipcRenderer),
   // RFC-055 — local embeddings + a JSON-file vector store, offline, no key
   vectors: require("./apps/vectorsBridge.cjs")(ipcRenderer),
   // The browser-level agent surface — same session substrate the apps see, same

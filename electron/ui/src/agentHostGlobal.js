@@ -31,6 +31,13 @@ export function installAgentHost() {
     // constructs in Electron and never answers, so the chat only offers a mic a HOST backs). The
     // chrome's own bridge IS the full listen() implementation; hand it over as-is.
     ...(window.autobot && window.autobot.dictation ? { dictation: window.autobot.dictation } : {}),
+    // THE SHELL'S LIGHT — the library's appTheme module adopts the host's truth at load when this
+    // is published, instead of stomping the chrome's sv-dark with its own localStorage default
+    // (the panel-boots-light-in-dark-mode bug).
+    ...(window.autobot && window.autobot.theme ? { theme: window.autobot.theme } : {}),
+    // SPEECH OUT — harnessVoice.js reads window.systemview.voice; the shell generates the
+    // samples (kokoro child process), the chat plays them. "Voice should be coming from autobot."
+    ...(window.autobot && window.autobot.voice ? { voice: window.autobot.voice } : {}),
   });
 }
 

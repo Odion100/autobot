@@ -38,6 +38,9 @@ app.whenReady().then(async () => {
   ipcMain.handle("agent:compaction-state", () => null);
   ipcMain.handle("agent:thinking", () => null);
   ipcMain.handle("profile:detect", () => null);
+  // the sync theme door the chat's appTheme adopts at module load — absent, the probe reproduces
+  // the boots-light bug instead of proving the fix
+  ipcMain.on("app:theme", (e) => { e.returnValue = { dark: process.env.AUTOBOT_PANEL_THEME !== "light" }; });
 
   const win = new BrowserWindow({
     width: W, height: 900, show: process.env.AUTOBOT_SHELL_SHOW === "1",
@@ -61,7 +64,7 @@ app.whenReady().then(async () => {
     })()`);
     await new Promise((r) => setTimeout(r, 600));
     const probe = await win.webContents.executeJavaScript(
-      `({ column: !!document.querySelector(".agent-column"), hero: !!document.querySelector(".stellar-hero"), body: (document.body.textContent || "").slice(0, 160) })`
+      `({ column: !!document.querySelector(".agent-column"), htmlClass: document.documentElement.className, bodyBg: getComputedStyle(document.body).backgroundColor, body: (document.body.textContent || "").slice(0, 120) })`
     ).catch((e) => ({ err: String(e) }));
     console.log("LIST probe:", JSON.stringify(probe));
     const img0 = await win.webContents.capturePage();

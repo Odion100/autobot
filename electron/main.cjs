@@ -478,7 +478,14 @@ function syncOverlayChats() {
     } else if (bw.isVisible()) bw.hide();
   }
 }
+// PARKED (his call, 2026-12-12 evening: "forget the floating chat, let's hide that feature since
+// it's not working") — and the parking is also the fix for the black-browser bug: a transparent
+// child window shown over the content area rendered opaque black on tab switches for him. The
+// machinery stays beneath this guard for when the feature earns its way back; nothing creates an
+// overlay while it stands.
+const OVERLAY_CHAT_PARKED = true;
 function openFloatingChat(tabId, { projectCode, sessionId } = {}) {
+  if (OVERLAY_CHAT_PARKED) return { ok: false, why: "the floating chat is parked" };
   if (!win) return { ok: false, why: "no window" };
   const existing = overlayChats.get(tabId);
   if (existing && !existing.isDestroyed()) { existing.showInactive(); return { ok: true, existing: true }; }
@@ -638,10 +645,10 @@ function wireContextMenu(wc, ownerTabId = undefined) {
         components: catalogue.list(),
         onAgent: (d) => {
           try {
-            // THE FLOATING CHAT, NEVER THE FRAME (his ruling, twice: embedded was "a stuck little
-            // box in one corner", and then "no floating chat in the frame"). Pulling up an agent
-            // opens the transparent overlay — the real floating chat, over whatever page this is.
-            openFloatingChat(hereTab.id, { projectCode: d.projectCode || d.id });
+            // THE FLOATING CHAT IS PARKED (his call), so pulling up an agent opens the side
+            // panel — the one chat surface that works — rather than doing nothing or reviving
+            // the frame. When the overlay earns its way back, this routes there again.
+            handleTabs(null, "agents", { open: true });
           } catch {}
         },
         onComponent: (c) => {
@@ -1692,6 +1699,8 @@ app.whenReady().then(async () => {
     // transcriber the chrome's dictation door uses, handed in so the transport stays testable
     // against a fake.
     dictation: (bytes, mimeType, opts) => require("./apps/dictation.cjs").transcribe(bytes, mimeType, opts ?? {}),
+    // …and speaks: the harness voice (kokoro child), samples over the wire, playback in the frame.
+    voice: require("./apps/voice.cjs"),
   });
   summonTransport.start().then((p) => console.log(`[summon] transport on 127.0.0.1:${p}`)).catch(() => {});
 
