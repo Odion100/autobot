@@ -1129,7 +1129,7 @@ function fireCompaction(s) {
 function startCountdown(s, hard, pct) {
   const ctl = s.compactionCtl;
   clearCountdown(s);
-  const secs = compaction.readSettings().countdownSec;
+  const secs = compactionSettingsFor(s).countdownSec;
   ctl.heldFor = "";
   ctl.countdown = { hard: !!hard, endsAt: Date.now() + secs * 1000 };
   emit(s, { kind: "compaction.pending", ...compactionPending(s) });
@@ -1143,11 +1143,20 @@ function startCountdown(s, hard, pct) {
   if (ctl.timer && ctl.timer.unref) ctl.timer.unref();
 }
 
+// PER-AGENT COMPACTION SETTINGS (his ask 2026-12-12): the definition's partial `compaction`
+// override on the global file. Resolved per reading, so a def edit lands at the next usage tick —
+// no re-init, no restart.
+function compactionSettingsFor(s) {
+  let override = null;
+  try { override = ((definitions.get(s.agentId) || {}).def || {}).compaction || null; } catch {}
+  return compaction.resolveFor(override);
+}
+
 // Called on every `usage` reading (fireHooks). Tracks the soft-crossing base for the gate, asks
 // compaction.evaluate() what to do, and acts — the only writer of the countdown.
 function maybeCompact(s, pct) {
   const ctl = s.compactionCtl;
-  const settings = compaction.readSettings();
+  const settings = compactionSettingsFor(s);
   if (pct != null && pct >= settings.softPct) { if (!ctl.softAt) ctl.softAt = Date.now(); }
   else { ctl.softAt = 0; ctl.snoozeUntil = 0; ctl.heldFor = ""; }
   const verdict = compaction.evaluate({
@@ -1181,7 +1190,7 @@ function stopCountdown(s, by = "you") {
   if (!ctl.countdown) return { ok: false, error: "nothing is counting down" };
   if (ctl.countdown.hard) return { ok: false, error: "the hard ceiling cannot be stopped — this is the release valve" };
   clearCountdown(s);
-  const snoozeSec = compaction.readSettings().snoozeSec;
+  const snoozeSec = compactionSettingsFor(s).snoozeSec;
   ctl.snoozeUntil = snoozeSec > 0 ? Date.now() + snoozeSec * 1000 : 0;
   emit(s, { kind: "compaction.cancelled", by, snoozedSec: snoozeSec });
   logLife(s, `compaction stopped by ${by} — snoozed ${snoozeSec}s toward the hard line`);
@@ -1198,7 +1207,7 @@ function stopCompaction(key, by = "you") {
 function compactionState(key) {
   const s = get(key);
   if (!s) return { ok: false, error: "no such session" };
-  return { ok: true, pending: compactionPending(s), settings: compaction.readSettings() };
+  return { ok: true, pending: compactionPending(s), settings: compactionSettingsFor(s) };
 }
 
 // WHICH TOOL SPAWNS A SUBAGENT. The SDK has called it both things across versions, and a name this
@@ -2802,12 +2811,21 @@ async function pump(s) {
             // one session and past the point of no return in another. The window is known right
             // here; the ratio belongs here too. Same rule as every other hook point: emit the fact.
             const win = contextWindowOf(s.model || m.message.model);
+            const pctNow = win ? Math.round((s.lastCtxSnapshot / win) * 100) : null;
+            // COMPACTION STATE RIDES THE EVENT (his ask 2026-12-12): a hook that means "nearing
+            // compaction" matches the STATE, not a hand-copied percent — so when the threshold
+            // moves (globally or per agent), every such hook stays correct without being edited.
+            const cst = compactionSettingsFor(s);
             emit(s, {
               kind: "usage",
               snapshot: true,
               contextTokens: s.lastCtxSnapshot,
               contextWindow: win,
-              pct: win ? Math.round((s.lastCtxSnapshot / win) * 100) : null,
+              pct: pctNow,
+              nearCompaction: pctNow != null && cst.on && pctNow >= cst.softPct,
+              compactionImminent: pctNow != null && cst.on && pctNow >= cst.hardPct,
+              compactSoftPct: cst.softPct,
+              compactHardPct: cst.hardPct,
             });
           }
         }
@@ -2886,6 +2904,19 @@ async function pump(s) {
           pct: contextWindowOf(s.model) && s.lastCtxSnapshot
             ? Math.round((s.lastCtxSnapshot / contextWindowOf(s.model)) * 100)
             : null,
+          // the same compaction-state fields as the snapshot emit — this is the one a threshold
+          // hook should watch (end of turn), so the state must be here above all
+          ...(() => {
+            const w = contextWindowOf(s.model);
+            const p = w && s.lastCtxSnapshot ? Math.round((s.lastCtxSnapshot / w) * 100) : null;
+            const cst = compactionSettingsFor(s);
+            return {
+              nearCompaction: p != null && cst.on && p >= cst.softPct,
+              compactionImminent: p != null && cst.on && p >= cst.hardPct,
+              compactSoftPct: cst.softPct,
+              compactHardPct: cst.hardPct,
+            };
+          })(),
           costUsd: m.total_cost_usd,
           turns: m.num_turns,
           durationMs: m.duration_ms,

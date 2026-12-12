@@ -135,4 +135,14 @@ function passReady({ src = "", doneAt = 0, softAt = 0 } = {}) {
   return !!(doneAt && softAt && doneAt >= softAt);
 }
 
-module.exports = { DEFAULTS, FILE, normalizeSettings, readSettings, writeSettings, evaluate, passReady };
+// PER-AGENT RESOLUTION (his ask 2026-12-12: "auto-compaction as a per-agent setting with a
+// default"). The global file stays the default; an agent definition's `compaction` object is a
+// PARTIAL override — any subset of {on, softPct, hardPct, countdownSec, snoozeSec} — merged on
+// top and re-clamped, so a def can never express hard<soft or a zero-second valve either.
+function resolveFor(override) {
+  const base = readSettings();
+  if (!override || typeof override !== "object") return base;
+  return normalizeSettings({ ...base, ...override });
+}
+
+module.exports = { DEFAULTS, FILE, normalizeSettings, readSettings, writeSettings, resolveFor, evaluate, passReady };

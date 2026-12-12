@@ -64,7 +64,7 @@ const EVENTS = [
   // the prompt, before the turn has spent anything) and the receipt at the yield. A hook does not
   // have to choose between them any more (RFC-012 holds session-level pointers for the boundary
   // and takes the freshest match), but the description must not claim a precision it never had.
-  { name: "usage", what: "token usage was reported — per assistant message (`snapshot: true`, mid-turn) and once at the yield with the turn's cost; a hook on it is delivered at the turn's end either way", fields: ["pct", "contextTokens", "contextWindow", "inputTokens", "outputTokens", "snapshot"], values: { snapshot: [true, false] } },
+  { name: "usage", what: "token usage was reported — per assistant message (`snapshot: true`, mid-turn) and once at the yield with the turn's cost; a hook on it is delivered at the turn's end either way. `nearCompaction`/`compactionImminent` are STATES derived from this agent's own compaction thresholds (per-agent override on the global default) — hook those instead of copying a percent, and the hook stays correct when the threshold moves", fields: ["pct", "contextTokens", "contextWindow", "inputTokens", "outputTokens", "snapshot", "nearCompaction", "compactionImminent", "compactSoftPct", "compactHardPct"], values: { snapshot: [true, false], nearCompaction: [true, false], compactionImminent: [true, false] } },
   // IDLE IS NOT END-OF-TURN, AND THE DIFFERENCE IS THE HUMAN (his catch). A turn ending means he
   // has just been answered and may be mid-sentence; `idle` means nobody has come back. That is the
   // only moment a LONG procedure — doc maintenance, an audit — competes with nothing at all. The

@@ -151,6 +151,20 @@ assert.equal(held.compactionCtl.countdown, null, "a hold arms nothing");
 assert.equal(holds.length, 1, "the hold is logged once per reason, not once per reading");
 ok("a hold says why, once — the reading repeats every usage event and the log must not");
 
+console.log("\nper-agent override — the def's partial compaction object on the global default");
+{
+  const base = compaction.readSettings();
+  assert.deepEqual(compaction.resolveFor(null), base, "no override = the global default, untouched");
+  const o = compaction.resolveFor({ softPct: 70 });
+  assert.equal(o.softPct, 70, "a partial override moves only what it names");
+  assert.equal(o.hardPct, base.hardPct, "unnamed fields keep the default");
+  const bad = compaction.resolveFor({ softPct: 90, hardPct: 40 });
+  assert.ok(bad.hardPct >= bad.softPct, "the clamps hold against a def too — hard can never sit below soft");
+  const off = compaction.resolveFor({ on: false });
+  assert.equal(off.on, false, "an agent can turn the valve off for itself");
+  ok("resolveFor: partial, clamped, default-preserving");
+}
+
 try { fs.unlinkSync(TMP); } catch {}
 try { fs.rmSync(LOGS, { recursive: true, force: true }); } catch {}
 console.log(`\n${n} assertions, all green — auto-compaction, the release valve`);

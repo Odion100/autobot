@@ -69,6 +69,19 @@ function normalize(input = {}) {
   // save, and it presents as "the UI is broken" rather than as a missing key.
   if (Array.isArray(input.chores)) def.chores = cleanChores(input.chores);
 
+  // AUTO-COMPACTION, PER AGENT (his ask 2026-12-12): a PARTIAL override of the global
+  // compaction.json — any subset of {on, softPct, hardPct, countdownSec, snoozeSec}. The global
+  // file stays the default; sessions resolve def-over-global per reading (compaction.resolveFor),
+  // and the clamps there mean a def can never express hard<soft. Same whitelist law as hooks:
+  // a field normalize() drops is a field the profile cannot save.
+  if (input.compaction && typeof input.compaction === "object") {
+    const c = {};
+    for (const k of ["softPct", "hardPct", "countdownSec", "snoozeSec"])
+      if (input.compaction[k] != null && Number.isFinite(Number(input.compaction[k]))) c[k] = Number(input.compaction[k]);
+    if (typeof input.compaction.on === "boolean") c.on = input.compaction.on;
+    if (Object.keys(c).length) def.compaction = c;
+  }
+
   if (Array.isArray(input.mcpServers)) def.mcpServers = input.mcpServers;
   if (input.model) def.model = String(input.model);
   if (input.maxTurns != null) def.maxTurns = Number(input.maxTurns) || undefined;
