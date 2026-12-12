@@ -42,8 +42,15 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
   /* UNCONSTRAINED DURING MEASUREMENT, which is the whole reason the footprint loop does not close.
      The component renders at its NATURAL size here; the shell then decides what to grant, clamping
      at the viewport. A clamp applied HERE would feed the shell's own ceiling back into the number
-     it is reading, and the frame would settle one resize late on every open — or oscillate. */
-  html, body { margin: 0; padding: 0; width: max-content; height: max-content; background: transparent; }
+     it is reading, and the frame would settle one resize late on every open — or oscillate.
+
+     EXCEPT A FILL FRAME. A host that owns the frame's size outright (the Stellar page's chat
+     column) mints with { fill: true }: the component FILLS the document instead of being
+     measured — max-content there parked the chat at natural width in the frame's left corner
+     while the column stood empty (seen in the shot, 2026-12-12). The footprint observer still
+     runs and reports the fill size; a fill host simply ignores it. */
+  html, body { margin: 0; padding: 0; ${spec && spec.fill ? "width: 100%; height: 100%;" : "width: max-content; height: max-content;"} background: transparent; }
+  ${spec && spec.fill ? "body > * { width: 100%; height: 100%; }" : ""}
 </style></head>
 <body>
 <script type="module">
@@ -155,8 +162,11 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
   const el = document.createElement(SPEC.tag);
   // 'hosted' is the boundary's system prop: the component renders IN FLOW and delegates position to
   // its host, which is what makes "the frame is the draggable unit" coherent instead of the
-  // component and the shell fighting over one position.
-  el.setAttribute("hosted", "");
+  // component and the shell fighting over one position. A FILL frame is the opposite contract —
+  // the host owns the size outright and the component fills it — and hosted's natural-box sizing
+  // (the chat's 400x560) is exactly what parked the Stellar chat small in a full column, so a
+  // fill frame does not set it.
+  if (!SPEC.fill) el.setAttribute("hosted", "");
   for (const [k, v] of Object.entries(SPEC.attrs || {}))
     if (v === true) el.setAttribute(k, ""); else if (v != null && v !== false) el.setAttribute(k, String(v));
   document.body.appendChild(el);

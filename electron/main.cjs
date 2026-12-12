@@ -1435,7 +1435,13 @@ const readJson = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, "
 ipcMain.handle("stellar:frame", () => {
   try {
     if (!summonTransport) return null;
-    return summonTransport.mint({ tag: "sv-agent-chat", attrs: { agent: "stellar", open: true, embedded: true } });
+    return summonTransport.mint({
+      tag: "sv-agent-chat",
+      // backdrop: the page's sky reads THROUGH the chat; fill: the chat takes the whole column
+      // the page gives its frame, instead of parking at natural width (d-stellar-chat)
+      attrs: { agent: "stellar", open: true, embedded: true, backdrop: "translucent" },
+      fill: true,
+    });
   } catch {
     return null;
   }
