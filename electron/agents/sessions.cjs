@@ -1976,11 +1976,16 @@ async function announceDocument(absPath, opts = {}) {
   // document settles only what is sound and never has lines swallowed.
   try {
     const rawSrc = fs.readFileSync(abs, "utf8");
-    // CANONICAL = TAGS (his decision 2026-12-12). Colon directives stay the accepted writing
-    // shorthand and settle INTO tags; composing through tagsToFences first normalizes a mixed
-    // document in one pass. Lines the inverse cannot carry (a double quote in a bag value) stay
-    // colon — both spellings parse, so a rare mixed line is honest residue, never a jam.
-    const settled = tagGrammar.fencesToTags(tagGrammar.tagsToFences(rawSrc));
+    // CANONICAL = COLONS AGAIN — his rollback, 2026-12-12, the same night: "I don't think it
+    // needed to change all the existing documents if it was backwards compatible… it makes me
+    // feel like we should just go back." He is right about the sequencing: tags-at-writing never
+    // required touching one existing file, and migrating the corpus the hour the seams landed
+    // turned every latent seam bug into his problem at once. So the settle points back to colons;
+    // tags stay a full writing freedom (every seam still reads them, every writer still lands on
+    // them), the corpus converges to the proven spelling, and flipping canonical later — if the
+    // adoption evidence earns it — is this one line plus a restart, with the whole bilingual
+    // machinery already in place.
+    const settled = tagGrammar.tagsToFences(rawSrc);
     if (settled !== rawSrc) {
       fs.writeFileSync(abs, settled);
       // THE LEDGER — the settle is the ONE moment the system observes tag authoring (the rewrite
@@ -2002,7 +2007,7 @@ async function announceDocument(absPath, opts = {}) {
         emitAmbient({
           kind: "document.settled",
           ...entry,
-          text: `${entry.path} settled to canonical tags — ${translated} line${translated === 1 ? "" : "s"} rewritten by the watcher${entry.by ? ` (written by ${entry.by})` : ""}`,
+          text: `${entry.path} was authored in tag form — ${translated} line${translated === 1 ? "" : "s"} settled to canonical by the watcher${entry.by ? ` (written by ${entry.by})` : ""}`,
         });
       } catch {}
     }
