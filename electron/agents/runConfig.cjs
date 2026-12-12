@@ -105,6 +105,13 @@ function configFor(source, { file } = {}) {
   return {
     loopContext: listOf(fm, "loopContext"),
     loopNote: loopNoteOf(f),
+    // MILESTONES (the Stellar-mode plan, d-milestones): the skill's fixed posts. The agent
+    // writes its own steps and carries these ids on the items that reach them; the worklist's
+    // set door refuses a skill-sourced list missing one, naming it.
+    milestones: listOf(fm, "milestones"),
+    // RUN-ARMED HOOKS (d-run-armed-hooks): hooks this procedure arms for the life of its run —
+    // armed at open, dead at close, no carry-list mutation (sessions reads them per fire).
+    hooks: listOf(fm, "hooks"),
     nudgeIdleMin: intOf(fm, "nudgeIdleMin"),
     nudgeCooldownMin: intOf(fm, "nudgeCooldownMin"),
     // THE CONTEXT CEILING, PER SKILL — the one knob context-maintenance needs. The chaser's default

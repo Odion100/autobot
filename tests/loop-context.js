@@ -170,3 +170,41 @@ test("runConfig reads the section off the document body — the section existing
   writeFileSync(f, "---\nname: planning\n---\n\n# Planning\n\nno section here\n");
   assert.equal(runConfig.configFor("skill:planning", { file: f }).loopNote, null, "no section, null — the config layer stays quiet");
 });
+
+// THE STELLAR-MODE PLAN's run-capability keys — milestones and run-armed hooks, read by the same
+// one reader as everything else so nothing drifts.
+test("runConfig reads milestones: and hooks: off the front matter", () => {
+  const runConfig = require("../electron/agents/runConfig.cjs");
+  const dir = mkdtempSync(path.join(tmpdir(), "runcaps-"));
+  const f = path.join(dir, "SKILL.md");
+  writeFileSync(f, "---\nname: web-automation\nmilestones: identify, save\nhooks: describe-at-save, static-anchor-thinking\n---\n\nbody\n");
+  const cfg = runConfig.configFor("skill:web-automation", { file: f });
+  assert.deepEqual(cfg.milestones, ["identify", "save"]);
+  assert.deepEqual(cfg.hooks, ["describe-at-save", "static-anchor-thinking"]);
+  writeFileSync(f, "---\nname: plain\n---\n\nbody\n");
+  const bare = runConfig.configFor("skill:plain", { file: f });
+  assert.equal(bare.milestones, null, "no declaration, null — nothing to validate against");
+  assert.equal(bare.hooks, null);
+});
+
+// MILESTONE VALIDATION AT THE DOOR — presence by refusal, never injection. The agent words its
+// own steps; the id is the post's marker; the refusal NAMES what is missing.
+test("the set door refuses a skill-sourced list missing a declared milestone, naming it", () => {
+  const worklist = require("../electron/agents/worklist.cjs");
+  const cfgFor = () => ({ milestones: ["identify", "save"] });
+  const missingBoth = worklist.milestoneRefusal("skill:web-automation", [{ text: "my own step", state: "active" }], cfgFor);
+  assert.match(missingBoth, /refused/);
+  assert.match(missingBoth, /identify, save/, "the refusal names every missing milestone");
+  const carryingBoth = worklist.milestoneRefusal(
+    "skill:web-automation",
+    [
+      { id: "identify", text: "worded my own way", state: "active" },
+      { text: "between-post work, no id", state: "pending" },
+      { id: "save", text: "also my own words", state: "pending" },
+    ],
+    cfgFor,
+  );
+  assert.equal(carryingBoth, "", "ids present = the door opens; the agent's wording is never checked");
+  assert.equal(worklist.milestoneRefusal("assignment:x", [], cfgFor), "", "only skill/job sources carry declarations");
+  assert.equal(worklist.milestoneRefusal("skill:x", [], () => ({ milestones: null })), "", "no declaration, no gate");
+});

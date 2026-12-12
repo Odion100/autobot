@@ -1300,6 +1300,28 @@ function all() {
 // these for the SDK, and a test can hold the handler and CALL it. That matters here more than usual
 // — `markBroughtIn` shipped defined, exported and tested with no door on it at all, called by
 // nothing but its own test, so zero receipts ever existed. A door is only proven by being opened.
+// MILESTONES ARE VALIDATED AT THE DOOR (the Stellar-mode plan, d-milestones): a skill declares
+// its posts; the agent words its own steps and carries the post's id on the item that reaches
+// it. Presence by REFUSAL, never by injection — an injected step is one the agent never thought
+// about, and a misplaced milestone revealing a misread is the list doing its oldest job. The
+// refusal names what is missing, like every other refusal here. `cfgFor` is injectable so the
+// rule is testable without a real skill file; the door passes the real reader.
+function milestoneRefusal(src, list, cfgFor = null) {
+  if (!src || !/^(skill|job):/.test(src)) return "";
+  let cfg = null;
+  try {
+    cfg = (cfgFor || require("./runConfig.cjs").configFor)(src);
+  } catch {
+    return "";
+  }
+  const missing = ((cfg && cfg.milestones) || []).filter((m) => !(list || []).some((i) => i && String(i.id || "") === m));
+  if (!missing.length) return "";
+  return (
+    `refused — this ${src.split(":")[0]} declares milestones your list does not carry: ${missing.join(", ")}. ` +
+    `Write your own steps, and put id="<milestone>" on the item that reaches each one.`
+  );
+}
+
 function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => "", getRun = null, checkSource = null, onTouch = null, identity = {}, getOwner = null) {
   const { tool } = require("@anthropic-ai/claude-agent-sdk");
   return [
@@ -1339,6 +1361,8 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
         async ({ items, source }) => {
           const list = normalize(items);
           const src = sourceOf(source);
+          const refused = milestoneRefusal(src, list);
+          if (refused) return { content: [{ type: "text", text: refused }] };
           onSet(list, src);
           const done = list.filter((i) => i.state === "done").length;
           const active = list.find((i) => i.state === "active");
@@ -1702,4 +1726,4 @@ function serverFor(...wiring) {
 // joins them to an agent's chore lines. `stampClosed` is exported for the test, which has to be
 // able to put an OLD close on the record without a time machine; nothing else should call it, the
 // close in writeRun is the only writer.
-module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, abandonmentOf, markMuted, mutedOf, markNudged, stampClosed, closesSince, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
+module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, milestoneRefusal, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, abandonmentOf, markMuted, mutedOf, markNudged, stampClosed, closesSince, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };

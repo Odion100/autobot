@@ -779,16 +779,30 @@ function __setIdleTick(ms) { IDLE_TICK_OVERRIDE = Number(ms) || 0; } // tests on
 // than silently carrying none — losing a pointer is the failure this whole file is written against.
 function carriesOf(s) {
   if (!s) return [];
+  let base;
   try {
     const defs = require("./definitions.cjs");
     const id = s.agentId || null;
-    if (!id) return s.carriesHooks || [];
-    const rec = defs.get(id) || defs.resolve(id);
+    const rec = id ? defs.get(id) || defs.resolve(id) : null;
     const live = rec && rec.def && Array.isArray(rec.def.hooks) ? rec.def.hooks.map(String) : null;
-    return live || s.carriesHooks || [];
+    base = (live || s.carriesHooks || []).slice();
   } catch {
-    return s.carriesHooks || [];
+    base = (s.carriesHooks || []).slice();
   }
+  // RUN-ARMED HOOKS (the Stellar-mode plan, d-run-armed-hooks): a hook a skill/job declares in
+  // its front matter is CARRIED FOR THE LIFE OF ITS RUN — armed by the run being open, dead with
+  // it, no list mutated anywhere. Computed per fire exactly like the def's own list above, so a
+  // run closing disarms as immediately as a def edit lands. This is what makes "put this item on
+  // the worklist" the whole instruction: entering the mode does its own arming.
+  try {
+    const worklist = require("./worklist.cjs");
+    const runConfig = require("./runConfig.cjs");
+    for (const r of worklist.openRunsFor(s.worklistOwner) || []) {
+      const armed = runConfig.configFor(r.source).hooks || [];
+      for (const h of armed) if (!base.includes(h)) base.push(h);
+    }
+  } catch {}
+  return base;
 }
 
 function idleWakeMs(s) {
@@ -3286,6 +3300,29 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
         s.announceRunStarted = null;
       }
       emit(s, { kind: "todo.updated", items, source, run: s.currentRun.id });
+      // RUN.STEP — the active item ADVANCED (the Stellar-mode plan's d-milestones /
+      // d-run-armed-hooks): the moment a step is reached, carrying the item's TEXT and its ID —
+      // the milestone marker — so a when-clause matches {step: "<milestone>"} however the agent
+      // worded the item. Emitted after todo.updated so a watcher never hears about a step on a
+      // row it has not been handed yet; keyed on id+text so a reword of the same active item is
+      // an advance (the item changed) but a pure state echo is not.
+      {
+        const activeNow = (items || []).find((i) => i && i.state === "active") || null;
+        const activeKey = activeNow ? `${activeNow.id || ""}|${activeNow.text || ""}` : "";
+        if (activeNow && activeKey !== s.currentRun.lastActiveKey) {
+          emit(s, {
+            kind: "run.step",
+            source,
+            id: s.currentRun.id,
+            item: String(activeNow.text || ""),
+            step: activeNow.id ? String(activeNow.id) : null,
+            index: items.indexOf(activeNow),
+            done: items.filter((i) => i && i.state === "done").length,
+            total: items.length,
+          });
+        }
+        s.currentRun.lastActiveKey = activeKey;
+      }
       if (worklist.allDone(items)) {
         emit(s, { kind: "run.finished", id: s.currentRun.id, source });
         // A JOB'S RUN RECORD HAS TO CLOSE TOO (2026-10-08). `jobs.done` observes the close off the
