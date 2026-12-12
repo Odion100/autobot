@@ -322,14 +322,42 @@ body {
   font-size: 9px; font-weight: 600; line-height: 13px;
   text-align: center;
 }
+/* THE PANEL, REBUILT AROUND THE CHAT (d-panel-redesign). No padding — the chat owns the space
+   below one slim bar, and every colour is a token so light and dark are both real, not a
+   hardcoded night. */
 .agent-column {
   position: fixed; top: 44px; right: 0; bottom: 0; width: 380px;
-  background: #1e2127; border-left: 1px solid var(--sv-border);
-  padding: 12px 14px;
+  background: var(--sv-bg); border-left: 1px solid var(--sv-border);
   display: flex; flex-direction: column; min-height: 0;
   z-index: 5;
   color: var(--sv-text);
 }
+.agent-bar {
+  flex: none; display: flex; align-items: center; gap: 6px;
+  padding: 7px 8px; border-bottom: 1px solid var(--sv-border-soft);
+  min-width: 0; background: var(--sv-surface);
+}
+.agent-bar-chips { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1; }
+.agent-bar-chips::-webkit-scrollbar { display: none; }
+.agent-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 11px; border-radius: 999px;
+  border: 1px solid var(--sv-border); background: var(--sv-bg);
+  color: var(--sv-text); font: inherit; font-size: 12px; cursor: pointer;
+  max-width: 150px;
+}
+.agent-chip:hover { border-color: #7cc4ff; }
+.agent-chip.on { border-color: #7cc4ff; color: var(--sv-text-strong); font-weight: 600; }
+.agent-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-chip--stellar .stellar-mark { width: 14px; height: 14px; filter: drop-shadow(0 0 6px rgba(124, 196, 255, 0.5)); }
+.agent-chip-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--sv-text-faint); }
+.agent-chip-dot.live { background: #4caf50; box-shadow: 0 0 5px rgba(76, 175, 80, 0.55); }
+.agent-iconbtn {
+  flex: none; width: 26px; height: 24px; border: 1px solid transparent; border-radius: 6px;
+  background: none; color: var(--sv-text-muted); cursor: pointer; font-size: 13px; line-height: 1;
+}
+.agent-iconbtn:hover { color: var(--sv-text-strong); border-color: var(--sv-border); }
+.agent-iconbtn.on { color: #7cc4ff; border-color: var(--sv-border); background: var(--sv-bg); }
 .agent-column .agent-panel-title { color: var(--sv-blue-deep); }
 .agent-panel-sub { font-weight: 400; font-size: 11px; color: var(--sv-text-muted); }
 .agent-panel-title .spacer { flex: 1; }
@@ -337,14 +365,14 @@ body {
 .agent-setup:hover { color: var(--sv-blue); }
 /* the list scrolls when it overflows; it never squeezes the chat — when a
    conversation is open the chat takes the WHOLE column and ← brings this back */
-.agent-sessions { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; flex: 1; min-height: 0; overflow-y: auto; }
+.agent-sessions { display: flex; flex-direction: column; gap: 2px; flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px; }
 .agent-section-label { font-size: 10.5px; color: var(--sv-text-faint); text-transform: lowercase; letter-spacing: 0.4px; padding: 8px 8px 2px; }
 .agent-row {
   display: flex; align-items: center; gap: 8px;
   padding: 5px 8px; border-radius: 7px; cursor: pointer;
   font-size: 12.5px; color: var(--sv-text);
 }
-.agent-row:hover { background: #313640; }
+.agent-row:hover { background: color-mix(in srgb, var(--sv-text-faint) 14%, transparent); }
 .agent-row.active { background: var(--sv-surface); border: 1px solid var(--sv-border); }
 .agent-row.new { color: var(--sv-text-muted); }
 .agent-row.new:hover { color: var(--sv-text-strong); }
@@ -360,15 +388,20 @@ body {
    as thin. Clicking the card does nothing on purpose; ▸ is the only way in. */
 .agent-card {
   border: 1px solid var(--sv-border); border-radius: 10px;
-  padding: 8px 10px; margin-bottom: 8px; background: #2b3038;
+  padding: 9px 12px; margin-bottom: 8px; background: var(--sv-surface);
 }
+.agent-card:hover { border-color: color-mix(in srgb, #7cc4ff 45%, var(--sv-border)); }
 .agent-card.current { border-color: var(--sv-blue-deep); }
-.agent-card.full { background: #30363f; }
+.agent-card.full { background: color-mix(in srgb, var(--sv-surface) 86%, var(--sv-text-faint)); }
+/* Stellar's card wears the spark and the accent — the one language every card now shares */
+.agent-card--stellar { border-color: rgba(124, 196, 255, 0.35); }
+.agent-card--stellar .card-name { color: #7cc4ff; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11.5px; }
+.agent-card .stellar-mark { flex: none; width: 15px; height: 15px; filter: drop-shadow(0 0 6px rgba(124, 196, 255, 0.5)); }
 .card-head { display: flex; align-items: center; gap: 7px; }
 .card-name { font-size: 12.5px; color: var(--sv-text-strong); font-weight: 500; }
 .card-state {
   font-size: 9.5px; padding: 1px 6px; border-radius: 999px;
-  background: #343a45; color: var(--sv-text-faint);
+  background: color-mix(in srgb, var(--sv-text-faint) 18%, transparent); color: var(--sv-text-faint);
 }
 .card-state.running { background: rgba(76,175,80,.16); color: #86d189; }
 .card-state.idle { background: rgba(226,160,63,.16); color: #e2a03f; }
@@ -506,7 +539,7 @@ body {
 }
 .conv-strip-grip:hover { background: var(--sv-border); }
 
-.agent-chat { border-top: 1px solid #333845; padding-top: 8px; display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.agent-chat { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .agent-chat-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sv-blue-deep); padding: 0 2px 6px; }
 .cooking { flex: 1; color: var(--sv-text-muted); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: cook 1.6s ease-in-out infinite; }
 @keyframes cook { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
@@ -529,22 +562,6 @@ body {
 .agent-chat-body sv-agent-chat { height: 100%; }
 .agent-chat-body--loading { display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--sv-text-muted); }
 
-/* STELLAR'S DOOR — the panel's headliner. The browser's own agent, one press in. */
-.stellar-hero {
-  display: flex; align-items: center; gap: 8px;
-  padding: 10px 12px; margin: 2px 0 8px;
-  border-radius: 10px; cursor: pointer;
-  background: rgba(18, 26, 38, 0.6);
-  border: 1px solid rgba(124, 196, 255, 0.22);
-}
-.stellar-hero:hover { border-color: rgba(124, 196, 255, 0.5); }
-.stellar-hero .stellar-mark { flex: none; filter: drop-shadow(0 0 10px rgba(124, 196, 255, 0.55)); }
-.stellar-hero-name { font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; font-size: 11.5px; color: #7cc4ff; }
-.stellar-hero-sub { flex: 1; min-width: 0; font-size: 10.5px; color: var(--sv-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stellar-hero-go { flex: none; font-size: 11px; color: var(--sv-text-faint); }
-.stellar-hero:hover .stellar-hero-go { color: #7cc4ff; }
-html:not(.sv-dark) .stellar-hero { background: rgba(252, 253, 255, 0.65); border-color: rgba(19, 93, 137, 0.3); }
-html:not(.sv-dark) .stellar-hero-name { color: #135d89; }
 .agent-feed { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 2px; }
 /* SystemView's chat colours: the user is the green bubble with the corner tail;
    the bot is a quiet surface row. */

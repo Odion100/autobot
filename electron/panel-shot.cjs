@@ -20,7 +20,7 @@ app.whenReady().then(async () => {
   ];
   ipcMain.handle("tabs", (_e, action) => {
     if (action === "state")
-      return { tabs: [], apps: [], sets: [], activeId: null, activeSet: 0, agentsOpen: true, agentsWidth: PANEL_W, theme: { dark: true, choice: "dark" } };
+      return { tabs: [], apps: [], sets: [], activeId: null, activeSet: 0, agentsOpen: true, agentsWidth: PANEL_W, theme: { dark: process.env.AUTOBOT_PANEL_THEME !== "light", choice: process.env.AUTOBOT_PANEL_THEME || "dark" } };
     return {};
   });
   ipcMain.handle("agent:list", () => [{ key: "stellar:agent", projectCode: "stellar", sessionId: "agent", startedAt: NOW - 120000 }]);
@@ -52,7 +52,14 @@ app.whenReady().then(async () => {
   // (AUTOBOT_PANEL_LIST=1 photographs the LIST view instead: hero + cards, no click)
   let clicked = "NO ROW";
   if (process.env.AUTOBOT_PANEL_LIST === "1") {
+    // the panel auto-opens Stellar now, so the agents view is behind the … door — press it
     await new Promise((r) => setTimeout(r, 2500));
+    await win.webContents.executeJavaScript(`(() => {
+      const b = [...document.querySelectorAll(".agent-iconbtn")].find((x) => /all agents/.test(x.title || ""));
+      if (b) b.click();
+      return !!b;
+    })()`);
+    await new Promise((r) => setTimeout(r, 600));
     const probe = await win.webContents.executeJavaScript(
       `({ column: !!document.querySelector(".agent-column"), hero: !!document.querySelector(".stellar-hero"), body: (document.body.textContent || "").slice(0, 160) })`
     ).catch((e) => ({ err: String(e) }));

@@ -1,0 +1,79 @@
+<!doctype html>
+<!--
+  THE FLOATING CHAT OVER ANY PAGE (d-panel-redesign). A transparent, frameless shell window laid
+  over the page area — the library chat lives here EXACTLY as it lives in SystemView's window:
+  the hovering bot, the rounded panel, self-drag, self-position, the recording ring, all of it.
+  No summon frame, no hosted box, no footprint ceremony — his correction killed those for the
+  chat: "no floating chat in the frame."
+
+  THE PAGE UNDERNEATH STAYS HIS. Empty space forwards every click through (setIgnoreMouseEvents
+  with forward), and the hit-test flips it the moment the pointer crosses anything the chat drew.
+-->
+<html>
+  <head><meta charset="utf-8" /><title>chat overlay</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+      /* height only, never display — a page rule on the tag name would beat :host{display:flex}
+         and collapse the chat (the library's measured consumer mistake). */
+      sv-agent-chat { height: 100%; }
+    </style>
+  </head>
+  <body>
+    <script type="module">
+      const qs = new URLSearchParams(location.search);
+      const pc = qs.get("pc") || "stellar";
+      const sid = qs.get("sid") || "";
+
+      const bridge = window.autobotOverlay;
+
+      // The chat finds its world where every host puts it: the agent door and the mic on
+      // window.systemview. Same adapter shape as the chrome's (agentHostGlobal.js).
+      const a = bridge.agents;
+      window.systemview = {
+        agent: {
+          open: (opts) => a.open(opts),
+          sessions: () => a.list(),
+          killSession: (p, s) => a.kill(`${p}:${s || "agent"}`),
+          transcripts: (p) => a.transcripts(p),
+          transcript: (p, s, o) => a.transcript(p, s, o),
+          defs: () => a.defs(),
+        },
+        dictation: bridge.dictation,
+      };
+
+      await import("./ui/vendor/sv-components/lib.entry.js");
+
+      const el = document.createElement("sv-agent-chat");
+      el.setAttribute("agent", pc);
+      if (sid) el.setAttribute("session", sid);
+      el.setAttribute("open", "true");
+      el.setAttribute("backdrop", "stellar");
+      // seed the bot top-right: the opened panel drops DOWNWARD off the bot (measured twice —
+      // bottom corners clip the conversation past the edge), so high ground is where the whole
+      // assembly lands on screen. From there he drags it wherever he wants.
+      el.setAttribute("x", String(Math.max(16, window.innerWidth - 250)));
+      el.setAttribute("y", "90");
+      const t = bridge.theme();
+      el.setAttribute("theme", t && t.dark === false ? "light" : "dark");
+      bridge.onTheme((n) => el.setAttribute("theme", n && n.dark === false ? "light" : "dark"));
+      document.body.appendChild(el);
+
+      /* THE PASS-THROUGH. The host and its .sv-host wrapper span the whole viewport, so the test
+         is the composed target: html, body, the host tag and the wrapper are EMPTY SPACE — the
+         page below gets those clicks; anything deeper is the chat's own surface and takes them. */
+      const EMPTY = (t2) =>
+        !t2 || t2 === document.documentElement || t2 === document.body ||
+        (t2.tagName && t2.tagName.toLowerCase() === "sv-agent-chat") ||
+        (t2.classList && t2.classList.contains("sv-host"));
+      let ignoring = null;
+      const setIgnore = (v) => { if (v !== ignoring) { ignoring = v; bridge.mouse(v); } };
+      window.addEventListener("mousemove", (e) => {
+        const t2 = e.composedPath ? e.composedPath()[0] : e.target;
+        setIgnore(EMPTY(t2));
+      }, { passive: true, capture: true });
+      setIgnore(true); // born passing through; the first hover over the chat takes it
+
+      window.addEventListener("keydown", (e) => { if (e.key === "Escape") bridge.close(); });
+    </script>
+  </body>
+</html>

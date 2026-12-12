@@ -1180,7 +1180,14 @@ function AgentsPanel({ width, dark }) {
   };
   useEffect(() => () => { micRef.current?.cancel(); }, []);
   const [resumable, setResumable] = useState([]);
-  const [current, setCurrent] = useState(null); // { projectCode, tr }
+  const [current, setCurrent] = useState(null); // { projectCode, sessionId, tr }
+  // THE REDESIGN (d-panel-redesign, his correction after the first pass kept the old panel): the
+  // panel is built AROUND the chat. One slim bar of agent chips; the chat full-bleed below it;
+  // the management cards behind the ⋯ door instead of being the front page. `manage` is that
+  // door. The panel OPENS TO STELLAR — "open up the side panel to Stellar and it navigates for
+  // you" — so an empty panel auto-joins her once the lists land, exactly once.
+  const [manage, setManage] = useState(false);
+  const autoOpenedRef = useRef(false);
   const [feed, setFeed] = useState([]); // RFC-048 events for the current session
   const [draft, setDraft] = useState("");
   const feedRef = React.useRef(null);
@@ -1263,6 +1270,7 @@ function AgentsPanel({ width, dark }) {
     // main's `${projectCode}:${sessionId}`; a row that named no session got the default ("agent").
     const sid = tr.key && tr.key.startsWith(`${projectCode}:`) ? tr.key.slice(projectCode.length + 1) : sessionId || "agent";
     setCurrent({ projectCode, sessionId: sid, tr });
+    setManage(false); // opening a conversation IS leaving the agents view
     stickRef.current = true;
     setFeed(tr.initialEvents || []);
     offRef.current = tr.onEvent((ev) => setFeed((es) => [...es.slice(-600), ev]));
@@ -1276,9 +1284,26 @@ function AgentsPanel({ width, dark }) {
   useEffect(() => {
     try {
       const last = JSON.parse(localStorage.getItem("agent:last") || "null");
-      if (last?.projectCode && last?.sessionId) attach(last.projectCode, last.sessionId);
+      if (last?.projectCode && last?.sessionId) {
+        autoOpenedRef.current = true;
+        attach(last.projectCode, last.sessionId);
+      }
     } catch {}
   }, []);
+
+  // THE PANEL OPENS TO STELLAR — "open up the side panel to Stellar and it navigates for you".
+  // With no conversation to walk back into, the panel joins her the moment the lists land: her
+  // live session if one runs, else her definition. Once per mount; leaving afterwards stays left.
+  useEffect(() => {
+    if (autoOpenedRef.current || current) return;
+    const run = [...live, ...resumable].find((s) => s.projectCode === "stellar");
+    const def = defs.find((d) => d.projectCode === "stellar" || d.id === "stellar");
+    if (!run && !def) return;
+    autoOpenedRef.current = true;
+    if (run) attach(run.projectCode, run.sessionId, null, run.agentId);
+    else attach(def.projectCode || "stellar", `${def.id}-${Date.now().toString(36)}`, null, def.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, resumable, defs, current]);
 
   const taRef = React.useRef(null);
   useEffect(() => {
@@ -1319,7 +1344,12 @@ function AgentsPanel({ width, dark }) {
   };
 
   useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape") detach(); };
+    // Esc leaves the conversation for the agents view — the session keeps running.
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      if (current) { detach(); setManage(true); }
+      else setManage(false);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
@@ -1528,7 +1558,13 @@ function AgentsPanel({ width, dark }) {
     });
   }
   const RANK = { running: 0, idle: 1, defined: 2, saved: 3 };
-  agentList.sort((a, b) => (RANK[a.state] - RANK[b.state]) || (b.lastActive - a.lastActive));
+  // Stellar first, always — the browser's own agent headlines; everyone else by state then recency.
+  agentList.sort(
+    (a, b) =>
+      (a.projectCode === "stellar" ? -1 : 0) - (b.projectCode === "stellar" ? -1 : 0) ||
+      RANK[a.state] - RANK[b.state] ||
+      b.lastActive - a.lastActive
+  );
 
   // the strip above the chat rides the SAME list — one derivation, two places
   const convs = agentList.map((a) => ({
@@ -1570,31 +1606,71 @@ function AgentsPanel({ width, dark }) {
         onDoubleClick={resetResize}
         title="drag to resize · double-click to reset"
       />
-      <div className="agent-panel-title">
-        agents
-        <span className="agent-panel-sub">{live.length ? `${live.length} running` : "none running"}</span>
-        <span className="spacer" />
-        <span
-          className="agent-setup"
+      {/* ONE SLIM BAR — the only chrome the panel keeps (the redesign: the panel fits the chat,
+          never the reverse). Chips switch the conversation; ⋯ opens the agents view; ↗ floats the
+          chat over the page; ⚙ is setup. Everything else the old panel wore is gone. */}
+      <div className="agent-bar">
+        <span className="agent-bar-chips">
+          <button
+            type="button"
+            className={`agent-chip agent-chip--stellar${current && current.projectCode === "stellar" && !manage ? " on" : ""}`}
+            title="Stellar — the browser's agent. Ask, and she navigates."
+            onClick={() => { setManage(false); openStellar(); }}
+          >
+            <StellarMark />
+            <span className="agent-chip-name">Stellar</span>
+          </button>
+          {[...live, ...resumable]
+            .filter((s) => s.projectCode !== "stellar")
+            .slice(0, 8)
+            .map((s) => {
+              const on = !manage && current && current.tr && current.tr.key === s.key;
+              const isLive = live.some((l) => l.key === s.key);
+              return (
+                <button
+                  type="button"
+                  key={s.key}
+                  className={`agent-chip${on ? " on" : ""}`}
+                  title={`${s.projectCode}${isLive ? " — running" : " — idle"}`}
+                  onClick={() => { setManage(false); attach(s.projectCode, s.sessionId, null, s.agentId); }}
+                >
+                  <span className={`agent-chip-dot${isLive ? " live" : ""}`} />
+                  <span className="agent-chip-name">{aboutOf(s) || s.projectCode}</span>
+                </button>
+              );
+            })}
+        </span>
+        <button
+          type="button"
+          className={`agent-iconbtn${manage ? " on" : ""}`}
+          title="all agents — open, start, manage"
+          onClick={() => setManage((m) => !m)}
+        >⋯</button>
+        {current && !manage && (
+          <button
+            className="agent-iconbtn"
+            title="float over the page — the panel lets it go"
+            onClick={async () => {
+              const r = await window.autobot.tabs("floatChat", {
+                projectCode: current.projectCode,
+                sessionId: current.sessionId,
+              });
+              if (!r || r.ok !== false) { detach(); setManage(true); }
+            }}
+          >↗</button>
+        )}
+        <button
+          className="agent-iconbtn"
           title="setup — sign-in, keys, projects"
           onClick={() => window.autobot.tabs("openSetup", {})}
-        >⚙</span>
+        >⚙</button>
       </div>
 
-          {!current && <div className="agent-sessions">
-            {/* STELLAR HEADLINES (d-panel-redesign): the browser's own agent, the higher-level
-                one — "open up the side panel to Stellar and it navigates for you". One press in. */}
-            <div className="stellar-hero" onClick={openStellar}
-                 title="Stellar — the browser's agent. Ask, and she navigates for you.">
-              <StellarMark />
-              <span className="stellar-hero-name">Stellar</span>
-              <span className="stellar-hero-sub">the browser&rsquo;s agent — ask, she navigates</span>
-              <span className="stellar-hero-go">open ▸</span>
-            </div>
-            {/* ONE LIST — every agent, whatever state it is in. Sections used to
-                split "conversations" from "runs" from "definitions", which put
-                six real agents under three headings and left the heading called
-                "agents" empty. State is a dot and a word, not a category. */}
+          {(manage || !current) && <div className="agent-sessions">
+            {/* ONE LIST, ONE LANGUAGE — every agent wears the same block the Stellar hero wore
+                (his correction: "converge to the stellar thing for everybody"), Stellar pinned
+                first with the spark, never listed twice. State is a dot and a word, not a
+                category. */}
             <div className="agent-section-label">
               agents
               <span className="agent-section-note">{agentList.filter((a) => a.state === "running").length} running · {agentList.length} total</span>
@@ -1613,13 +1689,14 @@ function AgentsPanel({ width, dark }) {
               const active = a.worklist?.find((i) => i.state === "active");
               const done = a.worklist?.filter((i) => i.state === "done").length || 0;
               return (
-                <div key={a.id} className={`agent-card${isFull ? " full" : ""}${current?.tr?.key === a.id ? " current" : ""}`}>
+                <div key={a.id} className={`agent-card${a.projectCode === "stellar" ? " agent-card--stellar" : ""}${isFull ? " full" : ""}${current?.tr?.key === a.id ? " current" : ""}`}>
                   {/* THE HEAD. The card does NOT open a conversation — his call:
                       "I don't want to click into the conversation in the row, I
                       want to click an icon." So the whole card is safe to touch,
                       read and manage; only ▸ enters. */}
                   <div className="card-head">
                     <span className={`agent-state ${a.state === "running" ? "on" : a.state === "idle" ? "sticky" : a.state === "defined" ? "def" : ""}`} />
+                    {a.projectCode === "stellar" && <StellarMark />}
                     <span className="card-name">{a.name}</span>
                     <span className={`card-state ${a.state}`}>{a.state}</span>
                     <span className="spacer" />
@@ -1730,88 +1807,11 @@ function AgentsPanel({ width, dark }) {
             </div>
           </div>}
 
-          {current && (
+          {!manage && current && (
             <div className="agent-chat">
-              {/* THE OTHER CONVERSATIONS, WITHOUT LEAVING THIS ONE. Collapsed it is one
-                  scrollable row; open it wraps and the height drags. Clicking a chip
-                  swaps the view in place — the session you came from keeps running,
-                  exactly as it does behind the back button. */}
-              <div className={`conv-strip${stripOpen ? " open" : ""}`}>
-                <div className="conv-strip-rows" style={stripOpen ? { height: stripH } : undefined}>
-                  {convs.map((c) => (
-                    <span
-                      key={c.id}
-                      className={`conv-chip${isCurrentConv(c) ? " on" : ""}${c.live ? " live" : c.disk ? " disk" : " sticky"}`}
-                      title={`${c.projectCode}${c.disk ? " — saved conversation" : c.live ? " — running" : " — idle"}\nclick to switch; this one keeps running`}
-                      onClick={() => { if (!isCurrentConv(c)) attach(c.projectCode, c.sessionId, c.resume); }}
-                    >
-                      <span className={`agent-state ${c.live ? "on" : c.disk ? "" : "sticky"}`} />
-                      {c.label}
-                    </span>
-                  ))}
-                  <span
-                    className="conv-chip new"
-                    title="start another conversation"
-                    onClick={() => attach("browser", `chat-${Date.now().toString(36)}`)}
-                  >+ new</span>
-                </div>
-                <button
-                  className="conv-strip-more"
-                  title={stripOpen ? "show fewer" : `show all ${convs.length} conversations`}
-                  onClick={toggleStrip}
-                >{stripOpen ? "⌃" : "⌄"}{!stripOpen && convs.length > 1 ? <span className="conv-count">{convs.length}</span> : null}</button>
-                {stripOpen && (
-                  <div
-                    className="conv-strip-grip"
-                    title="drag to show more"
-                    onPointerDown={startStripResize}
-                    onPointerMove={moveStripResize}
-                    onPointerUp={endStripResize}
-                  />
-                )}
-              </div>
-              <div className="agent-chat-head">
-                <button className="chat-back" title="back to the list — the session keeps running (Esc)" onClick={detach}>←</button>
-                <span>{current.projectCode}</span>
-                <span className="agent-cwd" title="where this session lives">{(([...live, ...resumable].find((l) => l.key === current.tr.key) || {}).cwd || "").replace(/^\/Users\/[^/]+/, "~")}</span>
-                <span className="spacer" />
-                {/* PULL IT OUT — SystemView's codebase-panel gesture, here: the chat leaves the
-                    panel and floats over the page (the shell overlay / in-page summon), and while
-                    it floats the panel doesn't hold it — the list comes back. Same session,
-                    another view. */}
-                <button
-                  className="chat-float"
-                  title="float over the page — the panel lets it go"
-                  onClick={async () => {
-                    const r = await window.autobot.tabs("floatChat", {
-                      projectCode: current.projectCode,
-                      sessionId: current.sessionId,
-                    });
-                    if (!r || r.ok !== false) detach();
-                  }}
-                >↗</button>
-                {/* SAVE AS AGENT — the authoring path that isn't a blank form
-                    (RFC-003 §4). The run already knows where it lives and how it
-                    is gated; he supplies the name and, later, the assignment.
-                    The model pick, the fullness meter, compaction and interrupt all left this row:
-                    the SystemView chat below carries its own — one chrome, the chat's. */}
-                <button
-                  className="save-agent"
-                  title="save this conversation's setup as an agent you can run again"
-                  onClick={async () => {
-                    const name = prompt("Name this agent", current.projectCode);
-                    if (!name) return;
-                    await window.autobot.agents.defFromSession(current.tr.key, { name });
-                    refresh();
-                  }}
-                >save as agent</button>
-              </div>
-              {/* THE CONVERSATION IS THE SYSTEMVIEW CHAT, EMBEDDED — a panel is a host that has
-                  already decided where the chat lives, so the chat fills this space (his
-                  correction: "the embedded chat goes in here… the floating chat floats above the
-                  page, not in here at all"). The sky is THE CHAT'S own background and travels
-                  with it, floating or embedded — backdrop="stellar", and every agent's chat here
-                  wears it ("everyone can get this background"). Joined to the row he clicked. */}
+              {/* THE CHAT, FULL-BLEED — the panel's whole reason. No strip, no second header, no
+                  padding: the chat keeps its own shape and its own chrome, and the panel serves
+                  it (his correction: the panel fits the chat, never the reverse). */}
               {svReady ? (
                 <div className="agent-chat-body">
                   <sv-agent-chat

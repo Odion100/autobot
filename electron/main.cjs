@@ -449,7 +449,66 @@ function layout() {
     else if (t.id === warmId) { t.view.setVisible(true); t.view.setBounds(WARM); }
     else t.view.setVisible(false);
   }
+  syncOverlayChats();
 }
+
+// ── THE FLOATING CHAT OVER THE PAGE (d-panel-redesign) ───────────────────────────────────────
+// His ruling ended the frame path for the chat: "no floating chat in the frame." The chat floats
+// in a TRANSPARENT, FRAMELESS shell window laid over the page area — the library component
+// UNCHANGED, hovering bot and rounded panel and self-drag intact, exactly as it behaves in
+// SystemView's own window. The page below keeps its clicks: the overlay is born pass-through
+// (setIgnoreMouseEvents + forward) and only takes the pointer while it is over something the
+// chat drew (the page hit-tests itself and says so over overlaychat:mouse).
+//
+// LIFECYCLE, per d-overlay-lifecycle: tab-bound — hidden off its tab, closed with its tab, one
+// per tab. It deliberately SURVIVES navigation: the conversation is not about the page under it.
+const overlayChats = new Map(); // tabId -> BrowserWindow
+function overlayChatBounds() {
+  const cb = win.getContentBounds();
+  const r = activeRect();
+  return { x: Math.round(cb.x + r.x), y: Math.round(cb.y + r.y), width: Math.round(r.width), height: Math.round(r.height) };
+}
+function syncOverlayChats() {
+  if (!win || win.isDestroyed()) return;
+  for (const [tid, bw] of [...overlayChats]) {
+    if (!bw || bw.isDestroyed()) { overlayChats.delete(tid); continue; }
+    if (tid === activeId) {
+      bw.setBounds(overlayChatBounds());
+      if (!bw.isVisible()) bw.showInactive();
+    } else if (bw.isVisible()) bw.hide();
+  }
+}
+function openFloatingChat(tabId, { projectCode, sessionId } = {}) {
+  if (!win) return { ok: false, why: "no window" };
+  const existing = overlayChats.get(tabId);
+  if (existing && !existing.isDestroyed()) { existing.showInactive(); return { ok: true, existing: true }; }
+  const bw = new BrowserWindow({
+    parent: win,
+    frame: false,
+    transparent: true,
+    hasShadow: false,
+    resizable: false,
+    show: false,
+    skipTaskbar: true,
+    webPreferences: { preload: path.join(__dirname, "overlay-chat-preload.cjs"), contextIsolation: true, sandbox: false },
+  });
+  bw.setBounds(overlayChatBounds());
+  bw.setIgnoreMouseEvents(true, { forward: true });
+  const search = `pc=${encodeURIComponent(projectCode || "stellar")}${sessionId ? `&sid=${encodeURIComponent(sessionId)}` : ""}`;
+  bw.loadFile(path.join(__dirname, "overlay-chat.html"), { search });
+  bw.once("ready-to-show", () => { if (tabId === activeId && !bw.isDestroyed()) bw.showInactive(); });
+  bw.on("closed", () => { if (overlayChats.get(tabId) === bw) overlayChats.delete(tabId); });
+  overlayChats.set(tabId, bw);
+  return { ok: true };
+}
+ipcMain.on("overlaychat:mouse", (e, ignore) => {
+  for (const bw of overlayChats.values())
+    if (bw && !bw.isDestroyed() && bw.webContents === e.sender) bw.setIgnoreMouseEvents(!!ignore, { forward: true });
+});
+ipcMain.on("overlaychat:close", (e) => {
+  for (const [tid, bw] of [...overlayChats])
+    if (bw && !bw.isDestroyed() && bw.webContents === e.sender) { overlayChats.delete(tid); bw.close(); }
+});
 
 function setActive(id) {
   // SWITCHING HAPPENS INSIDE A PANE. Pressing a chip in the second area changes what THAT area
@@ -579,14 +638,10 @@ function wireContextMenu(wc, ownerTabId = undefined) {
         components: catalogue.list(),
         onAgent: (d) => {
           try {
-            // NOT `embedded`. His correction after using it: he expected "the agent that you can
-            // move around, open up" — the floating, draggable bot — and got a stuck little box in
-            // one corner. `embedded` is documented as "a tight fill that hides the hovering agent,
-            // for a drop-in panel", which is the opposite of a summon: it is for a host that has
-            // already decided where the chat lives. A summon has no such host, so the chat floats
-            // and the user moves it. `open` stays — pulling up the chat should show the chat.
-            const attrs = { agent: d.projectCode || d.id, open: true };
-            summoner.summon(hereTab, { tag: "sv-agent-chat", attrs }, p.x, p.y);
+            // THE FLOATING CHAT, NEVER THE FRAME (his ruling, twice: embedded was "a stuck little
+            // box in one corner", and then "no floating chat in the frame"). Pulling up an agent
+            // opens the transparent overlay — the real floating chat, over whatever page this is.
+            openFloatingChat(hereTab.id, { projectCode: d.projectCode || d.id });
           } catch {}
         },
         onComponent: (c) => {
@@ -910,6 +965,9 @@ function addTab({ url, kind = "web", title = "", appId = null, activate = true, 
 function closeTab(id) {
   const i = tabs.findIndex((t) => t.id === id);
   if (i === -1) return;
+  // a tab's floating chat goes with the tab — the session keeps running; only this view dies
+  const oc = overlayChats.get(id);
+  if (oc && !oc.isDestroyed()) { overlayChats.delete(id); try { oc.close(); } catch {} }
   const [tab] = tabs.splice(i, 1);
   win.contentView.removeChildView(tab.view);
   tab.view.webContents.close();
@@ -1403,20 +1461,10 @@ async function handleTabs(_e, action, payload = {}) {
     // page, in-page where the origin declared the library). The panel shows the list again; the
     // session is untouched — the float is another view of the same conversation.
     case "floatChat": {
-      const t = tabs.find((x) => x.id === activeId);
-      if (!t || !summoner) return { ok: false, why: "no page to float over" };
-      const attrs = {
-        agent: payload && payload.projectCode,
-        open: true,
-        backdrop: "stellar",
-        ...(payload && payload.sessionId ? { session: payload.sessionId } : {}),
-      };
-      try {
-        const r = summoner.summon(t, { tag: "sv-agent-chat", attrs }, 120, 120);
-        return r && typeof r.then === "function" ? r : { ok: true };
-      } catch (e) {
-        return { ok: false, why: String((e && e.message) || e) };
-      }
+      // NOT a summon — the chat never rides the frame machinery (his ruling: "no floating chat
+      // in the frame"). It floats in its own transparent overlay window, the component unchanged.
+      if (activeId == null) return { ok: false, why: "no page to float over" };
+      return openFloatingChat(activeId, payload || {});
     }
     // THE ADD/EDIT FORM LIVES IN THE CHROME AND STAYS THE ONLY ONE. The apps page is a renderer
     // in a tab now, so it cannot open a form that is part of the chrome's own tree — it asks, and
