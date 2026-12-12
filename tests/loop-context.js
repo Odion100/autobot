@@ -144,3 +144,29 @@ test("a results-grid page is CAPPED, not enumerated — the block stays small an
   assert.match(block, /116 more content groups|1\d\d more content groups/, "the rest are summarized, not listed");
   assert.match(block, /more — resolve one by intent/, "surplus affordances are summarized, not listed");
 });
+
+// THE PROCEDURE'S STANDING TEXT (his design 2026-12-12) — a skill whose document carries a
+// `## Loop context` section rides that text every turn its run is open; closing retires it.
+test("a run whose skill carries a Loop context section stands that text in the loop — and only then", () => {
+  const cfgFor = (source) =>
+    source === "skill:planning"
+      ? { loopNote: "You are in PLANNING mode — converge in the document, capture decisions as they land.", remindAtObjectives: false }
+      : { loopNote: null, remindAtObjectives: false };
+  const runs = [{ source: "skill:planning", items: [] }];
+  const block = loopContext.skillNotes(runs, cfgFor);
+  assert.match(block, /<loop-context type="skill" source="skill:planning">/);
+  assert.match(block, /PLANNING mode/);
+  assert.equal(loopContext.skillNotes([{ source: "skill:other", items: [] }], cfgFor), "", "no section, no block");
+  assert.equal(loopContext.skillNotes([], cfgFor), "", "no open run, nothing standing");
+});
+
+test("runConfig reads the section off the document body — the section existing IS the declaration", () => {
+  const runConfig = require("../electron/agents/runConfig.cjs");
+  const dir = mkdtempSync(path.join(tmpdir(), "loopnote-"));
+  const f = path.join(dir, "SKILL.md");
+  writeFileSync(f, "---\nname: planning\n---\n\n# Planning\n\nbody\n\n## Loop context\n\nYou are in planning mode.\nStay in the document.\n\n## Executing this skill\n\nsteps\n");
+  const cfg = runConfig.configFor("skill:planning", { file: f });
+  assert.equal(cfg.loopNote, "You are in planning mode.\nStay in the document.");
+  writeFileSync(f, "---\nname: planning\n---\n\n# Planning\n\nno section here\n");
+  assert.equal(runConfig.configFor("skill:planning", { file: f }).loopNote, null, "no section, null — the config layer stays quiet");
+});

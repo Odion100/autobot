@@ -30,6 +30,28 @@ const frontMatterOf = (file) => {
   }
 };
 
+// THE STANDING TEXT a procedure carries in its loop (his design 2026-12-12: "if you're in a
+// planning skill, it could always remind you — you're in planning mode, you do this and that").
+// It lives in the document BODY under `## Loop context` — a section, not a front-matter line,
+// because a standing reminder is a paragraph and the worklist panel edits the section in place
+// (the edit surface is the document). The section EXISTING is the declaration; no opt-in key.
+const loopNoteOf = (file) => {
+  try {
+    const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
+    const start = lines.findIndex((l) => /^##\s+Loop context\s*$/i.test(l));
+    if (start < 0) return null;
+    const out = [];
+    for (let i = start + 1; i < lines.length; i++) {
+      if (/^##\s/.test(lines[i])) break; // the next section ends it
+      out.push(lines[i]);
+    }
+    const body = out.join("\n").trim();
+    return body || null;
+  } catch {
+    return null;
+  }
+};
+
 function skillFile(name) {
   try {
     const { resolved } = require("./skillSources.cjs");
@@ -78,10 +100,11 @@ const listOf = (fm, key) => {
 // no definition — the config layer's defaults stand underneath.
 function configFor(source, { file } = {}) {
   const f = file || fileFor(source);
-  if (!f) return { loopContext: null, nudgeIdleMin: null, nudgeCooldownMin: null, nudgeCtxCeilingPct: null, remindAtObjectives: false };
+  if (!f) return { loopContext: null, loopNote: null, nudgeIdleMin: null, nudgeCooldownMin: null, nudgeCtxCeilingPct: null, remindAtObjectives: false };
   const fm = frontMatterOf(f);
   return {
     loopContext: listOf(fm, "loopContext"),
+    loopNote: loopNoteOf(f),
     nudgeIdleMin: intOf(fm, "nudgeIdleMin"),
     nudgeCooldownMin: intOf(fm, "nudgeCooldownMin"),
     // THE CONTEXT CEILING, PER SKILL — the one knob context-maintenance needs. The chaser's default

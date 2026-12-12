@@ -148,6 +148,23 @@ function objectiveReminder(runs, remindConfigFor) {
   return "";
 }
 
+// THE PROCEDURE'S OWN STANDING TEXT (his design 2026-12-12: "if you're in a planning skill, it
+// could always remind you — you're in planning mode, you do this and that"). A skill/job whose
+// document carries a `## Loop context` section rides that text on every turn its run is open —
+// the section EXISTING is the declaration, read through the same runConfig reader as everything
+// else here. Synchronous like the objective reminder: one small file read per open run, no cache
+// to go stale, gone the moment the run closes.
+function skillNotes(runs, cfgFor) {
+  const out = [];
+  for (const r of runs || []) {
+    let cfg = null;
+    try { cfg = cfgFor(r.source); } catch { cfg = null; }
+    if (cfg && cfg.loopNote)
+      out.push(`<loop-context type="skill" source="${r.source}">\n${cfg.loopNote}\n</loop-context>`);
+  }
+  return out.join("\n");
+}
+
 function current(sessionKey, { session, deps } = {}) {
   const d = {
     openRunsFor: (deps && deps.openRunsFor) || worklist.openRunsFor,
@@ -185,15 +202,19 @@ function current(sessionKey, { session, deps } = {}) {
     })();
   }
 
-  // The reminder is live state, never cached — one worklist read, synchronous.
+  // The reminder and the procedure's standing text are live state, never cached — one worklist
+  // read plus one small file read per open run, synchronous.
   let reminder = "";
+  let notes = "";
   try {
-    reminder = objectiveReminder(d.openRunsFor(session || sessionKey), d.remindConfigFor);
+    const runs = d.openRunsFor(session || sessionKey);
+    reminder = objectiveReminder(runs, d.remindConfigFor);
+    notes = skillNotes(runs, d.remindConfigFor);
   } catch {}
 
-  return [entry.block, reminder].filter(Boolean).join("\n");
+  return [entry.block, notes, reminder].filter(Boolean).join("\n");
 }
 
 const _reset = () => _cache.clear();
 
-module.exports = { current, configFor, renderBlock, objectiveReminder, loopContextKey, _reset };
+module.exports = { current, configFor, renderBlock, objectiveReminder, skillNotes, loopContextKey, _reset };
