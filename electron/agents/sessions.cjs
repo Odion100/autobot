@@ -1152,6 +1152,28 @@ function compactionSettingsFor(s) {
   return compaction.resolveFor(override);
 }
 
+// AUTO-COMPACTION STATE ON THE USAGE EVENT (his ask 2026-12-12, renamed to say so the same day):
+// two booleans for the two lines, and DISTANCES so a hook's when-clause owns its own arithmetic —
+// "near" is whatever the hook says ({"pctToAutoCompact":{"lte":5}} = within 5 points of the soft
+// line), never a definition hidden in this file. The distances recompute off whatever the
+// thresholds currently resolve to (per-agent override or global), so no hook ever carries a copy
+// of a setting. OMITTED, not null, when auto-compaction is off or pct is unknown: the matcher's
+// Number(null) is 0, so a null distance would satisfy any lte and fire hooks on a dead state —
+// a missing field goes NaN and matches nothing, which is the truthful answer.
+function autoCompactionFields(pct, cst) {
+  const f = {
+    nearAutoCompaction: pct != null && cst.on && pct >= cst.softPct,
+    autoCompactionImminent: pct != null && cst.on && pct >= cst.hardPct,
+    autoCompactSoftPct: cst.softPct,
+    autoCompactHardPct: cst.hardPct,
+  };
+  if (pct != null && cst.on) {
+    f.pctToAutoCompact = cst.softPct - pct; // points left before the soft line; 0 or negative = at/past it
+    f.pctToForcedCompact = cst.hardPct - pct; // same for the valve
+  }
+  return f;
+}
+
 // Called on every `usage` reading (fireHooks). Tracks the soft-crossing base for the gate, asks
 // compaction.evaluate() what to do, and acts — the only writer of the countdown.
 function maybeCompact(s, pct) {
@@ -2822,10 +2844,7 @@ async function pump(s) {
               contextTokens: s.lastCtxSnapshot,
               contextWindow: win,
               pct: pctNow,
-              nearCompaction: pctNow != null && cst.on && pctNow >= cst.softPct,
-              compactionImminent: pctNow != null && cst.on && pctNow >= cst.hardPct,
-              compactSoftPct: cst.softPct,
-              compactHardPct: cst.hardPct,
+              ...autoCompactionFields(pctNow, cst),
             });
           }
         }
@@ -2910,12 +2929,7 @@ async function pump(s) {
             const w = contextWindowOf(s.model);
             const p = w && s.lastCtxSnapshot ? Math.round((s.lastCtxSnapshot / w) * 100) : null;
             const cst = compactionSettingsFor(s);
-            return {
-              nearCompaction: p != null && cst.on && p >= cst.softPct,
-              compactionImminent: p != null && cst.on && p >= cst.hardPct,
-              compactSoftPct: cst.softPct,
-              compactHardPct: cst.hardPct,
-            };
+            return autoCompactionFields(p, cst);
           })(),
           costUsd: m.total_cost_usd,
           turns: m.num_turns,
@@ -4127,6 +4141,7 @@ function transcriptsFor(cwd, projectCode) {
 }
 
 module.exports = {
+  autoCompactionFields, // test seam: the distance fields are OMITTED (not null) on a dead state
   sendContent, startInjection, postCompactionInjection, // RFC-013 test seams
   sdkOptionsOf, // test seam (G-17): proves every session's options force auto-memory OFF
   composedStamp, skillsStamp, skillMtimes, compositionOf, // test seam: proves which fields staleness watches, and that the hot path is cached
