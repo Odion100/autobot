@@ -285,14 +285,20 @@ const inlineToTag = (line, registered) => {
 };
 
 const toTagAttrs = (pairs, label) => {
+  // REFUSE WHAT THE READER CANNOT READ BACK — the emitter's one law. A `"` ends the value early;
+  // a `<` or `>` inside any attr value makes the whole tag line unreadable to TAG_OPEN (measured
+  // 2026-12-12, the first boot-sweep migration: four lines whose values held `run:<source>`,
+  // `<statement>`, `<Module>.<method>` came out as tags nothing could parse — raw text in his
+  // window). Such lines STAY COLON: honest residue, both spellings parse, nothing is sprung.
+  const UNREADABLE = /["<>]/;
   const parts = [];
   if (label) {
-    if (label.includes('"')) return null;
+    if (UNREADABLE.test(label)) return null;
     parts.push(`label="${label}"`);
   }
   for (const { key, val } of pairs) {
     if (val == null) parts.push(key);
-    else if (val.includes('"')) return null;
+    else if (UNREADABLE.test(val)) return null;
     else parts.push(`${key}="${val}"`);
   }
   return parts.join(" ");
@@ -339,7 +345,7 @@ const fencesToTags = (source, names) => {
       const attrs = toTagAttrs(pairs, "");
       if (attrs == null) continue;
       const lbl = label || "";
-      if (lbl.includes("<")) continue;
+      if (/[<>]/.test(lbl)) continue; // a label the one-line pair form cannot carry — stays colon
       edits.set(
         n,
         lbl
