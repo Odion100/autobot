@@ -108,6 +108,18 @@ function setOne(source, line, key, value) {
   const i = line - 1;
   if (i < 0 || i >= lines.length) return null;
   const row = lines[i];
+  // THE TAG BRANCH GOES FIRST (canonical = tags, his decision 2026-12-12). The colon fallback
+  // below APPENDS a bag to a bagless line — on a tag-form line that is corruption, not a write.
+  // setTagLineAttr answers null for anything that is not a registered tag line, so every colon
+  // line still takes the path it always took.
+  {
+    const tagged = require("./tagGrammar.cjs").setTagLineAttr(row, key, value);
+    if (tagged != null) {
+      if (tagged === row) return null;
+      lines[i] = tagged;
+      return lines.join("\n");
+    }
+  }
   // THE ATTR BAG IS THE BRACES AT THE END OF THE LINE — never the first on it. A claim's label may
   // quote a block (`::claim[Write \`::rfc{id=…}\` …]{id=c8}`), and matching the first braces wrote
   // the told= stamp INTO THE EXAMPLE (measured 2026-10-25, RFC-073 c8/c9). A directive's own
@@ -190,6 +202,10 @@ function writeAttr(absPath, line, pairs) {
  * unquoted; a bare word is ignored.
  */
 function attrsOf(row) {
+  // a TAG line's attributes read through the same grammar module the writer uses — one reader,
+  // whichever spelling the line wears (canonical = tags, his decision 2026-12-12)
+  const tagged = require("./tagGrammar.cjs").tagLineAttrs(row);
+  if (tagged != null) return tagged;
   const braces = findBag(row);
   if (!braces) return {};
   const out = {};

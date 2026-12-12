@@ -151,4 +151,32 @@ console.log("\nwriteAttr — the file door");
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
+console.log("\nthe writer lands on TAG lines — canonical = tags (his decision 2026-12-12)");
+{
+  const w = require("../electron/markdown/write.cjs");
+  // a press on a tag-form claim line lands the mark IN the tag's own grammar
+  const doc = '# t\n<claim id="c1">it holds</claim>\n';
+  const marked = w.setAttr(doc, 2, { state: "met", by: "odion" });
+  assert.strictEqual(marked.split("\n")[1], '<claim id="c1" state="met" by="odion">it holds</claim>');
+  ok("a press on a tag line writes tag attributes — never a colon bag appended to a tag");
+
+  // updating an existing attribute replaces in place; removal removes
+  const updated = w.setAttr(marked, 2, { state: "unchecked" });
+  assert.match(updated.split("\n")[1], /state="unchecked" by="odion"/);
+  const removed = w.setAttr(updated, 2, { by: null });
+  assert.strictEqual(removed.split("\n")[1], '<claim id="c1" state="unchecked">it holds</claim>');
+  ok("update replaces in place, null removes — same contract as the bag writer");
+
+  // the quote rule carries over: a double quote in a value becomes a single quote, never a break
+  const noted = w.setAttr(doc, 2, { note: 'he said "go"' });
+  assert.match(noted.split("\n")[1], /note="he said 'go'"/);
+  ok("a double quote in a value swaps to a single — losing a character's shape beats losing the block");
+
+  // an unregistered tag line is NOT written — it is prose, and the colon fallback must not maul it
+  const prose = "# t\n<widget id=\"w\">x</widget>\n";
+  const untouched = w.setAttr(prose, 2, { state: "met" });
+  assert.match(untouched.split("\n")[1], /^<widget id="w">x<\/widget>\{state=met\}$/);
+  ok("an unregistered tag falls through to the old path — unchanged behaviour, nothing silently new");
+}
+
 console.log(`\n${n} assertions held — the platform's write`);

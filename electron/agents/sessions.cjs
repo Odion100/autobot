@@ -1976,7 +1976,11 @@ async function announceDocument(absPath, opts = {}) {
   // document settles only what is sound and never has lines swallowed.
   try {
     const rawSrc = fs.readFileSync(abs, "utf8");
-    const settled = tagGrammar.tagsToFences(rawSrc);
+    // CANONICAL = TAGS (his decision 2026-12-12). Colon directives stay the accepted writing
+    // shorthand and settle INTO tags; composing through tagsToFences first normalizes a mixed
+    // document in one pass. Lines the inverse cannot carry (a double quote in a bag value) stay
+    // colon — both spellings parse, so a rare mixed line is honest residue, never a jam.
+    const settled = tagGrammar.fencesToTags(tagGrammar.tagsToFences(rawSrc));
     if (settled !== rawSrc) {
       fs.writeFileSync(abs, settled);
       // THE LEDGER — the settle is the ONE moment the system observes tag authoring (the rewrite
@@ -1998,7 +2002,7 @@ async function announceDocument(absPath, opts = {}) {
         emitAmbient({
           kind: "document.settled",
           ...entry,
-          text: `${entry.path} was authored in tag form — ${translated} line${translated === 1 ? "" : "s"} settled to canonical by the watcher${entry.by ? ` (written by ${entry.by})` : ""}`,
+          text: `${entry.path} settled to canonical tags — ${translated} line${translated === 1 ? "" : "s"} rewritten by the watcher${entry.by ? ` (written by ${entry.by})` : ""}`,
         });
       } catch {}
     }
@@ -2245,8 +2249,9 @@ async function markBlock(absPath, line, { state, note } = {}, by = "") {
   // 2026-11-08, marking RFC-076's c19/c20/c22 after folding their proofs in — the door said
   // "nothing to mark" about three claims standing right there. The objective matcher below always
   // accepted its container depths.
-  const isClaim = /^\s*:{2,}\s*claim\b/.test(row);
-  const isObjective = /^\s*:{3,}\s*objective\b/.test(row);
+  // either spelling — canonical is tags (his decision 2026-12-12), colon stays the accepted shorthand
+  const isClaim = /^\s*:{2,}\s*claim\b/.test(row) || /^\s*<claim[\s/>]/.test(row);
+  const isObjective = /^\s*:{3,}\s*objective\b/.test(row) || /^\s*<objective[\s/>]/.test(row);
   if (!isClaim && !isObjective)
     return { ok: false, error: `line ${n} holds no ::claim and no :::objective — nothing to mark` };
   const value = String(state || "").trim();
@@ -2397,7 +2402,9 @@ async function sweepDocuments(opts = {}) {
             continue;
           }
           await announceDocument(abs);
-          sweepMtimes.set(abs, mt);
+          // re-stat AFTER the announce — the settle inside it may have rewritten the file, and a
+          // memo of the pre-settle mtime would re-parse every settled document once per sweep
+          try { sweepMtimes.set(abs, fs.statSync(abs).mtimeMs); } catch { sweepMtimes.set(abs, mt); }
           parsed += 1;
         } catch {}
       }

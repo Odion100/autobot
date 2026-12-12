@@ -355,4 +355,51 @@ const fencesToTags = (source, names) => {
   return lines.map((l, n) => (edits.has(n) ? edits.get(n) : l)).join("\n");
 };
 
-module.exports = { tagsToFences, fencesToTags, NAMES };
+// WRITE ONE ATTRIBUTE ONTO A TAG LINE — the press writer's door into the stored form. With the
+// canonical flipped to tags (his decision 2026-12-12), the one consumer that WRITES raw lines
+// (write.cjs setOne — presses, marks, told= stamps) meets tag-form lines on disk; this is the
+// grammar knowledge it borrows rather than growing a second dialect of its own. Returns the
+// rebuilt line, or null when the row is not a registered tag line (the caller then takes its
+// colon path — order matters there: the colon fallback APPENDS a bag to any line, which on a tag
+// line would be corruption, so the tag attempt goes first).
+// value null = remove the attribute. A double quote in a value swaps to a single quote — HTML
+// attributes have no escape in this grammar either, and losing a character's shape beats losing
+// the block (the same rule the bag writer lives by).
+const TAG_WRITE = /^(\s*)<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)\s*(\/?)>(.*)$/;
+
+const setTagLineAttr = (row, key, value, names) => {
+  const line = String(row == null ? "" : row);
+  const m = line.match(TAG_WRITE);
+  if (!m) return null;
+  const indent = m[1], name = m[2], attrsRaw = m[3], selfClose = m[4], rest = m[5];
+  if (!new Set(names || NAMES).has(name)) return null;
+  const pairs = parseTagAttrs(attrsRaw);
+  if (!pairs) return null;
+  let next;
+  if (value == null) {
+    next = pairs.filter((p) => p.key !== key);
+    if (next.length === pairs.length) return null; // nothing to remove — a real no-change answer
+  } else {
+    const safe = String(value).replace(/"/g, "'");
+    let replaced = false;
+    next = pairs.map((p) => (p.key === key ? ((replaced = true), { key, val: safe }) : p));
+    if (!replaced) next.push({ key, val: safe });
+  }
+  const attrs = next.map((p) => (p.val == null ? p.key : `${p.key}="${p.val}"`)).join(" ");
+  return `${indent}<${name}${attrs ? ` ${attrs}` : ""}${selfClose ? "/" : ""}>${rest}`;
+};
+
+// READ a tag line's attributes back as a plain object — setTagLineAttr's reading half, for the
+// callers (the mark door) that must know what a line already says before deciding what the write
+// means. Null when the row is not a registered tag line; values come back unquoted.
+const tagLineAttrs = (row, names) => {
+  const m = String(row == null ? "" : row).match(TAG_WRITE);
+  if (!m || !new Set(names || NAMES).has(m[2])) return null;
+  const pairs = parseTagAttrs(m[3]);
+  if (!pairs) return null;
+  const out = {};
+  for (const p of pairs) if (p.val != null) out[p.key] = p.val;
+  return out;
+};
+
+module.exports = { tagsToFences, fencesToTags, setTagLineAttr, tagLineAttrs, NAMES };

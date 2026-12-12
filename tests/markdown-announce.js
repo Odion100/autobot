@@ -78,7 +78,7 @@ console.log("\nthe writer is stamped, never woken");
   events.length = 0;
   const r = await sessions.announceDocument(file, { by: "buapi" });
   assert.strictEqual(r.fired, 1);
-  assert.match(fs.readFileSync(file, "utf8").split("\n")[5], /told=buapi/);
+  assert.match(fs.readFileSync(file, "utf8").split("\n")[5], /told="?buapi"?/); // canonical=tags: the stamp lands in tag spelling
   ok("the writer's own parse stamps it told — its tool call put the answer there (c31)");
 
   events.length = 0;
@@ -204,7 +204,7 @@ console.log("\nthe gate — a plain member's fires wait for the press");
   ].join("\n"));
   const w = await sessions.announceDocument(byWriter, { by: "buapi" });
   assert.ok(w.ok && w.fired === 1);
-  assert.match(fs.readFileSync(byWriter, "utf8"), /told=buapi/);
+  assert.match(fs.readFileSync(byWriter, "utf8"), /told="?buapi"?/);
   ok("the writer's own parse stamps a HELD member told — its tool call put the answer there (c31 crosses the gate)");
 }
 
@@ -266,20 +266,20 @@ console.log("\nmarkBlock — the agent's door, with its rules");
 
   const bare = await sessions.markBlock(doc, 6, { state: "met" }, "buapi");
   assert.ok(!bare.ok && /refused: a claim marked without note=/.test(bare.error));
-  assert.ok(!/state=met/.test(fs.readFileSync(doc, "utf8")));
+  assert.ok(!/state="?met"?/.test(fs.readFileSync(doc, "utf8")));
   ok("a claim mark without note= is REFUSED by the verb, and nothing was written (c35)");
 
   events.length = 0;
   const marked = await sessions.markBlock(doc, 6, { state: "met", note: "ran it; saw the row" }, "buapi");
   assert.ok(marked.ok && marked.marked === "claim");
   const line6 = fs.readFileSync(doc, "utf8").split("\n")[5];
-  assert.match(line6, /state=met by=buapi at=\d+ note="ran it; saw the row"/);
-  assert.match(line6, /told=buapi/);
+  assert.match(line6, /state="?met"? by="?buapi"? at="?\d+"? note=.ran it; saw the row./);
+  assert.match(line6, /told="?buapi"?/);
   ok("a proper mark lands state= by=<caller> at= note= in ONE write, and the fire stamped the writer told (c35)");
 
   const obj = await sessions.markBlock(doc, 8, { state: "done" }, "buapi");
   assert.ok(obj.ok && obj.marked === "objective");
-  assert.match(fs.readFileSync(doc, "utf8").split("\n")[7], /state=done/);
+  assert.match(fs.readFileSync(doc, "utf8").split("\n")[7], /state="?done"?/); // canonical=tags
   ok("an objective moves through the same door — the move IS the announcement");
 
   // A NEW MARK CLEARS THE RECEIPT — told= is per-decision, not per-block. Without this, whoever
@@ -288,8 +288,8 @@ console.log("\nmarkBlock — the agent's door, with its rules");
   const remark = await sessions.markBlock(doc, 6, { state: "unmet", note: "it regressed" }, "systemview");
   assert.ok(remark.ok);
   const reline = fs.readFileSync(doc, "utf8").split("\n")[5];
-  assert.match(reline, /state=unmet/);
-  assert.ok(!/told=buapi/.test(reline), "the old audience is owed the NEW decision");
+  assert.match(reline, /state="?unmet"?/);
+  assert.ok(!/told="?buapi"?/.test(reline), "the old audience is owed the NEW decision");
   ok("re-marking clears told= — whoever heard the old state is owed the new one (the receipt is per-decision)");
 
   const prose = await sessions.markBlock(doc, 2, { state: "met", note: "x" }, "buapi");
@@ -316,7 +316,7 @@ console.log("\nmarkBlock — the agent's door, with its rules");
   await sessions.announceDocument(grown);
   const container = await sessions.markBlock(grown, 6, { state: "met", note: "ran it; saw it" }, "buapi");
   assert.ok(container.ok && container.marked === "claim", container.error || "");
-  assert.match(fs.readFileSync(grown, "utf8").split("\n")[5], /state=met by=buapi/);
+  assert.match(fs.readFileSync(grown, "utf8").split("\n")[5], /state="?met"? by="?buapi"?/);
   ok("a ::::claim container marks through the same door — growing the proof fold cannot kill the verb");
 
   // A REVIEWER AGREEING MUST NOT EAT THE MARKER'S WORDS. by= is a |-list and the press treats a
@@ -339,9 +339,9 @@ console.log("\nmarkBlock — the agent's door, with its rules");
   assert.ok(cs.ok && cs.countersigned === true, cs.error || "the agreement was not read as a countersign");
   assert.equal(cs.by, "buapi|autobot");
   const after = fs.readFileSync(signed, "utf8").split("\n")[5];
-  assert.match(after, /by=buapi\|autobot/);
+  assert.match(after, /by="?buapi\|autobot"?/);
   assert.equal(
-    after.replace("by=buapi|autobot", "by=buapi"),
+    after.replace('by="buapi|autobot"', 'by="buapi"').replace("by=buapi|autobot", "by=buapi"),
     before,
     "a countersign moves the by= list and NOTHING else — not at=, not note=, not told=",
   );
@@ -370,7 +370,7 @@ console.log("\nmarkBlock — the agent's door, with its rules");
   assert.ok(mark, "the mark tool composes its answer from the door's result");
   for (const field of ["countersigned", "already", "noteNotWritten", "fired"])
     assert.ok(new RegExp(`r\\.${field}`).test(mark[0]), `the mark tool says r.${field} rather than discarding it`);
-  assert.ok(/note="ran it; saw state=met in the row"/.test(fs.readFileSync(signed, "utf8").split("\n")[5]));
+  assert.ok(/note=.ran it; saw state=met in the row./.test(fs.readFileSync(signed, "utf8").split("\n")[5]));
   ok("a note passed WITH a countersign is neither written nor silently dropped — the door says whose account stands and where to put yours");
 
   // A FLIP NEVER EATS A SIGNATURE — the press stashes the outgoing state's signers and restores
@@ -379,9 +379,9 @@ console.log("\nmarkBlock — the agent's door, with its rules");
   const flipped = await sessions.markBlock(signed, 6, { state: "unmet", note: "it regressed under me" }, "systemview");
   assert.ok(flipped.ok && !flipped.countersigned, flipped.error || "");
   const fline = fs.readFileSync(signed, "utf8").split("\n")[5];
-  assert.match(fline, /state=unmet/);
-  assert.match(fline, /by=systemview\b/);
-  assert.match(fline, /metBy=buapi\|autobot/);
+  assert.match(fline, /state="?unmet"?/);
+  assert.match(fline, /by="?systemview\b/);
+  assert.match(fline, /metBy="?buapi\|autobot"?/);
   assert.match(fline, /note="it regressed under me"/);
   assert.ok(!/told=/.test(fline), "a flip is a new decision — the receipt clears");
   ok("a FLIP stashes the outgoing state's signers in metBy= and stands under the flipper's name alone — the mark moves, the signatures are kept");
@@ -389,8 +389,8 @@ console.log("\nmarkBlock — the agent's door, with its rules");
   const back = await sessions.markBlock(signed, 6, { state: "met", note: "fixed, and I watched it pass" }, "systemview");
   assert.ok(back.ok && !back.countersigned, back.error || "");
   const bline = fs.readFileSync(signed, "utf8").split("\n")[5];
-  assert.match(bline, /state=met/);
-  assert.match(bline, /by=buapi\|autobot\|systemview/);
+  assert.match(bline, /state="?met"?/);
+  assert.match(bline, /by="?buapi\|autobot\|systemview"?/);
   assert.ok(!/metBy=/.test(bline), "the stash emptied into by= — leaving it would double every name");
   assert.ok(!/unmetBy=/.test(bline), "the only unmet signature was the caller's own — stashing yourself is not a signature to keep");
   ok("flipping BACK restores the stashed signatures into by= and clears the stash — buapi and autobot never signed anything twice and never lost their names");
