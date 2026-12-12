@@ -127,6 +127,17 @@ mcp.schema("Automation", {
     },
     required: [],
   },
+  find: {
+    description:
+      "Search the page's own WORDS — by meaning or exact match. Returns a catalog of ranked hits, each carrying its " +
+      "element and container (type, selector, subSelector), so a text hit is a selection you can act on. The top hit " +
+      "lights up on the live page when the eye is on.",
+    input: {
+      query: { type: "string", description: "what you are looking for, in words" },
+      k: { type: "number", description: "how many hits (default 5)" },
+    },
+    required: ["query"],
+  },
   screenshot: {
     description: "Photograph the driven page — the whole viewport, { fullPage: true }, or one { selector }. Returns the file path.",
     input: { fullPage: { type: "boolean" }, selector: { type: "string" }, path: { type: "string" } },
@@ -239,6 +250,7 @@ mcp.serve("autobot-mcp", {
     "Automation.read",
     "Automation.identify",
     "Automation.resolve",
+    "Automation.find",
     "Automation.screenshot",
     "Automation.domainContext",
     "Automation.eye",

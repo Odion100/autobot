@@ -417,6 +417,33 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
       };
     },
 
+    // THE AGENT'S SEARCH OF THE PAGE (d-page-rag) — the page's words, chunked with provenance,
+    // searched by meaning or exact match. Returns a CATALOG on purpose: "it brings back a catalog
+    // of selections — it makes it more likely that the agent can find exactly which one was the
+    // match." Every hit carries its element AND its container, so a text hit is a selection the
+    // next verb can act on — find → act → save, one motion. The top hit is lit on the live page
+    // when the eye is on: type a meaning, watch the element light up.
+    async find({ query, k = 5 } = {}) {
+      if (!query) throw new Error("engine.find: { query } is required — what you are looking for, in words");
+      const d = ensureDriver();
+      const url = d.url();
+      if (!url) throw new Error("engine.find: no page to search — goto(url) first");
+      const { default: memory } = await import("./memory/index.js");
+      const { searchChunks } = await import("./pageText.js");
+      const domain = memory.parseDomain(url);
+      const containers = await d.readDom({ mode: "containers" });
+      const chunks = await d.readDom({ mode: "chunks", containers });
+      const hits = await searchChunks(domain, chunks, query, { k });
+      if (hits[0]) {
+        try {
+          await d.scroll({ selector: hits[0].selector });
+        } catch {}
+        await drawEye(hits[0].selector, "find", { containerSelector: hits[0].container, query });
+      }
+      state.lastAction = { verb: "find", query };
+      return { query, domain, chunks: chunks.length, hits };
+    },
+
     // The resolve path exposed directly — learn or preload a page. One path, two entries.
     async identify(options = {}) {
       if (!resolver || typeof resolver.identify !== "function")

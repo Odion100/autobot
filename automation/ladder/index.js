@@ -1,6 +1,6 @@
 // RFC-084 slice 4 — the resolution ladder: intent → element, cheapest first.
 //
-//   memory → container-isolate → structural → vision (last resort)
+//   memory → container-isolate → structural → page text → vision (last resort)
 //
 // Every rung REPORTS itself: a resolution says which rung answered (the eye overlay and the
 // specs read that), and a miss carries the trail of what each rung tried. The thresholds are
@@ -12,6 +12,7 @@
 // container + subSelector + anchors triple — static containers are trusted without re-search,
 // dynamic ones re-resolve and SELF-HEAL through whichever anchors still match.
 import memoryDefault from "../memory/index.js";
+import { searchChunks } from "../pageText.js";
 
 const describe = ({ container, item, intent } = {}) =>
   [container, item || intent].filter(Boolean).join(" → ");
@@ -318,6 +319,41 @@ export function createLadder({
     return null;
   };
 
+  // ---- rung 4: page text — what the page SAYS, searched with provenance (d-page-rag) ----
+  // Intent phrased nothing like the markup's structure is caught by the page's own words: "the
+  // thing about returns" hits the refund paragraph, and the paragraph's chunk knows its element
+  // and container. An interactive hit IS the answer; a CONTENT hit found the PLACE — the
+  // actionable element is resolved inside that chunk's own container, never page-wide.
+  const tryPageText = async (driver, domain, target, trail) => {
+    const containers = await driver.readDom({ mode: "containers" });
+    const chunks = await driver.readDom({ mode: "chunks", containers });
+    if (!chunks || !chunks.length) return null;
+    const query = describe(target);
+    const found = await searchChunks(domain, chunks, query, {
+      k: 5,
+      search: (d, items, q, k) => memory.searchLive(d, items, q, k),
+    });
+    trail.push({ rung: "pageText", chunks: chunks.length, hits: found.length, top: found[0]?.score ?? null, exact: !!found[0]?.exact });
+    // One tie door for every rung: scored hits go through pick(); an exact hit of the intent's
+    // words is already the lexical winner by construction, so exact-only hits ride as candidates
+    // with their presence as the score floor.
+    const ranked = found.map((h) => ({ score: h.score ?? T.item, text: h.text, meta: h }));
+    const chosen = pick(ranked, T.item, query, trail, "pageText");
+    if (!chosen) return null;
+    const c = chosen.meta;
+    if (c.type !== "content")
+      return { selector: c.selector, subSelector: c.subSelector, container: c.container, type: c.type, rung: "pageText" };
+    const items = await driver.readDom({
+      mode: "interactive",
+      containers: [{ selector: c.container, containerNumber: c.containerNumber || 1 }],
+      targetType: target.type,
+    });
+    const hit = await matchItems(domain, items, target, trail, "pageText");
+    if (hit) return { ...hit, container: c.container, rung: "pageText" };
+    trail.push({ rung: "pageText", dropped: "content hit, no actionable element in its container" });
+    return null;
+  };
+
   // Item matching WITHIN a scoped container: live content embedded temporarily, searched by
   // the item description — natural-language selection's working embed, not permanent memory.
   const matchItems = async (domain, items, target, trail, rung) => {
@@ -355,7 +391,7 @@ export function createLadder({
       if (!domain) throw new Error("ladder: no page to resolve against — goto(url) first");
       const trail = [];
 
-      const rungs = [tryMemory, tryContainerMap, tryStructural];
+      const rungs = [tryMemory, tryContainerMap, tryStructural, tryPageText];
       for (const rung of rungs) {
         const hit = await rung(driver, domain, target, trail);
         if (hit) {

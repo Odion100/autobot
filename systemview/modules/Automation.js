@@ -98,6 +98,13 @@ export default {
     return await active().resolve(target);
   },
 
+  // Search the page's own words — the page RAG, by meaning or exact match. A catalog of ranked
+  // hits comes back, each carrying its element and container; the top hit is lit on the live
+  // page when the eye is on. find → act → save, one motion.
+  async find(options = {}) {
+    return await active().find(options);
+  },
+
   async screenshot(options = {}) {
     return await active().screenshot(options);
   },
