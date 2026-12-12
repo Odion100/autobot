@@ -196,6 +196,16 @@ ok("the context ceiling is per-run: a skill's own nudgeCtxCeilingPct overrides t
   ok("the per-run ceiling is stamped at birth from the skill's front matter and survives in all()");
 }
 
+// ---- 4c. NUDGE OFF, DECLARED (the Stellar-mode plan, d-run-armed-hooks) -------------------------
+// "This skill's runs are never nudged" — the option that did not exist. A declared choice stamped
+// at the run's birth, not a timeout and not a mute: the run still shows, still closes the ordinary
+// ways; it is simply never chased. Absent reads false, so every pre-existing record is chased
+// exactly as before.
+assert.equal(pick({ nudgeOff: true }), null, "a run born nudgeOff is never picked, however idle");
+assert.ok(pick({ nudgeOff: false }), "false is the ordinary chase");
+assert.ok(pick({}), "absent reads false — old records are chased exactly as before");
+ok("nudgeOff is the declared never-chase, per skill, honored in the chase filter");
+
 // ---- 5. THE NUDGE IS THE BRIEFING ---------------------------------------------------------------
 const text = pick().text;
 assert.ok(text.includes("the thing it stopped on"), "it must name the item left active");

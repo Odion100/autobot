@@ -407,6 +407,10 @@ function pickNudge({ runs = [], session = "", now = Date.now(), quietMin = 0, ct
   const candidates = (runs || []).filter((r) => {
     if (!r || !sameAgent(r.session, session)) return false;
     if (!sourceCounts(r.source, cfg.sources)) return false;
+    // NUDGE OFF, DECLARED (d-run-armed-hooks): the skill said its runs are never chased. A
+    // declared choice stamped at the run's birth — not a timeout, not a mute; the run still
+    // shows and still closes the ordinary ways.
+    if (r.nudgeOff === true) return false;
     // THE RUN'S OWN CONTEXT CEILING, falling back to the chaser default. A run whose skill set
     // `nudgeCtxCeilingPct` is judged against THAT; everything else against `cfg.ctxCeilingPct`, so
     // ordinary runs behave exactly as before while context-maintenance nudges to its end.

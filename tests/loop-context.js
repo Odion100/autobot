@@ -45,6 +45,9 @@ test("a session whose run DECLARES domain context gets the standing block; one t
   const deps = {
     openRunsFor: () => [{ source: "skill:web-automation", items: [] }],
     configFor: (source) => (source === "skill:web-automation" ? ["domain"] : null),
+    // the REAL web-automation skill carries a `## Loop context` note now — injected away here,
+    // because this test is about the DOMAIN block alone (the skill note has its own tests)
+    remindConfigFor: () => ({}),
     fetch: async () => CTX,
   };
   // First read primes the cache (standing context is eventually consistent — the page reached

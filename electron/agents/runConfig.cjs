@@ -100,7 +100,7 @@ const listOf = (fm, key) => {
 // no definition — the config layer's defaults stand underneath.
 function configFor(source, { file } = {}) {
   const f = file || fileFor(source);
-  if (!f) return { loopContext: null, loopNote: null, nudgeIdleMin: null, nudgeCooldownMin: null, nudgeCtxCeilingPct: null, remindAtObjectives: false };
+  if (!f) return { loopContext: null, loopNote: null, nudgeIdleMin: null, nudgeCooldownMin: null, nudgeCtxCeilingPct: null, nudgeOff: false, remindAtObjectives: false };
   const fm = frontMatterOf(f);
   return {
     loopContext: listOf(fm, "loopContext"),
@@ -117,6 +117,10 @@ function configFor(source, { file } = {}) {
     subscriptions: listOf(fm, "subscriptions"),
     nudgeIdleMin: intOf(fm, "nudgeIdleMin"),
     nudgeCooldownMin: intOf(fm, "nudgeCooldownMin"),
+    // NUDGE OFF (the Stellar-mode plan, d-run-armed-hooks): "this skill's runs are never
+    // nudged" — the option that did not exist. A declared choice, not a timeout: the run still
+    // shows, still closes the ordinary ways; it is simply never chased.
+    nudgeOff: boolOf(fm, "nudgeOff"),
     // THE CONTEXT CEILING, PER SKILL — the one knob context-maintenance needs. The chaser's default
     // ceiling suppresses a nudge past (say) 65% fill, which is right for ordinary work: a nudge that
     // late spends the context the agent needs to finish. But context-maintenance is the exception —

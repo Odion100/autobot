@@ -43,6 +43,7 @@ test("runConfig reads the whole settings category off a definition's front matte
     nudgeIdleMin: 45,
     nudgeCooldownMin: 60,
     nudgeCtxCeilingPct: null,
+    nudgeOff: false,
     remindAtObjectives: true,
   });
   const none = runConfig.configFor("assignment:whatever");
