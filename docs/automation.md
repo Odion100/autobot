@@ -18,25 +18,31 @@ starts lying to itself.
 ## Element resolution — the ladder
 
 The interesting part of this system is how `click` and `type` decide *which* DOM element is
-meant. It is a middleware chain, and it is ordered cheapest-first:
+meant (`automation/ladder/index.js`). Rungs, ordered cheapest-first:
 
 ```
-hideSidePanel → checkMemory → selectContainers → searchPage
+memory → container-isolate → structural → page text → vision (last resort)
 ```
 
-1. **checkMemory** — has this element been resolved before? Either by an explicit id, or by vector
-   search over `"<name>: <functionality>"` against the selector store. A distance **≤ 0.35**
-   counts as a candidate, and everything within **+0.05** of the best hit comes along as a
-   candidate too. Candidates are not trusted on distance alone — they go to a `CompareDescriptions`
-   agent for semantic confirmation. A hit short-circuits the rest of the chain.
-2. **selectContainers** — narrow the page to the sections likely to hold the target, using a
-   vision agent on a screenshot with containers outlined.
-3. **searchPage** — inside those containers, highlight interactive elements with numbered boxes,
-   screenshot, and ask a vision agent which number matches.
+1. **memory** — has this domain learned this element? Searched by the two-level intent. A static
+   hit is trusted on its concrete selector; a dynamic one re-resolves THROUGH its anchors and
+   self-heals (and a record with a route replays its summoning steps first). A dynamic hit must be
+   confident on BOTH halves — the combined score and the item half alone — or memory abstains.
+2. **container-isolate** — a remembered container, found by its description, enumerated live; the
+   item is matched within it. A dead container is re-found by the arrangement walk: a live
+   neighbor plus the remembered relation.
+3. **structural** — live container discovery plus the a11y tree, text-first, no vision.
+4. **page text** — the page RAG: the page's words chunked with provenance (every chunk knows its
+   element and container), searched by meaning; a content hit maps to the actionable element
+   inside its own container. Also the agent's own door, `Automation.find`.
+5. **vision** — the identify sub-agent, box → describe: the intent-ranked catalog is boxed in a
+   screenshot, the agent describes what each boxed thing DOES, and the match falls out of the
+   descriptions. The winning description feeds the save.
 
-After a successful interaction the resolved selector is saved back to the store, so the expensive
-path pays for itself the next time. **The ladder is the design**: vision is the fallback, not the
-method.
+Every rung reports itself in the trail; ties are broken by one shared door (confidence +
+separation, then a unique distinguishing word). A successful resolution saves what it learned, so
+the expensive path pays for itself the next time. **The ladder is the design**: vision is the
+last resort, not the method.
 
 ### Description quality is a real variable
 
@@ -45,23 +51,68 @@ users to search for products on Amazon by typing keywords"* resolves reliably wh
 input field to search"* does not. When resolution is flaky, suspect the description before the
 threshold.
 
-## The selector store
+## The selector store — domain memory
 
-ChromaDB, per domain, in two tiers:
+One collection per domain on the harness vector store (`automation/memory/index.js` —
+ChromaDB is gone), holding two kinds of record:
 
-| tier | collection | holds |
+| kind | holds | embedded by |
 |---|---|---|
-| long-term | `<domain>` | selectors confirmed enough times to be considered stable |
-| cache | `<domain>-cache` | elements whose position moves — search results, recommendations |
+| `selector` | a learned element: the container + subSelector + anchors triple | its TWO-LEVEL intent — "container's purpose → element's purpose" |
+| `container` | the remembered container → interactive map, plus its description and neighbors | the container's own description |
 
-Which tier a selector lands in is decided by a `positionRefresh` classification (`static` or
-`dynamic`) that the vision agents produce alongside a 1–5 confidence.
+`positionRefresh` (`static` or `dynamic`) is an assessment, not a counter: static means permanent
+page structure, trusted without re-search; dynamic means a listing/feed/result, re-resolved
+through its anchors every visit. A selector that keeps resolving is promoted to static by usage.
 
-**Anchors are the resilience mechanism.** On first save the driver computes parent-selector
-anchors plus a sub-selector, so an element can be re-found when its exact selector breaks. On
-later uses it prunes anchors that no longer match the live DOM, and once an element has survived
-enough uses it is promoted: anchors cleared, `positionRefresh` set to `static`. An element earns
-its way into long-term memory by repeatedly being findable.
+**Anchors are the resilience mechanism, and they are a CHAIN.** derive builds candidate anchors
+from the container's own attributes (id, attribute pairs/triples, classes riding along), keeps
+only those that reach the target through the subSelector today — and then walks UP: an ancestor's
+anchor plus the hop down to the container is a container anchor too, and `^ancestor` entries are
+heal's climb ladder. heal walks the full anchors first; when every one is dead, a unique
+subSelector match inside a live ancestor re-derives the container fresh under it. A record can
+also carry a **route** — the steps that summon an element that is not in the DOM (a hover, a
+"show more") — which heal replays before walking the anchors.
+
+**The memory is self-maintaining — there is no save gate.** Records are filtered against the
+live page before context is given (`domainContext`), and a dynamic record absent while its
+container lives strikes a miss; the second strike across visits removes it. A sighting clears
+the count. Age does the rest (`sweepDynamics`).
+
+## Describing for memory — FOR / HOLDS / BESIDE, and the static judgment
+
+The full instructions for `Automation.save` — injected at the save moment; the short form rides
+the web-automation skill's loop context.
+
+**A container's description is a SEARCH TARGET, authored from the asker's side**: its job is to
+be the answer when someone searches for an element nobody has learned yet. Every description
+answers three questions, and the save's own fields enforce them:
+
+1. **FOR** — the group's job on the page ("purchase completion", "narrowing results"). Purpose,
+   never appearance.
+2. **HOLDS** — the KINDS of things in it, never instances ("listing cards, totals + promo entry
+   + checkout actions" — not product names: instances are content, the live read's job; the
+   description says what is still true next visit).
+3. **BESIDE** — one relational clue ("under the header, beside the filters").
+
+A question already answered on the container stands — improve one field without retyping the
+rest; a question nobody has answered refuses the save. One description per container, merged per
+field, never re-piled.
+
+**The element's own naming is the other layer, and it is specific**: `name` distinguishes this
+element from its siblings using what is visible ("Puree dog food — Add to cart button", never
+"product button"); `does` says what it does on THIS page. The act names it specifically; the
+memory keeps the durable layer.
+
+**Static or dynamic is YOUR assessment — and static is the goal.** Authored attributes read
+static: ids, `data-*`, semantic roles, names a person chose. Generated ones read dynamic: hashed
+classes, indexes, timestamps, anything a build stamped. An element whose position is permanent
+structure (a nav, a header control) saves `static: true` and is trusted without re-search;
+in doubt, leave it dynamic — the anchors and the self-maintenance absorb the error.
+
+**When steps summon the element** (it does not exist until a hover or a click makes it), pass
+`route: [{verb, selector}]` — heal replays the route before walking the anchors, so the record
+heals even for elements the DOM only holds on demand.
 
 ## agentci
 
