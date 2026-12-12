@@ -515,11 +515,36 @@ body {
   border-radius: 6px; width: 24px; height: 22px; cursor: pointer; font-size: 10px;
 }
 .agent-chat-head .stop:hover { border-color: #e05252; }
-/* THE CONVERSATION'S ROOM — the library chat's hovering agent lives here. The bot and its panel
-   are fixed-positioned by the component (seeded into this column), so this body is the space they
-   hover over; it holds no chrome of its own. */
+.chat-float {
+  background: transparent; color: var(--sv-text-muted); border: 1px solid var(--sv-border);
+  border-radius: 6px; width: 24px; height: 22px; cursor: pointer; font-size: 12px; line-height: 1;
+}
+.chat-float:hover { color: #7cc4ff; border-color: #7cc4ff; }
+/* THE CONVERSATION'S ROOM — the library chat, EMBEDDED: the panel decided where the chat lives,
+   so the chat fills this space whole, wearing its own sky (backdrop="stellar" travels WITH the
+   chat, floating or embedded — his correction: the background is the chat's, not the panel's). */
 .agent-chat-body { flex: 1; min-height: 0; position: relative; }
+/* height only — a display rule on the tag name would beat :host{display:flex} and collapse the
+   fill (the probe's measured consumer mistake); the component picks its own display. */
+.agent-chat-body sv-agent-chat { height: 100%; }
 .agent-chat-body--loading { display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--sv-text-muted); }
+
+/* STELLAR'S DOOR — the panel's headliner. The browser's own agent, one press in. */
+.stellar-hero {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px; margin: 2px 0 8px;
+  border-radius: 10px; cursor: pointer;
+  background: rgba(18, 26, 38, 0.6);
+  border: 1px solid rgba(124, 196, 255, 0.22);
+}
+.stellar-hero:hover { border-color: rgba(124, 196, 255, 0.5); }
+.stellar-hero .stellar-mark { flex: none; filter: drop-shadow(0 0 10px rgba(124, 196, 255, 0.55)); }
+.stellar-hero-name { font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; font-size: 11.5px; color: #7cc4ff; }
+.stellar-hero-sub { flex: 1; min-width: 0; font-size: 10.5px; color: var(--sv-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stellar-hero-go { flex: none; font-size: 11px; color: var(--sv-text-faint); }
+.stellar-hero:hover .stellar-hero-go { color: #7cc4ff; }
+html:not(.sv-dark) .stellar-hero { background: rgba(252, 253, 255, 0.65); border-color: rgba(19, 93, 137, 0.3); }
+html:not(.sv-dark) .stellar-hero-name { color: #135d89; }
 .agent-feed { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 2px; }
 /* SystemView's chat colours: the user is the green bubble with the corner tail;
    the bot is a quiet surface row. */

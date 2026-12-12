@@ -49,7 +49,20 @@ app.whenReady().then(async () => {
   await win.loadFile(path.join(__dirname, "ui", "dist", "index.html"));
 
   // the panel polls its lists on mount — wait for the stellar row to exist, then click it
+  // (AUTOBOT_PANEL_LIST=1 photographs the LIST view instead: hero + cards, no click)
   let clicked = "NO ROW";
+  if (process.env.AUTOBOT_PANEL_LIST === "1") {
+    await new Promise((r) => setTimeout(r, 2500));
+    const probe = await win.webContents.executeJavaScript(
+      `({ column: !!document.querySelector(".agent-column"), hero: !!document.querySelector(".stellar-hero"), body: (document.body.textContent || "").slice(0, 160) })`
+    ).catch((e) => ({ err: String(e) }));
+    console.log("LIST probe:", JSON.stringify(probe));
+    const img0 = await win.webContents.capturePage();
+    fs.writeFileSync(OUT, img0.toPNG());
+    console.log("SHOT (list):", OUT);
+    app.exit(0);
+    return;
+  }
   for (let i = 0; i < 30; i++) {
     clicked = await win.webContents.executeJavaScript(`(() => {
       const cards = [...document.querySelectorAll(".agent-card")];

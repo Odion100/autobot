@@ -31,7 +31,7 @@ const MIME = { ".js": "text/javascript", ".json": "application/json", ".css": "t
 // `agent` is injected rather than required here so the transport can be tested without a live
 // session substrate — and so the ONE place that decides what a summoned frame may reach is this
 // file, not a module it happens to import.
-module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}) {
+module.exports = function summonServer({ onEvent = () => {}, agent = null, dictation = null } = {}) {
   const live = new Map(); // token -> { tag, attrs }
   let server = null;
   let port = 0;
@@ -153,6 +153,18 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
       // answer and the consumer's never-heard degrade speaks, which is what both halves agreed.
       presence: { on: () => () => {}, holder: async () => null },
     },
+    // DICTATION — the mic works wherever the chat goes. The frame records its own audio (the
+    // iframe/overlay is granted the microphone) and the shell transcribes the bytes, same door
+    // the chrome uses. Base64 across this bridge because it speaks JSON. The chat's own
+    // hostDictation recorder supplies drafts and segment commits on top of this one verb.
+    dictation: {
+      transcribe: async (bytes, mimeType, opts) => {
+        const u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
+        let b = "";
+        for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+        return call("transcribe", btoa(b), mimeType, opts || {});
+      },
+    },
   };
 
   try {
@@ -270,6 +282,13 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
       subscribeKey(entry, s.key);
       return { key: s.key, initialEvents: agent.history(s.key) };
     }
+    // DICTATION — a capability, not a session verb, so it is not key-gated. The frame recorded
+    // its own mic; the shell turns the bytes into text (the same transcriber the chrome's ipc
+    // door uses). Absent substrate answers null and the mic reads as absent, never as broken.
+    if (method === "transcribe") {
+      if (!dictation) return null;
+      return dictation(Buffer.from(String(args[0] || ""), "base64"), args[1], args[2] || {});
+    }
     // Everything else acts on a key, and only on a key THIS frame opened.
     const key = args[0];
     if (!entry.keys.has(key)) throw new Error("not this frame's session");
@@ -354,7 +373,9 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
 
         if (kind === "a" && req.method === "POST") {
           let body = "";
-          req.on("data", (c) => { body += c; if (body.length > 256_000) req.destroy(); });
+          // 12MB, because dictation rides this endpoint now: a spoken segment's audio arrives
+          // base64 (~1.3x), and a 256k cap silently killed any clip past a few seconds.
+          req.on("data", (c) => { body += c; if (body.length > 12_000_000) req.destroy(); });
           req.on("end", async () => {
             let msg = null;
             try { msg = JSON.parse(body); } catch {}

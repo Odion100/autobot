@@ -281,12 +281,13 @@ export default function App() {
     document.documentElement.classList.toggle("sv-dark", dark);
   }, [dark]);
 
-  // THE BUTTON CYCLES ALL THREE, because a two-state control cannot reach "system" and a position
-  // you can leave but never return to is a trap. The settings area shows the same three with their
-  // names on; this is the quick one.
+  // THE BUTTON IS TWO-STATE — light ↔ dark, nothing else (his call, 2026-12-12: "I just want
+  // light and dark mode. I'm tired of having to click it three times. I like switching back and
+  // forth"). "Follow the system" still exists, but as a SETTING on the new-tab page's settings
+  // area, not a third stop on the switch he flips all day. From system, one press lands on the
+  // explicit opposite of what he is looking at.
   const cycleTheme = () => {
-    const next = themeChoice === "dark" ? "light" : themeChoice === "light" ? "system" : "dark";
-    window.autobot.tabs("theme", { choice: next });
+    window.autobot.tabs("theme", { choice: dark ? "light" : "dark" });
   };
 
   // the strip light: how many agents are alive, whether or not the panel is open
@@ -902,7 +903,7 @@ export default function App() {
             costs 28px at the far right, past the tabs, which is the one place nothing competes. */}
         <button
           className="theme-btn"
-          title={`light / dark / system — now: ${themeChoice}${themeChoice === "system" ? ` (${dark ? "dark" : "light"})` : ""}. Websites follow this too.`}
+          title={`light / dark — now: ${themeChoice}${themeChoice === "system" ? ` (following the system: ${dark ? "dark" : "light"})` : ""}. Websites follow this too; "follow the system" lives in the new-tab settings.`}
           onClick={cycleTheme}
         >{themeChoice === "system" ? "◐" : themeChoice === "light" ? "☀" : "☾"}</button>
       </div>
@@ -1547,6 +1548,18 @@ function AgentsPanel({ width, dark }) {
     current?.tr?.key === c.id ||
     (current && current.projectCode === c.projectCode && current.tr?.key === `${c.projectCode}:${c.sessionId}`);
 
+  // THE DOOR TO STELLAR — the browser's own agent, the panel's headliner (d-panel-redesign:
+  // "Stellar is the agent for the users on the higher level… open up the side panel to Stellar
+  // and it navigates for you"). One press: join her live session if one runs, else start her
+  // definition, else a plain stellar session.
+  const openStellar = () => {
+    const run = agentList.find((a) => a.kind === "run" && a.projectCode === "stellar");
+    if (run) return attach(run.projectCode, run.sessionId, null, run.agentId);
+    const def = agentList.find((a) => a.kind === "def" && a.projectCode === "stellar");
+    if (def) return attach(def.projectCode, `${def.agentId}-${Date.now().toString(36)}`, null, def.agentId);
+    return attach("stellar", "agent");
+  };
+
   return (
     <div className="agent-column" style={{ width: w }}>
       <div
@@ -1569,6 +1582,15 @@ function AgentsPanel({ width, dark }) {
       </div>
 
           {!current && <div className="agent-sessions">
+            {/* STELLAR HEADLINES (d-panel-redesign): the browser's own agent, the higher-level
+                one — "open up the side panel to Stellar and it navigates for you". One press in. */}
+            <div className="stellar-hero" onClick={openStellar}
+                 title="Stellar — the browser's agent. Ask, and she navigates for you.">
+              <StellarMark />
+              <span className="stellar-hero-name">Stellar</span>
+              <span className="stellar-hero-sub">the browser&rsquo;s agent — ask, she navigates</span>
+              <span className="stellar-hero-go">open ▸</span>
+            </div>
             {/* ONE LIST — every agent, whatever state it is in. Sections used to
                 split "conversations" from "runs" from "definitions", which put
                 six real agents under three headings and left the heading called
@@ -1753,6 +1775,21 @@ function AgentsPanel({ width, dark }) {
                 <span>{current.projectCode}</span>
                 <span className="agent-cwd" title="where this session lives">{(([...live, ...resumable].find((l) => l.key === current.tr.key) || {}).cwd || "").replace(/^\/Users\/[^/]+/, "~")}</span>
                 <span className="spacer" />
+                {/* PULL IT OUT — SystemView's codebase-panel gesture, here: the chat leaves the
+                    panel and floats over the page (the shell overlay / in-page summon), and while
+                    it floats the panel doesn't hold it — the list comes back. Same session,
+                    another view. */}
+                <button
+                  className="chat-float"
+                  title="float over the page — the panel lets it go"
+                  onClick={async () => {
+                    const r = await window.autobot.tabs("floatChat", {
+                      projectCode: current.projectCode,
+                      sessionId: current.sessionId,
+                    });
+                    if (!r || r.ok !== false) detach();
+                  }}
+                >↗</button>
                 {/* SAVE AS AGENT — the authoring path that isn't a blank form
                     (RFC-003 §4). The run already knows where it lives and how it
                     is gated; he supplies the name and, later, the assignment.
@@ -1769,12 +1806,12 @@ function AgentsPanel({ width, dark }) {
                   }}
                 >save as agent</button>
               </div>
-              {/* THE CONVERSATION IS THE SYSTEMVIEW CHAT — the hovering agent with its icon (Stellar
-                  wears its own mark), opened to its panel, joined to the row he clicked. NOT the old
-                  feed, NOT embedded: the floating chat is the chat, and Stellar's conversation wears
-                  the new-tab sky as the panel's own background (backdrop="stellar" — the words land
-                  on the stars). The bot is seeded into the panel column so it hovers here, not under
-                  the native page views. */}
+              {/* THE CONVERSATION IS THE SYSTEMVIEW CHAT, EMBEDDED — a panel is a host that has
+                  already decided where the chat lives, so the chat fills this space (his
+                  correction: "the embedded chat goes in here… the floating chat floats above the
+                  page, not in here at all"). The sky is THE CHAT'S own background and travels
+                  with it, floating or embedded — backdrop="stellar", and every agent's chat here
+                  wears it ("everyone can get this background"). Joined to the row he clicked. */}
               {svReady ? (
                 <div className="agent-chat-body">
                   <sv-agent-chat
@@ -1782,11 +1819,10 @@ function AgentsPanel({ width, dark }) {
                     ref={(el) => { if (el && !el.props) el.props = { service: svHost() }; }}
                     agent={current.projectCode}
                     session={current.sessionId}
+                    embedded="true"
                     open="true"
+                    backdrop="stellar"
                     theme={dark ? "dark" : "light"}
-                    x={String(Math.max(0, window.innerWidth - w + 28))}
-                    y="150"
-                    {...(current.projectCode === "stellar" ? { backdrop: "stellar" } : {})}
                   />
                 </div>
               ) : (

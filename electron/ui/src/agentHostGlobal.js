@@ -27,6 +27,10 @@ export function installAgentHost() {
       transcript: (pc, sid, opts) => b.transcript(pc, sid, opts),
       defs: () => b.defs(),
     },
+    // VOICE — the chat's mic rides the host's dictation (hostDictation.js: webkitSpeechRecognition
+    // constructs in Electron and never answers, so the chat only offers a mic a HOST backs). The
+    // chrome's own bridge IS the full listen() implementation; hand it over as-is.
+    ...(window.autobot && window.autobot.dictation ? { dictation: window.autobot.dictation } : {}),
   });
 }
 

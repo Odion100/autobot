@@ -1398,6 +1398,26 @@ async function handleTabs(_e, action, payload = {}) {
       } else addTab({ url });
       break;
     }
+    // PULL THE CHAT OUT OF THE SIDE PANEL (d-panel-redesign) — SystemView's own gesture, mirrored:
+    // the chat leaves the panel and FLOATS over the page as a summon (overlay on an undeclared
+    // page, in-page where the origin declared the library). The panel shows the list again; the
+    // session is untouched — the float is another view of the same conversation.
+    case "floatChat": {
+      const t = tabs.find((x) => x.id === activeId);
+      if (!t || !summoner) return { ok: false, why: "no page to float over" };
+      const attrs = {
+        agent: payload && payload.projectCode,
+        open: true,
+        backdrop: "stellar",
+        ...(payload && payload.sessionId ? { session: payload.sessionId } : {}),
+      };
+      try {
+        const r = summoner.summon(t, { tag: "sv-agent-chat", attrs }, 120, 120);
+        return r && typeof r.then === "function" ? r : { ok: true };
+      } catch (e) {
+        return { ok: false, why: String((e && e.message) || e) };
+      }
+    }
     // THE ADD/EDIT FORM LIVES IN THE CHROME AND STAYS THE ONLY ONE. The apps page is a renderer
     // in a tab now, so it cannot open a form that is part of the chrome's own tree — it asks, and
     // this relays. With no id it is "add"; with one it is "reconfigure", which the form has always
@@ -1620,6 +1640,10 @@ app.whenReady().then(async () => {
       stripRuns: (key) => sessions.stripRuns(key),
       laneRuns: (key) => sessions.laneRuns(key),
     },
+    // VOICE IN EVERY SUMMONED CHAT — the frame records, the shell transcribes: the same
+    // transcriber the chrome's dictation door uses, handed in so the transport stays testable
+    // against a fake.
+    dictation: (bytes, mimeType, opts) => require("./apps/dictation.cjs").transcribe(bytes, mimeType, opts ?? {}),
   });
   summonTransport.start().then((p) => console.log(`[summon] transport on 127.0.0.1:${p}`)).catch(() => {});
 
