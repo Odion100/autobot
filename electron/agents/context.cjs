@@ -437,7 +437,24 @@ function injectedFor(identity = {}, type, ctx = {}) {
   const slot = identity.slot;
   if (!slot) return "";
   const allowed = allowedFor(identity);
-  const subs = defs.subscriptionsOf(slot);
+  // RUN-ARMED SUBSCRIPTIONS (the Stellar-mode plan, d-run-armed-hooks's other half): a skill's
+  // front matter names pointers (`subscriptions: note:<id>@<scope>, corpus:...`) delivered at
+  // session-start and post-compaction WHILE its run is open — the two moments a mid-run context
+  // loss happens. Rows are DERIVED per read from the open runs, never written to the subs file:
+  // the run closing retires them with nothing to clean up.
+  const armed = [];
+  if (ctx.session && (type === "session-start" || type === "post-compaction")) {
+    try {
+      const worklist = require("./worklist.cjs");
+      const runConfig = require("./runConfig.cjs");
+      for (const r of worklist.openRunsFor(ctx.session) || []) {
+        const cfg = runConfig.configFor(r.source);
+        for (const what of (cfg && cfg.subscriptions) || [])
+          armed.push({ what, when: ["session-start", "post-compaction"], addedAt: 0, runArmed: r.source });
+      }
+    } catch {}
+  }
+  const subs = defs.subscriptionsOf(slot).concat(armed);
   if (!subs.length) return "";
   // The event this moment IS, in the hook vocabulary, with whatever the caller knows about it.
   const ev = { kind: hooks.eventForMoment(type) || type, ...(ctx.event && typeof ctx.event === "object" ? ctx.event : {}) };
@@ -468,7 +485,9 @@ function injectedFor(identity = {}, type, ctx = {}) {
     out.push({ r, key, target, h });
     keep.push(r);
   }
-  if (changed) { defs.saveSubscriptions(slot, keep); writeSubsState(st); }
+  // run-armed rows are DERIVED, never persisted — a save that swept them in would write a
+  // skill's declaration into the agent's own subs file, where the run's close could not retire it
+  if (changed) { defs.saveSubscriptions(slot, keep.filter((r) => !r.runArmed)); writeSubsState(st); }
   if (!out.length && !died.length) return "";
   for (const { r, key } of out) if (r.until && r.until.turns) st[key] = (st[key] || 0) + 1;
   if (out.some(({ r }) => r.until && r.until.turns)) writeSubsState(st);

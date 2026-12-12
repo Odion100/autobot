@@ -2786,6 +2786,9 @@ async function pump(s) {
             { projectCode: s.projectCode, slot: s.agentId },
             {
               fired: s.hooksFired,
+              // the session key, so run-armed subscriptions (a skill's declared pointers,
+              // delivered while its run is open) can be derived from the open runs
+              session: s.worklistOwner,
               event: { trigger: cm.trigger, preTokens: cm.preTokens ?? cm.pre_tokens, postTokens: cm.postTokens ?? cm.post_tokens },
             }
           );
@@ -3448,6 +3451,9 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
   // reinit or resumed) and its `rate` can be spent against this session's own fire map.
   const sdkOpts = sdkOptionsOf(agent ? agent.def : {}, {
     fired: s.hooksFired,
+    // the session key, so run-armed subscriptions (a skill's declared pointers, alive while its
+    // run is open) ride the session-start injection too — a RESUMED session mid-run re-grounds
+    session: s.worklistOwner,
     event: { origin: s.origin, model: s.requestedModel || null },
   });
   const wiredMcp = agent ? sdkOpts.mcpServers : null;

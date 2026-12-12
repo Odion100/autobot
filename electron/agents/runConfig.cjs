@@ -112,6 +112,9 @@ function configFor(source, { file } = {}) {
     // RUN-ARMED HOOKS (d-run-armed-hooks): hooks this procedure arms for the life of its run —
     // armed at open, dead at close, no carry-list mutation (sessions reads them per fire).
     hooks: listOf(fm, "hooks"),
+    // RUN-ARMED SUBSCRIPTIONS — pointers (note:<id>@<scope>, corpus:...) delivered at
+    // session-start and post-compaction while the run is open; derived rows, never persisted.
+    subscriptions: listOf(fm, "subscriptions"),
     nudgeIdleMin: intOf(fm, "nudgeIdleMin"),
     nudgeCooldownMin: intOf(fm, "nudgeCooldownMin"),
     // THE CONTEXT CEILING, PER SKILL — the one knob context-maintenance needs. The chaser's default
