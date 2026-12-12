@@ -759,3 +759,25 @@ fs.rmSync(scratch, { recursive: true, force: true });
   assert.equal(wl.all().find((r) => r.owner === owner).muted, null);
   ok("the toggle reaches the session's own plan, whose record is not a run");
 }
+
+// PER-AGENT CADENCE — resolveFor is the def's partial `nudge` over the global file, re-clamped.
+// Cadence only: definitions.cjs whitelists {on + the numbers}, so authority (managers) and
+// retention can never arrive through a def — asserted here against the resolver AND the whitelist.
+{
+  const base = nudge.readSettings();
+  assert.deepEqual(nudge.resolveFor(null), base, "no override = the global default, untouched");
+  const o = nudge.resolveFor({ idleMin: 3, on: false });
+  assert.equal(o.idleMin, 3, "a partial override moves only what it names");
+  assert.equal(o.on, false, "an agent can quiet its own chaser");
+  assert.equal(o.cooldownMin, base.cooldownMin, "unnamed fields keep the default");
+  const clamped = nudge.resolveFor({ idleMin: 0 });
+  assert.ok(clamped.idleMin >= 1, "the clamps hold against a def too");
+
+  const defs = require("../electron/agents/definitions.cjs");
+  const d = defs.normalize({
+    description: "x",
+    nudge: { idleMin: 7, on: false, managers: ["smuggled"], manager: "smuggled", sources: ["job:"], keepHours: 1 },
+  });
+  assert.deepEqual(d.def.nudge, { idleMin: 7, on: false }, "the whitelist keeps cadence and drops authority/retention");
+  ok("per-agent nudge: resolveFor partial + clamped, whitelist cadence-only");
+}

@@ -82,6 +82,18 @@ function normalize(input = {}) {
     if (Object.keys(c).length) def.compaction = c;
   }
 
+  // THE NUDGE'S CADENCE, PER AGENT (his ask 2026-12-12: the drawer keeps the global settings and
+  // adds each agent's own under them) — same shape as compaction above. CADENCE ONLY: authority
+  // (manager/managers), sources and retention stay global, and this whitelist is what enforces
+  // that — a def naming them is a def that loses them on save.
+  if (input.nudge && typeof input.nudge === "object") {
+    const n = {};
+    for (const k of ["idleMin", "cooldownMin", "giveUpAfter", "ctxCeilingPct", "subagentIdleMin", "planStaleMin"])
+      if (input.nudge[k] != null && Number.isFinite(Number(input.nudge[k]))) n[k] = Number(input.nudge[k]);
+    if (typeof input.nudge.on === "boolean") n.on = input.nudge.on;
+    if (Object.keys(n).length) def.nudge = n;
+  }
+
   if (Array.isArray(input.mcpServers)) def.mcpServers = input.mcpServers;
   if (input.model) def.model = String(input.model);
   if (input.maxTurns != null) def.maxTurns = Number(input.maxTurns) || undefined;

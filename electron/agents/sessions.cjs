@@ -798,7 +798,7 @@ function idleWakeMs(s) {
   // timer runs, and a nudge delivered "on idle" is dead code that tests green — the exact failure
   // shape of a verb with no door.
   try {
-    const cfg = nudge.readSettings();
+    const cfg = nudgeSettingsFor(s); // per-agent cadence — the floor follows this agent's own idleMin
     if (cfg.on && cfg.giveUpAfter) mins.push(Math.max(1, cfg.idleMin));
   } catch {}
   const carries = carriesOf(s);
@@ -1150,6 +1150,15 @@ function compactionSettingsFor(s) {
   let override = null;
   try { override = ((definitions.get(s.agentId) || {}).def || {}).compaction || null; } catch {}
   return compaction.resolveFor(override);
+}
+
+// PER-AGENT NUDGE CADENCE (his ask 2026-12-12) — the same resolution compaction gets: the def's
+// partial `nudge` object over the global file, per reading, so a def edit lands at the next tick.
+// definitions.cjs whitelists the cadence fields only; authority and retention stay global.
+function nudgeSettingsFor(s) {
+  let override = null;
+  try { override = ((definitions.get(s.agentId) || {}).def || {}).nudge || null; } catch {}
+  return nudge.resolveFor(override);
 }
 
 // AUTO-COMPACTION STATE ON THE USAGE EVENT (his ask 2026-12-12; reduced to ONE concept the same
@@ -1636,6 +1645,7 @@ function maybeNudgeSubagent(s, ctxPct) {
     subagents: subagentsOf(s),
     session: s.worklistOwner,
     ctxPct,
+    settings: nudgeSettingsFor(s),
   });
   if (!picked) return null;
   const { subagent, text, mins } = picked;
@@ -1683,6 +1693,7 @@ function maybeNudgeStaleList(s, quietMin, ctxPct) {
     session: s.worklistOwner,
     quietMin,
     ctxPct,
+    settings: nudgeSettingsFor(s),
   });
   if (!picked) return null;
   const { plan, text, stillMs } = picked;
@@ -1704,7 +1715,7 @@ function maybeNudgeStaleList(s, quietMin, ctxPct) {
 }
 
 function maybeNudge(s, quietMin) {
-  const cfg = nudge.readSettings();
+  const cfg = nudgeSettingsFor(s); // per-agent cadence over the global default
   if (!cfg.on) return null;
   // THE SAME DERIVATION the ambient `ctxPct` uses, from the same two fields — a second formula
   // here is how the nudge's ceiling and a hook's `{ctxPct: {lte: N}}` would start disagreeing.

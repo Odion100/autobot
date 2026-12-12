@@ -194,6 +194,18 @@ function readSettings() {
   }
 }
 
+// PER-AGENT RESOLUTION (his ask 2026-12-12: the chat drawer keeps the global settings and adds
+// each agent's own under them) — the same shape compaction.resolveFor has, for the same reason.
+// The global file stays the default; an agent definition's `nudge` object is a PARTIAL override —
+// the per-agent subset is the CADENCE ({on, idleMin, cooldownMin, giveUpAfter, ctxCeilingPct,
+// subagentIdleMin, planStaleMin}); authority (manager/managers) and retention stay global, which
+// definitions.cjs enforces by whitelist so a def cannot smuggle them in.
+function resolveFor(override) {
+  const base = readSettings();
+  if (!override || typeof override !== "object") return base;
+  return normalizeSettings({ ...base, ...override });
+}
+
 function writeSettings(patch = {}) {
   const next = normalizeSettings({ ...readSettings(), ...(patch && typeof patch === "object" ? patch : {}) });
   const f = FILE();
@@ -599,6 +611,6 @@ function pickStaleList({ lists = [], session = "", now = Date.now(), quietMin = 
   return { plan, stillMs, text: staleListText(plan, stillMs) };
 }
 
-module.exports = { DEFAULTS, FILE, normalizeSettings, readSettings, writeSettings, sourceCounts, nudgeText, pickNudge, pickSubagentNudge,
+module.exports = { DEFAULTS, FILE, normalizeSettings, readSettings, writeSettings, resolveFor, sourceCounts, nudgeText, pickNudge, pickSubagentNudge,
   pickStaleList,
   staleListText, cycleOf, excusedOf, mutedOf, sameAgent, managerList, isManager };
