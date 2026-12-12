@@ -63,4 +63,8 @@ contextBridge.exposeInMainWorld("autobotHome", {
         : `https://${url}`;
     return ipcRenderer.invoke("tabs", "navigate", { url });
   },
+  // STELLAR MODE's branch of the same fork: the input goes to the browser's agent instead of the
+  // web — the Stellar page opens carrying the query, sends it exactly once, and the conversation
+  // is where the answer lands.
+  stellar: (q) => ipcRenderer.invoke("tabs", "openStellar", { q }),
 });

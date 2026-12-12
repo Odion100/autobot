@@ -93,11 +93,16 @@ const isSetup = (url) => url && url.startsWith("file:") && url.endsWith("setup.h
 // managing apps modal to the whole browser.
 const MANAGE_URL = `file://${path.join(__dirname, "manage.html")}`;
 const isManage = (url) => url && url.startsWith("file:") && url.endsWith("manage.html");
+// STELLAR — the browser-level agent's chat page (the Stellar-mode plan, d-stellar-chat): the
+// SystemView chat component over the new tab's visual. The page is a shell page like the others;
+// the conversation itself lives in a summon-transport frame the page merely gives room to.
+const STELLAR_URL = `file://${path.join(__dirname, "stellar.html")}`;
+const isStellar = (url) => url && url.startsWith("file:") && /stellar\.html(\?|$)/.test(url);
 // EVERY PAGE THE SHELL OWNS, as one test — because the shell's own surfaces fall outside every
 // `kind === "app"` check by default, and each one that gets added re-learns it. That is exactly how
 // the landing page sat in permanent dark while every hosted app followed the toggle, and how
 // setup.html still was: both are `kind:"web"`, so both were skipped.
-const isShellPage = (url) => isHome(url) || isSetup(url) || isManage(url);
+const isShellPage = (url) => isHome(url) || isSetup(url) || isManage(url) || isStellar(url);
 
 // ---- chrome geometry -----------------------------------------------------------
 const DOCK_W = 188;
@@ -804,7 +809,9 @@ function addTab({ url, kind = "web", title = "", appId = null, activate = true, 
           ? { webPreferences: { preload: path.join(__dirname, "setup-preload.cjs"), sandbox: false } }
           : isManage(url)
             ? { webPreferences: { preload: path.join(__dirname, "manage-preload.cjs"), sandbox: false } }
-            : {}
+            : isStellar(url)
+              ? { webPreferences: { preload: path.join(__dirname, "stellar-preload.cjs"), sandbox: false } }
+              : {}
   );
   // NEXT TO THE TAB IT CAME FROM, not at the end of the rail. An explicit `openerId` is the page
   // that opened it (a link, target=_blank); with none, the tab he is looking at is what it opens
@@ -1379,6 +1386,18 @@ async function handleTabs(_e, action, payload = {}) {
       if (existing) setActive(existing.id); else addTab({ url: MANAGE_URL });
       break;
     }
+    // THE STELLAR PAGE — one tab, like manage. A query rides the URL; the page sends it exactly
+    // once (and strips it), so focusing an existing conversation navigates rather than stacking
+    // a second Stellar beside the first.
+    case "openStellar": {
+      const url = payload && payload.q ? `${STELLAR_URL}?q=${encodeURIComponent(payload.q)}` : STELLAR_URL;
+      const existing = tabs.find((t) => isStellar(t.view.webContents.getURL()));
+      if (existing) {
+        if (payload && payload.q) existing.view.webContents.loadURL(url);
+        setActive(existing.id);
+      } else addTab({ url });
+      break;
+    }
     // THE ADD/EDIT FORM LIVES IN THE CHROME AND STAYS THE ONLY ONE. The apps page is a renderer
     // in a tab now, so it cannot open a form that is part of the chrome's own tree — it asks, and
     // this relays. With no id it is "add"; with one it is "reconfigure", which the form has always
@@ -1408,6 +1427,31 @@ const readJson = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, "
 // metadata only, so the dock can say a profile is there with NO permission panel — it runs on
 // every chrome render and must stay silent. `adopt` is the one that unlocks the cookie key, which
 // raises the macOS panel, so it is reachable only from a press he made in the settings area.
+// STELLAR'S TWO VERBS (the Stellar-mode plan). `frame` mints a summon-transport frame for the
+// Stellar agent's chat — the page hosts the SAME kind of cross-origin frame a summoned overlay
+// gets, so the conversation never touches the page document. `ask` opens (or joins — open()
+// dedupes by key) the Stellar session and sends the text in; the frame's chat shows it live, or
+// in the backlog if the frame mounts after.
+ipcMain.handle("stellar:frame", () => {
+  try {
+    if (!summonTransport) return null;
+    return summonTransport.mint({ tag: "sv-agent-chat", attrs: { agent: "stellar", open: true, embedded: true } });
+  } catch {
+    return null;
+  }
+});
+ipcMain.handle("stellar:ask", async (_e, payload) => {
+  const text = payload && String(payload.text || "").trim();
+  if (!text) return { ok: false, why: "nothing to ask" };
+  try {
+    const s = await sessions.open({ agentId: "stellar", projectCode: "stellar", sessionId: "agent" });
+    sessions.send(s.key, text);
+    return { ok: true, key: s.key };
+  } catch (e) {
+    return { ok: false, why: String((e && e.message) || e) };
+  }
+});
+
 const chromeProfile = require("./apps/chromeProfile.cjs");
 ipcMain.handle("profile:detect", () => {
   try { return chromeProfile.detect(); } catch (e) { return { ok: false, why: String(e.message || e), browsers: [] }; }

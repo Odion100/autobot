@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Stellar</title>
+    <script>
+      // The theme contract every shell page styles against — set synchronously, before first
+      // paint. home-switcher.js is deliberately NOT loaded here: its version bar belongs to the
+      // landing pages, and a press on it would navigate this conversation away.
+      (() => {
+        try {
+          const t = window.stellar && window.stellar.theme && window.stellar.theme.current();
+          if (t) document.documentElement.setAttribute("data-theme", t.dark === false ? "light" : "dark");
+          if (window.stellar && window.stellar.theme)
+            window.stellar.theme.onChange((n) =>
+              document.documentElement.setAttribute("data-theme", n && n.dark === false ? "light" : "dark")
+            );
+        } catch {}
+      })();
+    </script>
+    <style>
+      /* STELLAR — the browser-level agent's chat page (the Stellar-mode plan, d-stellar-chat).
+         His design: "that same background that's for the new tabs would become the background of
+         the agent level chat… as functionality it needs to be the SystemView chat, but it can
+         have its background." So the VISUAL is home-c's — the same tokens, the same scenery,
+         the same quiet — and the functionality is the chat component, mounted through the summon
+         transport exactly the way a summoned frame mounts it. Stellar alone wears this
+         background; the overlay path is every agent's, this page is nobody else's dress. */
+      :root {
+        --bg0: #04070c; --bg1: #090e18;
+        --ink: #e3e9f2; --dim: #7a8798; --faint: #3b4555;
+        --accent: #7cc4ff;
+        --ring: rgba(124, 196, 255, 0.15);
+        --star: rgba(205, 226, 255, 0.78);
+        --nebula-a: rgba(54, 112, 200, 0.17); --nebula-b: rgba(128, 88, 198, 0.12);
+        --grain: 0.055;
+        --vig: rgba(0, 0, 0, 0.5);
+        --mark-glow: drop-shadow(0 0 24px rgba(124, 196, 255, 0.55));
+      }
+      :root[data-theme="light"] {
+        --bg0: #c6d6ea; --bg1: #f0f5fb;
+        --ink: #16293c; --dim: #566a7e; --faint: #8e9db0;
+        --accent: #135d89;
+        --ring: rgba(22, 48, 74, 0.3);
+        --star: rgba(26, 44, 66, 0.58);
+        --nebula-a: rgba(148, 180, 217, 0.44); --nebula-b: rgba(236, 196, 158, 0.26);
+        --grain: 0.10;
+        --vig: rgba(36, 58, 86, 0.22);
+        --mark-glow: drop-shadow(0 1px 10px rgba(22, 48, 74, 0.3));
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme="dark"]):not([data-theme="light"]) {
+          --bg0: #c6d6ea; --bg1: #f0f5fb;
+          --ink: #16293c; --dim: #566a7e; --faint: #8e9db0;
+          --accent: #135d89;
+          --ring: rgba(22, 48, 74, 0.3);
+          --star: rgba(26, 44, 66, 0.58);
+          --nebula-a: rgba(148, 180, 217, 0.44); --nebula-b: rgba(236, 196, 158, 0.26);
+          --grain: 0.10;
+          --vig: rgba(36, 58, 86, 0.22);
+          --mark-glow: drop-shadow(0 1px 10px rgba(22, 48, 74, 0.3));
+        }
+      }
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        display: flex; flex-direction: column;
+        color: var(--ink);
+        font-family: -apple-system, "SF Pro Text", Helvetica, Arial, sans-serif;
+        overflow: hidden;
+        background:
+          radial-gradient(62% 46% at 20% 16%, var(--nebula-a) 0%, transparent 70%),
+          radial-gradient(56% 52% at 84% 78%, var(--nebula-b) 0%, transparent 72%),
+          radial-gradient(130% 95% at 50% 42%, var(--bg1) 0%, var(--bg0) 74%);
+      }
+
+      .depth { position: fixed; inset: -7%; pointer-events: none; z-index: 0; }
+      .depth > div { position: absolute; inset: 0; background-repeat: no-repeat; will-change: transform; }
+      .d1 { transform: translate3d(calc(var(--px, 0) * 3px), calc(var(--py, 0) * 3px), 0); }
+      .d2 { transform: translate3d(calc(var(--px, 0) * 8px), calc(var(--py, 0) * 8px), 0); }
+      .d3 { transform: translate3d(calc(var(--px, 0) * 16px), calc(var(--py, 0) * 16px), 0); }
+      .grain {
+        position: fixed; inset: 0; z-index: 1; pointer-events: none;
+        opacity: var(--grain);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+      .vignette { position: fixed; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 170px 26px var(--vig); }
+
+      header {
+        position: relative; z-index: 3; flex: none;
+        display: flex; align-items: center; gap: 12px;
+        padding: 22px 34px 10px;
+      }
+      header .mark { filter: var(--mark-glow); flex: none; }
+      header .wordmark {
+        font-size: 12.5px; font-weight: 600; letter-spacing: 0.3em;
+        color: var(--accent); text-transform: uppercase;
+      }
+      header .sub { font-size: 10.5px; letter-spacing: 0.17em; text-transform: uppercase; color: var(--faint); }
+
+      /* The chat column — the component's room. The frame is cross-origin on the summon
+         transport's own port, same as any summoned chat; this page only gives it space. */
+      .room {
+        position: relative; z-index: 3; flex: 1; min-height: 0;
+        display: flex; justify-content: center;
+        padding: 4px 34px 26px;
+      }
+      .room iframe {
+        width: min(860px, 100%); height: 100%;
+        border: 0; border-radius: 12px;
+        background: transparent;
+      }
+      .down {
+        position: relative; z-index: 3;
+        align-self: center; margin: auto;
+        font-size: 12px; color: var(--dim); text-align: center; max-width: 420px; line-height: 1.6;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="depth" aria-hidden="true"><div class="d1" id="d1"></div><div class="d2" id="d2"></div><div class="d3" id="d3"></div></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header>
+      <svg class="mark" width="26" height="26" viewBox="0 0 100 100" aria-label="Stellar" role="img">
+        <g fill="var(--accent)" transform="rotate(18 50 50)">
+          <path d="M50 2 C56 36 64 44 98 50 C64 56 56 64 50 98 C44 64 36 56 2 50 C36 44 44 36 50 2 Z" />
+          <path d="M78 6 C80 16 84 20 94 22 C84 24 80 28 78 38 C76 28 72 24 62 22 C72 20 76 16 78 6 Z" opacity="0.85" />
+          <path d="M20 68 C21.5 74 24 76.5 30 78 C24 79.5 21.5 82 20 88 C18.5 82 16 79.5 10 78 C16 76.5 18.5 74 20 68 Z" opacity="0.7" />
+        </g>
+      </svg>
+      <span class="wordmark">Stellar</span>
+      <span class="sub">the browser&rsquo;s agent</span>
+    </header>
+
+    <div class="room" id="room"></div>
+
+    <script>
+      (() => {
+        const bridge = window.stellar;
+
+        /* The same still sky as the new tab — painted once, transformed on pointer only. */
+        const seeded = (s) => () => {
+          s = (s + 0x6d2b79f5) | 0;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        const sky = (el, count, size, seed) => {
+          const rnd = seeded(seed);
+          const parts = [];
+          for (let i = 0; i < count; i++) {
+            const d = (size * (0.6 + rnd() * 0.8)).toFixed(2);
+            parts.push(
+              `radial-gradient(${d}px ${d}px at ${(rnd() * 100).toFixed(2)}% ` +
+                `${(rnd() * 100).toFixed(2)}%, var(--star), transparent)`
+            );
+          }
+          el.style.backgroundImage = parts.join(",");
+        };
+        sky(document.getElementById("d1"), 46, 1.1, 7);
+        sky(document.getElementById("d2"), 24, 1.7, 1312);
+        sky(document.getElementById("d3"), 11, 2.4, 90210);
+
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          let queued = false, nx = 0, ny = 0;
+          const push = () => {
+            queued = false;
+            document.documentElement.style.setProperty("--px", nx.toFixed(3));
+            document.documentElement.style.setProperty("--py", ny.toFixed(3));
+          };
+          addEventListener("pointermove", (e) => {
+            nx = (e.clientX / innerWidth - 0.5) * 2;
+            ny = (e.clientY / innerHeight - 0.5) * 2;
+            if (!queued) { queued = true; requestAnimationFrame(push); }
+          }, { passive: true });
+        }
+
+        /* THE CHAT. The frame URL is minted by the shell (summon transport — its own origin, its
+           own token), so this page holds the component the same way a summoned overlay does: at
+           arm's length. A query carried in (?q=, the Stellar-mode bar) is sent to the agent by
+           the shell before the frame even mounts — the transcript shows it the moment it opens. */
+        (async () => {
+          const room = document.getElementById("room");
+          const minted = bridge ? await bridge.frame().catch(() => null) : null;
+          if (!minted || !minted.url) {
+            const p = document.createElement("p");
+            p.className = "down";
+            p.textContent = "The chat transport is not up — restart the shell and Stellar answers here.";
+            room.appendChild(p);
+            return;
+          }
+          const f = document.createElement("iframe");
+          f.src = minted.url;
+          f.allow = "clipboard-read; clipboard-write; microphone";
+          room.appendChild(f);
+
+          const q = new URLSearchParams(location.search).get("q");
+          if (q && bridge) bridge.ask(q).catch(() => {});
+          /* asked exactly once per landing — strip it so a reload does not re-send */
+          if (q) history.replaceState(null, "", location.pathname);
+        })();
+      })();
+    </script>
+  </body>
+</html>
