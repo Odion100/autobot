@@ -20,13 +20,15 @@ app.whenReady().then(async () => {
     send: () => {},
     interrupt: () => {},
     answerPermission: () => {},
+    stripRuns: () => [],
+    laneRuns: () => [],
     subscribe: (_k, cb) => { pushEvent = cb; return () => { pushEvent = null; }; },
   };
   const transport = require("./summonServer.cjs")({ agent: fakeAgent, onEvent: () => {} });
   await transport.start();
 
   ipcMain.handle("stellar:frame", () =>
-    transport.mint({ tag: "sv-agent-chat", attrs: { agent: "stellar", open: true, embedded: true, backdrop: "translucent" }, fill: true })
+    transport.mint({ tag: "sv-agent-chat", attrs: { agent: "stellar", open: true, backdrop: "stellar", x: 90, y: 110 }, fill: true })
   );
   ipcMain.handle("stellar:ask", () => ({ ok: true }));
   ipcMain.on("app:theme", (e) => { e.returnValue = { dark: true }; });

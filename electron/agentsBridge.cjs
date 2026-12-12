@@ -49,6 +49,14 @@ module.exports = (ipcRenderer) => (
         send: (text) => ipcRenderer.send("agent:send", key, text),
         answerPermission: (id, allow, message) => ipcRenderer.invoke("agent:permission", key, id, allow, message),
         interrupt: () => ipcRenderer.invoke("agent:interrupt", key),
+        // THE RUNS DOOR — same four verbs the app bridge serves (agentHostBridge.cjs), because the
+        // chrome's side panel mounts the library chat now and its band reads runs off the TRANSPORT
+        // (`stripRuns || laneRuns`). Without these the strip says "runs aren't available on this
+        // bridge" — truthful, and the wrong truth for the surface he talks to the agents in.
+        laneRuns: () => ipcRenderer.invoke("agent:lane-runs", key),
+        stripRuns: () => ipcRenderer.invoke("agent:strip-runs", key),
+        deleteLaneRun: (id) => ipcRenderer.invoke("agent:lane-run-delete", key, id),
+        muteRun: (id, muted) => ipcRenderer.invoke("agent:run-mute", key, id, muted),
         models: () => ipcRenderer.invoke("agent:models", key),
         setModel: (model) => ipcRenderer.invoke("agent:setModel", key, model),
         thinking: () => ipcRenderer.invoke("agent:thinking", key),

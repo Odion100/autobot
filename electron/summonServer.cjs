@@ -130,6 +130,9 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
     // Read-only, and the chat probes it the moment it attaches so a compaction already counting
     // down is visible rather than arriving as a surprise mid-sentence.
     compactionState: () => call("compactionState", key),
+    // The runs the band shows — read-only pair; the mutating run verbs stay off this bridge.
+    stripRuns: () => call("stripRuns", key),
+    laneRuns: () => call("laneRuns", key),
     // DETACH THIS VIEW. NEVER KILL THE SESSION — the conversation outlives any frame looking at
     // it, and a frame dismissed by the host page must not end a session the user is also holding
     // open in a tab.
@@ -275,6 +278,11 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null } = {}
     if (method === "answerPermission") return agent.answerPermission(key, args[1], args[2], args[3]);
     if (method === "compactionState")
       return agent.compactionState ? agent.compactionState(key) : { ok: false, pending: null };
+    // THE RUNS DOOR, read-only — the chat's band reads runs off its transport, and without these a
+    // summoned chat wears a permanent amber "runs aren't available on this bridge". Absent on the
+    // substrate (a fake, an older shell) answers null, which the band reports honestly.
+    if (method === "stripRuns") return agent.stripRuns ? agent.stripRuns(key) : null;
+    if (method === "laneRuns") return agent.laneRuns ? agent.laneRuns(key) : null;
     // DETACHING IS NOT KILLING, and this surface has no `kill` on purpose — a frame summoned into
     // an arbitrary page may read and answer a conversation, not end one. The refusal below is what
     // keeps that true: `kill` falls through to "unknown method" like anything else unnamed here.

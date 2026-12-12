@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import sendIcon from "./assets/send.png";
 import { marked } from "marked";
+import { svHost } from "./svHost.js";
 
 // Chat markdown, SystemView-style: escape raw HTML, then let marked draw the rest.
 function MdHtml({ text }) {
@@ -906,7 +907,7 @@ export default function App() {
         >{themeChoice === "system" ? "◐" : themeChoice === "light" ? "☀" : "☾"}</button>
       </div>
 
-      {state.agentsOpen && <AgentsPanel width={state.agentsWidth || 380} />}
+      {state.agentsOpen && <AgentsPanel width={state.agentsWidth || 380} dark={dark} />}
     </div>
   );
 }
@@ -1116,8 +1117,22 @@ function ModelPick({ tr, model }) {
   );
 }
 
-function AgentsPanel({ width }) {
+function AgentsPanel({ width, dark }) {
   const [live, setLive] = useState([]);
+  // THE CONVERSATION IS THE LIBRARY'S CHAT NOW — the SystemView chat, the hovering agent with the
+  // icon, NOT the hand-rolled feed this panel grew up with and NOT the embedded flatten (his
+  // correction, twice recorded: embedded was "a stuck little box in one corner", never finished,
+  // not to be used). The vendored bundle self-registers <sv-agent-chat> on import; the element is
+  // only rendered once that import settles, because attributes set on a never-upgraded element are
+  // a silent no-op.
+  const [svReady, setSvReady] = useState(false);
+  useEffect(() => {
+    let liveHere = true;
+    import("../vendor/sv-components/lib.entry.js")
+      .then(() => { if (liveHere) setSvReady(true); })
+      .catch(() => {});
+    return () => { liveHere = false; };
+  }, []);
   // drag-to-resize: local width follows the pointer, the main process re-insets
   // the native views to match; double-click the edge resets
   const [w, setW] = useState(width);
@@ -1243,7 +1258,10 @@ function AgentsPanel({ width }) {
     // agentId opens a RUN OF A DEFINITION (RFC-003): the definition supplies the
     // assignment, tools, skills and gating; anything passed here still wins.
     const tr = await window.autobot.agents.open({ projectCode, ...(sessionId ? { sessionId } : {}), ...(resume ? { resume } : {}), ...(agentId ? { agentId } : {}) });
-    setCurrent({ projectCode, tr });
+    // WHICH conversation, by name — the chat component joins by sessionId, so keep it. The key is
+    // main's `${projectCode}:${sessionId}`; a row that named no session got the default ("agent").
+    const sid = tr.key && tr.key.startsWith(`${projectCode}:`) ? tr.key.slice(projectCode.length + 1) : sessionId || "agent";
+    setCurrent({ projectCode, sessionId: sid, tr });
     stickRef.current = true;
     setFeed(tr.initialEvents || []);
     offRef.current = tr.onEvent((ev) => setFeed((es) => [...es.slice(-600), ev]));
@@ -1737,7 +1755,9 @@ function AgentsPanel({ width }) {
                 <span className="spacer" />
                 {/* SAVE AS AGENT — the authoring path that isn't a blank form
                     (RFC-003 §4). The run already knows where it lives and how it
-                    is gated; he supplies the name and, later, the assignment. */}
+                    is gated; he supplies the name and, later, the assignment.
+                    The model pick, the fullness meter, compaction and interrupt all left this row:
+                    the SystemView chat below carries its own — one chrome, the chat's. */}
                 <button
                   className="save-agent"
                   title="save this conversation's setup as an agent you can run again"
@@ -1748,153 +1768,30 @@ function AgentsPanel({ width }) {
                     refresh();
                   }}
                 >save as agent</button>
-                <ModelPick tr={current.tr} model={model} />
-                {ctxPct != null && (
-                  <button
-                    className={`compact-btn${ctxPct > 90 ? " due" : ctxPct > 75 ? " warn" : ""}${cooking === "compacting" ? " busy" : ""}`}
-                    title={cooking === "compacting" ? "compacting…" : `compact — ${ctxPct}% full`}
-                    disabled={cooking === "compacting"}
-                    onClick={() => current.tr.send("/compact")}
-                  ><CompactIcon /></button>
-                )}
-                {!working && <span className="idle-tag">idle</span>}
-                {working && <button className="stop" onClick={() => current.tr.interrupt()} title="stop">■</button>}
               </div>
-              {/* SystemView's fullness meter, verbatim shape — a hairline under the header:
-                  how close this conversation is to the context mark. Amber = compact soon,
-                  red = compact now. */}
-              {ctxPct != null && (
-                <div className="meter" title={`context ${Math.round(lastCtx / 1000)}k of ~${Math.round(ctxWindow / 1000)}k — ${ctxPct > 90 ? "compact NOW" : ctxPct > 75 ? "compact soon" : "healthy"}`}>
-                  <div
-                    className={`meter-fill${ctxPct > 90 ? " due" : ctxPct > 75 ? " warn" : ""}`}
-                    style={{ width: `${ctxPct}%` }}
+              {/* THE CONVERSATION IS THE SYSTEMVIEW CHAT — the hovering agent with its icon (Stellar
+                  wears its own mark), opened to its panel, joined to the row he clicked. NOT the old
+                  feed, NOT embedded: the floating chat is the chat, and Stellar's conversation wears
+                  the new-tab sky as the panel's own background (backdrop="stellar" — the words land
+                  on the stars). The bot is seeded into the panel column so it hovers here, not under
+                  the native page views. */}
+              {svReady ? (
+                <div className="agent-chat-body">
+                  <sv-agent-chat
+                    key={current.tr.key}
+                    ref={(el) => { if (el && !el.props) el.props = { service: svHost() }; }}
+                    agent={current.projectCode}
+                    session={current.sessionId}
+                    open="true"
+                    theme={dark ? "dark" : "light"}
+                    x={String(Math.max(0, window.innerWidth - w + 28))}
+                    y="150"
+                    {...(current.projectCode === "stellar" ? { backdrop: "stellar" } : {})}
                   />
                 </div>
+              ) : (
+                <div className="agent-chat-body agent-chat-body--loading">pulling up the chat…</div>
               )}
-              <div
-                className="agent-feed"
-                ref={feedRef}
-                onScroll={(e) => {
-                  const el = e.currentTarget;
-                  stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
-                }}
-              >
-                {rows.map((ev, i) => {
-                  // WHO SAID THIS is three answers, not two (his call: a subscribed
-                  // visitor "looks like it's coming from you"). A visitor's line
-                  // arrives as a user turn stamped "[name]: …" by the hub, so it
-                  // rendered in the human's own bubble — indistinguishable from him
-                  // typing. Parse the stamp: the name becomes the attribution and
-                  // only the remainder is the message. `from` on the event still
-                  // wins when the emitter sets it.
-                  const stamped = ev.kind === "user.prompt" && /^\s*\[([^\]\n]{1,40})\]:\s/.exec(ev.text || "");
-                  const speaker = ev.from || (stamped ? stamped[1] : null);
-                  const vis = speaker && speaker !== "you" && speaker !== current.projectCode;
-                  if (ev.kind === "user.prompt") return (
-                    <div key={i} className={`msg ${vis ? "msg--agent msg--visitor" : "msg--you"}`}>
-                      {vis && <span className="visitor-tag">{speaker}</span>}
-                      <Clamp text={stamped ? ev.text.slice(stamped[0].length) : ev.text} />
-                      <span className="msg-time">{stamp(ev.ts)}</span>
-                    </div>
-                  );
-                  if (ev.kind === "assistant.text") return (
-                    <div key={i} className={`msg msg--agent ${vis ? "msg--visitor" : ""}`}>
-                      {vis && <span className="visitor-tag">{ev.from}</span>}
-                      <Md text={ev.text} />
-                      <span className="msg-time">{stamp(ev.ts)}</span>
-                    </div>
-                  );
-                  if (ev.kind === "assistant.thinking") return (
-                    <div key={i} className={`thought ${openTools.has("t" + i) ? "open" : ""}`} onClick={() => toggleTool("t" + i)}>
-                      <span className="thought-mark">✳</span>
-                      {openTools.has("t" + i) ? ev.text : ev.text.split("\n").find(Boolean)?.slice(0, 90) + "…"}
-                    </div>
-                  );
-                  if (ev.kind === "tool.call") return (
-                    <ToolCard key={i} ev={ev} res={resultOf(ev.id)} open={!openTools.has(ev.id)} toggle={() => toggleTool(ev.id)} />
-                  );
-                  if (ev.kind === "permission.request") return (
-                    <div key={i} className="perm">
-                      {ev.title}
-                      <button onClick={() => current.tr.answerPermission(ev.id, true)}>allow</button>
-                      <button onClick={() => current.tr.answerPermission(ev.id, false)}>deny</button>
-                    </div>
-                  );
-                  {/* compaction is a visible event with a receipt — the harness's own
-                      numbers, so "did it work?" is never a mystery again */}
-                  if (ev.kind === "compaction") {
-                    // no postTokens in the metadata → the receipt stays OPEN
-                    // ("compacted — from 908k") and the first usage after the
-                    // boundary finishes it — the same number the meter snaps to.
-                    // "fresh" was a guess; this is the measurement.
-                    const post = ev.postTokens ?? (() => {
-                      const fi = feed.indexOf(ev);
-                      for (let j = fi + 1; j < feed.length; j++)
-                        if (feed[j].kind === "usage" && feed[j].contextTokens) return feed[j].contextTokens;
-                      return null;
-                    })();
-                    return (
-                      <div key={i} className="compact-mark">
-                        <span className="compact-line" />
-                        <span className="compact-chip">
-                          <CompactIcon />
-                          {post != null
-                            ? `compacted · ${Math.round((ev.preTokens || 0) / 1000)}k → ${Math.round(post / 1000)}k`
-                            : `compacted · from ${Math.round((ev.preTokens || 0) / 1000)}k`}
-                          <span className="compact-time">{stamp(ev.ts)}</span>
-                        </span>
-                        <span className="compact-line" />
-                      </div>
-                    );
-                  }
-                  {/* a failed compaction says WHY, in the feed — never a silent drop */}
-                  if (ev.kind === "status") return (
-                    <div key={i} className="compact-mark failed">
-                      <span className="compact-line" />
-                      <span className="compact-chip"><CompactIcon /> compaction failed — {ev.compactError || "unknown reason"}</span>
-                      <span className="compact-line" />
-                    </div>
-                  );
-                  if (ev.kind === "session.ended") return <div key={i} className="act end">session {ev.reason}</div>;
-                  return null;
-                })}
-                {typing && <div className="msg msg--agent typing"><Md text={typing} /></div>}
-                {working && (
-                  <div className="sv-status">
-                    {cooking || "cooking"}
-                    <span className="sv-dots"><i /><i /><i /></span>
-                  </div>
-                )}
-              </div>
-              {micOn && (
-                <div className="interim">
-                  <span className="interim-dot" />
-                  {preview || "listening…"}
-                </div>
-              )}
-              <form className="agent-input" onSubmit={send}>
-                <textarea
-                  ref={taRef}
-                  className="agent-textarea"
-                  rows={1}
-                  value={draft}
-                  placeholder={`ask the ${current.projectCode} agent`}
-                  spellCheck={false}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(e); }
-                  }}
-                />
-                <button
-                  type="button"
-                  className={`mic-btn ${micOn ? "on" : ""}`}
-                  title={micOn ? "Stop listening" : "Dictate — speech goes into the input"}
-                  onClick={toggleMic}
-                >🎙</button>
-                <button type="submit" className="send-btn" title="Send" disabled={!draft.trim() && !micOn}>
-                  <img src={sendIcon} alt="send" />
-                </button>
-              </form>
             </div>
           )}
     </div>

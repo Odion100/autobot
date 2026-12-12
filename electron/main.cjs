@@ -1437,9 +1437,14 @@ ipcMain.handle("stellar:frame", () => {
     if (!summonTransport) return null;
     return summonTransport.mint({
       tag: "sv-agent-chat",
-      // backdrop: the page's sky reads THROUGH the chat; fill: the chat takes the whole column
-      // the page gives its frame, instead of parking at natural width (d-stellar-chat)
-      attrs: { agent: "stellar", open: true, embedded: true, backdrop: "translucent" },
+      // NOT `embedded` — his correction, same as the summon menu's: embedded is "a stuck little
+      // box in one corner", the unfinished flatten, never to be mounted. The chat is the HOVERING
+      // agent, floating in a frame that fills the page's column (`fill`), opened to its panel —
+      // and the panel itself wears the new-tab sky (backdrop="stellar": the words land on the
+      // stars, the browser-level agent's own dress).
+      // seeded near the top so the opened panel lands ON screen — unseeded, the bot defaults to a
+      // bottom corner and the conversation opens past the viewport edge (measured by the shot probe)
+      attrs: { agent: "stellar", open: true, backdrop: "stellar", x: 90, y: 110 },
       fill: true,
     });
   } catch {
@@ -1608,6 +1613,12 @@ app.whenReady().then(async () => {
       interrupt: (key) => sessions.interrupt(key),
       answerPermission: (key, id, allow, message) => sessions.answerPermission(key, id, allow, message),
       subscribe: (key, cb) => sessions.subscribe(key, cb),
+      // THE RUNS DOOR, same verbs the chrome and app bridges serve — the chat's band reads runs off
+      // its transport, and a summoned/Stellar chat without these wears a permanent amber "runs
+      // aren't available on this bridge". Read-only pair; the mutating verbs stay off this bridge
+      // on purpose (a summoned frame deletes nothing).
+      stripRuns: (key) => sessions.stripRuns(key),
+      laneRuns: (key) => sessions.laneRuns(key),
     },
   });
   summonTransport.start().then((p) => console.log(`[summon] transport on 127.0.0.1:${p}`)).catch(() => {});
