@@ -1,6 +1,6 @@
 # G-52 — the `idle` delivery moment cannot be written through the verb
 
-::gap{id=G-52 by=work-manager subscribe=autobot}
+<gap id="G-52" by="work-manager" subscribe="autobot"/>
 
 **Terms**
 
@@ -45,17 +45,17 @@ around a refusal, which is the one move this role may not make. Verify it from t
 
 ## What has to become true
 
-::::claim[a hook author can choose the `idle` delivery moment through the verb, and the hook reads back as delivering at idle]{id=g1 kind=contractual}
+<claim label="a hook author can choose the `idle` delivery moment through the verb, and the hook reads back as delivering at idle" id="g1" kind="contractual">
 
 ```
 hooksWrite({ name: "<a throwaway>", on: "idle", do: "skill:<any>", deliver: "idle", rate: "once-per-day" })
 hooksList()   # the row says delivered idle
 ```
 
-:::cmd
+<cmd>
 grep -n 'deliver\` is' ~/autobot/electron/agents/context.cjs
-:::
-::::
+</cmd>
+</claim>
 
 **Kind — contractual, and this REPLACES a wrong declaration of mine.** The filer first wrote
 `kind=behavioural` here, arguing that the check is an agent calling a verb and reading the answer

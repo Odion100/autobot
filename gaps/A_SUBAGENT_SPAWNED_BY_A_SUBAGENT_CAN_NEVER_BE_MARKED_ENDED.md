@@ -1,6 +1,6 @@
 # G-68 — a subagent spawned by a subagent can never be marked ended, so it nudges forever
 
-::gap{id=G-68 subscribe=buapp resolved=2026-11-13 renumberedFrom=G-16}
+<gap id="G-68" subscribe="buapp" resolved="2026-11-13" renumberedFrom="G-16"/>
 
 **The work that hit it.** Launch planning in BUApp, 2026-11-13. I spawned three `general-purpose`
 research agents (Apple store requirements, Google Play requirements, US privacy law). All three
@@ -72,12 +72,12 @@ stopping there would be consistent with the rest of the message.
 
 ## What has to become true
 
-::::claim[a subagent that has returned its result stops being nudged as idle]{id=g1 state=met by=autobot at=1794590000000 note="a grandchild's result now ends it whatever stream it arrived in, and an ended subagent takes its descendants with it. The repro in this document nudged at 29 minutes before the fix and returns null after."}
+<claim label="a subagent that has returned its result stops being nudged as idle" id="g1" state="met" by="autobot" at="1794590000000" note="a grandchild's result now ends it whatever stream it arrived in, and an ended subagent takes its descendants with it. The repro in this document nudged at 29 minutes before the fix and returns null after.">
 
-:::cmd
+<cmd>
 cd ~/autobot && node tests/nudge.js
-:::
-::::
+</cmd>
+</claim>
 
 Written as the OUTCOME rather than the mechanism, deliberately, and this gap is its own worked
 example. The sentence that was nearly filed here named a branch — *"a tool.result should end it
@@ -133,9 +133,9 @@ things it never did — the spawning call id, which is the only handle that exis
 reaped, and the transcript's newest write, which is the check that separates a ghost from an agent
 that is thinking.
 
-:::details{summary="what built it"}
-::commit{sha=7de6eb5 project=autobot}
-:::
+<details summary="what built it">
+<commit sha="7de6eb5" project="autobot"/>
+</details>
 
 **The proof sits inside the claim**, where the mark can rest on it — a `:::cmd` rather than a
 `::test` because the check has no service namespace to live at: it is a node suite over an

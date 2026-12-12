@@ -1,6 +1,6 @@
 # G-69 — a de-registered document has no way back
 
-::gap{id=G-69 by=work-manager subscribe=work-manager accepted=2026-12-07 told=work-manager}
+<gap id="G-69" by="work-manager" subscribe="work-manager" accepted="2026-12-07" told="work-manager"/>
 
 **Accepted 2026-12-07 (systemview-test).** Real, and mine — the registry and its sweep
 (`electron/markdown/registry.cjs`, `electron/agents/sessions.cjs`) are the autobot harness layer, my
@@ -97,7 +97,7 @@ owner's to judge, which is why the claim names no mechanism.
 
 ## What has to become true
 
-::::claim[a document carrying a valid registration leaf cannot stay invisible indefinitely — the discrepancy between what is on disk and what the registry holds is surfaced by the system rather than by somebody remembering to look, and nothing is registered off a leaf written as an example]{id=c-a-lost-registration-is-found-without-being-looked-for kind=behavioural}
+<claim label="a document carrying a valid registration leaf cannot stay invisible indefinitely — the discrepancy between what is on disk and what the registry holds is surfaced by the system rather than by somebody remembering to look, and nothing is registered off a leaf written as an example" id="c-a-lost-registration-is-found-without-being-looked-for" kind="behavioural">
 
 **Kind behavioural (blind pass, 2026-12-07):** the reconcile logic is in-process harness code behind
 no service namespace, so no `::test`/`:::run` has a door — a `:::cmd` (the disk scan, or a node suite
@@ -105,7 +105,7 @@ over `driftOnDisk`) is the honest tier, matching the `A_SUBAGENT_…ENDED` prece
 the design is accepted, the build is deferred, so the check stays red until `driftOnDisk` + the idle
 surfacing land.
 
-:::cmd
+<cmd>
 python3 ~/work-manager/bin/deregistered-leaves.py
-:::
-::::
+</cmd>
+</claim>

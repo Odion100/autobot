@@ -1,6 +1,6 @@
 # G-72 — a fence jam testifies to the human and is silent to the agent
 
-::gap{id=G-72 by=work-manager accepted=2026-12-10}
+<gap id="G-72" by="work-manager" accepted="2026-12-10"/>
 
 **The work that hit it.** Planning in `work-manager`, in a 1900-line `::report{as=planning}` whose
 whole structure is container directives — `::::decision` blocks around `:::question` blocks. Three
@@ -91,7 +91,7 @@ in this order:
    *"run a fence check after any structural edit"* finally names a command that exists; the skill's
    sentence is updated to point at it when this lands.
 
-::::claim[an agent that saves a document with an unbalanced container fence LEARNS THAT IT DID — without a human reading the screen, and without having known to ask — and what it learns names where the balance broke]{id=c-fence-jam-reaches-the-writer kind=behavioural}
+<claim label="an agent that saves a document with an unbalanced container fence LEARNS THAT IT DID — without a human reading the screen, and without having known to ask — and what it learns names where the balance broke" id="c-fence-jam-reaches-the-writer" kind="behavioural">
 
 **Kind behavioural, and the outcome is deliberately not a mechanism.** The surfaces that could carry
 it are in-process harness code behind no service namespace, so no `::test`/`:::run` has a door — a
@@ -109,4 +109,4 @@ screen" denies the eye as judge. The evidence this should carry when built: a `:
 `fenceCheck.cjs` against a deliberately jammed fixture (exit 1, the line, the why), with
 `fenceHealth`'s own test and a captured `document.changed` payload carrying `state.fence` riding in
 the fold.
-::::
+</claim>

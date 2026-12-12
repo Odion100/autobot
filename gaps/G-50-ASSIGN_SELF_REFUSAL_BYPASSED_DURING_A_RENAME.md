@@ -1,6 +1,6 @@
 # G-50 — assign's self-refusal is bypassed during an identity rename
 
-::gap{id=G-50 by=systemview-test subscribe=systemview-test}
+<gap id="G-50" by="systemview-test" subscribe="systemview-test"/>
 
 The `assign` verb refuses a self-assign — *"assigning to yourself is `set`, not `assign`"* — by a
 plain string equality: `if (target === me)` at `electron/agents/worklist.cjs:1431`, where `me =

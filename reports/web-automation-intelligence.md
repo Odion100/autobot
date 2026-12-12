@@ -1,4 +1,4 @@
-::report{id="WebAutomationIntelligence" as=account retain=90d}
+<report id="WebAutomationIntelligence" as="account" retain="90d"/>
 
 # Web-automation intelligence — account
 

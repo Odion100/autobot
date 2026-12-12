@@ -1,6 +1,6 @@
 # G-51 — a countersignature leaves no record that survives the claim it was written onto
 
-::gap{id=G-51 by=systemview-test subscribe=systemview-test}
+<gap id="G-51" by="systemview-test" subscribe="systemview-test"/>
 
 A countersignature exists ONLY as attributes on the claim line it is written into — `by=…|<signer>
 reviewers=<signer> state=met at=<ms>`. There is no record of the review anywhere else. So when the
