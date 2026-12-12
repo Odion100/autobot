@@ -1,10 +1,10 @@
-// smoke:summon-frame — THE HOST PAGE MUST NOT BE ABLE TO READ INTO WHAT WE PUT IN IT.
+// smoke:summon-frame — THE HOST PAGE MUST NOT BE ABLE TO REACH WHAT WE SUMMON.
 //
-// This is RFC-083 §2's load-bearing claim, and it is the one that fails SILENTLY: a same-origin
-// frame is fully readable by its host with the component still rendering perfectly, so nothing
-// about the broken state looks broken. Measured earlier in `isolated-probe.cjs` — the host read a
-// same-origin iframe's document straight out. The node test can only assert that two origins
-// differ; only a real page can assert that the browser actually refuses.
+// This is RFC-083 §2's load-bearing claim, rebuilt for the shell-owned overlay (d-overlay): the
+// component lives in a WebContentsView ABOVE the page, so the host cannot read into it because
+// there is NOTHING IN ITS DOM AT ALL — the sealing is structural now, and this smoke asserts the
+// structure: no element appears in the host page, the component mounts inside the view's own
+// webContents, and the transport's token routes still die on dismissal.
 //
 // It also proves the rest of the loop end to end with a component that needs NO agent bridge
 // (sv-button), which is deliberate: it separates "does the transport work" from "does the chat
@@ -61,11 +61,34 @@ app.whenReady().then(async () => {
   await new Promise((r) => setTimeout(r, 300));
 
   const tab = { id: 1, kind: "web", appId: null, view: { webContents: win.webContents } };
+  const { WebContentsView } = require("electron");
+  const views = [];
   summoner = require("./summon.cjs")({
-    win: { contentView: { addChildView() {}, removeChildView() {} } },
+    win,
     registryCurrent: () => [],
     bounds: () => ({ x: 0, y: 0, width: 1100, height: 760 }),
     server: transport,
+    makeOverlay: (url) => {
+      const view = new WebContentsView({ webPreferences: { sandbox: true } });
+      try { view.setBackgroundColor("#00000000"); } catch {}
+      win.contentView.addChildView(view);
+      view.webContents.loadURL(url);
+      const rec = {
+        url,
+        view,
+        wc: view.webContents,
+        setBounds: (b) => view.setBounds(b),
+        setVisible: (v) => { try { view.setVisible(v); } catch {} },
+        raise: () => { try { win.contentView.addChildView(view); } catch {} },
+        onFocus: (cb) => { try { view.webContents.on("focus", cb); } catch {} },
+        destroy: () => {
+          try { win.contentView.removeChildView(view); } catch {}
+          try { view.webContents.close(); } catch {}
+        },
+      };
+      views.push(rec);
+      return rec;
+    },
   });
 
   // sv-button needs no agent, no hub and no bridge — so a failure here is the TRANSPORT's, which is
@@ -74,27 +97,17 @@ app.whenReady().then(async () => {
   out.summon = res;
   await new Promise((r) => setTimeout(r, 2500));
 
-  // ---- what the HOST page can see ----------------------------------------------------------------
+  // ---- what the HOST page can see: NOTHING — the sealing is structural now -----------------------
   out.host = await win.webContents
-    .executeJavaScript(`(() => {
-       const f = document.querySelector("iframe[id^=sv-summoned-]");
-       if (!f) return { frame: false };
-       const r = f.getBoundingClientRect();
-       let reach = null;
-       // THE ASSERTION. A cross-origin frame must throw here; a same-origin one hands the host the
-       // whole document, and everything still looks fine on screen.
-       try { reach = "READ: " + String(f.contentWindow.document.title); }
-       catch (e) { reach = "BLOCKED: " + (e && e.name); }
-       let reachWindow = null;
-       try { reachWindow = "READ: " + typeof f.contentWindow.__summoned; }
-       catch (e) { reachWindow = "BLOCKED: " + (e && e.name); }
-       return { frame: true, src: f.src, box: [Math.round(r.width), Math.round(r.height)],
-                pos: [Math.round(r.left), Math.round(r.top)], reach, reachWindow };
-     })()`)
+    .executeJavaScript(`(() => ({
+       frame: !!document.querySelector("iframe[id^=sv-summoned-]"),
+       subframes: (window.frames ? window.frames.length : 0),
+       bodyChildren: document.body.children.length,
+     }))()`)
     .catch((e) => ({ error: String((e && e.message) || e) }));
 
-  // ---- and what is actually inside it -------------------------------------------------------------
-  const sub = (win.webContents.mainFrame.frames || []).find((f) => f.url.includes(`:${summonPort}/`));
+  // ---- and what is actually inside the VIEW -------------------------------------------------------
+  const sub = views[0] && !views[0].wc.isDestroyed() ? views[0].wc : null;
   // EVERY FRAMED SUMMON IS WRAPPED IN sv-frame NOW, so the component is a child of the wrapper's
   // shadow root rather than of the document — and the chrome the wrapper adds is the thing worth
   // asserting, because it is what a component that implements NOTHING gets for free.
@@ -135,24 +148,20 @@ app.whenReady().then(async () => {
   //     shell clamps what it GRANTS rather than obeying the report, and the clamp is deliberately
   //     not applied where the component measures (that would feed the ceiling back into the number
   //     being read, and the frame would settle a resize late on every open, or oscillate).
-  const fitted = await win.webContents
-    .executeJavaScript(`(() => {
-       const f = document.querySelector("iframe[id^=sv-summoned-]");
-       const b = f.getBoundingClientRect();
-       const inner = ${JSON.stringify((out.inside && out.inside.bodyBox) || null)};
-       return { frame: [Math.round(b.width), Math.round(b.height)], inner };
-     })()`)
-    .catch(() => null);
+  const fitted = (() => {
+    try {
+      const b = views[0].view.getBounds();
+      return { frame: [Math.round(b.width), Math.round(b.height)], inner: (out.inside && out.inside.bodyBox) || null };
+    } catch { return null; }
+  })();
   summoner.onFrameEvent(res.token, "sv:footprint", { width: 99999, height: 99999 });
   await new Promise((r) => setTimeout(r, 400));
-  const clamped = await win.webContents
-    .executeJavaScript(`(() => {
-       const f = document.querySelector("iframe[id^=sv-summoned-]");
-       const b = f.getBoundingClientRect();
-       return { w: Math.round(b.width), h: Math.round(b.height),
-                left: Math.round(b.left), top: Math.round(b.top) };
-     })()`)
-    .catch(() => null);
+  const clamped = (() => {
+    try {
+      const b = views[0].view.getBounds();
+      return { w: b.width, h: b.height, left: b.x, top: b.y };
+    } catch { return null; }
+  })();
   out.fit = {
     fitted,
     // exact: the frame is the component's own box, with no slack in either direction
@@ -172,9 +181,8 @@ app.whenReady().then(async () => {
   const chat = summoner.summon(tab, { tag: "sv-agent-chat", attrs: { agent: "autobot", open: true } }, 400, 90);
   out.chat = { summoned: chat };
   await new Promise((r) => setTimeout(r, 4000));
-  const chatFrame = (win.webContents.mainFrame.frames || []).find(
-    (f) => f.url.includes(`:${summonPort}/`) && f.url.includes(chat.token)
-  );
+  const chatRec = views.find((v) => v.url.includes(chat.token));
+  const chatFrame = chatRec && !chatRec.wc.isDestroyed() ? chatRec.wc : null;
   out.chat.inside = chatFrame
     ? await chatFrame
         .executeJavaScript(`(() => {
@@ -219,22 +227,23 @@ app.whenReady().then(async () => {
   summoner.dismiss(token);
   await new Promise((r) => setTimeout(r, 600));
   out.afterDismiss = {
-    frameGone: await win.webContents
+    viewsDestroyed: views.every((v) => { try { return v.wc.isDestroyed(); } catch { return true; } }),
+    hostStillClean: await win.webContents
       .executeJavaScript(`!document.querySelector("iframe[id^=sv-summoned-]")`)
       .catch(() => null),
     routeDead: await fetch(`http://127.0.0.1:${summonPort}/f/${token}`).then((r) => r.status).catch(() => "no answer"),
     tokensLeft: transport.count(),
   };
 
-  const crossOrigin = typeof out.host.reach === "string" && out.host.reach.startsWith("BLOCKED");
-  const windowSealed = typeof out.host.reachWindow === "string" && out.host.reachWindow.startsWith("BLOCKED");
+  // THE SEAL IS STRUCTURAL: nothing of ours exists in the host's document or frame tree at all.
+  const hostClean = out.host.frame === false && out.host.subframes === 0;
   const mounted = !!(out.inside && out.inside.mounted && out.inside.hosted);
   // c-any-component-is-movable, with the fixture the claim is actually about: sv-button implements
   // nothing, emits nothing, and knows nothing about the seam — and still arrives with both.
   const chromeOnASilentComponent = !!(out.inside && out.inside.wrapped && out.inside.handle && out.inside.close);
   const sized = !!(out.footprint && out.footprint.detail && out.footprint.detail.width > 0);
   const fits = out.fit.exact && out.fit.withinViewport;
-  const removed = out.afterDismiss.frameGone === true && out.afterDismiss.routeDead === 404;
+  const removed = out.afterDismiss.viewsDestroyed === true && out.afterDismiss.routeDead === 404;
   // The chat's own half: the gate cleared and the backlog arrived THROUGH the synthesised bridge.
   const ci = out.chat.inside || {};
   const chatBridged = ci.bridgeShape === "function" && ci.mounted === true && ci.notInsideBrowser === false;
@@ -245,7 +254,7 @@ app.whenReady().then(async () => {
   // gate, receives its backlog, and renders an event pushed down the stream. Anything less than all
   // of that is a summoned chat the user cannot actually hold a conversation in.
   const ok =
-    out.originsDiffer && crossOrigin && windowSealed && mounted && chromeOnASilentComponent &&
+    out.originsDiffer && hostClean && mounted && chromeOnASilentComponent &&
     sized && fits && removed &&
     chatBridged && chatBacklog && chatStreamed;
 
@@ -264,13 +273,13 @@ app.whenReady().then(async () => {
   // transcript are what "the chat works in a summoned frame" MEANS; leaving them reported would be
   // a smoke that goes green on a chat nobody can talk to.
   out.verdict = {
-    crossOrigin, windowSealed, mounted, chromeOnASilentComponent, sized, fits, removed,
+    hostClean, mounted, chromeOnASilentComponent, sized, fits, removed,
     chatBridged, chatBacklog, chatStreamed, ok,
   };
   try { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(REPORT, JSON.stringify(out, null, 2)); } catch {}
   console.log("SUMMONFRAME:", ok ? "PASS" : "FAIL", JSON.stringify(out.verdict));
   console.log("  chat attach:", JSON.stringify({ backlog: chatBacklog, streamed: chatStreamed }));
-  console.log("  host→frame:", out.host.reach, "|", out.host.reachWindow);
+  console.log("  host:", JSON.stringify(out.host));
   console.log("  inside:", JSON.stringify(out.inside), "| fit:", JSON.stringify(out.fit));
   console.log("  events:", out.events.join(","), "| after dismiss:", JSON.stringify(out.afterDismiss));
   console.log("  chat:", JSON.stringify(out.chat.inside), "| streamed:", JSON.stringify(out.chat.afterPush));

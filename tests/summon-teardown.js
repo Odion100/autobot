@@ -6,15 +6,16 @@
 // every navigation and appeared over the next tab, and its X collapsed the content while leaving an
 // empty frame behind. "I can't get rid of it" is what that feels like.
 //
-// The frame shape fixes it structurally (an element in the page's own DOM goes when the page goes),
-// but the shell still owns three exits that must not depend on the component behaving at all:
-// navigation, tab close, and a dismiss on the context menu. `sv:dismiss` is the component ASKING,
-// and every path through it can fail to fire — a component that throws before wiring its handler,
-// one that never implements it, one wedged mid-render, one written next year by somebody who did not
-// read the RFC. If asking were the only exit we would have rebuilt the reported bug with ceremony.
+// The overlay is a SHELL-OWNED VIEW again now (d-overlay, his 2026-12-12 ruling) — above the page,
+// never injected — and these guarantees are exactly what must survive that return: the lifecycle
+// stays TAB-BOUND (hidden off its tab, dead on nav/close/menu), so "I can't get rid of it" cannot
+// come back. The shell still owns three exits that must not depend on the component behaving at
+// all: navigation, tab close, and a dismiss on the context menu. `sv:dismiss` is the component
+// ASKING, and every path through it can fail to fire. If asking were the only exit we would have
+// rebuilt the reported bug with ceremony.
 //
-// Needs no Electron: what is under test is the shell's bookkeeping and whether dropping a frame
-// drops its token, and the page-side removal is one injected line either way.
+// Needs no Electron: the view factory is INJECTED (makeOverlay), so what is under test is the
+// shell's bookkeeping — whether dropping a frame drops its token and destroys its view.
 import { createRequire } from "node:module";
 import test from "node:test";
 import assert from "node:assert";
@@ -23,36 +24,40 @@ const require = createRequire(import.meta.url);
 const summoner = require("../electron/summon.cjs");
 const summonServer = require("../electron/summonServer.cjs");
 
-// A WebContents stand-in. `inWorld` is the only thing the shell calls on it for a frame, and it
-// records what was injected so the test can assert the element was actually taken out — not merely
-// forgotten by the shell, which is the failure that leaves a dead frame on screen.
-const fakeWc = () => {
-  const ran = [];
-  return {
-    ran,
-    executeJavaScriptInIsolatedWorld: (_world, scripts) => {
-      ran.push(scripts.map((s) => s.code).join("\n"));
-      return Promise.resolve(true);
-    },
-    executeJavaScript: () => Promise.resolve({ ok: true, where: "in-page" }),
-    getURL: () => "https://example.com/reading",
-  };
-};
+// A recorder with the overlay factory's exact surface — the test can assert a view was actually
+// DESTROYED, not merely forgotten by the shell, which is the failure that leaves a dead frame on
+// screen.
+const fakeWc = () => ({
+  executeJavaScript: () => Promise.resolve({ ok: true, where: "in-page" }),
+  getURL: () => "https://example.com/reading",
+});
 const webTab = (id, wc) => ({ id, kind: "web", appId: null, view: { webContents: wc } });
 
 const build = () => {
+  const views = [];
   const S = summonServer({});
   const sum = summoner({
     win: { contentView: { addChildView() {}, removeChildView() {} } },
     registryCurrent: () => [],
     bounds: () => ({ x: 0, y: 0, width: 1200, height: 800 }),
     server: S,
+    makeOverlay: (url) => {
+      const v = { url, bounds: null, visible: true, destroyed: false };
+      views.push(v);
+      return {
+        setBounds: (b) => { v.bounds = b; },
+        setVisible: (vis) => { v.visible = vis; },
+        raise: () => {},
+        onFocus: () => {},
+        destroy: () => { v.destroyed = true; },
+      };
+    },
   });
-  return { S, sum };
+  return { S, sum, views };
 };
 
 test("closing or leaving a tab takes its summoned frames with it", async (t) => {
-  const { S, sum } = build();
+  const { S, sum, views } = build();
   await S.start();
   t.after(() => { try { S.stop(); } catch {} });
 
@@ -73,9 +78,9 @@ test("closing or leaving a tab takes its summoned frames with it", async (t) => 
   assert.strictEqual(sum.liveForTab(1), 0);
   assert.strictEqual(sum.liveForTab(2), 1, "the other tab's frame is untouched");
 
-  // REMOVAL IS REAL, NOT BOOKKEEPING. The element is taken out of the page...
-  const injected = wc1.ran.join("\n");
-  assert.match(injected, /el\.remove\(\)/, "the frame element must be removed from the page");
+  // REMOVAL IS REAL, NOT BOOKKEEPING. The views are destroyed...
+  assert.strictEqual(views.filter((v) => v.destroyed).length, 2, "both of that tab's views are destroyed");
+  assert.strictEqual(views.filter((v) => !v.destroyed).length, 1, "the other tab's view lives");
   // ...and its token stops answering, so a frame that somehow survived in the DOM is inert.
   assert.strictEqual(S.count(), 1, "dropping a frame drops its token");
   assert.strictEqual(S.has(a.token), false);
@@ -106,4 +111,20 @@ test("removal never depends on the component behaving, and is idempotent", async
 
   // ...and dismissing a tab with nothing on it is zero, not a crash.
   assert.strictEqual(sum.dismissForTab(999), 0);
+});
+
+test("the overlay is tab-bound: hidden the moment he looks elsewhere, back when he returns", async (t) => {
+  const { S, sum, views } = build();
+  await S.start();
+  t.after(() => { try { S.stop(); } catch {} });
+
+  sum.summon(webTab(1, fakeWc()), { tag: "sv-agent-chat", attrs: { agent: "stellar" } }, 10, 10);
+  const v = views[0];
+  assert.strictEqual(v.visible, true, "born visible over its own tab");
+  assert.ok(v.bounds && v.bounds.width > 0, "placed with a real starting size");
+
+  sum.noteTabActivated(2);
+  assert.strictEqual(v.visible, false, "another tab active — the first overlay's 'it appeared over the next tab' must not return");
+  sum.noteTabActivated(1);
+  assert.strictEqual(v.visible, true, "back on its tab, back on screen");
 });

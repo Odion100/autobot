@@ -1611,6 +1611,25 @@ app.whenReady().then(async () => {
     registryCurrent: () => registry.current(),
     bounds: () => activeRect(),
     server: summonTransport,
+    // THE OVERLAY HOST (d-overlay): a shell-owned view above the page, never injected into it. The
+    // factory lives here because WebContentsView only exists in a shell — the summoner's whole
+    // teardown contract stays testable in plain node against a recorder with this same surface.
+    makeOverlay: (url) => {
+      const view = new WebContentsView({ webPreferences: { sandbox: true } });
+      try { view.setBackgroundColor("#00000000"); } catch {}
+      win.contentView.addChildView(view);
+      view.webContents.loadURL(url);
+      return {
+        setBounds: (b) => view.setBounds(b),
+        setVisible: (v) => { try { view.setVisible(v); } catch {} },
+        raise: () => { try { win.contentView.addChildView(view); } catch {} },
+        onFocus: (cb) => { try { view.webContents.on("focus", cb); } catch {} },
+        destroy: () => {
+          try { win.contentView.removeChildView(view); } catch {}
+          try { view.webContents.close(); } catch {}
+        },
+      };
+    },
   });
   // The chrome's own first paint — the gap from here back to boot start is the main-process cost
   // the user feels as a dead shell; a tab's content load is a SEPARATE, later thing.

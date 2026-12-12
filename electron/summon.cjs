@@ -1,30 +1,42 @@
-// SUMMON — RFC-083 §1/§2. Put a catalogued component at the cursor, in any window.
+// SUMMON — RFC-083 §1/§2, the overlay half rebuilt per the Stellar-mode plan (d-overlay).
 //
 // TWO PATHS, DECIDED BY ORIGIN AND NEVER BY THE GESTURE. The right-click is identical and the
 // on-screen result is identical; what differs is where the component actually lives:
 //
 //   · a registered app whose manifest DECLARED `agents`  → in the page, through the bridge it
 //     already holds. The origin asked for this; the summon only arrives before the next load would.
-//   · anything else                                       → a shell-owned OVERLAY over the tab. The
-//     page never receives the bridge, never sees the conversation, and cannot script it.
+//   · anything else                                       → a SHELL-OWNED VIEW layered above the
+//     tab, loading the summon transport's frame page directly. The page never receives the bridge,
+//     never sees the conversation, cannot script it — and cannot even see that it is there.
 //
 // THE RULE THE WHOLE FEATURE RESTS ON: a summon never grants an origin a capability it did not
 // declare. Without it, one right-click on a hostile page would hand that page the user's live agent
 // session — read the whole conversation, send as him. That is not a per-page grant, it is a full
-// escalation reachable from any page he happens to be reading. The overlay is what buys "anywhere"
-// without it.
+// escalation reachable from any page he happens to be reading.
 //
-// Why an overlay rather than injecting a preload on demand: `webPreferences` is fixed at
-// `WebContentsView` construction and a plain web tab is built with `{}` — there is no object in
-// that page to expose through, and recreating the view would reload the page under the cursor and
-// lose whatever the user was doing. Measured, not assumed.
+// THE SHAPE'S HISTORY, BECAUSE BOTH OF HIS RULINGS HOLD AT ONCE. The first overlay was a
+// shell-owned view that belonged to the WINDOW — it survived every navigation, appeared over the
+// next tab, and "I can't get rid of it" was his report; the iframe-in-the-page replaced it so a
+// summon died with its page. Then the iframe showed its own costs — injection is sometimes
+// impossible and always fragile, and a hostile page can remove the element — and his 2026-12-12
+// ruling brought the shell-owned view back deliberately: "everything should be able to pop up
+// above the page without being in the page… that proves the hovering agent should be able to pop
+// up above the page on any page." So this shape is BOTH: a view the shell owns, layered above the
+// page, never injected (d-overlay) — with the iframe's exact tab-bound LIFECYCLE (the teardown
+// guarantees that killed the first overlay): summoned over one tab, hidden when that tab is not
+// active, dead on its navigation, dead with its close, dismissable from the menu with no help from
+// the component. Persistence across tabs, if it ever comes, is an explicit choice of his — not a
+// default that rebuilds the reported bug.
+//
+// THE VIEW IS INJECTED (`makeOverlay`), never constructed here: the origin decision and the whole
+// teardown contract are tested in plain node, where `WebContentsView` does not exist. main.cjs
+// supplies the real factory; a test supplies a recorder.
 const path = require("path");
 // REQUIRED LAZILY, so the origin decision below can be tested in plain node. `require("electron")`
 // at module scope would make this file unloadable outside a shell, and the one function most worth
 // testing — who is entitled to the bridge — needs nothing from Electron at all.
 const electron = () => require("electron");
 
-const OVERLAY_URL = `file://${path.join(__dirname, "overlay.html")}`;
 const HUB = () => `http://localhost:${process.env.SV_PORT || 3000}/systemview/api`;
 
 // THE LEASE IS A SENSOR CALL AND MUST NEVER BREAK A SUMMON. If the hub is down or predates the
@@ -45,13 +57,7 @@ async function lease(fn, args) {
   }
 }
 
-// OUR OWN ISOLATED WORLD IN THE HOST PAGE. Measured: an isolated world shares the DOM with the
-// page but not its globals, so the frame element can be created and moved from here while the
-// page's JS cannot see the code doing it. (It CAN see the element — the DOM is shared — but an
-// element it can remove is a nuisance, not an escalation; what it must never reach is inside.)
-const WORLD = 0x5f;
-
-module.exports = function summoner({ win, registryCurrent, bounds, server }) {
+module.exports = function summoner({ win, registryCurrent, bounds, server, makeOverlay = null }) {
   // One overlay at a time, per window. Summoning again replaces rather than stacks: two floating
   // chats over one page is a thing nobody asked for and a lease race nobody needs.
   let seq = 0;
@@ -65,10 +71,6 @@ module.exports = function summoner({ win, registryCurrent, bounds, server }) {
   // Every live summoned frame, by token. The token is both the capability and the handle: dropping
   // it at the server and removing the element here are the two halves of one removal.
   const frames = new Map();
-
-  const inWorld = (wc, code) => {
-    try { return wc.executeJavaScriptInIsolatedWorld(WORLD, [{ code }]); } catch { return Promise.resolve(null); }
-  };
 
   // THE SHELL CLAMPS WHAT IT GRANTS, never what the component measures. The frame's own document is
   // deliberately unconstrained so the footprint it reports is NATURAL; if the clamp were applied
@@ -120,13 +122,13 @@ module.exports = function summoner({ win, registryCurrent, bounds, server }) {
     const b = bounds();
     f.left = Math.max(0, Math.min(f.left, b.width - f.w));
     f.top = Math.max(0, Math.min(f.top, b.height - f.h));
-    return inWorld(f.wc, `(() => {
-      const el = document.getElementById(${JSON.stringify(f.frameId)});
-      if (!el) return false;
-      el.style.left = ${f.left} + "px"; el.style.top = ${f.top} + "px";
-      el.style.width = ${f.w} + "px"; el.style.height = ${f.h} + "px";
-      return true;
-    })()`);
+    // The view lives in WINDOW coordinates; f.left/top stay in the tab area's own space (what the
+    // clamp and the drag deltas speak), so the area's origin is added at the one place a bound is
+    // actually written. The shell is the single mover — this record cannot go stale.
+    try {
+      f.view.setBounds({ x: Math.round((b.x || 0) + f.left), y: Math.round((b.y || 0) + f.top), width: f.w, height: f.h });
+    } catch {}
+    return Promise.resolve(true);
   };
   let beat = null;
 
@@ -216,9 +218,9 @@ module.exports = function summoner({ win, registryCurrent, bounds, server }) {
     },
     isOpen: () => frames.size > 0,
 
-    // A frame lives in the PAGE, so the page's own layout carries it — nothing to reposition when
-    // the window resizes. What does need re-checking is that it is still on screen: a window made
-    // narrower can leave a frame off the right-hand edge, and `place` clamps it back.
+    // The view is placed in window coordinates, so a resize (or the dock/panel opening) moves the
+    // ground under it — every frame is re-placed, which also clamps one back that a narrower
+    // window left off the right-hand edge.
     relayout: () => { for (const f of frames.values()) place(f).catch(() => {}); },
 
     // THE SENSOR HALF OF THE LEASE (§3): the shell reports what it can see — this instance mounted,
@@ -233,6 +235,18 @@ module.exports = function summoner({ win, registryCurrent, bounds, server }) {
     noteTabActivated: (tabId) => {
       for (const [id, rec] of instances)
         if (rec.kind === "in-page" && rec.tabId === tabId && rec.agentCode) lease("claim", [rec.agentCode, id]);
+      // THE OVERLAY IS TAB-BOUND: visible over its own tab, hidden the moment he looks elsewhere —
+      // the first overlay's "it appeared over the next tab" must not come back. Returning to the
+      // tab re-raises the view (a tab view added since would otherwise sit above it) and re-claims
+      // the voice: the user is looking at it again.
+      for (const [token, f] of frames) {
+        const mine = f.tabId === tabId;
+        try { f.view.setVisible(mine); } catch {}
+        if (mine) {
+          try { f.view.raise(); } catch {}
+          if (f.voice) lease("claim", [f.voice, `frame-${token}`]);
+        }
+      }
     },
 
     // A closed tab takes its in-page instances with it. Without this the hub would hold them until
@@ -277,19 +291,15 @@ module.exports = function summoner({ win, registryCurrent, bounds, server }) {
     },
 
     // REMOVAL, and it has to work without the component's help — see the escape hatch below. This
-    // is the whole of it: drop the token (every route dies at once, so a frame that somehow
-    // survives is inert) and take the element out of the page.
+    // is the whole of it: drop the token (every route dies at once, so a view that somehow
+    // survives is inert) and destroy the view.
     dismiss(token) {
       const f = frames.get(token);
       if (!f) return false;
       frames.delete(token);
       try { server && server.drop(token); } catch {}
       drop(`frame-${token}`);
-      inWorld(f.wc, `(() => {
-        const el = document.getElementById(${JSON.stringify(f.frameId)});
-        if (el) el.remove();
-        return true;
-      })()`).catch(() => {});
+      try { f.view.destroy(); } catch {}
       return true;
     },
 
@@ -335,12 +345,14 @@ module.exports = function summoner({ win, registryCurrent, bounds, server }) {
           .catch((e) => ({ ok: false, why: String((e && e.message) || e) }));
       }
 
-      // THE FRAME, for every page that did not declare the capability — which is the common case
-      // and therefore the one that has to be good. The component goes into the PAGE'S OWN DOM as a
-      // cross-origin iframe: it scrolls with the page, moves when we move it, and dies with the
-      // page. The overlay it replaces was a shell-owned view, which is why it outlived every page
-      // and belonged to none — his report, and the thing this shape exists to fix.
+      // THE OVERLAY, for every page that did not declare the capability — which is the common case
+      // and therefore the one that has to be good. A shell-owned view loads the transport's frame
+      // page directly: above the page, never in it — the page cannot see it, cannot remove it,
+      // and pages that refuse injection host it exactly as well as any other (d-overlay). The
+      // LIFECYCLE stays the iframe's: tab-bound, torn down by the shell on nav/close/menu, so the
+      // first overlay's "I can't get rid of it" cannot return (see the header).
       if (!server) return { ok: false, why: "the summon transport is not running" };
+      if (!makeOverlay) return { ok: false, why: "no overlay host — the shell did not supply one" };
       const voice = voiceOf(spec);
       // EVERY FRAMED SUMMON IS WRAPPED, so the chrome never depends on the component. Odion's
       // redirect, after summoning the chat and getting a frame sized to its collapsed icon that
@@ -357,27 +369,28 @@ module.exports = function summoner({ win, registryCurrent, bounds, server }) {
       // the seam's scope rather than a preference.
       const framed = wrapForFrame(spec);
       const { token, url } = server.mint(framed);
-      const frameId = `sv-summoned-${token.slice(0, 8)}`;
       const b = bounds();
       const left = Math.max(8, Math.min(Math.round(x), b.width - 400));
       const top = Math.max(8, Math.min(Math.round(y), b.height - 300));
 
-      frames.set(token, { tabId: tab && tab.id, frameId, wc: tab.view.webContents, left, top, w: 380, h: 520, voice });
-      inWorld(tab.view.webContents, `(() => {
-        const f = document.createElement("iframe");
-        f.id = ${JSON.stringify(frameId)};
-        f.src = ${JSON.stringify(url)};
-        f.setAttribute("title", "summoned component");
-        // A STARTING SIZE, replaced the moment the component reports its footprint. Without one the
-        // frame would be 300x150 (the UA default) for a frame and the first paint would be wrong.
-        f.style.cssText = "position:fixed;left:${left}px;top:${top}px;width:380px;height:520px;" +
-          "border:0;z-index:2147483000;background:transparent;color-scheme:normal;";
-        (document.body || document.documentElement).appendChild(f);
-        return true;
-      })()`).catch(() => {});
+      const view = makeOverlay(url);
+      const f = { tabId: tab && tab.id, view, left, top, w: 380, h: 520, voice };
+      frames.set(token, f);
+      // A STARTING SIZE, replaced the moment the component reports its footprint — without one the
+      // view would paint at zero and the first frame would be wrong.
+      place(f).catch(() => {});
+      // An overlay view HAS a focus event, which is the claim edge in-page mounts lack.
+      try { if (view.onFocus && voice) view.onFocus(() => lease("claim", [voice, `frame-${token}`])); } catch {}
 
       if (voice) track(`frame-${token}`, voice, "frame", tab && tab.id);
-      return { ok: true, where: "frame", token, frameId };
+      return { ok: true, where: "frame", token };
+    },
+
+    // THE SHELL'S OWN RECORD of a frame's geometry — the single mover's book, exposed so a smoke
+    // can assert where a frame IS without reaching into a page that no longer holds it.
+    frameBounds(token) {
+      const f = frames.get(token);
+      return f ? { left: f.left, top: f.top, w: f.w, h: f.h, tabId: f.tabId } : null;
     },
 
   };
