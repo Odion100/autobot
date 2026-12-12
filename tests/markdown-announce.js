@@ -133,6 +133,25 @@ console.log("\nthe sweep re-announces what the registry knows");
   ok("a session-start sweep parses registered documents and emits what is still owed (c32)");
 }
 
+console.log("\nthe sweep is shared, skips the unchanged, and cools down (his boot stall, 2026-12-12)");
+{
+  // Eleven opens at boot used to mean eleven full sweeps — ~2,200 parses on the main process
+  // while he waited on the cursor. One sweep per burst; a repeat inside the cooldown says so.
+  const again = await sessions.sweepDocuments();
+  assert.strictEqual(again.skipped, "cooldown", "a sweep moments after the last is refused, not repeated");
+  ok("a second sweep inside the cooldown is skipped — one sweep serves the boot burst");
+
+  // force bypasses the cooldown but the mtime memo still skips every file this process already
+  // parsed — the re-init case: later sweeps cost only what actually changed.
+  const forced = await sessions.sweepDocuments({ force: true });
+  assert.ok(forced.unchanged > 0, "unchanged documents are skipped by the mtime memo");
+  assert.strictEqual(forced.parsed, 0, "nothing moved on disk, so nothing re-parses");
+  fs.appendFileSync(file, "\n::claim[swept again → parsed again]{id=c2 subscribe=buapi}\n");
+  const after = await sessions.sweepDocuments({ force: true });
+  assert.strictEqual(after.parsed, 1, "only the file that moved pays a parse");
+  ok("a forced sweep re-parses exactly what changed — a re-init stops costing 199 parses");
+}
+
 console.log("\nthe gate — a plain member's fires wait for the press");
 {
   // His ruling, 2026-11-06: a plain member is the human-gated path. The decision lands in the

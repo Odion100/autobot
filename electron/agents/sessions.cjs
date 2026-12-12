@@ -2338,31 +2338,76 @@ async function markBlock(absPath, line, { state, note } = {}, by = "") {
 // delivered when somebody is: a new session asks the registry what exists and re-announces each
 // document. `told=` makes it idempotent — a covered block is silence — so the sweep costs one parse
 // per registered document and delivers only what is still owed (c32).
-async function sweepDocuments() {
-  // FIRST, THE ROWS WHOSE DOCUMENTS ARE GONE. The hub's janitor deletes retired documents in its
-  // own process and may not write this registry (RFC-073 c40), so those deletions reach us as no
-  // event at all — and a row nothing can retire is a document the drawer goes on counting forever.
-  // This sweep is the other end of that: the shell owns the writes, so the shell asks. It runs
-  // before retention and before the announce loop because both of those would otherwise spend a
-  // read on a file that is not there.
-  try {
-    documents.reapGone();
-  } catch {}
-  // RFC-076 §4.6 — the retention half rides the same sweep: a report whose declared window ran
-  // out since its first read gets `retired= retiredAs=expired` written into its leaf FIRST, so
-  // the announce below re-parses the file and the row says what just became true. The clock is
-  // the reader's (the hub's opened ledger); this side only reads it.
-  try {
-    const retention = require("../markdown/retention.cjs");
-    retention.retireExpired(documents.read(), { absPathOf: documents.absPathOf });
-  } catch {}
-  for (const row of documents.read()) {
-    const abs = documents.absPathOf(row);
-    if (!abs) continue;
+// THE SWEEP IS SHARED, SKIPS THE UNCHANGED, AND BREATHES — his boot stall, root-caused
+// 2026-12-12. The window restoring its agent surfaces after a shell restart fires one open() per
+// session, each open() fires this, and this walked EVERY registered document through a full
+// remark parse: measured on his machine, 11 session rows × 199 registered documents ≈ 2,200
+// parses on the main process at the exact moment he is waiting on the cursor — the spinner he
+// kept reporting. A lone re-init paid the same 199-parse toll, which is why "re-init now takes a
+// while" arrived together with the registry growing. Three rules close it:
+//   COALESCE — a sweep already running serves every caller that arrives during it (one sweep per
+//   burst, not one per open), and a sweep that finished moments ago is not repeated.
+//   MTIME MEMO (per process) — a file unchanged since this process last parsed it is skipped.
+//   The first sweep after a restart still parses everything, which is correct: fires that
+//   happened while nobody ran are owed delivery exactly once, and told= keeps it idempotent.
+//   A file announceDocument itself rewrites (the tag settle) moves its own mtime and is simply
+//   re-read on the next pass, where it stabilizes.
+//   BREATHE — one setImmediate between parses, so IPC and the window's own asks interleave
+//   instead of queueing behind a 199-document parse train.
+let sweepInFlight = null;
+let sweepDoneAt = 0;
+const SWEEP_COOLDOWN_MS = 30_000;
+const sweepMtimes = new Map(); // abs path → mtimeMs at last successful announce, this process only
+
+async function sweepDocuments(opts = {}) {
+  if (sweepInFlight) return sweepInFlight;
+  if (!opts.force && Date.now() - sweepDoneAt < SWEEP_COOLDOWN_MS) return { skipped: "cooldown" };
+  sweepInFlight = (async () => {
+    // FORCE ONE YIELD FIRST. With every file memo-skipped the body below is fully synchronous,
+    // and a sync-completing IIFE runs its finally BEFORE the assignment above lands — the stale
+    // resolved promise then overwrites the null and every later sweep returns it forever
+    // (caught by the regression test the first time it ran).
+    await null;
     try {
-      await announceDocument(abs);
-    } catch {}
-  }
+      // FIRST, THE ROWS WHOSE DOCUMENTS ARE GONE. The hub's janitor deletes retired documents in
+      // its own process and may not write this registry (RFC-073 c40), so those deletions reach
+      // us as no event at all — and a row nothing can retire is a document the drawer goes on
+      // counting forever. Runs before retention and the announce loop so neither spends a read
+      // on a file that is not there.
+      try {
+        documents.reapGone();
+      } catch {}
+      // RFC-076 §4.6 — the retention half rides the same sweep: a report whose declared window
+      // ran out since its first read gets `retired= retiredAs=expired` written into its leaf
+      // FIRST, so the announce below re-parses the file and the row says what just became true.
+      try {
+        const retention = require("../markdown/retention.cjs");
+        retention.retireExpired(documents.read(), { absPathOf: documents.absPathOf });
+      } catch {}
+      let parsed = 0;
+      let unchanged = 0;
+      for (const row of documents.read()) {
+        const abs = documents.absPathOf(row);
+        if (!abs) continue;
+        await new Promise((r) => setImmediate(r)); // breathe FIRST — a continue below must not skip it
+        try {
+          const mt = fs.statSync(abs).mtimeMs;
+          if (sweepMtimes.get(abs) === mt) {
+            unchanged += 1;
+            continue;
+          }
+          await announceDocument(abs);
+          sweepMtimes.set(abs, mt);
+          parsed += 1;
+        } catch {}
+      }
+      sweepDoneAt = Date.now();
+      return { parsed, unchanged };
+    } finally {
+      sweepInFlight = null;
+    }
+  })();
+  return sweepInFlight;
 }
 
 // Rule 2: the summary is produced ONCE, here, from the tool schemas the host holds.
