@@ -105,6 +105,13 @@ export default {
     return await active().find(options);
   },
 
+  // Save YOUR OWN identification into domain context — you found the element yourself, now it
+  // becomes memory, in the same container+element shape the identify sweep writes. The signature
+  // enforces the describing: name/does for the element, for/holds/beside for its container.
+  async save(options = {}) {
+    return await active().save(options);
+  },
+
   async screenshot(options = {}) {
     return await active().screenshot(options);
   },

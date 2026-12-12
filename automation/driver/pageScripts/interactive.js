@@ -2,7 +2,10 @@
 // single-argument, and every element comes back as the container + subSelector pair the plan's
 // resolution economy rests on (the container scopes the group, the subSelector reaches the
 // content inside it; anchors keep that path resilient).
-export default function findInteractive({ containers = [], targetType } = {}) {
+// `of` narrows the answer to the one element matching that selector — identity matched in the
+// page (el.matches), because a caller's "#pay" and the sweep's full path name the same element
+// and only the DOM can say so.
+export default function findInteractive({ containers = [], targetType, of } = {}) {
   const CLICKABLE =
     'a, [onclick], button, input[type="button"], [type="submit"], [type="reset"], [type="image"], [type="file"], [type="checkbox"], [type="radio"], select, [role="button"]';
   const TYPEABLE = "input, textarea";
@@ -59,6 +62,13 @@ export default function findInteractive({ containers = [], targetType } = {}) {
     if (!container) return [];
     return Array.from(container.querySelectorAll(FILTER)).reduce((acc, el, i) => {
       if (!isVisible(el)) return acc;
+      if (of) {
+        try {
+          if (!el.matches(of)) return acc;
+        } catch {
+          return acc;
+        }
+      }
       const type = elementType(el);
       if (targetType && type !== targetType) return acc;
       const attributes = Array.from(el.attributes)

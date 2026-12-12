@@ -138,6 +138,29 @@ mcp.schema("Automation", {
     },
     required: ["query"],
   },
+  save: {
+    description:
+      "Save an element YOU identified into domain memory — the same record shape the sweep writes. The container is " +
+      "derived if not given; the element must be interactive inside it. The describing is the signature: name + does " +
+      "for the element (specific to this page); for / holds / beside for the container (FOR = the group's job, " +
+      "HOLDS = the kinds of things in it — never instances, BESIDE = one relational clue). Optional: { static: true } " +
+      "when the element is permanent structure (your assessment: authored attributes read static, generated ones " +
+      "dynamic); { route: [{verb, selector|text}] } when steps summon it into the DOM (a hover, a 'show more'). " +
+      "for/holds/beside already answered on the container stand — improve one without retyping the rest; a question " +
+      "nobody has answered refuses the save.",
+    input: {
+      selector: { type: "string", description: "the element's concrete selector" },
+      name: { type: "string", description: "a specific, distinguishing name for the element" },
+      does: { type: "string", description: "what the element does, specific to this page" },
+      for: { type: "string", description: "the container's job on the page — purpose, never appearance" },
+      holds: { type: "string", description: "the KINDS of things the container holds — never instances" },
+      beside: { type: "string", description: "one relational clue — where the container sits" },
+      container: { type: "string", description: "the container's selector, if you already know the group" },
+      static: { type: "boolean", description: "true when the element is permanent page structure" },
+      route: { type: "array", description: "steps that summon the element into the DOM, e.g. [{verb:'hover', selector:'#menu'}]" },
+    },
+    required: ["selector", "name", "does"],
+  },
   screenshot: {
     description: "Photograph the driven page — the whole viewport, { fullPage: true }, or one { selector }. Returns the file path.",
     input: { fullPage: { type: "boolean" }, selector: { type: "string" }, path: { type: "string" } },
@@ -251,6 +274,7 @@ mcp.serve("autobot-mcp", {
     "Automation.identify",
     "Automation.resolve",
     "Automation.find",
+    "Automation.save",
     "Automation.screenshot",
     "Automation.domainContext",
     "Automation.eye",

@@ -192,7 +192,12 @@ export function createMemory({ store = vectors } = {}) {
       const docs = list.map((c) => ({
         id: id("con", c.selector),
         text: containerDoc(c),
-        meta: { ...c, interactive: JSON.stringify(c.interactive || []), kind: "container" },
+        meta: {
+          ...c,
+          interactive: JSON.stringify(c.interactive || []),
+          neighbors: JSON.stringify(c.neighbors || []),
+          kind: "container",
+        },
       }));
       const out = await store.upsert(collectionOf(domain), docs);
       return { saved: docs.length, count: out.count };
@@ -241,6 +246,11 @@ const inflate = (meta) => {
     out.interactive = JSON.parse(meta.interactive || "[]");
   } catch {
     out.interactive = [];
+  }
+  try {
+    out.neighbors = JSON.parse(meta.neighbors || "[]");
+  } catch {
+    out.neighbors = [];
   }
   return out;
 };

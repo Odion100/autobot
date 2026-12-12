@@ -388,6 +388,40 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
       const here = selectors
         .filter((s) => order.has(s.id || s.selector))
         .sort((a, b) => order.get(a.id || a.selector) - order.get(b.id || b.selector));
+
+      // SELF-MAINTAINING (d-self-maintaining), his original system completed: "if you keep going
+      // to the website and it doesn't exist, it will go away, because it filters out based on
+      // what's actually on the page before it gives you the context." The read filter above
+      // already proves absence; this is the delete that completes it. A DYNAMIC record strikes a
+      // miss only when its CONTAINER is live and the element is not — the neighborhood is here,
+      // the thing is gone, which is staleness; merely being on a different page of the domain is
+      // not evidence. One strike per page per session, so a loop re-reading the same page cannot
+      // strike twice; the second strike across visits removes the record (memory.noteMiss, the
+      // ladder's own two-strike rule). A record seen again clears its count — presence is the
+      // only amnesty, and it is automatic.
+      try {
+        const liveContainers = new Set(
+          (
+            await d.readDom({
+              mode: "present",
+              records: [...new Set(selectors.map((s) => s.container).filter(Boolean))].map((c) => ({ id: c, selector: c })),
+            })
+          ).map((p) => p.id)
+        );
+        const struck = (state.missedOn = state.missedOn || {});
+        struck[url] = struck[url] || new Set();
+        for (const s of selectors) {
+          const key = s.id || s.selector;
+          if (order.has(key)) {
+            if (Number(s.misses) > 0)
+              await memory.saveSelectors(domain, [{ ...s, misses: 0, seenAt: Date.now() }]);
+            continue;
+          }
+          if (s.positionRefresh === "static" || !liveContainers.has(s.container) || struck[url].has(key)) continue;
+          struck[url].add(key);
+          await memory.noteMiss(domain, s);
+        }
+      } catch {}
       const liveContainers = new Set(here.map((s) => s.containerName).filter(Boolean));
       return {
         onPage: true,
@@ -441,7 +475,137 @@ export function createEngine({ adapter = "puppeteer", headless = true, resolver,
         await drawEye(hits[0].selector, "find", { containerSelector: hits[0].container, query });
       }
       state.lastAction = { verb: "find", query };
-      return { query, domain, chunks: chunks.length, hits };
+      // CONTAINERS ARE FIRST-CLASS RETRIEVAL (d-reaches): a search for an element nobody has
+      // learned yet also matches the LEARNED container descriptions, and answers with the most
+      // plausible container to look INSIDE — the memory helps find what it has never seen.
+      let lookInside = [];
+      try {
+        lookInside = (await memory.searchContainers(domain, query, 3)).map((h) => ({
+          score: h.score,
+          name: h.meta.containerName,
+          description: h.meta.containerFunctionality,
+          selector: h.meta.selector,
+        }));
+      } catch {}
+      return { query, domain, chunks: chunks.length, hits, lookInside };
+    },
+
+    // THE AGENT'S OWN IDENTIFICATION, SAVED (d-agent-identify): "the agents can also search the
+    // page on their own… they selected it on their own, and now they're going to save it. But we
+    // save the domain context in a certain way: you need a container and an interactive element."
+    // The method takes the agent's selection, derives the container the same way the sweep does,
+    // and writes the SAME record shape — one memory, whoever the author is.
+    //
+    // THE SIGNATURE ENFORCES THE DESCRIBING (d-describing, his original schema's design): a
+    // container description is a SEARCH TARGET, authored from the asker's side, and it answers
+    // three questions — FOR (the group's job on the page), HOLDS (the KINDS of things in it,
+    // never instances), BESIDE (one relational clue). No save without answering. A merge improves
+    // the description PER FIELD visit by visit instead of piling copies up.
+    async save({ selector, name, does, container, for: forWhat, holds, beside, static: isStatic, route } = {}) {
+      if (!selector) throw new Error("Automation.save: { selector } is required — the element you found");
+      if (!name || !does)
+        throw new Error("Automation.save: { name, does } are required — what the element is and what it does, specific to this page");
+      const d = ensureDriver();
+      const url = d.url();
+      if (!url) throw new Error("Automation.save: no page — goto(url) first");
+      const { default: memory } = await import("./memory/index.js");
+      const domain = memory.parseDomain(url);
+
+      // The container, derived the sweep's way when not given: the map answers which container
+      // holds the element. No container = no save — the rule is the memory's shape itself.
+      let containerSel = container;
+      if (!containerSel) {
+        const holder = await d.readDom({ mode: "containers", of: selector });
+        containerSel = holder && holder[0] ? holder[0].selector : null;
+      }
+      if (!containerSel)
+        throw new Error(
+          `Automation.save: no container holds "${selector}" — in this system there is no element outside a container; pass { container } if you know the group`
+        );
+
+      // The element must be one of the container's own interactive elements — the enumeration is
+      // the sweep's, so subSelector and type come from the same code every other record got them.
+      // Identity is matched IN the page (`of`): the caller's "#pay" and the sweep's full path
+      // name the same element, and only the DOM can say so.
+      const items = await d.readDom({
+        mode: "interactive",
+        containers: [{ selector: containerSel, containerNumber: 1 }],
+      });
+      const el = (
+        await d.readDom({
+          mode: "interactive",
+          containers: [{ selector: containerSel, containerNumber: 1 }],
+          of: selector,
+        })
+      )[0];
+      if (!el)
+        throw new Error(
+          `Automation.save: "${selector}" is not an interactive element inside "${containerSel}" — a record is a container + an INTERACTIVE element`
+        );
+
+      const anchors =
+        (await d.readDom({
+          mode: "anchors",
+          op: "derive",
+          container: containerSel,
+          subSelector: el.subSelector,
+          targetSelector: el.selector,
+        })) || "";
+
+      // THE MERGE, PER FIELD: one description per container, improved rather than re-piled. The
+      // durable layer (FOR/HOLDS/BESIDE) lives as its own fields so the next save refines each
+      // answer independently; the composed text is what embeds. NO SAVE WITHOUT ANSWERING — but
+      // the questions already answered on the container stand, so a later save may improve one
+      // field without retyping the others. What is refused is a question NOBODY has answered.
+      const existing = (await memory.getContainers(domain)).find((c) => c.selector === containerSel);
+      const merged = {
+        for: forWhat || (existing && existing.for) || "",
+        holds: holds || (existing && existing.holds) || "",
+        beside: beside || (existing && existing.beside) || "",
+      };
+      const unanswered = ["for", "holds", "beside"].filter((q) => !merged[q]);
+      if (unanswered.length)
+        throw new Error(
+          `Automation.save: the container's description is missing { ${unanswered.join(", ")} } — a description is a ` +
+            "search target, authored from the asker's side: FOR = the group's job on the page (purpose, never " +
+            "appearance); HOLDS = the KINDS of things in it (never instances — what is still true next visit); " +
+            "BESIDE = one relational clue (where it sits)."
+        );
+      const containerName = merged.for;
+      const containerFunctionality = `${merged.for} — holds ${merged.holds}; ${merged.beside}`;
+      await memory.saveContainers(domain, [
+        {
+          selector: containerSel,
+          containerName,
+          containerFunctionality,
+          ...merged,
+          positionRefresh: (existing && existing.positionRefresh) || "dynamic",
+          neighbors: (existing && existing.neighbors) || [], // the sweep's arrangement survives a merge
+          interactive: (items || []).map(({ subSelector, innerText, type, tagName }) => ({ subSelector, innerText, type, tagName })),
+        },
+      ]);
+
+      const record = {
+        elementName: name,
+        elementFunctionality: does,
+        containerName,
+        containerFunctionality,
+        container: containerSel,
+        subSelector: el.subSelector,
+        anchors,
+        selector: el.selector, // the sweep's own spelling, like every other record
+        type: el.type,
+        // STATIC IS THE AGENT'S ASSESSMENT (his design): authored attributes read static,
+        // generated ones read dynamic — the agent judged, the record carries it.
+        positionRefresh: isStatic === true ? "static" : "dynamic",
+        // THE ROUTE (d-reaches): how to MAKE the element exist when it is not in the DOM — the
+        // step or two that summon it (a hover, a "show more"), replayed by heal before anchors.
+        ...(Array.isArray(route) && route.length ? { route: JSON.stringify(route) } : {}),
+        usage: 1,
+      };
+      const saved = await memory.saveSelectors(domain, [record]);
+      state.lastAction = { verb: "save", selector };
+      return { domain, container: containerSel, saved: saved.saved, refused: saved.refused, record };
     },
 
     // The resolve path exposed directly — learn or preload a page. One path, two entries.

@@ -17,6 +17,48 @@ import { searchChunks } from "../pageText.js";
 const describe = ({ container, item, intent } = {}) =>
   [container, item || intent].filter(Boolean).join(" → ");
 
+// THE ARRANGEMENT (d-reaches) — "even if the anchor isn't there, maybe you can grab something
+// else": containers know their neighbors. Pure geometry over the rects the container script now
+// carries, so it is computable (and testable) without a page. relationOf(a, b) says how A stands
+// relative to B — inside, above, below, leftOf, rightOf — or null when they merely overlap.
+export const relationOf = (a, b) => {
+  if (!a || !b) return null;
+  const within =
+    a.top >= b.top - 2 &&
+    a.left >= b.left - 2 &&
+    a.top + a.height <= b.top + b.height + 2 &&
+    a.left + a.width <= b.left + b.width + 2;
+  if (within) return "inside";
+  const vOverlap = Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top);
+  if (vOverlap > Math.min(a.height, b.height) / 2) {
+    if (a.left >= b.left + b.width) return "rightOf";
+    if (b.left >= a.left + a.width) return "leftOf";
+    return null;
+  }
+  if (a.top >= b.top + b.height) return "below";
+  if (b.top >= a.top + a.height) return "above";
+  return null;
+};
+
+// A container's neighbors: the nearest other container per relation, at most four entries. Each
+// entry reads "the neighbor stands <relation> me" — the walk inverts nothing.
+export const neighborsOf = (c, all) => {
+  if (!c.rect) return [];
+  const center = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  const mine = center(c.rect);
+  const best = new Map(); // relation -> { selector, d }
+  for (const o of all) {
+    if (o === c || o.selector === c.selector || !o.rect) continue;
+    const rel = relationOf(o.rect, c.rect);
+    if (!rel) continue;
+    const oc = center(o.rect);
+    const d = Math.hypot(oc.x - mine.x, oc.y - mine.y);
+    const held = best.get(rel);
+    if (!held || d < held.d) best.set(rel, { selector: o.selector, d });
+  }
+  return [...best.entries()].map(([relation, { selector }]) => ({ selector, relation }));
+};
+
 // THE LAST RESORT IS AGENT-NATIVE, NOT AN API. When memory and structure both miss, the honest
 // move is not a model call baked into the engine — it is the identify SUB-AGENT (a harness agent
 // that holds the Automation tool, looks at the page, and returns a structured identification that
@@ -177,20 +219,57 @@ export function createLadder({
       // reordered page the old path can still match SOMETHING, and that something is the wrong
       // element. The anchors+subSelector pair is the real selector; the concrete path is a note.
       if (meta.anchors && meta.subSelector) {
-        const healed = await driver.readDom({
+        let healed = await driver.readDom({
           mode: "anchors",
           op: "heal",
           anchors: meta.anchors,
           subSelector: meta.subSelector,
         });
+        // THE ROUTE (d-reaches): anchors only heal what is IN the DOM — an element behind a
+        // hover, a dropdown, a "show more" does not exist until something is done. A record that
+        // carries its summoning steps gets them replayed, then the anchors walk again.
+        if (!healed && meta.route) {
+          let steps = [];
+          try {
+            steps = JSON.parse(meta.route);
+          } catch {}
+          if (Array.isArray(steps) && steps.length) {
+            trail.push({ rung: "memory", route: steps.length });
+            for (const s of steps) {
+              try {
+                if (s.verb === "click") await driver.click(s.selector);
+                else if (s.verb === "hover") await driver.hover(s.selector);
+                else if (s.verb === "type") await driver.type(s.selector, s.text || "");
+                else if (s.verb === "press") await driver.press(s.key || s.text);
+              } catch {}
+            }
+            healed = await driver.readDom({
+              mode: "anchors",
+              op: "heal",
+              anchors: meta.anchors,
+              subSelector: meta.subSelector,
+            });
+          }
+        }
         if (healed && healed.selector) {
           const moved = healed.selector !== meta.selector;
           // A SIGHTING RESETS BOTH EXPIRY SIGNALS — the clock and the miss count. A selector he
-          // keeps using can never age out from under him.
-          const repaired = { ...meta, selector: healed.selector, anchors: healed.anchors, misses: 0, seenAt: Date.now() };
+          // keeps using can never age out from under him. A CLIMBED heal (anchor-from-anchor:
+          // the container re-derived under a live ancestor) repairs the container too.
+          const repaired = {
+            ...meta,
+            // the store key is container::subSelector — a climbed repair moves the container, so
+            // the original id rides along or the repair would mint a duplicate beside a corpse
+            id: meta.id || (String(hit.id || "").startsWith("sel:") ? String(hit.id).slice(4) : hit.id),
+            selector: healed.selector,
+            anchors: healed.anchors,
+            misses: 0,
+            seenAt: Date.now(),
+            ...(healed.container ? { container: healed.container } : {}),
+          };
           if (moved) await memory.saveSelectors(domain, [repaired]); // the repair is saved, not re-derived next visit
           else await bumpUsage(domain, repaired, driver);
-          trail.push({ rung: "memory", healed: moved, selector: healed.selector });
+          trail.push({ rung: "memory", healed: moved, climbed: !!healed.climbed, selector: healed.selector });
           return { ...repaired, rung: "memory", healed: moved };
         }
         // ANCHORS ALL DEAD. The record described a listing that is no longer on this page, and
@@ -211,6 +290,43 @@ export function createLadder({
     return null;
   };
 
+  // THE WALK (d-reaches): a remembered container whose selector is dead is found again FROM A
+  // LIVE LANDMARK — any remembered neighbor that still resolves, plus the remembered relation,
+  // narrows the live container map to the candidates standing where the dead one stood; the
+  // container's own description picks among them. Null when no landmark lives or nothing fits.
+  const walkFromLandmark = async (driver, domain, meta, trail) => {
+    let neighbors = [];
+    try {
+      // searchContainers inflates meta (neighbors already an array); raw meta carries the string
+      neighbors = Array.isArray(meta.neighbors) ? meta.neighbors : JSON.parse(meta.neighbors || "[]");
+    } catch {}
+    if (!neighbors.length) return null;
+    const liveMap = await driver.readDom({ mode: "containers" });
+    if (!liveMap || !liveMap.length) return null;
+    const bySel = new Map(liveMap.map((c) => [c.selector, c]));
+    for (const n of neighbors) {
+      const landmark = bySel.get(n.selector);
+      if (!landmark || !landmark.rect) continue;
+      // stored as "the neighbor stands <relation> me" — so the dead container is the candidate
+      // the LANDMARK stands in that same relation to
+      const cands = liveMap.filter(
+        (c) => c.selector !== n.selector && c.rect && relationOf(landmark.rect, c.rect) === n.relation
+      );
+      if (!cands.length) continue;
+      const ranked = await memory.searchLive(
+        domain,
+        cands.map((c) => ({ text: (c.innerText || c.selector).slice(0, 400), meta: { selector: c.selector } })),
+        `${meta.containerName || ""}: ${meta.containerFunctionality || ""}`,
+        1
+      );
+      if (ranked[0] && ranked[0].score >= T.container) {
+        trail.push({ rung: "container", walked: true, from: n.selector, relation: n.relation, to: ranked[0].meta.selector });
+        return ranked[0].meta.selector;
+      }
+    }
+    return null;
+  };
+
   // ---- rung 2: a remembered container isolates its items — deterministic enumeration ----
   const tryContainerMap = async (driver, domain, target, trail) => {
     if (!target.container) return null;
@@ -218,9 +334,14 @@ export function createLadder({
     trail.push({ rung: "container", hits: containers.length, top: containers[0]?.score ?? null });
     for (const c of containers) {
       if (c.score < T.container) break;
-      const sel = c.meta.selector;
-      const live = await driver.readDom({ mode: "text", selector: sel });
-      if (live === null) continue;
+      let sel = c.meta.selector;
+      let live = await driver.readDom({ mode: "text", selector: sel });
+      if (live === null) {
+        sel = await walkFromLandmark(driver, domain, c.meta, trail);
+        if (!sel) continue;
+        live = await driver.readDom({ mode: "text", selector: sel });
+        if (live === null) continue;
+      }
       // Enumerate the container's LIVE interactive elements and match the item within —
       // scoped search, never the whole page.
       const items = await driver.readDom({
@@ -509,6 +630,9 @@ export function createLadder({
             containerName,
             containerFunctionality: (c.innerText || "").slice(0, 200),
             positionRefresh: "dynamic",
+            // THE ARRANGEMENT rides every sweep: which container stands where, so a dead one is
+            // findable again from whichever neighbor still lives.
+            neighbors: c.pseudo ? [] : neighborsOf(c, containers),
             interactive: all.map(({ subSelector, innerText, type, tagName }) => ({
               subSelector,
               innerText,

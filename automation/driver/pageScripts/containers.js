@@ -221,6 +221,19 @@ export default function findContainers({
     });
   }
 
+  // Every container leaves with its GEOMETRY — document-space, so the arrangement (which
+  // container sits beside/above/inside which) can be computed above this script without a
+  // second trip into the page. One site, after every discovery path has pushed.
+  for (const f of found) {
+    try {
+      const el = document.querySelector(f.selector);
+      if (el) {
+        const r = el.getBoundingClientRect();
+        f.rect = { top: r.top + window.scrollY, left: r.left + window.scrollX, width: r.width, height: r.height };
+      }
+    } catch {}
+  }
+
   if (!of) return found;
 
   // WHICH CONTAINER HOLDS THIS ELEMENT — the deepest one, so the answer is the tightest true
