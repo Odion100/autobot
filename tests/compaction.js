@@ -165,26 +165,25 @@ console.log("\nper-agent override — the def's partial compaction object on the
   ok("resolveFor: partial, clamped, default-preserving");
 }
 
-console.log("\nauto-compaction state on the usage event — names, distances, and the omission rule");
+console.log("\nauto-compaction on the usage event — distances only, and the omission rule");
 {
+  // ONE CONCEPT, ONE FIELD (his correction 2026-12-12: "near auto compact MEANS points to auto
+  // compact") — there is no boolean beside the distance, and this block pins that too.
   const cst = { on: true, softPct: 60, hardPct: 85 };
   const f = sessions.autoCompactionFields(55, cst);
-  assert.equal(f.nearAutoCompaction, false, "5 points under the line is not past it");
   assert.equal(f.pctToAutoCompact, 5, "the distance is points LEFT to the soft line");
   assert.equal(f.pctToForcedCompact, 30, "and to the valve");
+  assert.ok(!("nearAutoCompaction" in f) && !("nearCompaction" in f), "no near boolean — the distance IS near, said precisely");
   const past = sessions.autoCompactionFields(72, cst);
-  assert.equal(past.nearAutoCompaction, true, "past the soft line the boolean flips");
-  assert.equal(past.pctToAutoCompact, -12, "the distance goes negative past the line — lte keeps matching");
-  assert.equal(past.autoCompactionImminent, false, "the hard ceiling has its own boolean");
+  assert.equal(past.pctToAutoCompact, -12, "the distance goes negative past the line — lte 0 is the old boolean");
   // THE OMISSION RULE: the matcher's Number(null) is 0, so a null distance would satisfy any lte
   // and fire hooks on a dead state. Off or unknown, the fields must be ABSENT.
   const off = sessions.autoCompactionFields(72, { on: false, softPct: 60, hardPct: 85 });
   assert.ok(!("pctToAutoCompact" in off), "auto-compaction off: no distance field at all, not null");
-  assert.equal(off.nearAutoCompaction, false, "and the boolean reads false, never true on a dead valve");
   const unknown = sessions.autoCompactionFields(null, cst);
   assert.ok(!("pctToAutoCompact" in unknown), "pct unknown: no distance field either");
   assert.equal(unknown.autoCompactSoftPct, 60, "the resolved thresholds still ride for display");
-  ok("autoCompactionFields: named for what they are, distances for the when-clause, absent when dead");
+  ok("autoCompactionFields: distances for the when-clause, no vague boolean, absent when dead");
 }
 
 try { fs.unlinkSync(TMP); } catch {}

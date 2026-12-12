@@ -1152,18 +1152,18 @@ function compactionSettingsFor(s) {
   return compaction.resolveFor(override);
 }
 
-// AUTO-COMPACTION STATE ON THE USAGE EVENT (his ask 2026-12-12, renamed to say so the same day):
-// two booleans for the two lines, and DISTANCES so a hook's when-clause owns its own arithmetic —
-// "near" is whatever the hook says ({"pctToAutoCompact":{"lte":5}} = within 5 points of the soft
-// line), never a definition hidden in this file. The distances recompute off whatever the
-// thresholds currently resolve to (per-agent override or global), so no hook ever carries a copy
-// of a setting. OMITTED, not null, when auto-compaction is off or pct is unknown: the matcher's
-// Number(null) is 0, so a null distance would satisfy any lte and fire hooks on a dead state —
-// a missing field goes NaN and matches nothing, which is the truthful answer.
+// AUTO-COMPACTION STATE ON THE USAGE EVENT (his ask 2026-12-12; reduced to ONE concept the same
+// night, his correction: "near auto compact MEANS points to auto compact" — so there is no
+// boolean beside the distance, because they were the same fact twice and the boolean was the
+// vague copy). DISTANCES only: a hook's when-clause owns its own arithmetic —
+// {"pctToAutoCompact":{"lte":5}} = within 5 points of the soft line, {"lte":0} = at/past it —
+// and the distance recomputes off whatever the thresholds currently resolve to (per-agent
+// override or global), so no hook ever carries a copy of a setting. OMITTED, not null, when
+// auto-compaction is off or pct is unknown: the matcher's Number(null) is 0, so a null distance
+// would satisfy any lte and fire hooks on a dead state — a missing field goes NaN and matches
+// nothing, which is the truthful answer.
 function autoCompactionFields(pct, cst) {
   const f = {
-    nearAutoCompaction: pct != null && cst.on && pct >= cst.softPct,
-    autoCompactionImminent: pct != null && cst.on && pct >= cst.hardPct,
     autoCompactSoftPct: cst.softPct,
     autoCompactHardPct: cst.hardPct,
   };
