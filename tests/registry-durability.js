@@ -129,5 +129,47 @@ assert.strictEqual(reg.read().filter((r) => r.id === "ARC-900").length, 1, "one 
 assert.ok(twice.ok, "and a second run is just as clean");
 ok("rebuild is idempotent — safe to run at any time, including on a healthy store");
 
+// ── THE COLLISION GUARD WAS DEAD FOR EVERY TAG-AUTHORED DOCUMENT ───────────────────────────────
+// `incumbentStillLive` answers "does a live document still claim this id", and on FALSE the caller
+// treats the incumbent as stale and overwrites its row. So a false negative here does not weaken
+// the G-59 guard — it inverts it. The test was `::\w+\{…id=…`, colon only; tags became canonical on
+// 2026-12-12 and the watcher settles every saved document into them, so from that day it answered
+// false for essentially every incumbent.
+//
+// Measured 2026-12-13: autobot's G-78 was filed and silently evicted systemview-test's G-78, whose
+// file was intact on disk carrying `<gap id="G-78" …/>`. Gap ids are PER-REPO by convention — every
+// repo numbers from G-1 — so cross-repo collisions are guaranteed, not an edge case.
+const PROJ2 = path.join(DIR, "proj2");
+fs.mkdirSync(path.join(PROJ2, "gaps"), { recursive: true });
+fs.writeFileSync(PROJECTS, JSON.stringify({ proj: ROOT, proj2: PROJ2 }));
+fs.writeFileSync(STORE, "[]\n");
+
+const TAG_GAP = path.join(ROOT, "gaps", "G-5-first.md");
+const OTHER_GAP = path.join(PROJ2, "gaps", "G-5-second.md");
+fs.mkdirSync(path.join(ROOT, "gaps"), { recursive: true });
+fs.writeFileSync(TAG_GAP, '# G-5 — the incumbent\n\n<gap id="G-5" by="proj"/>\n\nbody\n');       // TAG form
+fs.writeFileSync(OTHER_GAP, '# G-5 — a different repo\n\n::gap{id=G-5 by="proj2"}\n\nbody\n');    // colon form
+
+await reg.register(TAG_GAP);
+const held = reg.get("G-5");
+assert.ok(held, "the tag-form gap registers at all");
+assert.strictEqual(held.project, "proj", "and it is the incumbent");
+ok("a gap whose leaf is written as a TAG registers like any other");
+
+const taker = await reg.register(OTHER_GAP);
+assert.ok(
+  taker && Array.isArray(taker.collisions) && taker.collisions.length === 1,
+  "a second document claiming a live id is REFUSED with the collision reported, not swallowed",
+);
+assert.strictEqual(taker.collisions[0].held.project, "proj", "the refusal names who holds it");
+assert.strictEqual(taker.collisions[0].taker.project, "proj2", "and who was asking");
+ok("a second document claiming a TAG-form incumbent's id is refused, not silently granted");
+
+const after = reg.get("G-5");
+assert.strictEqual(after.project, "proj", "the incumbent still holds its row");
+assert.strictEqual(after.path, path.join("gaps", "G-5-first.md"), "pointing at its own file");
+ok("...and the incumbent's registration survives the attempt — this is the eviction that happened");
+
 fs.rmSync(DIR, { recursive: true, force: true });
-console.log(`\n  ${n} checks passed — an unreadable registry refuses the write, the write is atomic, and the rows come back from the documents.\n`);
+
+console.log(`\n  ${n} checks passed — an unreadable registry refuses the write, the write is atomic, the rows come back from the documents, and a tag-form incumbent is never silently evicted.\n`);

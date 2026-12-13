@@ -81,7 +81,7 @@ about the review EVENT surviving the claim's deletion, which this one explicitly
 refusal, and `LEAF`/`LEAF_ID` are all colon-only, while `api/documentMembers.js` does call
 `tagsToFences` before parsing. Tags became the canonical spelling on 2026-12-12, so on a
 tag-authored document `reply` cannot see threads that DO exist and reports "this document has no
-threads to answer in" — a false absence. Filed separately as its own gap, because it is bigger than
+threads to answer in" — a false absence. Filed separately as systemview G-79, because it is bigger than
 this one and has a worse consequence than threads. It does mean the design below must not route a
 reviewer's account through a thread even once threads can be opened.
 

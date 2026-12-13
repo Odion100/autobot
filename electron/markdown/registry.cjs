@@ -25,6 +25,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { parse } = require("./parse.cjs");
+const tagGrammar = require("./tagGrammar.cjs");
 // One split, not two: `members` here and an audience in fires.cjs must agree about what "a|b" means.
 const { splitList } = require("./fires.cjs");
 const { registrationsOf, refusalsOf, deriveState, deriveArc, arcOfAddress, specsOf } = require("./blocks.cjs");
@@ -153,12 +154,32 @@ function locate(absPath) {
  * cannot be read is treated as live — reporting a collision that might be real beats evicting a
  * document that is.
  */
+// THE INCUMBENT IS READ IN BOTH SPELLINGS, AND READING ONE KILLED THE G-59 GUARD ENTIRELY.
+//
+// This answers "does a live document still claim this id" — and on `false` the caller treats the
+// incumbent as stale and OVERWRITES its row. So a false negative here does not weaken the guard,
+// it inverts it: the collision refusal never fires and a live document's registration is silently
+// evicted by an unrelated repo's document.
+//
+// It tested `::\w+\{…id=…` — colon only. Tags became canonical on 2026-12-12 and the watcher
+// settles every saved document into them, so from that day this returned false for essentially
+// every incumbent. Measured 2026-12-13: autobot's G-78 was filed and evicted systemview-test's
+// G-78, whose file was intact on disk carrying `<gap id="G-78" …/>`. Gap ids are PER-REPO by
+// convention — buAPI, autobot and systemview-test all number from G-1 — so cross-repo collisions
+// are not an edge case, they are guaranteed, and the one guard against them was dead.
+//
+// Two changes: translate first, and find the id with the quote-aware walker rather than `[^}]*`,
+// which cannot cross a `}` inside a quoted attribute (the same defect that hid a braced claim).
 function incumbentStillLive(incAbs, id) {
   if (!incAbs || !fs.existsSync(incAbs)) return false; // moved / deleted → stale → not a collision
-  const text = readFile(incAbs);
-  if (text == null) return true; // exists but unreadable → do not silently evict; report it
+  const raw = readFile(incAbs);
+  if (raw == null) return true; // exists but unreadable → do not silently evict; report it
+  const text = tagGrammar.tagsToFences(String(raw));
   const esc = String(id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp("::\\w+\\{[^}]*\\bid=" + esc + "(?=[\\s}])").test(text);
+  // A registration leaf is a line of its own, so this walks LINES and asks each one for its bag —
+  // no character class, so a quoted brace anywhere in the document cannot hide the leaf.
+  const wanted = new RegExp("\\bid=(\"?)" + esc + "\\1(?=[\\s}])");
+  return text.split("\n").some((line) => /^\s*:{2,}(arc|rfc|report|gap)\b/.test(line) && wanted.test(line));
 }
 
 /**
