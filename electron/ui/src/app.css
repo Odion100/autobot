@@ -381,7 +381,11 @@ body {
 }
 html:not(.sv-dark) .agent-column {
   --sky-b0: #c6d6ea; --sky-b1: #f0f5fb;
-  --sky-star: rgba(26, 44, 66, 0.58);
+  /* WHITE STARS ON THE BLUE DAY SKY — his call ("make the stars visible… plain white? since you
+     have it looking so blue"): the panel renders the sky through a tall narrow box, so the
+     gradient's outer blue dominates and white reads where home-c's dark daytime specks vanish.
+     The regular new-tab page keeps its dark specks; the blue renditions get white. */
+  --sky-star: rgba(255, 255, 255, 0.95);
   --sky-neb-a: rgba(148, 180, 217, 0.44); --sky-neb-b: rgba(236, 196, 158, 0.26);
 }
 .agent-section-label { font-size: 10.5px; color: var(--sv-text-faint); text-transform: lowercase; letter-spacing: 0.4px; padding: 8px 8px 2px; }
