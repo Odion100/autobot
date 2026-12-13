@@ -1,6 +1,6 @@
 # G-55 — a remembered note keeps the tool-call tail in its body
 
-::gap{id=G-55 by=work-manager subscribe=work-manager accepted=2026-12-07 told=work-manager}
+<gap id="G-55" by="work-manager" subscribe="work-manager" accepted="2026-12-07" told="work-manager"/>
 
 Doing a post-compaction `context-retrieval` and reading system notes back off disk: **42 of 721
 notes in `~/.autobot/context` have raw tool-call XML stored at the end of their body** — a literal
@@ -69,9 +69,9 @@ Once the capture is fixed, the 42 become a safe one-time sweep.
 
 ## What has to become true
 
-::::claim[a note's stored body holds what its author wrote and nothing else — no tool-call markup, and every parameter the author passed lands in its own field rather than in the text]{id=c-body-is-only-the-body kind=behavioural}
+<claim label="a note's stored body holds what its author wrote and nothing else — no tool-call markup, and every parameter the author passed lands in its own field rather than in the text" id="c-body-is-only-the-body" kind="behavioural">
 
-:::cmd
+<cmd>
 grep -rlc '</text>\|<parameter name=' ~/.autobot/context | wc -l
-:::
-::::
+</cmd>
+</claim>

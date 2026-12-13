@@ -1,6 +1,6 @@
 # RFC-010 — One portable folder: the harness owns its own configuration
 
-::rfc{id=RFC-010}
+<rfc id="RFC-010"/>
 
 **Partly built** — `~/.autobot` holds real configuration (`agents/`, `worklists/`, `vectors/`,
 `skill-sources.json`, `services.json`). §3 is the part that did not land: skills still live under

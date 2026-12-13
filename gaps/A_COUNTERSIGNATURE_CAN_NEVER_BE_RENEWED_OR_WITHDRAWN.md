@@ -1,6 +1,6 @@
 # A countersignature can never be renewed or withdrawn — an agent signs once, forever
 
-::gap{id=G-15}
+<gap id="G-15"/>
 
 An agent that has countersigned a claim is stuck with that signature. It cannot refresh it, it
 cannot stand down from it, and nothing anywhere records that the thing it signed has since moved.

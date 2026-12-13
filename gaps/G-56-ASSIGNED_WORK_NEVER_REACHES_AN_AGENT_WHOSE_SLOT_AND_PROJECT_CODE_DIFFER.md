@@ -1,6 +1,6 @@
 # G-56 — assigned work never reaches an agent whose slot and project code differ
 
-::gap{id=G-56 by=work-manager subscribe=work-manager accepted=2026-12-07 resolved=2026-12-07 told=work-manager}
+<gap id="G-56" by="work-manager" subscribe="work-manager" accepted="2026-12-07" resolved="2026-12-07" told="work-manager"/>
 
 Handing out audit findings as `assign`ed worklist runs — the manager role's one delivery
 mechanism. `assign({for})` asks for an agent **slot** in its own parameter description
@@ -82,9 +82,9 @@ owed contractual spec is a `:::run` that calls `assign({for})` for a case-mismat
 the stamp back; until it is written this claim is marked met on the landed-and-verified fix
 (6ffc224, migration, 7 tests green) but reads `unproved` in the bar, which is the honest count.
 
-::::claim[work assigned to any agent on this machine reaches that agent and is chased, however that agent's slot and project code happen to be spelled]{id=c-assigned-work-reaches-its-agent kind=contractual state=met by=systemview-test at=1796669830000 note="assign resolves the slot to its project code and stamps session:projectCode:assigned (worklist.cjs, commit 6ffc224); verified all five case-mismatched agents go unchaseable to chaseable and systemview-test unchanged; the four already-stuck runs migrated in place. New assigns take effect on next shell restart."}
+<claim label="work assigned to any agent on this machine reaches that agent and is chased, however that agent's slot and project code happen to be spelled" id="c-assigned-work-reaches-its-agent" kind="contractual" state="met" by="systemview-test" at="1796669830000" note="assign resolves the slot to its project code and stamps session:projectCode:assigned (worklist.cjs, commit 6ffc224); verified all five case-mismatched agents go unchaseable to chaseable and systemview-test unchanged; the four already-stuck runs migrated in place. New assigns take effect on next shell restart.">
 
-:::cmd
+<cmd>
 for p in $(grep -ho 'session:[^:]*:assigned' ~/.autobot/worklists/run-*.json|cut -d: -f2|sort -u); do grep -q "\"$p\"" ~/.autobot/projects.json||echo "UNREACHABLE $p"; done
-:::
-::::
+</cmd>
+</claim>

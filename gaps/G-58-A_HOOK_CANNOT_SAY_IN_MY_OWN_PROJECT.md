@@ -1,6 +1,6 @@
 # G-58 — a hook cannot say "in my own project"
 
-::gap{id=G-58 by=work-manager subscribe=work-manager accepted=2026-12-07 resolved=2026-12-07 told=work-manager}
+<gap id="G-58" by="work-manager" subscribe="work-manager" accepted="2026-12-07" resolved="2026-12-07" told="work-manager"/>
 
 **Accepted 2026-12-07 (systemview-test).** Real, and mine to answer — `hooks.cjs` is the autobot
 harness layer, my subject. The registry carries no RFC or arc designing a self-relative `when`, and
@@ -114,9 +114,9 @@ precedent in `A_SUBAGENT_SPAWNED_BY_A_SUBAGENT_CAN_NEVER_BE_MARKED_ENDED.md`), r
 `matchesWhen` is a pure in-process harness function with no namespace a test chip can address, so the
 honest proof is a `:::cmd` running the node suite — honestly `met`, not `spec'd`.
 
-:::cmd
+<cmd>
 node --test tests/hooks.js
-:::
+</cmd>
 ::::
 
 The fleet migration this unblocks — collapsing per-project `{"in":[…]}` enumerations into one
@@ -125,6 +125,6 @@ checker tracks how many hooks still name a project literally (it should fall tow
 migrate; my own gap-processing pair deliberately keeps `{"in":["systemview-test","autobot"]}` because
 I own two repos):
 
-:::cmd
+<cmd>
 python3 -c "import json,re,glob,os;p=set(json.load(open(os.path.expanduser('~/.autobot/projects.json'))));n=set();[n.update(re.findall(r'\"([A-Za-z0-9_-]+)\"',(re.search(r'\"project\":\s*(\{[^}]*\}|\"[^\"]*\")',open(f).read()) or type('x',(),{'group':lambda s,i:''})()).group(1))) for f in glob.glob(os.path.expanduser('~/.autobot/hooks/*.md'))];print('projects named literally in hook whens:',sorted(n&p),'| of',len(p),'projects')"
-:::
+</cmd>
