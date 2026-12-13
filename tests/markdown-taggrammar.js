@@ -172,3 +172,59 @@ test("every other tag shape still reads exactly as before — self-closing, one-
   assert.strictEqual(host.tagsToFences("<task id=\"t1\">Wire it</task>"), "::task[Wire it]{id=t1}");
   assert.match(host.tagsToFences('<claim id="c1">\nbody\n</claim>'), /^:{3,}claim\{id=c1\}/);
 });
+
+// ── THE SETTLE MUST BE A FIXED POINT, OR THE SAVE IS AN EDIT (found 2026-12-13) ────────────────
+// The reader was taught the quote-aware walk and the EMITTER was left refusing `<`/`>` — so
+// `tagsToFences` could now translate a tag the inverse still would not write back, and the settle
+// (`fencesToTags(tagsToFences(src))`, sessions.cjs) silently moved documents out of the canonical
+// tag form into colons. Six systemview documents were found that way, hours after the reader
+// landed, with nobody having edited them. The round trip being asymmetric IS the bug; these assert
+// the symmetry directly rather than asserting either half.
+test("a tag whose attribute holds an angle survives the settle unchanged — the round trip is a fixed point", () => {
+  const win = require(WINDOW_PATH);
+  for (const src of [
+    '<claim id="c1" state="met" note="playlistEntries === segmentCount >= 2">\nbody\n</claim>\n',
+    '<claim label="the key is a path (Users/<id>/<dest>/<file>)" id="c2" state="unchecked">\nbody\n</claim>\n',
+    '<gap id="G-58" by="work-manager" note="the bucket is keyed dev:<device_id>"/>\n',
+    '<task id="t1" note="session SHORT (<14d)">Wire the counts</task>\n',
+  ]) {
+    assert.strictEqual(host.fencesToTags(host.tagsToFences(src)), src, `the settle edited: ${src.split("\n")[0]}`);
+    assert.strictEqual(win.fencesToTags(win.tagsToFences(src)), src, "and both copies agree");
+  }
+});
+
+test("a literal double quote is STILL refused both ways — the one residue that must stay colon", () => {
+  const dq = ":::claim[x]{id=c9 note='he said \"no\"'}\nbody\n:::\n";
+  assert.strictEqual(host.fencesToTags(dq), dq, "no escape exists for it, so the line stays as written");
+});
+
+test("an inline chip keeps the strict refusal — its reader is still a regex, not the walk", () => {
+  const inline = "See :file[spec]{src=Users/<id>/x.md} here.";
+  assert.strictEqual(host.fencesToTags(inline), inline, "INLINE_PAIR/INLINE_SELF carry [^<>] — emitting would break it");
+});
+
+// THE COSTLIEST INSTANCE OF THE FAMILY, because this one WRITES. `setTagLineAttr` carried its own
+// `[^<>]*?` regex, so a press on a claim whose note held `count >= 2` answered null — and
+// write.cjs's `setOne` then takes the COLON path, which appends a bag to a bagless line. Measured
+// 2026-12-13 against the pre-fix file: pressing met wrote
+// `<claim … note="segmentCount >= 2">{state=met by=you}` and recorded no mark anywhere a reader
+// looks. Every other site in this family reported an absence; this one corrupted the line.
+test("a press on a claim whose value holds an angle writes the attribute, not a bag onto the tag", () => {
+  const win = require(WINDOW_PATH);
+  const row = '<claim id="c1" state="unchecked" note="segmentCount >= 2">';
+  const want = '<claim id="c1" state="met" note="segmentCount >= 2">';
+  assert.strictEqual(host.setTagLineAttr(row, "state", "met"), want);
+  assert.strictEqual(win.setTagLineAttr(row, "state", "met"), want, "both copies agree");
+  const attrs = host.tagLineAttrs(row);
+  assert.ok(attrs, "and the READING half sees the line at all");
+  assert.strictEqual(attrs.note, "segmentCount >= 2", "with the value whole");
+});
+
+test("the press reaches write.cjs's real door — no appended bag on a tag line", async () => {
+  const { setAttr } = require(path.join(__dirname, "..", "electron", "markdown", "write.cjs"));
+  const doc = ['# D', '', '<claim id="c1" state="unchecked" note="segmentCount >= 2">', 'body', '</claim>', ''].join("\n");
+  const out = setAttr(doc, 3, { state: "met", by: "you" });
+  assert.ok(out, "the write happens");
+  assert.strictEqual(out.split("\n")[2], '<claim id="c1" state="met" note="segmentCount >= 2" by="you">');
+  assert.ok(!out.includes("{state=met"), "and nothing appended a directive bag to a tag line");
+});

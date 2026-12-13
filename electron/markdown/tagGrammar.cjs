@@ -109,10 +109,10 @@ function scanOpen(line) {
   return null; // the tag never closed on this line — text, not a block
 }
 
-// Kept as regexes ONLY where the shape has no attributes to walk past.
-const TAG_SELF = /^(\s*)<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)\s*\/>\s*$/;
-const TAG_ONELINE = /^(\s*)<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)>(.*)<\/\2>\s*$/;
-const TAG_OPEN = /^(\s*)<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)>\s*$/;
+// THE THREE BROKEN MATCHERS ARE GONE, not merely unused. `TAG_SELF`, `TAG_ONELINE` and `TAG_OPEN`
+// sat here declared and called by nothing once `scanOpen` took over — the exact `[^<>]*?` shape
+// this file's comments spend forty lines warning about, left in the file as a pattern for the next
+// reader to copy. A dead regex that models the bug is worse than no example.
 const ATTR = /([A-Za-z_][\w:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+)))?/g;
 
 // HTML-style attr string → ordered [{key, val}] (val undefined for a bare key). Null when the
@@ -371,7 +371,7 @@ const inlineToTag = (line, registered) => {
         const label = lm ? lm[1] : "";
         const pairs = parseBag(bm ? bm[1] : "");
         if (!pairs) return m;
-        const attrs = toTagAttrs(pairs, "");
+        const attrs = toTagAttrs(pairs, "", true); // inline: the reader here is still a regex
         if (attrs == null || label.includes("<")) return m;
         changed = true;
         return (
@@ -386,13 +386,30 @@ const inlineToTag = (line, registered) => {
   return changed ? out : null;
 };
 
-const toTagAttrs = (pairs, label) => {
-  // REFUSE WHAT THE READER CANNOT READ BACK — the emitter's one law. A `"` ends the value early;
-  // a `<` or `>` inside any attr value makes the whole tag line unreadable to TAG_OPEN (measured
-  // 2026-12-12, the first boot-sweep migration: four lines whose values held `run:<source>`,
-  // `<statement>`, `<Module>.<method>` came out as tags nothing could parse — raw text in his
-  // window). Such lines STAY COLON: honest residue, both spellings parse, nothing is sprung.
-  const UNREADABLE = /["<>]/;
+const toTagAttrs = (pairs, label, inline) => {
+  // REFUSE WHAT THE READER CANNOT READ BACK — the emitter's one law, and the list SHRANK the day
+  // the reader grew. A `"` still ends a value early and this grammar has no escape for it, so a
+  // value holding one can never be carried; that line stays colon — honest residue, both spellings
+  // parse, nothing is sprung.
+  //
+  // `<` AND `>` WERE ON THIS LIST AND ARE NOT ANY MORE, for the block forms. They were refused
+  // because `TAG_OPEN` carried `[^<>]*?` and the first `>` closed the tag (measured 2026-12-12, the
+  // first boot-sweep migration: four values holding `run:<source>`, `<statement>`,
+  // `<Module>.<method>` came out as tags nothing could parse). `scanOpen` walks the opener
+  // quote-aware now, so `note="count >= 2"` reads back exactly as written.
+  //
+  // LEAVING THEM REFUSED AFTER THE READER WAS FIXED WAS NOT CAUTION — IT WAS A MUTATION. The
+  // watcher's settle is `fencesToTags(tagsToFences(src))` (sessions.cjs), so a tag the forward pass
+  // could suddenly read and the inverse still refused did not stay put: it came back as COLONS, and
+  // the save meant to PRESERVE the canonical form is what rewrote it. Measured 2026-12-13, hours
+  // after the reader landed: six systemview documents found sitting in colon form that had been
+  // written as tags, nobody having edited them. An asymmetric round trip is not a refusal — it is
+  // an edit, and it fires on every save of every angle-bearing document.
+  //
+  // INLINE STAYS STRICT. `INLINE_PAIR`/`INLINE_SELF` are still regexes carrying `[^<>]*?` — the
+  // four inline chips are read by a matcher that has not been taught the walk — so an angle in one
+  // of their values genuinely cannot be read back, and `inline` says so at the call site.
+  const UNREADABLE = inline ? /["<>]/ : /"/;
   const parts = [];
   if (label) {
     if (UNREADABLE.test(label)) return null;
@@ -473,15 +490,20 @@ const fencesToTags = (source, names) => {
 // value null = remove the attribute. A double quote in a value swaps to a single quote — HTML
 // attributes have no escape in this grammar either, and losing a character's shape beats losing
 // the block (the same rule the bag writer lives by).
-const TAG_WRITE = /^(\s*)<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)\s*(\/?)>(.*)$/;
-
+// AND IT READS THE LINE WITH `scanOpen`, THE SAME WALK THE READER USES. This was its own regex
+// carrying `[^<>]*?`, which made it the costliest instance of the whole family: a press on a claim
+// whose note held `count >= 2` did not merely fail — `setOne` takes the colon path on null, and the
+// colon path APPENDS a bag to a bagless line, so the press wrote
+// `<claim … note="segmentCount >= 2">{0=s 1=t 2=a 3=t 4=e}` onto his document and recorded no mark
+// at all. Measured 2026-12-13. Every other site in this family reported an absence; this one
+// corrupted the line it could not read.
 const setTagLineAttr = (row, key, value, names) => {
   const line = String(row == null ? "" : row);
-  const m = line.match(TAG_WRITE);
-  if (!m) return null;
-  const indent = m[1], name = m[2], attrsRaw = m[3], selfClose = m[4], rest = m[5];
+  const op = scanOpen(line);
+  if (!op) return null;
+  const indent = op.indent, name = op.name, selfClose = op.selfClose ? "/" : "", rest = op.rest;
   if (!new Set(names || NAMES).has(name)) return null;
-  const pairs = parseTagAttrs(attrsRaw);
+  const pairs = parseTagAttrs(op.attrsRaw);
   if (!pairs) return null;
   let next;
   if (value == null) {
@@ -501,9 +523,9 @@ const setTagLineAttr = (row, key, value, names) => {
 // callers (the mark door) that must know what a line already says before deciding what the write
 // means. Null when the row is not a registered tag line; values come back unquoted.
 const tagLineAttrs = (row, names) => {
-  const m = String(row == null ? "" : row).match(TAG_WRITE);
-  if (!m || !new Set(names || NAMES).has(m[2])) return null;
-  const pairs = parseTagAttrs(m[3]);
+  const op = scanOpen(String(row == null ? "" : row));
+  if (!op || !new Set(names || NAMES).has(op.name)) return null;
+  const pairs = parseTagAttrs(op.attrsRaw);
   if (!pairs) return null;
   const out = {};
   for (const p of pairs) if (p.val != null) out[p.key] = p.val;
