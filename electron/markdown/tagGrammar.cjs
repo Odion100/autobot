@@ -264,7 +264,6 @@ const tagsToFences = (source, names) => {
     const line = lines[n];
     if (CODE_FENCE.test(line)) { inCode = !inCode; continue; }
     if (inCode) continue;
-    let m;
     const close = line.match(TAG_CLOSE);
     const op = close ? null : scanOpen(line);
     if (close) {
