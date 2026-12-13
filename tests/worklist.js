@@ -265,23 +265,25 @@ const bad = (n) => { console.error(`\n  FAILED  ${n}\n`); process.exitCode = 1; 
     const deadRun = worklist.newRunId();
     worklist.writeRun(oldRun, "session:t-probe", [{ id: "1", text: "done long ago", state: "done" }], "skill:old");
     worklist.writeRun(deadRun, "session:t-probe", [{ id: "1", text: "died here", state: "active" }], "skill:dead");
-    // THE WINDOW IS PINNED FROM BOTH SIDES, not merely exceeded: a sweep at eleven hours must
-    // leave the closed run standing, and one at thirteen must take it. A single far-future call
+    // THE WINDOW IS PINNED FROM BOTH SIDES, not merely exceeded: a sweep at three hours must
+    // leave the closed run standing, and one at five must take it. A single far-future call
     // passed just as happily when the window was fourteen days, so it asserted nothing about it.
-    const fresh = worklist.pruneRuns(Date.now() + 11 * 60 * 60 * 1000);
+    // FOUR HOURS, his number (2026-12-13): "completed, they're supposed to go away over time and
+    // they take too long… it probably should just be four."
+    const fresh = worklist.pruneRuns(Date.now() + 3 * 60 * 60 * 1000);
     assert.equal(worklist.read(worklist.runOwner(oldRun))[0].text, "done long ago",
-      "eleven hours on, a closed run is still there — the window is twelve");
+      "three hours on, a closed run is still there — the window is four");
     assert.equal(fresh, 0, "nothing is swept before the window");
-    const swept = worklist.pruneRuns(Date.now() + 13 * 60 * 60 * 1000);
-    assert.ok(swept >= 1, "thirteen hours on, the closed run is swept");
+    const swept = worklist.pruneRuns(Date.now() + 5 * 60 * 60 * 1000);
+    assert.ok(swept >= 1, "five hours on, the closed run is swept");
     assert.deepEqual(worklist.read(worklist.runOwner(oldRun)), [], "closed + past the window = gone");
     assert.equal(worklist.read(worklist.runOwner(deadRun))[0].text, "died here",
       "a run that died mid-list is NEVER swept — where it died is the record");
-    ok("retention: closed runs age out after twelve hours; died runs stay until someone acts");
+    ok("retention: closed runs age out after four hours; died runs stay until someone acts");
 
     // AND THE WINDOW IS HIS TO SET — "how quickly the worklist gets deleted should be added to the
-    // worklist settings." Twelve is the default, not the rule, so the assertion has to be that the
-    // SETTING decides: the same run that survived eleven hours above is swept at two when the
+    // worklist settings." Four is the default, not the rule, so the assertion has to be that the
+    // SETTING decides: the same run that survived three hours above is swept at two when the
     // setting says one.
     const settable = worklist.newRunId();
     worklist.writeRun(settable, "session:t-probe", [{ id: "1", text: "closed", state: "done" }], "skill:settable");

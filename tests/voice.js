@@ -54,7 +54,11 @@ console.log("\nthe bridge — one contract, both preloads");
 const bridge = require(path.join(apps, "voiceBridge.cjs"));
 const calls = [];
 const surface = bridge({ invoke: (ch, ...rest) => (calls.push([ch, ...rest]), Promise.resolve(null)) });
-t("exposes exactly status, voices, speak, stop", JSON.stringify(Object.keys(surface).sort()) === JSON.stringify(["speak", "status", "stop", "voices"]));
+// PREFS RIDE THE SAME BRIDGE — the chat's voice and speed are per CHAT but shared across every
+// host it mounts in (his catch: "they're all the same chat… same voice settings"), so the shell
+// keeps the one copy and the bridge carries it. An exact-keys assertion is the point: a method
+// added without a thought about the other preload is how the two contracts drift.
+t("exposes exactly status, voices, speak, stop, prefs, setPrefs", JSON.stringify(Object.keys(surface).sort()) === JSON.stringify(["prefs", "setPrefs", "speak", "status", "stop", "voices"]));
 surface.speak("hello", { voice: "af_heart", speed: 1.2 });
 t("speak carries the text and the options through", calls[0][0] === "voice:speak" && calls[0][1] === "hello" && calls[0][2].voice === "af_heart");
 surface.stop();

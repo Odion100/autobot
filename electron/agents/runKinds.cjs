@@ -28,7 +28,11 @@ const KINDS = Object.freeze([
   Object.freeze({ prefix: "job:", label: "jobs", work: true, own: true }),
   Object.freeze({ prefix: "lane:", label: "lanes", work: true, own: true }),
   Object.freeze({ prefix: "skill:", label: "skills", work: false, own: true }),
-  Object.freeze({ prefix: "assignment:", label: "assignment", work: true, own: true }),
+  // assignment was work:true and its closed runs sat the full fourteen days — his catch,
+  // 2026-12-13: "completed, they're supposed to go away over time and they take too long."
+  // An assignment is a hand-off LIST; what it attaches (reports, commits) are registered
+  // documents that outlive the row, so the row is a receipt and rides the short window.
+  Object.freeze({ prefix: "assignment:", label: "assignment", work: false, own: true }),
   Object.freeze({ prefix: "correction:", label: "corrections", work: true, own: false }),
 ]);
 

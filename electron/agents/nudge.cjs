@@ -125,7 +125,7 @@ const DEFAULTS = Object.freeze({
   // orphans the branch and loses what came of it.
   //
   // A run that DIED mid-list is never swept at either setting.
-  keepHours: 12, // closed SKILL and session lists — the receipts
+  keepHours: 4, // closed receipt lists (skill, session, assignment) — his number, 2026-12-13: "it probably should just be four"
   keepWorkHours: 24 * 14, // closed JOB and LANE runs — the things with artifacts attached
 });
 
