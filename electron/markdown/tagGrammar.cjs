@@ -52,6 +52,64 @@ const NAMES = [
 
 const CODE_FENCE = /^\s*(```|~~~)/;
 const TAG_CLOSE = /^(\s*)<\/([A-Za-z][\w-]*)>\s*$/;
+
+// THE OPENING TAG IS SCANNED, NOT REGEXED — AND A `>` INSIDE A QUOTED VALUE IS NOT THE END OF IT.
+//
+// These were four regexes carrying `[^<>]*?` for the attribute section, so the FIRST `>` anywhere
+// in the line closed the tag. A note saying `count >= 2`, `Users/<id>/<file>`, `dev:<device_id>` or
+// an address in angles therefore ended the tag early, the rest of the line became prose, and the
+// block was simply GONE — not rendered, not counted, its proofs not collected, and nothing said so.
+// buAPI filed it (G-78) after Odion spotted one claim missing in the window by eye. Measured across
+// every registered project: 37 blocks invisible in seven documents, in two repos that had not
+// noticed. The values were ordinary technical prose — a bound, a key shape, an address.
+//
+// AND A SECOND SHAPE WAS BEING DROPPED FOR A DIFFERENT REASON, found the same day in BUApp's RFC-70
+// on the claim Odion named. `TAG_OPEN` ended in `>\s*$`, so the body had to start on the NEXT line.
+// Our emitter always writes it that way (`label="…"`), but a person — and an agent writing by
+// hand — writes `<claim id="x">the statement`, body beginning on the opener, exactly as HTML
+// allows. That dropped too, just as silently. Reading what an author would naturally write is the
+// whole point of having the tag spelling, so the scanner accepts it and hands the trailing text
+// back as the first line of the body.
+//
+// `scanOpen` walks the line once: it tracks quotes, so a `<` or `>` inside `"…"` or `'…'` is
+// ordinary text, and it reports where the tag actually ended. Same technique as `findAttrBag`'s
+// walk of a `{…}` bag — one proven approach, used again rather than a fifth clever regex.
+const TAG_NAME = /^(\s*)<([A-Za-z][\w-]*)/;
+
+/**
+ * Scan one line for an opening (or self-closing) tag.
+ * Returns { indent, name, attrsRaw, selfClose, rest } — `rest` is whatever followed the tag on the
+ * same line — or null when the line does not open a tag at all (an unterminated `<` included, which
+ * stays text, visibly, exactly as a mismatched tag does).
+ */
+function scanOpen(line) {
+  const head = TAG_NAME.exec(line);
+  if (!head) return null;
+  const start = head[0].length; // first index after the tag name
+  let quote = null;
+  for (let i = start; i < line.length; i += 1) {
+    const c = line[i];
+    if (quote) {
+      if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'") { quote = c; continue; }
+    if (c === "<") return null; // a second opener before this one closed — not a tag line
+    if (c !== ">") continue;
+    const raw = line.slice(start, i);
+    const selfClose = /\/\s*$/.test(raw);
+    return {
+      indent: head[1],
+      name: head[2],
+      attrsRaw: selfClose ? raw.replace(/\/\s*$/, "") : raw,
+      selfClose,
+      rest: line.slice(i + 1),
+    };
+  }
+  return null; // the tag never closed on this line — text, not a block
+}
+
+// Kept as regexes ONLY where the shape has no attributes to walk past.
 const TAG_SELF = /^(\s*)<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)\s*\/>\s*$/;
 const TAG_ONELINE = /^(\s*)<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)>(.*)<\/\2>\s*$/;
 const TAG_OPEN = /^(\s*)<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)>\s*$/;
@@ -207,31 +265,42 @@ const tagsToFences = (source, names) => {
     if (CODE_FENCE.test(line)) { inCode = !inCode; continue; }
     if (inCode) continue;
     let m;
-    if ((m = line.match(TAG_SELF)) && registered.has(m[2])) {
-      const attrs = parseTagAttrs(m[3]);
-      if (!attrs) continue;
-      const d = toDirectiveBag(attrs);
-      if (!d) continue;
-      edits.set(n, leafLine(m[1], m[2], d.label, d.bag));
-    } else if ((m = line.match(TAG_ONELINE)) && registered.has(m[2])) {
-      const attrs = parseTagAttrs(m[3]);
-      if (!attrs) continue;
-      const body = m[4].trim();
-      if (body.includes("]") || body.includes("<")) continue; // not carryable as a bracket label
-      const d = toDirectiveBag(attrs);
-      if (!d || (d.label && body)) continue; // two labels is an authoring error — stay text
-      edits.set(n, leafLine(m[1], m[2], body || d.label, d.bag));
-    } else if ((m = line.match(TAG_CLOSE))) {
+    const close = line.match(TAG_CLOSE);
+    const op = close ? null : scanOpen(line);
+    if (close) {
       const top = stack[stack.length - 1];
-      if (top && top.name === m[2]) {
+      if (top && top.name === close[2]) {
         stack.pop();
-        pairs.push({ open: top.line, close: n, name: top.name, indent: top.indent, attrs: top.attrs });
+        pairs.push({ open: top.line, close: n, name: top.name, indent: top.indent, attrs: top.attrs, lead: top.lead });
       }
       // no match → the closer stays text, and whatever it failed to close stays text too
-    } else if ((m = line.match(TAG_OPEN)) && registered.has(m[2])) {
-      const attrs = parseTagAttrs(m[3]);
+    } else if (op && registered.has(op.name)) {
+      const attrs = parseTagAttrs(op.attrsRaw);
       if (!attrs) continue;
-      stack.push({ line: n, name: m[2], indent: m[1], attrs });
+      // Does the rest of the line close this same tag? Then it is the one-line leaf form.
+      const shut = op.rest.match(new RegExp(`^([\\s\\S]*)</${op.name}>\\s*$`));
+      if (op.selfClose && !op.rest.trim()) {
+        const d = toDirectiveBag(attrs);
+        if (!d) continue;
+        edits.set(n, leafLine(op.indent, op.name, d.label, d.bag));
+      } else if (shut) {
+        const body = shut[1].trim();
+        if (body.includes("]") || body.includes("<")) continue; // not carryable as a bracket label
+        const d = toDirectiveBag(attrs);
+        if (!d || (d.label && body)) continue; // two labels is an authoring error — stay text
+        edits.set(n, leafLine(op.indent, op.name, body || d.label, d.bag));
+      } else {
+        // A CONTAINER — and text trailing the opener is its LABEL, not a lost line.
+        // `<claim id="x">the statement` is what a person writes; the colon form carries that
+        // statement in the bracket label, and this translator is LINE-PRESERVING, so the trailing
+        // text cannot become a line of its own. Folding it into the label is both the only
+        // line-preserving reading and the semantically right one — it is where `:::claim[…]` puts
+        // it. A lead that cannot be a label (it holds a `]`), or one competing with an explicit
+        // `label=`, stays text rather than being guessed at.
+        const lead = op.rest.trim();
+        if (lead && (lead.includes("]") || lead.includes("<"))) continue;
+        stack.push({ line: n, name: op.name, indent: op.indent, attrs, lead });
+      }
     } else if (line.includes("<")) {
       const t = translateInline(line, registered);
       if (t != null) edits.set(n, t);
@@ -242,10 +311,14 @@ const tagsToFences = (source, names) => {
   for (const p of pairs) {
     const d = toDirectiveBag(p.attrs);
     if (!d) continue;
+    // TEXT THAT TRAILED THE OPENER IS THE LABEL (see scanOpen). An explicit `label=` wins and the
+    // lead is then an authoring conflict, so the line stays text rather than silently picking one.
+    if (p.lead && d.label) continue;
+    const label = d.label || p.lead || "";
     // Three colons is enough everywhere — normalizeAllFences recomputes every container's true
     // depth (children + 1) over the finished document, tag-born and colon-born fences alike.
     const fence = ":::";
-    edits.set(p.open, `${p.indent}${fence}${p.name}${d.label ? `[${d.label}]` : ""}${d.bag ? `{${d.bag}}` : ""}`);
+    edits.set(p.open, `${p.indent}${fence}${p.name}${label ? `[${label}]` : ""}${d.bag ? `{${d.bag}}` : ""}`);
     edits.set(p.close, `${p.indent}${fence}`);
   }
 

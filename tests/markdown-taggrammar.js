@@ -126,3 +126,49 @@ test("an unclosed tag stays visible text — the anonymous-closer jam (G-72) has
   const blocks = await parse(host.tagsToFences(jam));
   assert.strictEqual(blocks.length, 0, "nothing swallowed — the broken opener is prose the reader can see");
 });
+
+// ── A `<` OR `>` IN A QUOTED VALUE IS NOT THE END OF THE TAG (G-78) ───────────────────────────
+// buAPI filed it after Odion spotted one claim missing in the window by eye. The four matchers
+// carried `[^<>]*?` for the attribute section, so the first `>` anywhere closed the tag, the rest
+// of the line became prose, and the block was GONE — unrendered, uncounted, proofs uncollected,
+// silently. Measured across every registered project: 37 blocks invisible in seven documents in
+// two repos. The values are the real ones that broke.
+test("a raw < or > inside a quoted attribute value no longer deletes the block", () => {
+  const win = require(WINDOW_PATH);
+  for (const note of [
+    "playlistEntries === segmentCount >= 2",
+    "the key is a path (Users/<id>/<dest>/<file>)",
+    "the bucket is keyed dev:<device_id>",
+    "From equals 'Ballers United <accounts@ballersunited.global>'",
+    "session SHORT (<14d)",
+  ]) {
+    const src = `<claim id="c1" state="met" note="${note}">\nbody\n</claim>`;
+    const out = host.tagsToFences(src);
+    assert.notStrictEqual(out, src, `still untranslated: ${note}`);
+    assert.match(out, /^:{3,}claim\{/, `did not become a container: ${note}`);
+    assert.ok(out.includes(note), "and the value survives the trip whole");
+    assert.strictEqual(win.tagsToFences(src), out, "both copies agree");
+  }
+});
+
+// THE SECOND SHAPE, found the same day on the claim Odion named in BUApp's RFC-70. `TAG_OPEN` ended
+// in `>\s*$`, so a body had to begin on the NEXT line. Our emitter always writes it that way, but a
+// person writes `<claim id="x">the statement` — HTML allows it, and it dropped just as silently.
+test("a container whose body begins on the opening line reads, and the lead becomes the label", () => {
+  const out = host.tagsToFences('<claim id="c1" state="met">A reader sees one set three ways\nmore\n</claim>');
+  assert.match(out, /^:{3,}claim\[A reader sees one set three ways\]\{/, "the lead is the label");
+  assert.ok(out.includes("\nmore\n"), "and the rest of the body is untouched");
+});
+
+test("a lead that cannot be a label, or one competing with label=, stays text rather than being guessed", () => {
+  const brackets = '<claim id="c1">a [bracketed] lead\n</claim>';
+  assert.strictEqual(host.tagsToFences(brackets), brackets, "a `]` in the lead is not carryable");
+  const both = '<claim id="c1" label="declared">a trailing lead\n</claim>';
+  assert.strictEqual(host.tagsToFences(both), both, "two labels is an authoring error — stay text");
+});
+
+test("every other tag shape still reads exactly as before — self-closing, one-line, body-next-line", () => {
+  assert.strictEqual(host.tagsToFences('<gap id="G-9" by="x"/>'), "::gap{id=G-9 by=x}");
+  assert.strictEqual(host.tagsToFences("<task id=\"t1\">Wire it</task>"), "::task[Wire it]{id=t1}");
+  assert.match(host.tagsToFences('<claim id="c1">\nbody\n</claim>'), /^:{3,}claim\{id=c1\}/);
+});

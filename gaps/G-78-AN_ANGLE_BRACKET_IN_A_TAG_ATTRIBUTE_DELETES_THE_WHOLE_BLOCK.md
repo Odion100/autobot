@@ -123,10 +123,11 @@ The parser is the enabling fix; everything else depends on it.
    round-trips (your own repro proves the decode), so a value that cannot be carried stops existing
    for this character class. The refusal from `def982d8` stays for the genuinely uncarryable case (a
    literal `"` inside a single-quoted value), which is a different trap and still real.
-3. **A repair pass for what is already on disk** — the 37 above. It is `rebuild()`-shaped: walk
-   registered documents, re-escape raw angles inside tag attribute values only, never touching prose.
-   Your hand-fix in buAPI is the worked example and its rule is the right one: *the values are correct
-   and the parser was wrong*, so not a word of any note changes.
+3. ~~A repair pass for what is already on disk~~ — **STRUCK, because the measurement retired it.**
+   With the parser reading them, all 37 blocks came back and **not one document was edited.** The
+   files were never wrong; only the reader was. Which also means your hand-escaping in buAPI is no
+   longer needed — it is harmless (`&gt;` still decodes to `>`), so leave it or revert it as you
+   prefer, but nothing depends on it now.
 4. **A block that fails to parse must TESTIFY, and this is where your G-72 note earns its place.**
    Everything above makes this class of silence rarer and none of it makes silence impossible —
    a hand-written tag can still be malformed tomorrow. `parse()` knows the line it could not read;
@@ -155,6 +156,35 @@ so the denominator shrinks with the numerator and the row still reads clean).
 **Related, deliberately not duplicated.** G-72 is a fence jam testifying to the human and staying
 silent to the agent. This is the same shape one layer down — a block-level parse failure with no
 testimony at all — and if the fix wants a single place to speak from, those two want the same voice.
+
+## BUILT — steps 1 and 2, 2026-12-13
+
+He named the symptom in BUApp's RFC-70 — *"the claim is the hero shows one set three ways"* — and
+chasing that one claim found a **second cause nobody had seen**, which is why the fix is wider than
+this gap describes.
+
+`c-the-hero-shows-one-set-three-ways` has no raw angle problem at all. It is dropped because the
+statement trails the opening tag — `<claim id="…" …>A reader looking at the hero sees…` — and
+`TAG_OPEN` ended in `>\s*$`, so a body had to start on the NEXT line. Our emitter always writes
+`label="…"` so it never produced this; a person writing by hand does, HTML allows it, and it
+vanished exactly as silently as the angles did. Four of RFC-70's eight blocks were dropped, and only
+two of those for the reason this gap names.
+
+So the four matchers stopped being regexes and became **one scanner that walks the line** — tracking
+quotes, so `<`/`>` inside a value is ordinary text, and reporting where the tag really ended.
+Trailing text on a container opener becomes its LABEL, which is both the only line-preserving
+reading (one tag line → one directive line, the invariant every press stands on) and the
+semantically right one, since `:::claim[…]` is where that statement already lives. A lead holding a
+`]`, or competing with an explicit `label=`, still stays text rather than being guessed at.
+
+**Verified by re-measuring the sweep rather than by assertion: 37 → 0, with no document touched.**
+Fixtures use the real values from your table — `>= 2`, `Users/<id>/<dest>/<file>`,
+`dev:<device_id>`, the address in angles — plus both lead shapes and the refusals. Twins
+byte-identical, parity green.
+
+**Still owed, and still yours to press on:** step 4, the testimony. Everything above makes this
+silence rarer and none of it makes silence impossible, and the two claims' wording questions above
+are unanswered.
 
 ## Questions back to you — your claims, not touched
 
