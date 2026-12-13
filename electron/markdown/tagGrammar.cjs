@@ -19,6 +19,10 @@
 //   - LINE-PRESERVING. One tag line becomes one directive line, so every line-addressed consumer
 //     (presses, marks, task check-offs) stays correct against the file on disk.
 //   - REGISTERED NAMES ONLY. An unknown tag is inert text — this is never a general HTML door.
+//   - AND INLINE IS A SHORTER LIST THAN REGISTERED. Only `report`, `file`, `ns` and `ui` have a
+//     one-colon form any renderer draws, and all four want a label. A registered name written
+//     mid-sentence that is not one of them stays a visible tag rather than becoming a directive
+//     nothing can draw — the same refusal, applied to position instead of to spelling.
 //   - NO TAGS, NO TOUCH. A source with no registered tag line returns IDENTICAL (===), so every
 //     existing document parses exactly as it always has — two parses that differ in a pre-pass are
 //     two parses.
@@ -95,6 +99,20 @@ const leafLine = (indent, name, label, bag) =>
 // Backtick spans are split out first so an example in inline code stays an example, and only
 // registered names translate — bare prose cannot trip it because the match requires real tag
 // syntax (`<name …/>` or `<name>body</name>` on one line).
+//
+// BEING REGISTERED IS NOT THE SAME AS HAVING AN INLINE FORM, AND CONFUSING THE TWO PUT RAW SOURCE
+// ON HIS SCREEN. Measured 2026-12-13: three `<commit sha="…"/>` written on one line of a chat
+// message came out as the literal text `:commit{sha=c1ecb5fc project=systemview-test}` ×3. The
+// gate was `registered.has(name)` — all fifty-odd block names — but only FOUR of them render as a
+// one-colon directive anywhere, and the chat's inline matcher is narrower still:
+// `/:(report|file|ns|ui)\[…\]/` in chatLinks.js, which also REQUIRES a bracketed label. Everything
+// else was being translated into a directive no renderer has, so the source landed as prose.
+//
+// So the gate is the inline vocabulary, not the registry, and the refusal is the file's own
+// doctrine — A JAM STAYS VISIBLE. A `<commit/>` that shows up as `<commit/>` tells the author
+// exactly what went wrong; `:commit{…}` tells them nothing and reads as the engine being broken.
+// A commit record wants its own line, and leaving the tag intact is what says so.
+const INLINE_NAMES = new Set(["report", "file", "ns", "ui"]);
 const INLINE_PAIR = /<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)>([^<>]*)<\/\1>/g;
 const INLINE_SELF = /<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)\s*\/>/g;
 
@@ -107,14 +125,19 @@ const inlineDirective = (name, attrsRaw, body) => {
   if (d.label && txt) return null; // two labels is an authoring error — stay text
   const label = txt || d.label;
   if (label && label.includes("]")) return null;
-  return `:${name}${label ? `[${label}]` : ""}${d.bag ? `{${d.bag}}` : ""}`;
+  // THE LABEL IS NOT OPTIONAL INLINE. All four inline forms are a chip for a THING — a path, a
+  // namespace, a route, a report — and the matchers that render them require `[…]`. `<file
+  // path="x"/>` mid-sentence has no label, so it would translate into `:file{path=x}`, which is
+  // again a directive nothing draws. It stays a tag instead.
+  if (!label) return null;
+  return `:${name}[${label}]${d.bag ? `{${d.bag}}` : ""}`;
 };
 
 const translateInline = (line, registered) => {
   const parts = line.split(/(`[^`]*`)/); // inline code is quoted speech, never structure
   let changed = false;
   const swap = (m, name, a, body) => {
-    if (!registered.has(name)) return m;
+    if (!registered.has(name) || !INLINE_NAMES.has(name)) return m;
     const t = inlineDirective(name, a, body);
     if (t == null) return m;
     changed = true;
@@ -263,7 +286,13 @@ const inlineToTag = (line, registered) => {
     .map((seg) => {
       if (seg.startsWith("`")) return seg;
       return seg.replace(INLINE_DIR, (m, pre, name, rest) => {
-        if (!registered.has(name)) return m;
+        // SYMMETRIC WITH THE INLINE PASS, AND THE ROUND TRIP IS WHY. The settle is
+        // `fencesToTags(tagsToFences(src))`, so anything this turns into a tag must be something
+        // `tagsToFences` will turn back. With the inline vocabulary now gated to four names, a
+        // document's existing `:commit{sha=…}` converted to `<commit sha="…"/>` would come back as
+        // visible text on the next read — a block that renders today, broken by a sweep. Gated the
+        // same way, it stays a colon directive on disk and keeps rendering exactly as it does now.
+        if (!registered.has(name) || !INLINE_NAMES.has(name)) return m;
         const lm = rest.match(/^\[([^\]]*)\]/);
         const bm = rest.match(/\{([^}]*)\}$/);
         const label = lm ? lm[1] : "";

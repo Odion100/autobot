@@ -80,10 +80,40 @@ test("EQUIVALENCE through the real parser: a tag-authored document parses to exa
 
 test("the inline pass rides every seam — a tag in a sentence is the link form, both copies agree", () => {
   const win = require(WINDOW_PATH);
-  const prose = 'See the <file src="notes.md">spec</file> and the <ns ref="Math.add"/> chip.';
-  const expected = "See the :file[spec]{src=notes.md} and the :ns{ref=Math.add} chip.";
+  const prose = 'See the <file src="notes.md">spec</file> and the <ns>Math.add</ns> chip.';
+  const expected = "See the :file[spec]{src=notes.md} and the :ns[Math.add] chip.";
   assert.strictEqual(host.tagsToFences(prose), expected);
   assert.strictEqual(win.tagsToFences(prose), expected);
+});
+
+// MEASURED ON HIS SCREEN, 2026-12-13. Three commit records written as tags on one line of a chat
+// message rendered as the literal text `:commit{sha=…}` ×3, because the inline gate was "is this
+// name registered" when the question is "does this name have an inline form". Four do.
+test("a registered name with NO inline form stays a visible tag mid-sentence, not a directive nothing draws", () => {
+  const win = require(WINDOW_PATH);
+  const prose = 'Three landed: <commit sha="c1ecb5fc" project="systemview-test"/> and <commit sha="ba12b8f9"/>.';
+  assert.strictEqual(host.tagsToFences(prose), prose, "untouched — the author sees their own tag");
+  assert.strictEqual(win.tagsToFences(prose), prose);
+  // and the same tag ALONE on its line is still the leaf it has always been — position still decides
+  assert.strictEqual(
+    host.tagsToFences('<commit sha="c1ecb5fc" project="systemview-test"/>'),
+    "::commit{sha=c1ecb5fc project=systemview-test}",
+  );
+});
+
+test("an inline form with no label stays a tag — all four inline chips are a chip FOR something", () => {
+  const prose = 'See <file path="src/x.js"/> please.';
+  assert.strictEqual(host.tagsToFences(prose), prose);
+});
+
+// THE ROUND TRIP IS THE SETTLE: sessions.cjs writes `fencesToTags(tagsToFences(src))`. Anything the
+// inverse turns into a tag must be something the forward pass turns back, or a block that renders
+// today becomes visible text on the next read.
+test("the settle round-trips: an inline directive with no tag form is left exactly as written", () => {
+  const doc = "Three landed: :commit{sha=c1ecb5fc} and :file[src/x.js] too.\n";
+  const settled = host.fencesToTags(host.tagsToFences(doc));
+  assert.ok(settled.includes(":commit{sha=c1ecb5fc}"), "the commit directive is untouched by the sweep");
+  assert.strictEqual(host.tagsToFences(settled), host.tagsToFences(doc), "and a second settle is a fixed point");
 });
 
 test("a source with no tags is returned IDENTICAL — two parses that differ in a pre-pass are two parses", () => {
