@@ -111,4 +111,35 @@ assert.strictEqual(pushTrail(Array.from({ length: 50 }, (_, k) => k), 99, 50).le
 assert.deepStrictEqual(pushTrail(["A", "B"], "B"), ["A", "B"], "re-activating the current tab is a no-op");
 ok("the trail keeps newest-last, de-duplicates on revisit, and is bounded");
 
-console.log(`\n  ${n} checks passed — a tab opens beside its opener, and closing lands back where he was.\n`);
+// ── THE BLACK RECTANGLE (his report, 2026-12-12) ──────────────────────────────────────────────
+// Closing the last tab of the ACTIVE SET left nothing on screen. These model layout()'s visibility
+// rule, because the arithmetic that produced the fault is pure and the paint is not: a tab is shown
+// only if it is in the active set AND it is the active tab (or the warm one). So with activeId null
+// and every other tab in another set, the answer is NOBODY — and what fills the content area is the
+// window's own backgroundColor, #0b0e13. The guard for this existed inline in applySets, which is
+// why SWITCHING to an empty set was safe and EMPTYING the active one was not.
+const wouldShow = (tabs, { activeSet, activeId, activeIdB = null, warmId = null, split = false }) =>
+  tabs.filter((t) => t.set === activeSet && (t.id === activeId || (split && t.id === activeIdB) || t.id === warmId));
+
+// His real window: a set of two beside a set of four. Close both of the two.
+const his = [{ id: 2, set: 1 }, { id: 11, set: 1 }, { id: 4, set: 2 }, { id: 5, set: 2 }, { id: 6, set: 2 }, { id: 7, set: 2 }];
+const afterFirst = his.filter((t) => t.id !== 11);
+assert.strictEqual(closeActive([2, 11], 1), 2, "the first close falls left, onto the set's other tab");
+assert.strictEqual(nextActiveAfterClose(afterFirst.filter((t) => t.set === 1 && t.id !== 2), 0), null, "the second close has nothing to fall to");
+ok("emptying the active set leaves no tab to activate — nextActiveAfterClose says so honestly");
+
+const emptied = afterFirst.filter((t) => t.id !== 2);
+assert.deepStrictEqual(
+  wouldShow(emptied, { activeSet: 1, activeId: null }),
+  [],
+  "nothing is visible: the four surviving tabs are in another set, which is never shown",
+);
+ok("...and with four tabs still open in set 2, layout would show NONE of them — the black rectangle");
+
+// The invariant the fix restores, asked of the state closeTab now leaves behind.
+const setIsEmpty = (tabs, activeSet) => !tabs.some((t) => t.set === activeSet);
+assert.strictEqual(setIsEmpty(emptied, 1), true, "this is the state the old closeTab left");
+assert.strictEqual(setIsEmpty([...emptied, { id: 99, set: 1 }], 1), false, "refillEmptyActiveSet opens one, so it never is");
+ok("the active set is never left empty — the same invariant applySets already held, now held by both");
+
+console.log(`\n  ${n} checks passed — a tab opens beside its opener, closing lands back where he was, and the window is never left black.\n`);

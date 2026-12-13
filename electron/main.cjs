@@ -969,6 +969,26 @@ function addTab({ url, kind = "web", title = "", appId = null, activate = true, 
   return tab;
 }
 
+// A SET WITH NOTHING IN IT IS NOT AN EMPTY WINDOW — he made it to put something in, so it opens
+// with a new tab rather than a black rectangle and no obvious way forward.
+//
+// THIS IS WHY HIS BROWSER WENT BLACK ON CLOSING A TAB (2026-12-12), and it had nothing to do with
+// the floating chat it was blamed on. The invariant lived INLINE in applySets — the set-switching
+// path — so switching to an empty set was safe and EMPTYING the active set by closing its last tab
+// was not. Nothing then matches `activeId`, every other set's tabs are hidden by the
+// `t.set !== activeSet` rule, `layout()` turns every view off, and the window's own
+// `backgroundColor: "#0b0e13"` is what remains: the black rectangle that comment names, with the
+// chrome still drawn around it. His window held a set of two tabs beside a set of four, so closing
+// two tabs reached it.
+//
+// So it is a function with two callers instead of a line with one. Returns true when it opened a
+// tab (the caller then owes no layout/broadcast — addTab's setActive does both).
+function refillEmptyActiveSet() {
+  if (tabs.some((t) => t.set === activeSet)) return false;
+  addTab({ url: homeUrl() });
+  return true;
+}
+
 function closeTab(id) {
   const i = tabs.findIndex((t) => t.id === id);
   if (i === -1) return;
@@ -1003,6 +1023,7 @@ function closeTab(id) {
   // find it mute for no visible reason.
   try { if (summoner) summoner.noteTabClosed(id); } catch {}
   try { if (summoner) summoner.dismissForTab(id); } catch {}
+  if (refillEmptyActiveSet()) return; // it opened one and laid out; a second layout would be noise
   layout();
   broadcast();
 }
@@ -1227,10 +1248,7 @@ async function handleTabs(_e, action, payload = {}) {
     split = next.split;
     activeId = next.activeA;
     activeIdB = next.activeB;
-    // A SET WITH NOTHING IN IT IS NOT AN EMPTY WINDOW — he made it to put something in, so it opens
-    // with a new tab rather than a black rectangle and no obvious way forward.
-    if (!tabs.some((t) => t.set === activeSet)) addTab({ url: homeUrl() });
-    else { layout(); broadcast(); }
+    if (!refillEmptyActiveSet()) { layout(); broadcast(); }
     return state();
   };
   if (action === "newSet") return applySets(tabsets.addSet(setSnapshot(), payload?.name));
