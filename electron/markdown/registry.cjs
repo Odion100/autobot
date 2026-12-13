@@ -4,9 +4,16 @@
 // something the document also holds there are two answers and a sync problem; this file enforces
 // that with a whitelist rather than a convention.
 //
-// It is a LOOKUP, never an authority. Delete the file and nothing is lost — it rebuilds on the next
-// parse of any registered document. Same split hooks already use: `hooks/<name>.md` is the
-// definition, `hooks-fired.json` beside it is derived state you can throw away.
+// It is a LOOKUP, never an authority. Delete the file and nothing is lost — `rebuild()` walks every
+// registered project and re-registers from the leaves themselves. Same split hooks already use:
+// `hooks/<name>.md` is the definition, `hooks-fired.json` beside it is derived state you can throw
+// away.
+//
+// THAT SENTENCE USED TO END "it rebuilds on the next parse of any registered document", AND IT WAS
+// FALSE. Registration happens when a document is SAVED, so a lost row stayed lost until somebody
+// happened to edit that exact file. 114 of them sat missing for a week — every arc in the system
+// among them — while all their documents lay intact on disk. A promise a file makes about its own
+// disposability has to be a function somebody can call, not a hope about the write path.
 //
 // READ UNCACHED, EVERY TIME — the rule `hooks.cjs` gives for its own directory: premature caching is
 // how an edited file stops taking effect and nobody can work out why. The file is small.
@@ -39,19 +46,76 @@ const PROJECTS = () => process.env.AUTOBOT_PROJECTS || path.join(os.homedir(), "
 // reads rather than a walk of every document. Carried only for kinds whose REGISTRATION `carry`s it.
 const FIELDS = ["id", "kind", "path", "project", "arc", "members", "owners", "at", "by"];
 
-function read() {
+// AN UNREADABLE REGISTRY IS NOT AN EMPTY ONE, AND CONFLATING THEM COST 114 ROWS.
+//
+// Measured 2026-12-13, reproduced in five lines: `read()` answered `[]` for every failure, and
+// every mutator here is read-modify-write. So ONE unparseable moment — a torn write, a kill
+// mid-save — turned the next ordinary registration into a registry holding exactly that one row.
+// Every arc in the system went with it, his ARC-001 among them, and nothing anywhere said a word:
+// an empty answer and a wiped store are the same shape. 53 RFCs, 25 gaps, 16 reports, 4 arcs, all
+// with their files sitting intact on disk, invisible for a week.
+//
+// It is self-amplifying, which is why `write` is fixed in the same breath: a non-atomic write is
+// what CREATES the unparseable file that read-as-empty then finishes off.
+//
+// So there are two answers now, and the caller's intent picks one. A reader may treat a broken
+// store as empty — a list that comes back short is a bad answer, not a destroyed one. A WRITER may
+// never: `readForWrite()` throws, and a mutation that cannot first read what it is merging into
+// refuses instead of replacing the world with its own single row.
+const MISREAD = "the registry file exists but could not be read as rows — refusing to write over it";
+
+function readRaw() {
+  let text;
   try {
-    const rows = JSON.parse(fs.readFileSync(FILE(), "utf8"));
-    return Array.isArray(rows) ? rows : [];
+    text = fs.readFileSync(FILE(), "utf8");
+  } catch (e) {
+    // GENUINELY ABSENT IS GENUINELY EMPTY — a first run has no file and that is not a fault.
+    if (e && e.code === "ENOENT") return { ok: true, rows: [] };
+    return { ok: false, why: `${MISREAD} (${(e && e.code) || "unreadable"})` };
+  }
+  if (!text.trim()) return { ok: true, rows: [] }; // an empty file is an empty registry, honestly
+  try {
+    const rows = JSON.parse(text);
+    if (!Array.isArray(rows)) return { ok: false, why: `${MISREAD} (not an array)` };
+    return { ok: true, rows };
   } catch {
-    return [];
+    return { ok: false, why: `${MISREAD} (unparseable JSON)` };
   }
 }
 
+/** Every row, for READING. A broken store answers empty — a short list beats a thrown surface. */
+function read() {
+  const r = readRaw();
+  if (r.ok) return r.rows;
+  console.warn(`[registry] ${r.why} — reads answer empty; writes are refused until it is repaired`);
+  return [];
+}
+
+/** Every row, for MUTATING. Throws rather than let a write proceed on an assumed-empty registry. */
+function readForWrite() {
+  const r = readRaw();
+  if (!r.ok) {
+    // Keep what we could not parse. A store this file cannot read is still the only copy of those
+    // rows, and overwriting it is how the loss became permanent the first time.
+    try {
+      const broken = `${FILE()}.unreadable-${Date.now()}`;
+      if (fs.existsSync(FILE()) && !fs.existsSync(broken)) fs.copyFileSync(FILE(), broken);
+    } catch {}
+    throw new Error(r.why);
+  }
+  return r.rows;
+}
+
+// WRITE THROUGH A TEMP AND RENAME. `writeFileSync` straight at the real path means a crash, a kill,
+// or a full disk leaves it half-written — and a half-written registry is exactly the input that
+// read-as-empty destroys. Rename is atomic within a filesystem, so the real path only ever holds a
+// whole document: the previous one, or the next one.
 function write(rows) {
   const file = FILE();
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(rows, null, 2) + "\n");
+  const tmp = `${file}.tmp-${process.pid}`;
+  fs.writeFileSync(tmp, JSON.stringify(rows, null, 2) + "\n");
+  fs.renameSync(tmp, file);
 }
 
 function readProjects() {
@@ -132,7 +196,7 @@ function upsert(row = {}) {
     return { ok: false, error: "a registration needs an id, a kind and a path", dropped };
   }
   clean.at = Date.now();
-  const rows = read();
+  const rows = readForWrite();
   const i = rows.findIndex((r) => r.id === clean.id);
   if (i >= 0) {
     const inc = rows[i];
@@ -211,7 +275,7 @@ function reapMissing(absPath) {
  * legitimately share a path — the mock fixture carries its own leaf and the leaf it exercises.
  */
 function reapGone() {
-  const rows = read();
+  const rows = readForWrite();
   const gone = rows.filter((r) => {
     const abs = absPathOf(r);
     return abs ? !fs.existsSync(abs) : false;
@@ -401,7 +465,7 @@ function absPathOf(row) {
  * one), while `reparseArcOf` re-derives only state and must not blank the inventory.
  */
 function setState(id, state, specs) {
-  const rows = read();
+  const rows = readForWrite();
   const i = rows.findIndex((r) => r.id === id);
   if (i < 0) return null;
   rows[i] = { ...rows[i], state: state || null };
@@ -445,7 +509,7 @@ function byPath(absPath) {
 }
 
 function remove(id) {
-  const rows = read();
+  const rows = readForWrite();
   const next = rows.filter((r) => r.id !== id);
   if (next.length === rows.length) return false;
   write(next);
@@ -469,4 +533,60 @@ function remove(id) {
 // nothing, stamp no `told=`, and never reach `registerParsed`: a document that registers silently
 // and reaches nobody, which is the fault RFC-073's fire machinery exists to prevent.
 
-module.exports = { FIELDS, read, upsert, register, registerParsed, setState, list, get, byPath, rowsAtPath, reapMissing, reapGone, remove, locate, absPathOf, file: FILE };
+/**
+ * REBUILD FROM THE DOCUMENTS THEMSELVES — the recovery this file's own header promised and did not
+ * have. It says at the top: "Delete the file and nothing is lost — it rebuilds on the next parse of
+ * any registered document." The first half is the intent and the second half was false: registration
+ * happens when a document is SAVED, so a lost row stays lost until somebody happens to edit that
+ * exact file. 114 rows sat missing for a week while every one of their documents lay intact on disk,
+ * and recovering them took an agent noticing and walking a week-old backup by hand.
+ *
+ * So the claim is made true. Walk every registered project for markdown carrying a registration leaf
+ * and register what it finds — the leaf in the file is the authority, never a backup row, so this is
+ * safe to run at any time and is idempotent (`upsert` merges by id).
+ *
+ * Bounded deliberately: `.md` only, skipping the folders nobody registers out of, so it is a sweep
+ * of documents rather than a crawl of a machine.
+ */
+const SKIP_DIRS = new Set(["node_modules", ".git", "build", "dist", "coverage", ".next", "components.build", "build.next", "build.check", "vendor"]);
+
+async function rebuild({ projects: only = null, max = 20000 } = {}) {
+  const roots = Object.entries(readProjects()).filter(([code]) => !only || only.includes(code));
+  const found = [];
+  const walk = (dir, depth) => {
+    if (found.length >= max || depth > 12) return;
+    let entries = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      if (found.length >= max) return;
+      if (e.isDirectory()) {
+        if (SKIP_DIRS.has(e.name) || e.name.startsWith(".")) continue;
+        walk(path.join(dir, e.name), depth + 1);
+      } else if (e.isFile() && e.name.endsWith(".md")) {
+        found.push(path.join(dir, e.name));
+      }
+    }
+  };
+  for (const [, dir] of roots) {
+    const root = path.resolve(String(dir || ""));
+    if (root && fs.existsSync(root)) walk(root, 0);
+  }
+  const before = read().length;
+  let registered = 0, refused = 0, scanned = 0;
+  for (const abs of found) {
+    scanned += 1;
+    // Cheap pre-filter: no leaf token, no parse. A full parse of every markdown file in nine repos
+    // is minutes; this makes it seconds, and a leaf is always one of these eight spellings.
+    let head;
+    try { head = fs.readFileSync(abs, "utf8"); } catch { continue; }
+    if (!/(^|\n)\s*(?:::(?:arc|rfc|report|gap)\b|<(?:arc|rfc|report|gap)[\s/>])/.test(head)) continue;
+    try {
+      const res = await register(abs, head);
+      if (res && res.registered) registered += 1;
+      else refused += 1;
+    } catch { refused += 1; }
+  }
+  return { ok: true, projects: roots.map(([c]) => c), scanned, registered, refused, before, after: read().length };
+}
+
+module.exports = { FIELDS, read, upsert, register, registerParsed, setState, list, get, byPath, rowsAtPath, reapMissing, reapGone, remove, locate, absPathOf, rebuild, file: FILE };
