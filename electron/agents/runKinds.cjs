@@ -17,7 +17,7 @@
 //   prefix — what a source starts with, colon included. The identity.
 //   label  — what the window calls a group of them. Plural, because it labels a count.
 //   work   — does it have an ARTIFACT somebody may come back to? That decides retention:
-//            `keepWorkHours` (14 days) rather than `keepHours` (12 hours). A job and a lane do. So
+//            `keepWorkHours` (7 days) rather than `keepHours` (4 hours). A job and a lane do. So
 //            does a CORRECTION — it is work another agent owes, and that agent may not sit down
 //            again until tomorrow, so at the short window one submitted in the evening is swept
 //            before anybody reads it, a bug indistinguishable from nobody submitting any.

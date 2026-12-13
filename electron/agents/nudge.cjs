@@ -126,7 +126,10 @@ const DEFAULTS = Object.freeze({
   //
   // A run that DIED mid-list is never swept at either setting.
   keepHours: 4, // closed receipt lists (skill, session, assignment) — his number, 2026-12-13: "it probably should just be four"
-  keepWorkHours: 24 * 14, // closed JOB and LANE runs — the things with artifacts attached
+  // HALVED, his instruction 2026-12-13: "cut down in half whatever time they do." Seven days
+  // still outlives any week somebody comes back to a branch in, and the artifact itself — the
+  // branch, the report, the registered document — never depended on this row to exist.
+  keepWorkHours: 24 * 7, // closed JOB, LANE and CORRECTION runs — the things with artifacts attached
 });
 
 // ONE ANSWER SHAPE FOR TWO SPELLINGS. Everything downstream asks "is this agent a manager", which
