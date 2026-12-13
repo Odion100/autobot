@@ -11,4 +11,7 @@ module.exports = (ipcRenderer) => ({
   /** `{ sampleRate, audio }` — audio is base64 float32, straight into an AudioBuffer. */
   speak: (text, opts) => ipcRenderer.invoke("voice:speak", text, opts),
   stop: () => ipcRenderer.invoke("voice:stop"),
+  // the shared prefs — one voice/speed per chat scope, whichever host the chat mounts in
+  prefs: (scope) => ipcRenderer.invoke("voice:prefs", scope),
+  setPrefs: (scope, patch) => ipcRenderer.invoke("voice:prefs-set", scope, patch),
 });

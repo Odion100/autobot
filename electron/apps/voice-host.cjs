@@ -13,6 +13,11 @@ function register() {
     voice.stop();
     return { ok: true };
   });
+  // ONE VOICE WHEREVER THE CHAT MOUNTS — the prefs live in the shell (voice-prefs.json), still
+  // keyed by the chat's own scope; localStorage was per-origin and split the same agent's voice
+  // across hosts (his catch, 2026-12-12).
+  ipcMain.handle("voice:prefs", (_e, scope) => voice.prefs(scope));
+  ipcMain.handle("voice:prefs-set", (_e, scope, patch) => voice.setPrefs(scope, patch));
   // The configured engines — the settings surface's door (voice-engines plan). Read answers what
   // every reader sees; write validates through the same normalization and answers the truth back.
   ipcMain.handle("voice-engines:read", () => ({ ok: true, settings: engines.config() }));

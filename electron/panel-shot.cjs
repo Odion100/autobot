@@ -55,13 +55,23 @@ app.whenReady().then(async () => {
   // (AUTOBOT_PANEL_LIST=1 photographs the LIST view instead: hero + cards, no click)
   let clicked = "NO ROW";
   if (process.env.AUTOBOT_PANEL_LIST === "1") {
-    // the panel auto-opens Stellar now, so the agents view is behind the … door — press it
+    // the panel auto-opens Stellar now, so the agents view is behind the … door — press it,
+    // then WAIT FOR THE CARDS (a timed shot raced the lists and photographed "Loading chat…")
+    // PRESS INSIDE THE RETRY — the auto-open joins Stellar when the lists land, which can be
+    // AFTER a single early press and flips the view back to the conversation. Keep pressing ⋯
+    // until the cards are actually on screen.
     await new Promise((r) => setTimeout(r, 2500));
-    await win.webContents.executeJavaScript(`(() => {
-      const b = [...document.querySelectorAll(".agent-iconbtn")].find((x) => /all agents/.test(x.title || ""));
-      if (b) b.click();
-      return !!b;
-    })()`);
+    for (let i = 0; i < 30; i++) {
+      const n = await win.webContents.executeJavaScript(`(() => {
+        const cards = document.querySelectorAll(".agent-card").length;
+        if (cards) return cards;
+        const b = [...document.querySelectorAll(".agent-iconbtn")].find((x) => /all agents/.test(x.title || ""));
+        if (b) b.click();
+        return 0;
+      })()`).catch(() => 0);
+      if (n > 0) break;
+      await new Promise((r) => setTimeout(r, 300));
+    }
     await new Promise((r) => setTimeout(r, 600));
     const probe = await win.webContents.executeJavaScript(
       `({ column: !!document.querySelector(".agent-column"), htmlClass: document.documentElement.className, bodyBg: getComputedStyle(document.body).backgroundColor, body: (document.body.textContent || "").slice(0, 120) })`

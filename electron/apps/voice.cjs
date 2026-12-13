@@ -169,4 +169,34 @@ const modelReady = () => {
 
 const status = () => ({ model: MODEL, models: MODELS, ready: modelReady(), running: !!_child });
 
-module.exports = { voices, speak, stop, status, modelReady, MODEL, MODELS };
+// ── VOICE PREFS, SHELL-PERSISTED ──────────────────────────────────────────────────────────────
+// His catch (2026-12-12): "they're all the same chat… they should have the same voice settings,
+// the type of voice I chose, the speed." The chat keeps prefs per CHAT (per project scope — his
+// 2026-10-21 ruling stands), but it kept them in localStorage, which is per ORIGIN — so the same
+// agent's chat in SystemView (localhost:3000), the side panel (file://) and a summoned frame each
+// had its own copy. The scope stays; the STORE moves here, one file every host reads through the
+// voice door. Shape: { [scope]: { voice: "<id>", settings: {…} } } — the component owns what the
+// fields mean; the shell only keeps them.
+const PREFS_FILE = path.join(ROOT, "voice-prefs.json");
+const readPrefsFile = () => {
+  try {
+    return JSON.parse(fs.readFileSync(PREFS_FILE, "utf8")) || {};
+  } catch {
+    return {};
+  }
+};
+const prefs = (scope) => readPrefsFile()[String(scope || "default")] || null;
+const setPrefs = (scope, patch) => {
+  const all = readPrefsFile();
+  const key = String(scope || "default");
+  all[key] = { ...(all[key] || {}), ...(patch || {}) };
+  try {
+    fs.mkdirSync(ROOT, { recursive: true });
+    fs.writeFileSync(PREFS_FILE, JSON.stringify(all, null, 2));
+  } catch {
+    /* a pref that fails to persist still answers for this session via the caller's own copy */
+  }
+  return all[key];
+};
+
+module.exports = { voices, speak, stop, status, modelReady, prefs, setPrefs, MODEL, MODELS };

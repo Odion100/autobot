@@ -1058,6 +1058,35 @@ function AgentsIcon() {
   );
 }
 
+// THE SKY, for the agents view — his correction ("converge to the stellar thing for everybody…
+// why did you go with this direction instead of the one you created when you created Stellar"):
+// the view where the agents are defined wears the SAME scenery as the Stellar page and the chat's
+// stellar backdrop. Same seeded generator as stellar.html/sv-agent-chat, so the stars are the SAME
+// stars — deterministic positions, painted once as background-image, colored by theme tokens in CSS.
+const seededRnd = (s) => () => {
+  s = (s + 0x6d2b79f5) | 0;
+  let t = Math.imul(s ^ (s >>> 15), 1 | s);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const starLayer = (count, size, seed) => {
+  const rnd = seededRnd(seed);
+  const parts = [];
+  for (let i = 0; i < count; i++) {
+    const d = (size * (0.6 + rnd() * 0.8)).toFixed(2);
+    parts.push(`radial-gradient(${d}px ${d}px at ${(rnd() * 100).toFixed(2)}% ${(rnd() * 100).toFixed(2)}%, var(--sky-star), transparent)`);
+  }
+  return parts.join(",");
+};
+const SKY_LAYERS = [
+  starLayer(46, 1.1, 7),
+  starLayer(24, 1.7, 1312),
+  starLayer(11, 2.4, 90210),
+  "radial-gradient(62% 46% at 20% 16%, var(--sky-neb-a) 0%, transparent 70%)",
+  "radial-gradient(56% 52% at 84% 78%, var(--sky-neb-b) 0%, transparent 72%)",
+  "radial-gradient(130% 95% at 50% 42%, var(--sky-b1) 0%, var(--sky-b0) 74%)",
+].join(",");
+
 function StellarMark() {
   return (
     <svg width="18" height="18" viewBox="0 0 100 100" className="stellar-mark">
@@ -1141,10 +1170,10 @@ function AgentsPanel({ width, dark }) {
   const startResize = (e) => {
     dragW.current = { x: e.clientX, w };
     e.target.setPointerCapture(e.pointerId);
-    // THE VIEWS GO BLIND FOR THE DRAG, same cure as the split divider: a WebContentsView takes OS
-    // input inside its bounds, so a shrink-drag whose pointer crosses into the page area stopped
-    // hearing moves — the drawer could be dragged open but never closed (his catch).
-    window.autobot.tabs("dragMode", { on: true });
+    // NO dragMode HERE — his ruling ("no reason to blank the screen"): a held-button drag keeps
+    // delivering to the mousedown view on macOS, so the gesture never needed the views hidden.
+    // The can't-drag-closed bug was the chat's own edge resize zones eating the grab (fixed at
+    // the component: embedded renders no zones), not view deafness.
   };
   const moveResize = (e) => {
     if (!dragW.current) return;
@@ -1160,7 +1189,6 @@ function AgentsPanel({ width, dark }) {
     }
   };
   const endResize = () => {
-    if (dragW.current) window.autobot.tabs("dragMode", { on: false });
     dragW.current = null;
   };
   const resetResize = () => { setW(380); window.autobot.tabs("agents", { open: true, width: 380 }); };
@@ -1527,6 +1555,10 @@ function AgentsPanel({ width, dark }) {
   // defined agents with nothing running — the ones you can start
   for (const d of defs) {
     if (runs.some((r) => r.agentId === d.id)) continue;
+    // STELLAR IS ONE IDENTITY — his ruling: "never listed twice." A Stellar session minted by
+    // the Stellar page carries no agentId, so the agentId dedupe above misses it and the def
+    // card showed beside the live one. Any stellar run standing means the def stays off.
+    if (d.projectCode === "stellar" && runs.some((r) => r.projectCode === "stellar")) continue;
     agentList.push({
       id: `def:${d.id}`,
       kind: "def",
@@ -1604,7 +1636,10 @@ function AgentsPanel({ width, dark }) {
   };
 
   return (
-    <div className="agent-column" style={{ width: w }}>
+    // THE WHOLE COLUMN WEARS THE SKY — his lean ("the background needs to go up to the tabs
+    // above… the switches feel like they should be a part of the chat"): the bar and both views
+    // sit on the same scenery, so the chips read as part of the chat rather than chrome above it.
+    <div className="agent-column" style={{ width: w, backgroundImage: SKY_LAYERS, backgroundColor: "var(--sky-b0)" }}>
       <div
         className="agent-resize"
         onPointerDown={startResize}

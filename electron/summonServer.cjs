@@ -172,6 +172,9 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null, dicta
       voices: () => call("voiceVoices"),
       speak: (text, opts) => call("voiceSpeak", text, opts || {}),
       stop: () => call("voiceStop"),
+      // shared prefs — same voice/speed for a chat scope in every host (shell-persisted)
+      prefs: (scope) => call("voicePrefs", scope),
+      setPrefs: (scope, patch) => call("voicePrefsSet", scope, patch || {}),
     },
   };
 
@@ -303,6 +306,8 @@ module.exports = function summonServer({ onEvent = () => {}, agent = null, dicta
     if (method === "voiceVoices") return voice ? voice.voices() : [];
     if (method === "voiceSpeak") return voice ? voice.speak(args[0], args[1] || {}) : null;
     if (method === "voiceStop") return voice ? voice.stop() : null;
+    if (method === "voicePrefs") return voice && voice.prefs ? voice.prefs(args[0]) : null;
+    if (method === "voicePrefsSet") return voice && voice.setPrefs ? voice.setPrefs(args[0], args[1] || {}) : null;
     // Everything else acts on a key, and only on a key THIS frame opened.
     const key = args[0];
     if (!entry.keys.has(key)) throw new Error("not this frame's session");
