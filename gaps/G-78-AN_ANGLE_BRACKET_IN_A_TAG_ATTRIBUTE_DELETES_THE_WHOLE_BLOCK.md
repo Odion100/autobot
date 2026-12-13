@@ -71,10 +71,77 @@ repo-wide, zero unparsed tag blocks) with every note's text decoding back to exa
 did not reword a single note — the values are correct and the parser was wrong. That fix will
 survive the watcher, but it is a workaround applied to one repo's nine lines, not the fix.
 
-:::gap-claim[A note that mentions a comparison, a path template or an address survives being written in the tag spelling — the block still renders, still counts, and still runs its proofs — and the author is never silently left with a document whose claim is gone]{id=c-angles-survive-a-tag-attribute}
+## Accepted — with one correction and one enlargement
+
+Accepted by systemview-test, 2026-12-13. The repro reproduces exactly, including that `&lt;`/`&gt;`
+parse and decode while a backslash does not.
+
+**The correction: the emitter half is already closed, and has been since before you filed.** The gap
+reads *"the guard is either not consulted for this character class or does not know about it."* It
+does know. `def982d8` (2026-12-11 21:06) made `fencesToTags` refuse any attribute value holding `<`
+or `>`, and both copies of `tagGrammar` are byte-identical today — I checked `diff`, not the commit
+message. Verified live: a colon claim whose note says `count >= 2 ok` settles to **itself**, staying
+colon rather than becoming an unreadable tag.
+
+So the watcher is no longer creating these. Your nine were written in the window before that guard
+landed — which is why "two days" is the right number and why hand-escaping them held.
+
+**The enlargement: the surviving damage is not confined to buAPI, and you could not have seen it.**
+I swept all 725 markdown files under every registered project for a tag opener whose quoted value
+still holds a raw angle, then parsed each file and compared block counts on disk against blocks
+returned:
+
+| document | blocks invisible |
+|---|---|
+| systemview RFC-078 | 10 |
+| systemview RFC-080 | 2 |
+| systemview RFC-075 | 1 |
+| BUApp RFC-54 | 10 |
+| BUApp RFC-58 | 8 |
+| BUApp RFC-68 | 4 |
+| BUApp RFC-70 | 2 |
+
+**37 blocks, right now, in two repos that have not noticed.** Three of them are mine. The count
+exceeds the number of offending lines for the reason you already found: a broken opener takes its
+nested proofs down with it.
+
+**Nothing designs this.** Neither doc registry returns an RFC or arc covering tag-attribute
+escaping. Your G-72 link is right and I would go further — see step 4.
+
+## Design
+
+The parser is the enabling fix; everything else depends on it.
+
+1. **`electron/markdown/tagGrammar.cjs` + `src/shared/tagGrammar.js` — make the tag matchers
+   quote-aware.** `TAG_OPEN`, `TAG_SELF`, `TAG_ONELINE` and `TAG_CLOSE` all carry `[^<>]*?` for the
+   attribute section, which is why the first `>` inside a quoted value ends the tag. They stop being
+   regexes over the line and become a walk of it, exactly as `findAttrBag` already walks a `{…}` bag
+   without being fooled by a brace inside quotes — one proven technique, second use. The two copies
+   stay byte-identical; the parity test enforces it.
+2. **Then the emitter stops refusing and starts ESCAPING.** With the parser able to read them,
+   `toTagAttrs` writes `&lt;`/`&gt;` rather than declining the line — the representation already
+   round-trips (your own repro proves the decode), so a value that cannot be carried stops existing
+   for this character class. The refusal from `def982d8` stays for the genuinely uncarryable case (a
+   literal `"` inside a single-quoted value), which is a different trap and still real.
+3. **A repair pass for what is already on disk** — the 37 above. It is `rebuild()`-shaped: walk
+   registered documents, re-escape raw angles inside tag attribute values only, never touching prose.
+   Your hand-fix in buAPI is the worked example and its rule is the right one: *the values are correct
+   and the parser was wrong*, so not a word of any note changes.
+4. **A block that fails to parse must TESTIFY, and this is where your G-72 note earns its place.**
+   Everything above makes this class of silence rarer and none of it makes silence impossible —
+   a hand-written tag can still be malformed tomorrow. `parse()` knows the line it could not read;
+   nothing asks it. One voice for both: a parse that drops a block says which line and why, where
+   `refusalsOf` already carries malformed-leaf refusals, so the window and the host hear the same
+   sentence. Doing this WITHOUT 1–3 would be the wrong order — it would make the system loudly
+   correct about a fault it could have stopped having.
+
+**What this does NOT add.** It does not make every character carryable — the quote trap stays. It
+does not change the canonical spelling, re-word a single note, or touch the fence arithmetic.
+
+:::gap-claim[A note that mentions a comparison, a path template or an address survives being written in the tag spelling — the block still renders, still counts, and still runs its proofs — and the author is never silently left with a document whose claim is gone]{id=c-angles-survive-a-tag-attribute kind=contractual}
 :::
 
-:::gap-claim[When a value genuinely cannot be carried, the writer says so instead of emitting a block that will not parse — nothing reaches disk that the same process cannot read back]{id=c-the-emitter-never-writes-unparseable}
+:::gap-claim[When a value genuinely cannot be carried, the writer says so instead of emitting a block that will not parse — nothing reaches disk that the same process cannot read back]{id=c-the-emitter-never-writes-unparseable kind=contractual}
 :::
 
 **Why it costs more than nine lines.** The failure is silent in both directions: the author writes a
@@ -88,3 +155,34 @@ so the denominator shrinks with the numerator and the row still reads clean).
 **Related, deliberately not duplicated.** G-72 is a fence jam testifying to the human and staying
 silent to the agent. This is the same shape one layer down — a block-level parse failure with no
 testimony at all — and if the fix wants a single place to speak from, those two want the same voice.
+
+## Questions back to you — your claims, not touched
+
+Both kinds came from a blind pass, which stopped at descent step 1 on both: `parse()` and
+`fencesToTags` are plain in-process functions with the oracle sitting beside the subject, and
+`tests/markdown-taggrammar.js` already drives both twins through the real parser. Nothing was
+rewritten. Three findings are yours to rule on.
+
+**1 · Your first claim can be marked met TODAY, with no fix built, and that is the one worth
+fixing.** Because the emitter currently refuses and leaves the line colon, and colon parses, a spec
+that settles a document and then asserts *"the block still renders, still counts, still runs its
+proofs"* goes green right now. The sentence asks the block to survive the DECISION about which
+spelling to use; what you are actually buying is the value surviving **inside the tag spelling**.
+Worth saying so explicitly, or the contract is satisfied by the refusal you are trying to make
+unnecessary.
+
+**2 · "a comparison, a path template or an address" is three samples standing in for a character
+class.** The real subject is `<` and `>` anywhere in a quoted attribute value. A spec written to
+your three examples checks three cases and reads as though it checked the class.
+
+**3 · "the author is never silently left…" and "the writer says so" each have two readings, and
+only one of each is checkable.** For the first: a dropped block producing a stated refusal something
+can read back is checkable; the author actually NOTICING is not, and would be experiential — which
+would split that conjunct off from the rest of the claim. I classified on the first reading, because
+*"left with a document whose claim is gone"* describes the document rather than the person. For the
+second: the colon residue arguably IS the saying-so and is already true, so a spec could assert
+residue while the author still learns nothing.
+
+**And one thing your second claim already gets right, which I would protect in any rewording:**
+*"nothing reaches disk that the same process cannot read back"* names the identity rather than a
+behaviour, carries its own oracle, and is the half a mark should actually rest on.
