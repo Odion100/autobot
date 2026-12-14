@@ -38,6 +38,26 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { parse, lostBlocks } = require("../electron/markdown/parse.cjs");
 
+// THE ROSTER IS THE CALLER'S TO SUPPLY. `lostBlocks` must not read it — the grammar is the
+// platform's and the agents are the harness's, and a parser that knows who exists cannot be tested
+// on a fixture. Here the codes come from `~/.autobot/agents/*.json`, which is the live state the
+// shell itself reads; a machine without it gets the structural checks only, which is honest rather
+// than a skipped suite pretending to pass.
+const PROJECT_CODES = (() => {
+  const dir = path.join(os.homedir(), ".autobot", "agents");
+  try {
+    return fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith(".json") && !f.endsWith(".subs.json"))
+      .map((f) => {
+        try { return JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")).projectCode; } catch { return null; }
+      })
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+})();
+
 let n = 0;
 const ok = (w) => { n += 1; console.log("  ok  " + w); };
 
@@ -69,14 +89,20 @@ const BASELINE = new Map([
   // towards zero by failing is the only kind worth keeping.
   //
   // AND IT GREW AGAIN THE SAME DAY, one layer down: an invented ATTRIBUTE rather than an invented
-  // block name. These three say `agents=` where the audience is `who=` — a spelling nothing anywhere
-  // reads — so each document declares members, draws its chips, and has NO AUDIENCE, which makes
+  // block name. Three documents said `agents=` where the audience is `who=` — a spelling nothing
+  // anywhere reads — so each declared members, drew its chips, and had NO AUDIENCE, which makes
   // `firesOf` drop every block on it without a word. Found after buAPI measured that no objective on
-  // BUApp's ARC-001 had ever stamped `told=`. The count in each cause is what has already gone into
-  // silence. Theirs to fix, one word each; both owners told.
-  ["ARC-001-ballers-united-launches.md", "BUApp's: members agents= where the audience is who= — 10 fired blocks reached nobody"],
-  ["2026-11-12-what-we-need-to-launch.md", "BUApp's: members agents= where the audience is who= — 36 fired blocks reached nobody"],
-  ["ARC-002-bustudio-finished.md", "BUStudio's: members agents= where the audience is who= — armed, nothing fired yet"],
+  // BUApp's ARC-001 had ever stamped `told=`.
+  //
+  // TWO CAME OFF WITHIN THE HOUR, AND HAD TO BE REPAIRED TWICE. BUApp fixed the attribute (c80aef3,
+  // 65f483a) and then the VALUES (ada2c1b), because the one-word fix was only half of it.
+  //
+  // THE SURVIVOR IS THAT OTHER HALF, and it is the harder one. `who="bustudio"` is well-formed, draws
+  // its chip, and resolves a NON-EMPTY audience — and then `deliverToMembers` drops it, because
+  // membership is matched literally and case-sensitively against a session's projectCode and the code
+  // is `BUStudio`. A document can pass the attribute-name check and still have an audience of zero,
+  // which is the whole reason the roster half of this suite exists. One word; BUStudio told, twice.
+  ["ARC-002-bustudio-finished.md", "BUStudio's: who=\"bustudio\" is the agent SLOT; the projectCode is BUStudio, so it reaches nobody"],
 ]);
 
 const files = [];
@@ -97,12 +123,17 @@ const mismatches = [];
 for (const f of files) {
   let src;
   try { src = fs.readFileSync(f, "utf8"); } catch { continue; }
-  for (const l of await lostBlocks(src)) {
+  for (const l of await lostBlocks(src, { codes: PROJECT_CODES })) {
     mismatches.push({ file: path.basename(f), abs: f, ...l });
   }
 }
 
-console.log(`  scanned ${files.length} documents across ${ROOTS.length} checkout(s)`);
+console.log(
+  `  scanned ${files.length} documents across ${ROOTS.length} checkout(s)` +
+    (PROJECT_CODES.length
+      ? `, membership checked against ${PROJECT_CODES.length} live project codes`
+      : `, NO roster found — the membership-reachability half did not run`)
+);
 
 {
   const unknown = mismatches.filter((m) => !BASELINE.has(m.file));
@@ -215,6 +246,60 @@ console.log(`  scanned ${files.length} documents across ${ROOTS.length} checkout
   const leaf = (await parse('<members agents="buapp"/>')).find((b) => b.name === "members");
   assert.strictEqual(leaf.attrs.who, undefined, "`agents=` must NOT be read as an audience — reporting it is the fix, not accepting it");
   ok("a members line that names nobody is reported with what it silenced, and `agents=` is still not an audience");
+}
+
+{
+  // THE HARDER HALF — a well-formed `who=` whose values reach nobody. Identical from the outside to
+  // a sound line: it parses, the chips draw, `audienceOf` returns a NON-EMPTY list, and then
+  // `deliverToMembers` drops every name on `if (!named.includes(s.projectCode)) continue` — literal,
+  // case-sensitive, against the projectCode and never the agent slot. Measured 2026-12-13: BUApp's
+  // ARC-001 was repaired from `agents=` to `who=` and STILL reached nobody, because its values were
+  // agent slots (`buapp|buapi|bustudio`) where the codes are `BUApp|buAPI|BUStudio`. Three agents
+  // nearly reported that as fixed; the detector catching the attribute NAME would have agreed.
+  const CODES = ["buAPI", "BUApp", "BUStudio", "autobot"];
+  const reg = '<arc id="A-1" kind="arc"/>\n';
+  const allGone = await lostBlocks(`${reg}<members who="buapp|buapi"/>\n<objective id="O" state="done">\nb\n</objective>\n`, { codes: CODES });
+  assert.strictEqual(allGone.length, 1, "slot-form values on a registered document must be reported");
+  assert.ok(/reaches no one/.test(allGone[0].cause), allGone[0].cause);
+  assert.ok(/"BUApp\|buAPI"/.test(allGone[0].cause), "it must name the codes that were meant");
+  assert.ok(/fired into silence/.test(allGone[0].cause), "it must say what has already gone");
+
+  // PARTIAL SILENCE IS THE SAME LOSS for the member who was dropped — the document just is not
+  // entirely silent, so a "reaches nobody" bar would miss it. Zero instances across 20 documents
+  // today, which is exactly when a check is cheapest to get right.
+  const dropped = await lostBlocks(`${reg}<members who="BUApp|buapi"/>\n`, { codes: CODES });
+  assert.strictEqual(dropped.length, 1, "one unreachable name among reachable ones must still be reported");
+  assert.ok(/silently drops "buapi"/.test(dropped[0].cause), dropped[0].cause);
+
+  assert.deepStrictEqual(await lostBlocks(`${reg}<members who="BUApp|buAPI"/>\n`, { codes: CODES }), [], "the projectCode form is sound");
+
+  // AND A DOCUMENT ABOUT THE GRAMMAR IS NOT MISREAD BY A CHECK ON THE GRAMMAR — the lesson paid for
+  // twice this morning, honoured by construction rather than an exemption list. An audience only
+  // means something on a REGISTERED document (`announceDocument` refuses an unregistered one
+  // outright), and the handbook page documenting this very block carries a live
+  // `::members{who=odion}` to draw the chips for its reader.
+  assert.deepStrictEqual(
+    await lostBlocks('# The members block\n\n::members{who=odion}\n', { codes: CODES }),
+    [],
+    "an unregistered document's members line is a demonstration, not an audience"
+  );
+  // WITHOUT CODES, ONLY THE STRUCTURAL HALF RUNS. The default must never invent a roster.
+  assert.deepStrictEqual(await lostBlocks(`${reg}<members who="buapp|buapi"/>\n`), [], "no codes supplied means no reachability claim");
+  ok("a who= whose values reach nobody is reported with the codes that were meant, partial drops included — and a handbook demo is not an audience");
+}
+
+{
+  // A WRONGLY-CALLED CHECKER MUST NOT LOOK LIKE A CLEAN DOCUMENT. `String(anObject)` is
+  // "[object Object]" — no openers, reports perfectly sound. BUStudio hit this verifying the fix
+  // above: `parse()` is async and resolves to a flat ARRAY, they read `.blocks` off the Promise, got
+  // zero, and nearly concluded the members block was missing entirely. A zero from a misused
+  // instrument is indistinguishable from a zero from a healthy file, which is this file's own
+  // disease one level up in the tooling.
+  await assert.rejects(() => lostBlocks({ blocks: [] }), /needs the document's TEXT/, "an object must be refused, not stringified");
+  await assert.rejects(() => lostBlocks(Promise.resolve("x")), /needs the document's TEXT/, "a forgotten await must be refused");
+  assert.deepStrictEqual(await lostBlocks(null), [], "null is still legal — 'no document' is a real thing to ask about");
+  assert.deepStrictEqual(await lostBlocks(undefined), [], "and so is undefined");
+  ok("a misused call throws instead of reporting a clean document — a zero from a broken instrument is not a pass");
 }
 
 {

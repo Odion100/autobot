@@ -21,7 +21,7 @@
 const { tagsToFences, quoteAngledBagValues, NAMES, INLINE_NAMES } = require("./tagGrammar.cjs");
 // `FIRING`/`hasFired` only for the members check below — to say how many decisions have already
 // gone into silence on a document that named nobody. blocks.cjs does not require this file back.
-const { FIRING, hasFired } = require("./blocks.cjs");
+const { FIRING, hasFired, registrationsOf } = require("./blocks.cjs");
 
 const TYPES = {
   textDirective: "inline",
@@ -223,7 +223,21 @@ const OPEN_TAG = /^\s*<([A-Za-z][\w-]*)[\s/>]/;
  * loss means a document written to nobody, while `<file>path</file>, which also…` is an ordinary
  * sentence that happens to begin with a chip. One rule separates them, and it is not the name.
  */
-async function lostBlocks(source) {
+async function lostBlocks(source, opts = {}) {
+  // A WRONGLY-CALLED CHECKER MUST NOT LOOK LIKE A CLEAN DOCUMENT. `String(anObject)` is
+  // "[object Object]", which has no openers and therefore reports PERFECTLY SOUND — and a zero from a
+  // misused instrument is indistinguishable from a zero from a healthy file, which is the exact
+  // disease this whole file exists to catch, one level up in the tooling. Reported by BUStudio
+  // 2026-12-13, who read `.blocks` off the Promise `parse()` returns (it is async and resolves to a
+  // flat ARRAY), got zero, and nearly concluded the members block was not found at all. Null and
+  // undefined stay legal — "no document" is a real thing to ask about — but a non-string that is not
+  // nullish is a bug in the caller and says so.
+  if (source != null && typeof source !== "string") {
+    throw new TypeError(
+      `lostBlocks needs the document's TEXT, got ${typeof source} — parse() is async and resolves to a flat array, ` +
+        `so a forgotten await (or reading .blocks off the Promise) lands here`
+    );
+  }
   const src = String(source == null ? "" : source);
   const lines = src.split("\n");
   let inCode = false;
@@ -298,6 +312,54 @@ async function lostBlocks(source) {
   if (members) {
     const leaf = blocks.find((b) => b.name === "members" && b.line === members.line);
     const who = String((leaf && leaf.attrs && leaf.attrs.who) || "").trim();
+    // THE HARDER HALF, AND IT IS THE ONE THAT NEARLY FOOLED THREE AGENTS IN ONE AFTERNOON: a
+    // well-formed `who=` carrying values that resolve to NOBODY. It is identical from the outside —
+    // the line parses, the chips draw, `audienceOf` returns a NON-EMPTY list, and then
+    // `deliverToMembers` drops every one of them on `if (!named.includes(s.projectCode)) continue`,
+    // which is literal and case-sensitive against the session's projectCode, NOT the agent slot.
+    // So `who="buapp|buapi|bustudio"` reaches exactly as few people as `agents=` did, and reads
+    // exactly as correct. Measured 2026-12-13: BUApp's ARC-001 was repaired from `agents=` to `who=`
+    // and STILL reached nobody until the values were changed to `BUApp|buAPI|BUStudio` as well.
+    //
+    // THE CODES ARE THE CALLER'S TO SUPPLY — `opts.codes`. This module must not read a roster: the
+    // grammar is the platform's and the agents are the harness's, and a parser that knows who exists
+    // is a parser that cannot be tested on a fixture. With no codes given, only the structural check
+    // above runs, which is the honest default.
+    //
+    // AND IT ONLY APPLIES TO A REGISTERED DOCUMENT. `announceDocument` refuses an unregistered one
+    // outright ("not a registered document"), so an audience there means nothing — and the handbook
+    // page that DOCUMENTS this block carries a live `::members{who=odion}` to draw the chips for its
+    // reader. A document about the grammar is the document most likely to be misread by a check on
+    // the grammar; that lesson was paid for twice this morning and is honoured here by construction
+    // rather than by an exemption list.
+    const codes = Array.isArray(opts.codes) ? opts.codes.filter(Boolean) : null;
+    if (leaf && who && codes && codes.length && registrationsOf(blocks).length) {
+      const named = who.split(/[|,]/).map((x) => x.trim()).filter(Boolean);
+      const reachable = named.filter((x) => codes.includes(x));
+      // PARTIAL SILENCE COUNTS TOO. `who="BUApp|buapi"` delivers to one and drops the other without a
+      // word, which is the same loss for the member who was dropped — the document just is not
+      // ENTIRELY silent, so a "reaches nobody" bar would miss it. Zero instances across 20 documents
+      // today, which is exactly when a check is cheapest to get right.
+      if (named.length && reachable.length < named.length) {
+        const fires = blocks.filter((b) => FIRING[b.name] && hasFired(b)).length;
+        const unreachable = named.filter((x) => !codes.includes(x));
+        const near = unreachable
+          .map((x) => codes.find((c) => c.toLowerCase() === x.toLowerCase()))
+          .filter(Boolean);
+        out.push({
+          line: members.line,
+          name: "members",
+          text: members.text,
+          cause:
+            (reachable.length
+              ? `this members line silently drops ${JSON.stringify(unreachable.join("|"))} — only ${JSON.stringify(reachable.join("|"))} can be delivered to`
+              : `this members line names ${named.length === 1 ? "somebody" : "people"} nobody can deliver to — ${JSON.stringify(named.join("|"))} reaches no one`) +
+            `; membership is matched literally and case-sensitively against a session's projectCode, never the agent slot` +
+            (near.length ? `. The codes meant here are ${JSON.stringify(near.join("|"))}` : "") +
+            (fires && !reachable.length ? ` (${fires} block${fires === 1 ? " on it has" : "s on it have"} already fired into silence)` : ""),
+        });
+      }
+    }
     if (leaf && !who) {
       const fires = blocks.filter((b) => FIRING[b.name] && hasFired(b)).length;
       out.push({
