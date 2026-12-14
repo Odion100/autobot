@@ -121,7 +121,7 @@ function writeSettings(patch = {}) {
 // come back rather than stay disarmed forever by one lost message.
 const IN_FLIGHT_MS = 120000;
 
-function evaluate({ pct, now = 0, settings, countdown = null, snoozeUntil = 0, passReady = false, firedAt = 0, pendingPush = false } = {}) {
+function evaluate({ pct, now = 0, settings, countdown = null, snoozeUntil = 0, passReady = false, passState = "", firedAt = 0, pendingPush = false } = {}) {
   const s = normalizeSettings(settings);
   if (!s.on || pct == null) return { kind: countdown ? "clear" : "none", reason: pct == null ? "no-reading" : "off" };
 
@@ -162,7 +162,19 @@ function evaluate({ pct, now = 0, settings, countdown = null, snoozeUntil = 0, p
   if (pct >= s.softPct) {
     if (countdown) return { kind: "none", reason: "running" };
     if (snoozeUntil && now < snoozeUntil) return { kind: "hold", reason: "snoozed" };
-    if (!passReady) return { kind: "hold", reason: "pass-not-done" };
+    // NEVER-STARTED AND IN-PROGRESS ARE NOT THE SAME HOLD, and they want opposite actions. Both are
+    // `doneAt < softAt`, so for a long time both rendered as "waiting on context maintenance" — a
+    // session that had never been asked looked identical to one halfway through the pass. The first
+    // needs the pointer; the second needs to be left alone to finish.
+    //
+    // `passState` is the CALLER'S reading, because only the caller can see whether a run is open.
+    // Absent, the reason stays `pass-not-done` byte-for-byte — this is additive, so nothing that
+    // already evaluates to a verdict changes its wording by this parameter existing.
+    if (!passReady)
+      return {
+        kind: "hold",
+        reason: passState === "running" ? "pass-running" : passState === "never" ? "pass-not-started" : "pass-not-done",
+      };
     return { kind: "start-soft", reason: "pass-done" };
   }
 
@@ -189,4 +201,18 @@ function resolveFor(override) {
   return normalizeSettings({ ...base, ...override });
 }
 
-module.exports = { DEFAULTS, FILE, normalizeSettings, readSettings, writeSettings, resolveFor, evaluate, passReady };
+// WHICH HOLD IS IT — the word behind passReady's boolean, pure and separate so it can be checked
+// without a session. `open` is the caller's answer to "is a run with this source open right now",
+// which is the one fact passReady never had and the reason the two states were indistinguishable.
+//
+//   ""        — no source bound; the gate is open and nothing is being waited on
+//   "done"    — the pass closed since fill crossed soft
+//   "running" — a run with this source is OPEN and unfinished: leave it alone, do not re-ask
+//   "never"   — nothing has ever opened it, or the last one closed BEFORE the crossing: ask
+function passState({ src = "", doneAt = 0, softAt = 0, open = false } = {}) {
+  if (!src) return "";
+  if (doneAt && softAt && doneAt >= softAt) return "done";
+  return open ? "running" : "never";
+}
+
+module.exports = { DEFAULTS, FILE, normalizeSettings, readSettings, writeSettings, resolveFor, evaluate, passReady, passState };

@@ -78,6 +78,19 @@ const EVENTS = [
   // is that same boundary plus a longer quiet, cancelled by any activity.
   { name: "idle", what: "the session has been quiet since it last handed the turn back — nobody came back. The moment for work that should never compete with the human; `quietMin` is how long it has been", fields: ["quietMin"] },
   { name: "compaction.after", what: "a compaction finished — the summary is in place and the reasoning behind it is gone", fields: ["trigger", "preTokens", "postTokens"], values: { trigger: ["auto", "manual"] } },
+  // THE HOLD — fill is over the soft line and nothing is counting down, because something is in the
+  // way. It was EMITTED and hookable from the day it existed (emit -> fireHooks -> hooks.fire) and
+  // simply never DECLARED, so `hooks.isEvent` refused it at the writing door: a moment that fires and
+  // that nobody can write a hook against. His ask 2026-12-14: *"if that showing context maintenance
+  // is needed, then that event should be able to be fired. Whatever the event needs to be described
+  // properly in code to do that."* This is the description.
+  //
+  // `reason` IS THE WHOLE POINT OF HOOKING IT, and the five are not interchangeable — two of them are
+  // good news. `pass-not-started` and `pass-running` are the maintenance gate (nobody has opened the
+  // pass / it is open and unfinished); `snoozed` is a human stop still in its window; `compacting`
+  // and `queued` mean a compaction is already on its way and the hold is the valve not double-firing.
+  // An EMPTY reason is the hold ENDING — hook on that to learn when a session got its room back.
+  { name: "compaction.hold", what: "fill is over the auto-compaction line and nothing is counting down — `reason` says what is in the way, and an empty reason means the hold just ended. Hooking {\"reason\": \"pass-not-started\"} is how the context-maintenance pass is ASKED FOR at the exact moment it is being waited on", fields: ["reason", "pct", "softPct", "hardPct"], values: { reason: ["pass-not-started", "pass-running", "pass-not-done", "snoozed", "compacting", "queued", ""] } },
   { name: "todo.updated", what: "the worklist changed — `source` says which skill or job these steps are the execution of, `run` which execution", fields: ["source", "run"] },
   { name: "run.started", what: "a procedure's execution opened its own worklist — a skill fired with steps, or a job began", fields: ["source", "id"] },
   { name: "run.finished", what: "an execution's list went all-done — the only thing that marks a procedure complete", fields: ["source", "id"] },

@@ -350,6 +350,84 @@ console.log("\none crossing, one /compact — the valve does not re-arm on a pus
   }
 }
 
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+// 5 · THE GATE MUST BE ABLE TO FIRE THE PASS IT HOLDS FOR
+//
+// His directive 2026-12-14: *"if that showing context maintenance is needed, then that event should
+// be able to be fired… they should be getting the event."* Two things were wrong and they are
+// different bugs.
+//
+// (a) THE DEADLOCK. The hold held in `maybeCompact` and a SEPARATE hook on `usage` did the asking,
+//     and the two shared no condition. `3-per-rise` is rate family `edge`; `rateAllows` lets through
+//     `count < n`; `fire()` re-arms only on the FALLING edge. So the hook spent three fires on three
+//     consecutive readings of ONE crossing, the pass never closed, the gate held, fill never fell,
+//     nothing re-armed, and the gate waited forever for a pass nothing could ask for. The fix is to
+//     keep EMITTING the hold — once per reason in the LOG, every reading on the WIRE — so the rate
+//     decision lives on the hook, where `cooldown:` is a clock and cannot be starved by its effect.
+//
+// (b) THE EVENT WAS UNWRITABLE. `compaction.hold` was emitted and reached `hooks.fire` from the day
+//     it existed, and was never DECLARED — so `hooks.isEvent` refused it at the writing door. A
+//     moment that fires and that nobody can write a hook against.
+{
+  const hooks = require("../electron/agents/hooks.cjs");
+
+  // (b) first, because it is the cheap one and it is the half he named explicitly.
+  assert.equal(hooks.isEvent("compaction.hold"), true, "the hold is a writable event now");
+  const decl = hooks.EVENTS.find((e) => e.name === "compaction.hold");
+  assert.ok(decl, "and it is in the catalog, so hooksList prints it");
+  for (const f of ["reason", "pct", "softPct", "hardPct"])
+    assert.ok(decl.fields.includes(f), `the declaration names \`${f}\`, so a \`when\` can match on it`);
+  assert.ok(decl.values.reason.includes("pass-not-started"), "and the reasons are enumerated for the form");
+  ok("compaction.hold is DECLARED — the event that was always firing can finally be written against");
+
+  // (a) THE REGRESSION ITSELF. Three readings of one hold: the log says it once, the wire says it
+  // three times. If a future change collapses the emit back onto the log's once-per-reason latch,
+  // this fails — and the deadlock is back, because a hook cannot meet a state nobody is asserting.
+  const before = (lifeLog().match(/compaction held at 65%: snoozed/g) || []).length;
+  // A snooze is the cheapest hold to stand up — it needs no carried hook, and the thing under test is
+  // the EMIT cadence, which is the same for every reason. The window must be in the real future:
+  // `maybeCompact` reads Date.now(), so a literal like 9e9 is 1970 and snoozes nothing.
+  const held = fakeSession({ compactionCtl: { softAt: 0, snoozeUntil: Date.now() + 600000, countdown: null, timer: null, firedAt: 0 } });
+  sessions.maybeCompact(held, 65);
+  sessions.maybeCompact(held, 65);
+  sessions.maybeCompact(held, 65);
+  const holds = held.emitted.filter((e) => e.kind === "compaction.hold" && e.reason === "snoozed");
+  assert.equal(holds.length, 3, "the hold is emitted on EVERY reading — the ask and the hold are one act");
+  const after = (lifeLog().match(/compaction held at 65%: snoozed/g) || []).length;
+  assert.equal(after - before, 1, "...while the LOG still says it once, because a narration repeats nothing");
+  assert.equal(holds[0].pct, 65, "and each one carries the reading it was decided on");
+  ok("the hold emits every reading and logs once — the rate decision moved onto the hook");
+}
+
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+// 6 · NEVER-STARTED IS NOT IN-PROGRESS
+//
+// Both are `doneAt < softAt`, so for a long time both rendered as "waiting on context maintenance" —
+// a session HALFWAY THROUGH the pass looked identical to one that had never been asked, and they
+// want opposite actions. `passState` is the word behind `passReady`'s boolean; `open` is the caller's
+// answer to "is a run with this source open right now", which is the fact the gate never had.
+{
+  assert.equal(compaction.passState({ src: "", doneAt: 0, softAt: 0 }), "", "no source bound — nothing is being waited on");
+  assert.equal(compaction.passState({ src: "skill:x", doneAt: 2000, softAt: 1000 }), "done", "closed after the crossing");
+  assert.equal(compaction.passState({ src: "skill:x", doneAt: 500, softAt: 1000 }), "never", "closed BEFORE the crossing is not this cycle's pass");
+  assert.equal(compaction.passState({ src: "skill:x", doneAt: 0, softAt: 1000, open: true }), "running", "a run is open and unfinished — leave it alone");
+  assert.equal(compaction.passState({ src: "skill:x", doneAt: 0, softAt: 1000, open: false }), "never", "nothing open and nothing closed — ASK");
+  // `done` wins over `open`: a pass that closed since the crossing clears the gate even if the agent
+  // has since reopened a run under the same source. The gate asks "was it done", not "is it busy".
+  assert.equal(compaction.passState({ src: "skill:x", doneAt: 2000, softAt: 1000, open: true }), "done", "closed-since-crossing beats a reopened run");
+  ok("passState names WHICH hold — open, done, running, never");
+
+  const S5 = compaction.normalizeSettings({ on: true, softPct: 60, hardPct: 85, countdownSec: 10, snoozeSec: 60 });
+  assert.equal(compaction.evaluate({ pct: 65, settings: S5, passReady: false, passState: "never" }).reason, "pass-not-started");
+  assert.equal(compaction.evaluate({ pct: 65, settings: S5, passReady: false, passState: "running" }).reason, "pass-running");
+  // THE LEGACY WORD SURVIVES UNTOUCHED, which is what makes this additive: a caller that supplies no
+  // `passState` gets exactly the reason it got before, byte for byte.
+  assert.equal(compaction.evaluate({ pct: 65, settings: S5, passReady: false }).reason, "pass-not-done");
+  // And the parameter cannot invent a hold — ready is ready, whatever the word says.
+  assert.equal(compaction.evaluate({ pct: 65, settings: S5, passReady: true, passState: "never" }).kind, "start-soft");
+  ok("the two maintenance holds carry different reasons, and the old one is unchanged");
+}
+
 try { fs.unlinkSync(TMP); } catch {}
 try { fs.rmSync(LOGS, { recursive: true, force: true }); } catch {}
 console.log(`\n${n} assertions, all green — auto-compaction, the release valve`);

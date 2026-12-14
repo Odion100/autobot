@@ -1144,14 +1144,38 @@ function sourceNote(src, { skills = [], jobs = [], sources = [] } = {}) {
 // read what it points at (`do`), and ask whether that run finished since fill crossed soft. No
 // usage hook carried → nothing is bound → the gate is open, because the pass is a courtesy of the
 // soft path, never a block. Repoint the hook and the gate follows it; this never names a skill.
-function passReadyFor(s) {
+function passGateFor(s) {
   let src = "";
   try {
     const carries = carriesOf(s);
-    const h = hooks.list().find((x) => x.on === "usage" && hooks.inScope(x, { carries }));
+    // THE HOOK MAY NOW BE ON EITHER MOMENT, and that is the point of this run: `usage` is the old
+    // binding (it matches on fill and is therefore readable at the wrong instant — see the hold emit
+    // below), `compaction.hold` is the new one, which can only match WHILE the hold is live. Both are
+    // accepted so repointing a hook is a hook edit and never a code change, and `compaction.hold` is
+    // preferred when an agent carries both — the more specific moment wins.
+    const carried = hooks.list().filter((x) => hooks.inScope(x, { carries }));
+    const h = carried.find((x) => x.on === "compaction.hold") || carried.find((x) => x.on === "usage");
     src = h ? String(h.do || "").trim() : "";
   } catch { src = ""; }
-  return compaction.passReady({ src, doneAt: s.runsDone.get(src) || 0, softAt: s.compactionCtl.softAt });
+  const doneAt = s.runsDone.get(src) || 0;
+  const softAt = s.compactionCtl.softAt;
+  // IS A RUN WITH THIS SOURCE OPEN RIGHT NOW — the fact the gate never had, and the only thing that
+  // can tell "halfway through the pass" from "never asked". Read off the run records, not off the
+  // agent: an agent that says it is working on the pass has asserted nothing a surface can check.
+  let open = false;
+  try {
+    if (src) open = (worklist.openRunsFor(s.worklistOwner) || []).some((r) => String(r.source || "") === src);
+  } catch { open = false; }
+  return {
+    ready: compaction.passReady({ src, doneAt, softAt }),
+    state: compaction.passState({ src, doneAt, softAt, open }),
+  };
+}
+
+// The old name, kept because the tests and the bridge both dial it and it is still the question most
+// callers are asking. The gate's WORD is passGateFor().
+function passReadyFor(s) {
+  return passGateFor(s).ready;
 }
 
 function compactionPending(s) {
@@ -1297,12 +1321,13 @@ function autoCompactionFields(pct, cst) {
 function maybeCompact(s, pct) {
   const ctl = s.compactionCtl;
   const settings = compactionSettingsFor(s);
+  const gate = passGateFor(s);
   if (pct != null && pct >= settings.softPct) { if (!ctl.softAt) ctl.softAt = Date.now(); }
   else { ctl.softAt = 0; ctl.snoozeUntil = 0; ctl.heldFor = ""; }
   const verdict = compaction.evaluate({
     pct, now: Date.now(), settings,
     countdown: ctl.countdown, snoozeUntil: ctl.snoozeUntil,
-    passReady: passReadyFor(s),
+    passReady: gate.ready, passState: gate.state,
     // THE FIELD THAT WAS WRITTEN AND NEVER READ (G-81). Without it every reading between the push
     // and the yield re-armed the valve on the same crossing — 40 double-fires out of 168, in storms.
     firedAt: ctl.firedAt, pendingPush: !!ctl.pendingPush,
@@ -1320,9 +1345,28 @@ function maybeCompact(s, pct) {
   // fill drops back under soft, so a re-crossing says so again.
   // `compacting` is a hold like any other and is logged the same once-per-reason way — but it is the
   // one hold that is GOOD NEWS, so the line says what it is waiting for rather than what is wrong.
-  else if (verdict.kind === "hold" && ctl.heldFor !== verdict.reason) {
+  else if (verdict.kind === "hold") {
+    // THE LOG IS ONCE PER REASON. THE EMIT IS EVERY READING. Those are two different readers and this
+    // split is the whole fix: `logLife` is a narration of what CHANGED, so repeating it would be
+    // noise — but `compaction.hold` is a STATE, and a hook can only meet a state that is still being
+    // asserted when it looks.
+    //
+    // HOLDING FOR THE PASS AND ASKING FOR THE PASS ARE NOW ONE ACT. His directive 2026-12-14: *"if
+    // that showing context maintenance is needed, then that event should be able to be fired… they
+    // should be getting the event."* Before this, the hold held here and a SEPARATE hook on `usage`
+    // did the asking, and the two shared no condition — which deadlocked: `3-per-rise` is rate family
+    // `edge`, `rateAllows` lets through `count < n`, and `fire()` re-arms only on the FALLING edge.
+    // So the hook spent its three fires on three consecutive readings of one crossing, the pass never
+    // closed, the gate held, fill never fell, nothing re-armed, and the gate waited forever for a pass
+    // nothing could ask for. Only the hard valve broke it.
+    //
+    // Emitting every reading moves the rate decision onto the HOOK, where `cooldown:` is a clock and
+    // can never be starved by its own effect. The window pays nothing for the repetition: feedRows
+    // folds `compaction.hold` into state (`s.holdReason`) and pushes no row, so re-asserting the same
+    // reason is idempotent there.
+    const changed = ctl.heldFor !== verdict.reason;
     ctl.heldFor = verdict.reason;
-    logLife(s, `compaction held at ${pct}%: ${verdict.reason}`);
+    if (changed) logLife(s, `compaction held at ${pct}%: ${verdict.reason}`);
     // AND IT IS EMITTED, NOT ONLY LOGGED — his ask 2026-12-14: "I need to see the context information
     // in the UI… so I know what's happening in real life." A hold was a log line and nothing else, so
     // a session sitting at its line waiting on a maintenance pass looked identical in the window to
