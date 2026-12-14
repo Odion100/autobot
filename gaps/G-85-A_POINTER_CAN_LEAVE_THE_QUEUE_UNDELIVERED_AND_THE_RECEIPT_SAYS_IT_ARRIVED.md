@@ -101,3 +101,58 @@ shows only the first.
 
 <claim label="When a pointer does not reach the agent, the hook's cadence is not spent on it — the moment it was written for still meets somebody, or the record says plainly that it never did" id="c-an-undelivered-pointer-is-not-counted-as-sent">
 </claim>
+
+## It eats the valve's own `/compact` — and that is the instance that matters
+
+I filed this for hook pointers and did not think to ask whether it reached the other writer into
+`s.input`. It does, and there the cost is not a missed procedure — it is a session that never
+compacts.
+
+**Measured the same day, hours later, on BUApp, from his transcript:**
+
+```
+11:36:02.712  agents.log   compaction armed: hard, cannot be stopped at 77% · 10s
+11:36:12.728  transcript   attachment  queued_command   [{"text":"/compact"}]
+11:36:12.729  transcript   queue-operation  enqueue
+11:36:15.099  transcript   queue-operation  remove        ← 2.4s later, never dequeued
+```
+
+The `/compact` never became a turn. BUApp was mid-turn grinding through a maintenance pass — an
+unbroken run of `tool_result` messages either side of that window. **He sat watching a session at
+77% that the log said had already fired, gave up, and pressed `/compact` himself.** Forty-eight
+seconds later, at 11:37:03, a `context-maintenance` pointer went `enqueue → dequeue → user turn` and
+landed perfectly. Busy is the whole difference.
+
+**And `fireCompaction`'s own comment asserted the opposite:**
+
+> *"It rides the input queue, so pushed mid-turn it compacts at the yield rather than interrupting
+> the turn."*
+
+**The machinery for this already existed, three hundred lines away, and the valve was the one writer
+not using it.** Document deliveries hold on exactly this condition — `if (s.turnActive ||
+s.toolsInFlight > 0) s.pendingDeliveries.set(tag, meta)` — and are flushed by `flushTurnEndHooks` at
+the settled boundary, with a comment explaining why. One mechanism, one lesson already learned, and
+`fireCompaction` pushing blind past it.
+
+### Fixed for the valve — `aa` (see the commit record below)
+
+`fireCompaction` holds when the session is busy (`ctl.pendingPush`) and `flushTurnEndHooks` pushes it
+FIRST at the boundary, ahead of deliveries and hooks, because a compaction swallows anything handed
+over before it. `firedAt` is now stamped in `pushCompact` and nowhere else — stamped at the decision
+it held the valve for 120s over a push that was never made, which is why the window read
+*"compacting…"* about a compaction that did not exist.
+
+`evaluate` gained one more reason so the two states are different sentences: `compacting` means a
+`/compact` is on the queue; **`queued` means it is waiting for the turn to end.** The window says
+*"compaction queued — fires at the turn's end"*.
+
+### NOT fixed, and not claimed — the receipt
+
+Everything above is about the compaction push. **The original defect in this document stands:** the
+`hook.fired` receipt and `recordFired` are still written at PUSH rather than at delivery, so a hook
+pointer that is discarded still spends its cadence and still reads as delivered in the feed and the
+log. The seam is still `s.nextTurnFromHook`, which already knows when a hook-started turn really
+began.
+
+<claim label="When the valve decides a session must compact, that session compacts — a push it could not take at that instant is delivered at the next moment it can be, never dropped" id="c-a-fired-compaction-lands">
+</claim>

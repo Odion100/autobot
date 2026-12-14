@@ -119,6 +119,46 @@ ok("at zero it pushes a bare /compact into the input queue");
 assert.ok(soft.emitted.some((e) => e.kind === "compaction.fired"), "emitted compaction.fired");
 ok("and emits compaction.fired");
 
+// ── 4c · A BUSY SESSION'S QUEUE DISCARDS A PUSH, SO THE VALVE HOLDS IT (G-85) ──────────────────
+// Measured on BUApp 2026-12-14 from his own transcript: armed at 77%, fired at 11:36:12.728, the
+// /compact enqueued as a `queued_command` at .729 and REMOVED at 11:36:15.099 without ever being
+// dequeued into a turn. He sat watching a session at 77% that had already "fired", gave up and
+// pressed /compact himself. A hook pointer delivered fine 48s later at a boundary. Busy is the
+// difference, and the comment in fireCompaction used to claim the opposite.
+{
+  const busy = fakeSession({ turnActive: true });
+  sessions.fireCompaction(busy);
+  assert.equal(busy.pushed.length, 0, "mid-turn, nothing is pushed — a discarded push is worse than no push");
+  assert.equal(busy.compactionCtl.pendingPush, true, "it is HELD, and the session knows it owes one");
+  assert.ok(busy.compactionCtl.firedAt > 0, "and the valve is held off re-arming in a storm meanwhile");
+  ok("the valve does not push onto a mid-turn queue");
+
+  const working = fakeSession({ turnActive: false, toolsInFlight: 2 });
+  sessions.fireCompaction(working);
+  assert.equal(working.pushed.length, 0, "tools still outstanding is still busy");
+  assert.equal(working.compactionCtl.pendingPush, true);
+  ok("...nor while its tools are still in flight");
+
+  // AND THE BOUNDARY IS WHAT ACTUALLY SENDS IT — the half that makes the hold a deferral rather
+  // than a drop. Without it this fix would be a quieter version of the same bug.
+  busy.turnActive = false;
+  busy.pendingDeliveries = new Map();
+  busy.pendingHooks = new Map();
+  sessions.flushTurnEndHooks(busy);
+  assert.ok(
+    busy.pushed.some((m) => m.message && m.message.content && m.message.content[0].text === "/compact"),
+    "the held /compact is pushed at the turn boundary",
+  );
+  assert.equal(busy.compactionCtl.pendingPush, false, "and the debt is cleared once it is really on the queue");
+  ok("the turn boundary sends the held /compact — a deferral, not a drop");
+
+  const idle = fakeSession();
+  sessions.fireCompaction(idle);
+  assert.equal(idle.pushed.length, 1, "an idle session pushes straight away, exactly as before");
+  assert.equal(idle.compactionCtl.pendingPush, false);
+  ok("and an idle session is byte-for-byte what it was");
+}
+
 // A soft countdown can be stopped, which cancels it and sets the snooze window.
 const stoppable = fakeSession();
 sessions.maybeCompact(stoppable, 65);
@@ -183,7 +223,21 @@ console.log("\nauto-compaction on the usage event — distances only, and the om
   const unknown = sessions.autoCompactionFields(null, cst);
   assert.ok(!("pctToAutoCompact" in unknown), "pct unknown: no distance field either");
   assert.equal(unknown.autoCompactSoftPct, 60, "the resolved thresholds still ride for display");
-  ok("autoCompactionFields: distances for the when-clause, no vague boolean, absent when dead");
+
+  // AND OFF MUST BE TELLABLE FROM UNKNOWN, which the two cases above are NOT by themselves — both
+  // omit every distance, so a reader of the omission cannot tell "nothing to report yet" from "this
+  // will never fire". That is not a theoretical gap: `~/.autobot/compaction.json` was written with
+  // `on: false` on 2026-12-14 at 01:29:56 and every agent but work-manager (whose def override
+  // carries `on: true`) silently stopped compacting for five hours. BUApp sat at 72% and the line
+  // above his input said NOTHING, because nothing is what the window had to go on. He had to ask.
+  //
+  // `autoCompactOn` is not the `nearAutoCompaction` boolean this block refuses above — that one was
+  // the distance said vaguely. This is the one fact the distance cannot carry, precisely because its
+  // absence is overloaded.
+  assert.strictEqual(off.autoCompactOn, false, "off says so, rather than only going quiet");
+  assert.strictEqual(unknown.autoCompactOn, true, "and a session with no reading yet is NOT reported as off");
+  assert.strictEqual(f.autoCompactOn, true, "a live reading carries it too, so the window never has to infer");
+  ok("autoCompactionFields: distances for the when-clause, no vague boolean, absent when dead — and OFF is tellable from UNKNOWN");
 }
 
 // ── 4b · ONE CROSSING, ONE /compact (G-81) ─────────────────────────────────────────────────────
@@ -219,6 +273,16 @@ console.log("\none crossing, one /compact — the valve does not re-arm on a pus
     "a stale push expires and the valve comes back",
   );
   ok("a lost push expires rather than disarming the valve");
+
+  // AND THE TWO OUTSTANDING STATES ARE TOLD APART. `compacting` = a /compact is on the queue.
+  // `queued` = the valve fired mid-turn, so the push is HELD for the turn boundary. He watched a
+  // window say "compacting..." for three minutes about a push that had been thrown away.
+  assert.equal(
+    compaction.evaluate({ pct: 72, now, settings: s, countdown: null, snoozeUntil: 0, passReady: true, firedAt: now - 5000, pendingPush: true }).reason,
+    "queued",
+    "a push held for the boundary says so, instead of claiming a compaction is happening",
+  );
+  ok("queued and compacting are different sentences, because they are different states");
 
   // NOTHING IN FLIGHT CHANGES NOTHING — the whole point is that the ordinary path is untouched.
   assert.equal(compaction.evaluate({ pct: 72, now, settings: s, countdown: null, snoozeUntil: 0, passReady: true, firedAt: 0 }).kind, "start-hard");

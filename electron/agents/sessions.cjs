@@ -704,6 +704,11 @@ function flushTurnEndHooks(s) {
   s.turnEndTimer = null;
   if (s.turnActive) return;        // something started again — a pause is not an ending
   if (s.toolsInFlight > 0) return; // work is still outstanding, whatever the message stream said
+  // A COMPACTION HELD FOR THIS BOUNDARY GOES FIRST, ahead of the deliveries and the hooks. It is the
+  // most urgent thing the session can be handed, and anything pushed before it would be swallowed by
+  // the compaction it triggers. Pushed here the queue is idle, so it dequeues into a turn instead of
+  // being removed — which is the whole difference between this and pushing mid-turn (fireCompaction).
+  if (s.compactionCtl && s.compactionCtl.pendingPush) pushCompact(s);
   // HELD DELIVERIES GO FIRST — ambient document updates that arrived while a turn was running
   // (the wake fix: a push mid-turn lands in the CLI's queue, which is HIS). The CLI is idle at
   // this boundary, so each push starts its own turn, which is the whole point of holding them.
@@ -1120,20 +1125,52 @@ function clearCountdown(s) {
   ctl.countdown = null;
 }
 
-function fireCompaction(s) {
+// THE PUSH ITSELF — a bare /compact user message, the same push send() makes for a typed one, minus
+// the injection composition that would prepend text to a slash command. Only ever called at a moment
+// the session can actually take it (see fireCompaction).
+//
+// `firedAt` IS STAMPED HERE AND NOWHERE ELSE, because it means "a /compact is on the queue". Stamped
+// at the DECISION instead, it held the valve for 120s over a push that was never made — the window
+// then read "compacting…" about a compaction that did not exist.
+function pushCompact(s) {
   const ctl = s.compactionCtl;
-  clearCountdown(s);
+  ctl.pendingPush = false;
   ctl.firedAt = Date.now();
-  ctl.snoozeUntil = 0;
-  ctl.softAt = 0;
-  // THE PROVEN PATH — a bare /compact user message, the same push send() makes for a typed one,
-  // minus the injection composition that would prepend text to a slash command. It rides the input
-  // queue, so pushed mid-turn it compacts at the yield rather than interrupting the turn.
   try {
     s.input.push({ type: "user", message: { role: "user", content: [{ type: "text", text: "/compact" }] }, parent_tool_use_id: null, session_id: "" });
   } catch {}
   emit(s, { kind: "compaction.fired", trigger: "auto" });
   logLife(s, "compaction fired — /compact pushed to the input queue");
+}
+
+function fireCompaction(s) {
+  const ctl = s.compactionCtl;
+  clearCountdown(s);
+  ctl.snoozeUntil = 0;
+  ctl.softAt = 0;
+
+  // A PUSH ONTO A BUSY SESSION'S QUEUE IS DISCARDED, NOT DEFERRED — and the comment that used to sit
+  // here said the opposite: *"it rides the input queue, so pushed mid-turn it compacts at the yield
+  // rather than interrupting the turn."* Measured false.
+  //
+  // 2026-12-14, BUApp, from his own transcript: the valve armed at 77%, fired at 11:36:12.728, the
+  // `/compact` was enqueued as a `queued_command` at 11:36:12.729 — and REMOVED at 11:36:15.099,
+  // 2.4 seconds later, without ever being dequeued into a turn. BUApp was mid-turn grinding through
+  // a maintenance pass. He sat watching a session at 77% that had already "fired", gave up, and
+  // pressed /compact himself. The same queue delivered a hook pointer fine 48 seconds later at a
+  // boundary — `enqueue → dequeue → user turn`. Busy is the whole difference.
+  //
+  // THE MACHINERY FOR THIS ALREADY EXISTED AND THE VALVE WAS THE ONE THING NOT USING IT. Document
+  // deliveries hold on exactly this condition (`s.pendingDeliveries`, flushed by flushTurnEndHooks
+  // at the RFC-012 settled boundary) for exactly this reason. One mechanism, one lesson, and the
+  // compaction push was pushing blind past it.
+  if (s.turnActive || s.toolsInFlight > 0) {
+    ctl.pendingPush = true;
+    ctl.firedAt = Date.now(); // outstanding either way — this is what stops the valve re-arming in a storm
+    logLife(s, "compaction due — /compact HELD for the turn boundary (session is mid-turn)");
+    return;
+  }
+  pushCompact(s);
 }
 
 // THE VALVE WRITES ITS OWN RECORD, because the chip is the only other witness and it lives in a
@@ -1187,6 +1224,19 @@ function nudgeSettingsFor(s) {
 // nothing, which is the truthful answer.
 function autoCompactionFields(pct, cst) {
   const f = {
+    // OFF IS A STATE, AND IT IS NOT DERIVABLE FROM THE MISSING DISTANCE. The paragraph above refuses
+    // a boolean BESIDE the distance, and that still holds — `nearAutoCompact` was the same fact
+    // twice. This is a different fact: when auto-compaction is off the distances are omitted, and
+    // they are ALSO omitted when pct is simply unknown, so a reader of the omission cannot tell
+    // "nothing to report" from "this will never fire". The window drew nothing for both.
+    //
+    // MEASURED 2026-12-14, and it cost five hours: `~/.autobot/compaction.json` was written with
+    // `on: false` at 01:29:56 and EVERY agent resolved off except work-manager, whose own override
+    // carries `on: true` — so one session kept compacting and the fleet silently stopped. BUApp sat
+    // at 72% while the line above his input said nothing at all, because nothing is exactly what the
+    // window had to say. He had to ask. A surface that cannot say "off" is a surface that lies by
+    // omission, and this is the field that lets it say so.
+    autoCompactOn: !!cst.on,
     autoCompactSoftPct: cst.softPct,
     autoCompactHardPct: cst.hardPct,
   };
@@ -1210,7 +1260,7 @@ function maybeCompact(s, pct) {
     passReady: passReadyFor(s),
     // THE FIELD THAT WAS WRITTEN AND NEVER READ (G-81). Without it every reading between the push
     // and the yield re-armed the valve on the same crossing — 40 double-fires out of 168, in storms.
-    firedAt: ctl.firedAt,
+    firedAt: ctl.firedAt, pendingPush: !!ctl.pendingPush,
   });
   if (verdict.kind === "start-soft") startCountdown(s, false, pct);
   else if (verdict.kind === "start-hard") startCountdown(s, true, pct);
@@ -2880,7 +2930,7 @@ async function pump(s) {
         // timer because this is the only moment that actually knows: `compaction.after` is the
         // SDK's receipt that the compaction already happened. The timeout in `evaluate` is a
         // backstop for a push that never arrives, never the mechanism.
-        if (s.compactionCtl) s.compactionCtl.firedAt = 0;
+        if (s.compactionCtl) { s.compactionCtl.firedAt = 0; s.compactionCtl.pendingPush = false; }
         emit(s, {
           kind: "compaction.after",
           trigger: cm.trigger,
@@ -3177,7 +3227,7 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
     // the session's. `softAt` is when fill first crossed soft, the base the pass-gate measures from;
     // `countdown` is the live {hard, endsAt} or null; `timer` its 1s interval; `snoozeUntil` a
     // stop's deferral; `firedAt` when /compact was last pushed.
-    compactionCtl: { softAt: 0, snoozeUntil: 0, countdown: null, timer: null, firedAt: 0 },
+    compactionCtl: { softAt: 0, snoozeUntil: 0, countdown: null, timer: null, firedAt: 0, pendingPush: false },
     turnSeq: 0,
     turnActive: false,
     // WHO STARTED THE TURN THAT IS RUNNING (RFC-066 §3). `turnFromHook` is the COMMITTED answer for
@@ -4312,6 +4362,10 @@ function transcriptsFor(cwd, projectCode) {
 
 module.exports = {
   autoCompactionFields, // test seam: the distance fields are OMITTED (not null) on a dead state
+  // TEST SEAM (G-85): a push onto a BUSY session's queue is discarded, not deferred — so the valve
+  // holds it for the turn boundary. Driven directly because the only honest proof is that
+  // fireCompaction on a mid-turn session does not touch `input` at all.
+  fireCompaction, pushCompact, flushTurnEndHooks,
   sendContent, startInjection, postCompactionInjection, // RFC-013 test seams
   sdkOptionsOf, // test seam (G-17): proves every session's options force auto-memory OFF
   composedStamp, skillsStamp, skillMtimes, compositionOf, // test seam: proves which fields staleness watches, and that the hot path is cached

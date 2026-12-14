@@ -109,7 +109,7 @@ function writeSettings(patch = {}) {
 // come back rather than stay disarmed forever by one lost message.
 const IN_FLIGHT_MS = 120000;
 
-function evaluate({ pct, now = 0, settings, countdown = null, snoozeUntil = 0, passReady = false, firedAt = 0 } = {}) {
+function evaluate({ pct, now = 0, settings, countdown = null, snoozeUntil = 0, passReady = false, firedAt = 0, pendingPush = false } = {}) {
   const s = normalizeSettings(settings);
   if (!s.on || pct == null) return { kind: countdown ? "clear" : "none", reason: pct == null ? "no-reading" : "off" };
 
@@ -129,7 +129,15 @@ function evaluate({ pct, now = 0, settings, countdown = null, snoozeUntil = 0, p
   // buAPI fired THIRTEEN times in five minutes on 2026-12-06; BUApp's pair today was the hard valve
   // firing twice 19 seconds apart. `ctl.firedAt` already recorded the moment and was declared with a
   // comment naming this exact purpose — written in one place, read in none. This reads it.
-  if (firedAt && now - firedAt < IN_FLIGHT_MS) return { kind: countdown ? "clear" : "hold", reason: "compacting" };
+  // AND THE TWO OUTSTANDING STATES ARE NOT THE SAME SENTENCE. `compacting` means a `/compact` is on
+  // the queue and about to be taken. `queued` means the session was MID-TURN when the valve fired, so
+  // the push is being held for the turn boundary — because a push onto a busy queue is discarded, not
+  // deferred (sessions.cjs fireCompaction, measured on BUApp 2026-12-14). Both hold the valve for the
+  // same reason and for the same 120s backstop; they are told apart because he watched a window say
+  // "compacting…" for three minutes about a compaction that had been thrown away, and the only honest
+  // thing it could have said was that it was waiting for the turn to end.
+  if (firedAt && now - firedAt < IN_FLIGHT_MS)
+    return { kind: countdown ? "clear" : "hold", reason: pendingPush ? "queued" : "compacting" };
 
   // HARD FIRST, and it ignores snooze and the gate entirely — that is what makes it the valve. If a
   // soft countdown is already ticking when fill reaches hard, it is replaced by the forced one so
