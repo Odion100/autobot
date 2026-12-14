@@ -19,6 +19,9 @@
 // parse is therefore async; nothing that needs it is on a hot path, and a sync parser would mean a
 // second copy of the grammar, which is the thing being removed.
 const { tagsToFences, quoteAngledBagValues, NAMES, INLINE_NAMES } = require("./tagGrammar.cjs");
+// `FIRING`/`hasFired` only for the members check below — to say how many decisions have already
+// gone into silence on a document that named nobody. blocks.cjs does not require this file back.
+const { FIRING, hasFired } = require("./blocks.cjs");
 
 const TYPES = {
   textDirective: "inline",
@@ -254,7 +257,34 @@ async function lostBlocks(source) {
     if (!BLOCK_NAMES.includes(name) && !aloneOnLine(line, name)) return;
     openers.push({ line: i + 1, name, text: line.trim() });
   });
-  if (!openers.length) return [];
+  // A MEMBERS LINE THAT NAMES NOBODY IS A DOCUMENT WHOSE EVERY DECISION REACHES NOBODY, and it is
+  // the same class one layer down: not an invented BLOCK name, an invented ATTRIBUTE name. Measured
+  // 2026-12-13 — `<members agents="buapp|buapi|bustudio" project="BUApp"/>` on BUApp's ARC-001.
+  // `agents=` is read by NOTHING: the host wants `attrs.who`, the renderer's `whoOnLine` defaults to
+  // `"who"`, every writer in both repos emits `who=`, and the handbook documents `::members{who=}`
+  // throughout. So the line renders, the document looks like it has members, and `audienceOf`
+  // resolves an empty list — at which point `firesOf` drops the block ("a block with no audience
+  // does not fire and does not error", c15) and nothing anywhere says so.
+  //
+  // WHAT IT COST: ten objectives at `state=done` on that arc, every one `hasFired=true`, ZERO fires;
+  // 36 firing blocks on one BUApp meeting document, zero fires. Every agent that finished an
+  // objective believed the members had been told, and §3.5's instruction to read `told=` back as a
+  // receipt cannot be followed — an unstamped block and a fully-delivered one look identical.
+  //
+  // READING `agents=` AS A SECOND SPELLING WOULD BE THE WRONG FIX and is deliberately not done here.
+  // A second reader for one idea is the drift this grammar keeps paying for; the line is wrong and
+  // should say so rather than being quietly understood.
+  const members = (() => {
+    let fenced = false;
+    for (let k = 0; k < lines.length; k += 1) {
+      if (/^\s*(```|~~~)/.test(lines[k])) { fenced = !fenced; continue; }
+      if (fenced) continue;
+      if (/^\s*(?::{2,}\s*members\b|<members[\s/>])/.test(lines[k])) return { line: k + 1, text: lines[k].trim() };
+    }
+    return null;
+  })();
+
+  if (!openers.length && !members) return [];
   let blocks;
   try {
     blocks = await parse(src);
@@ -262,16 +292,35 @@ async function lostBlocks(source) {
     return openers.map((o) => ({ ...o, cause: `the document does not parse at all: ${(e && e.message) || e}` }));
   }
   const seen = new Set(blocks.map((b) => b.line));
+  // The members line is checked against the PARSE, not the text: a line whose `who=` the parser
+  // cannot see is exactly the failure, however the attribute is spelled.
+  const out = [];
+  if (members) {
+    const leaf = blocks.find((b) => b.name === "members" && b.line === members.line);
+    const who = String((leaf && leaf.attrs && leaf.attrs.who) || "").trim();
+    if (leaf && !who) {
+      const fires = blocks.filter((b) => FIRING[b.name] && hasFired(b)).length;
+      out.push({
+        line: members.line,
+        name: "members",
+        text: members.text,
+        cause:
+          `this members line names nobody — the audience is \`who=\`, and nothing anywhere reads any other spelling, ` +
+          `so every decision on this document reaches no one` +
+          (fires ? ` (${fires} block${fires === 1 ? " on it has" : "s on it have"} already fired into silence)` : ""),
+      });
+    }
+  }
   // An invented name PARSES, so the line-match test can never find it — it is reported on the name
   // alone, with the registered name it borrowed, because that is the block the author meant.
-  return openers
+  return out.concat(openers
     .filter((o) => o.invented || !seen.has(o.line))
     .map((o) => ({
       ...o,
       cause: o.invented
         ? `no block is registered under the name "${o.name}" — it parses and nothing renders, counts or marks it; the author meant <${o.invented}>`
         : classify(o.text),
-    }));
+    })));
 }
 
 // ALONE means the whole line is this one tag or directive and nothing else — the discriminator

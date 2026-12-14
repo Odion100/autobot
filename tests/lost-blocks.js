@@ -67,6 +67,16 @@ const BASELINE = new Map([
   // repaired in buAPI (cc5a79e, d931c1d) and the detector did exactly what the note above promised:
   // it went RED with the instruction to remove them. Removed 2026-12-13. A baseline that rots
   // towards zero by failing is the only kind worth keeping.
+  //
+  // AND IT GREW AGAIN THE SAME DAY, one layer down: an invented ATTRIBUTE rather than an invented
+  // block name. These three say `agents=` where the audience is `who=` — a spelling nothing anywhere
+  // reads — so each document declares members, draws its chips, and has NO AUDIENCE, which makes
+  // `firesOf` drop every block on it without a word. Found after buAPI measured that no objective on
+  // BUApp's ARC-001 had ever stamped `told=`. The count in each cause is what has already gone into
+  // silence. Theirs to fix, one word each; both owners told.
+  ["ARC-001-ballers-united-launches.md", "BUApp's: members agents= where the audience is who= — 10 fired blocks reached nobody"],
+  ["2026-11-12-what-we-need-to-launch.md", "BUApp's: members agents= where the audience is who= — 36 fired blocks reached nobody"],
+  ["ARC-002-bustudio-finished.md", "BUStudio's: members agents= where the audience is who= — armed, nothing fired yet"],
 ]);
 
 const files = [];
@@ -176,6 +186,35 @@ console.log(`  scanned ${files.length} documents across ${ROOTS.length} checkout
   for (const sound of [":::notes[x]\nbody\n:::\n", ":::aside\nbody\n:::\n", ":::my-own-fence\nbody\n:::\n"])
     assert.deepStrictEqual(await lostBlocks(sound), [], `an unregistered name borrowing nothing is ordinary authoring: ${sound}`);
   ok("an invented name borrowing a registered one is reported and names what the author meant; an unrelated fence is left alone");
+}
+
+{
+  // A MEMBERS LINE THAT NAMES NOBODY — the same class one layer down: an invented ATTRIBUTE rather
+  // than an invented block name. The document declares members, draws its chips, and has no audience,
+  // so `firesOf` drops every block on it ("a block with no audience does not fire and does not
+  // error") and nothing says so. Measured on BUApp's ARC-001: ten objectives at state=done, every one
+  // `hasFired=true`, ZERO fires — so every agent that finished one believed the members had been
+  // told, and the receipt they were instructed to read back (`told=`) is indistinguishable from a
+  // fully-delivered block.
+  const noAudience = await lostBlocks(
+    '# a\n\n<members agents="buapp|buapi" project="BUApp"/>\n\n<objective id="O-x" state="done">\nbody\n</objective>\n'
+  );
+  assert.strictEqual(noAudience.length, 1, "a members line naming nobody must be reported");
+  assert.ok(/names nobody/.test(noAudience[0].cause), noAudience[0].cause);
+  assert.ok(/has already fired into silence/.test(noAudience[0].cause), "it must say what has already gone into silence");
+  for (const [what, src] of [
+    ["a sound who=", '# a\n\n<members who="buapp|buapi"/>\n\n<objective id="O-x" state="done">\nb\n</objective>\n'],
+    ["no members line at all", '# a\n\n<objective id="O-x" state="done">\nb\n</objective>\n'],
+    ["a fenced members example", "# a\n\n```\n::members{agents=x}\n```\n"],
+    ["the colon spelling, sound", "# a\n\n::members{who=buapp auto=buapp}\n"],
+  ])
+    assert.deepStrictEqual(await lostBlocks(src), [], `${what} must not be reported`);
+  // AND THE TEMPTING FIX IS NOT TAKEN. Reading `agents=` as a second spelling for `who=` would make
+  // these three documents work today and would be the drift this grammar keeps paying for — one
+  // idea, two readers, and the second one discovered a year later. The line is wrong and says so.
+  const leaf = (await parse('<members agents="buapp"/>')).find((b) => b.name === "members");
+  assert.strictEqual(leaf.attrs.who, undefined, "`agents=` must NOT be read as an audience — reporting it is the fix, not accepting it");
+  ok("a members line that names nobody is reported with what it silenced, and `agents=` is still not an audience");
 }
 
 {
