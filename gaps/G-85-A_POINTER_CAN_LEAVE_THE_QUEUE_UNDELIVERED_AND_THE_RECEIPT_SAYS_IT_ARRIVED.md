@@ -134,7 +134,7 @@ s.toolsInFlight > 0) s.pendingDeliveries.set(tag, meta)` — and are flushed by 
 the settled boundary, with a comment explaining why. One mechanism, one lesson already learned, and
 `fireCompaction` pushing blind past it.
 
-### Fixed for the valve — `aa` (see the commit record below)
+### Fixed for the valve — `8c99281`
 
 `fireCompaction` holds when the session is busy (`ctl.pendingPush`) and `flushTurnEndHooks` pushes it
 FIRST at the boundary, ahead of deliveries and hooks, because a compaction swallows anything handed
