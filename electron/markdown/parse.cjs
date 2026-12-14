@@ -18,7 +18,7 @@
 // The remark packages are ESM-only and this host is CJS, so they are imported lazily and once. The
 // parse is therefore async; nothing that needs it is on a hot path, and a sync parser would mean a
 // second copy of the grammar, which is the thing being removed.
-const { tagsToFences } = require("./tagGrammar.cjs");
+const { tagsToFences, quoteAngledBagValues } = require("./tagGrammar.cjs");
 
 const TYPES = {
   textDirective: "inline",
@@ -85,7 +85,10 @@ async function parse(source) {
   // parse reports still addresses the file on disk. The window and chat apply the same pre-pass
   // through the byte-identical twin (tests/markdown-taggrammar.js holds them together), which is
   // what keeps "two parses that differ in a pre-pass are two parses" satisfied rather than violated.
-  const text = tagsToFences(String(source == null ? "" : source));
+  // An unquoted bag value holding an angle bracket is readable by our own tokenizer and NOT by
+  // remark-directive, which drops the whole block without a word (G-78). Normalised on the way in,
+  // never on the way out — nothing here writes a file.
+  const text = tagsToFences(quoteAngledBagValues(String(source == null ? "" : source)));
   const { processor, visit } = await load();
   const tree = processor.parse(text);
   const blocks = [];
