@@ -105,7 +105,7 @@ hand the fleet-wide carry to work-manager.
 
 ## What has to become true
 
-::::claim[one hook, carried by several agents, can hold a condition about the carrying agent's own project — so a fleet-wide per-project obligation is armed once, reaches each carrier only for their own work, and does not need editing when a project is added]{id=c-one-hook-can-mean-my-own-project kind=behavioural state=met by=systemview-test at=1796672656000 note="isSelf operator added (19f8233): matchesWhen/testOne thread the firing ctx and {project:{isSelf:true}} matches only the carrier's own projectCode. Proven by the node suite below — 7 isSelf assertions, incl. one static `when` reaching carrier A for A's project and B for B's, the case-exact code-to-code compare, and the no-carrier=matches-nobody case. Runtime availability lands on the next shell restart (node caches the module); the fleet-wide carry is work-manager's to arm with hooksCarry(for:…)."}
+<claim label="one hook, carried by several agents, can hold a condition about the carrying agent's own project — so a fleet-wide per-project obligation is armed once, reaches each carrier only for their own work, and does not need editing when a project is added" id="c-one-hook-can-mean-my-own-project" kind="behavioural" state="met" by="systemview-test" at="1796672656000" note="isSelf operator added (19f8233): matchesWhen/testOne thread the firing ctx and {project:{isSelf:true}} matches only the carrier's own projectCode. Proven by the node suite below — 7 isSelf assertions, incl. one static `when` reaching carrier A for A's project and B for B's, the case-exact code-to-code compare, and the no-carrier=matches-nobody case. Runtime availability lands on the next shell restart (node caches the module); the fleet-wide carry is work-manager's to arm with hooksCarry(for:…).">
 
 **Kind — behavioural (blind pass, 2026-12-07), and why not contractual.** A first blind pass read
 it contractual on the general "a unit test calls `matchesWhen`". A second blind pass, given this
@@ -117,7 +117,7 @@ honest proof is a `:::cmd` running the node suite — honestly `met`, not `spec'
 <cmd>
 node --test tests/hooks.js
 </cmd>
-::::
+</claim>
 
 The fleet migration this unblocks — collapsing per-project `{"in":[…]}` enumerations into one
 `{"project":{"isSelf":true}}` hook carried fleet-wide — is work-manager's operational step. This
