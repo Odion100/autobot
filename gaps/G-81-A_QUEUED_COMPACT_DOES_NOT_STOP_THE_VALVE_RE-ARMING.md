@@ -1,6 +1,6 @@
 # G-81 — a queued `/compact` does not stop the valve re-arming, so one crossing fires many times
 
-<gap id="G-81" by="systemview-test" subscribe="systemview-test" accepted="2026-12-14"/>
+<gap id="G-81" by="systemview-test" subscribe="systemview-test" accepted="2026-12-14" resolved="2026-12-14"/>
 
 Found while answering "why hasn't BUApp auto-compacted" — it has, four times today. This is what the
 timeline showed instead.
@@ -81,3 +81,25 @@ saying something false about the state one second after the state changed.
 
 <claim label="A session whose queued /compact never lands keeps trying rather than being disarmed by the hold" id="c-a-lost-push-does-not-disarm" kind="contractual">
 </claim>
+
+
+## Resolved — `51f3102`
+
+`evaluate` takes `firedAt` and holds with reason `compacting` while a push is outstanding. It is the
+FIRST condition checked, ahead of the hard valve, and it is the only thing permitted to hold the
+valve — because it is not a question about whether a compaction is warranted. One is already
+happening.
+
+Cleared where the compaction LANDS, on the SDK's `compaction.after` receipt, since that is the only
+moment that knows. The 120s timeout is a backstop for a dropped push, never the mechanism — a
+session that genuinely cannot compact has to keep trying, so it is a timeout and not a latch.
+
+<cmd>
+cd ~/autobot && npm run smoke:compaction
+</cmd>
+
+34 assertions (2026-12-14). Six are new and two of them are the ones worth reading: with nothing in
+flight every verdict is byte-for-byte what it was before, and a stale push expires rather than
+disarming the valve forever.
+
+**Effective on the shell's next restart** — `electron/` is cached in the running host.
