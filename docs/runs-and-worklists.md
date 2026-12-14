@@ -107,9 +107,21 @@ list write (`save()` carries what a writer does not own):
   Unretractable; written at the moment of the bring-in, because derivation goes blind the moment
   anyone edits those files again.
 - **`status`** — the statement: free text, dated, attributed, clearable. The row's headline.
-- **`selfDirected`** — provenance, read off the SESSION by the host, never off the input: `set`
-  takes `items` and `source` and nothing else, so an agent cannot testify about its own
-  commissioning. Absent reads false — every record from before the field was commissioned work.
+- **`selfDirected`** — provenance, read off the SESSION by the host, never off the input. `set`
+  takes `items`, `source` and `brief`, and **nothing that an agent could use to claim its own
+  commissioning**: that is the rule, not the parameter count. Absent reads false — every record
+  from before the field was commissioned work.
+- **`brief`** — the WHY, in prose, capped at 2000 characters. A manager writes one when it
+  ASSIGNS work, for one reason: the agent that owes the work cannot infer the reason from a list of
+  steps. An agent writes its own through `set` for the same reason one layer in — after a compaction
+  it IS that agent, reading steps whose reasoning the summary paraphrased away. `get` hands it back
+  beside the list, which is the whole point: it is the half a boundary cannot corrupt.
+
+  It is a passenger like the rest — written once and preserved by every later list write, so the
+  repeated `set` calls a procedure makes as it advances cannot wipe the reason it opened with.
+  Passing a new one replaces it deliberately. And it is **not** a status: a status is the row's
+  dated, clearable headline, while a brief is what the work was FOR and does not change as the work
+  moves.
 - **A job's run carries the lanes it cut** — so the job's card can show its lanes after the
   session that cut them is gone.
 
