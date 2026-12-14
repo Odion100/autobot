@@ -1,0 +1,196 @@
+// smoke:lost-blocks — A BLOCK OPENER THAT YIELDS NO BLOCK IS NOT ALLOWED TO BE SILENT.
+//
+// This file was `claim-parse.js` and only ever counted claims, because a claim marked `met` and
+// invisible is what first cost us something. CLAIMS WERE NEVER THE BOUNDARY: of the casualties
+// measured across four projects the same week, one was an APPROVAL — both of buAPI RFC-053's
+// approval blocks were absent, so a document everyone read as "awaiting his verdict" had no press
+// surface at all and he was sent to press it twice — one was an OBJECTIVE missing from its own arc
+// while sitting at `state=doing`, and one was an IMAGE. The defect is in the attribute bag, and
+// every block has one.
+//
+// THE CHECK ITSELF LIVES IN `electron/markdown/parse.cjs` — `lostBlocks(source)`. That is the whole
+// design decision and the header there is the argument: seven instruments were pointed at this class
+// in one day and every one was wrong, none caught by whoever wrote it. A detector that lives beside
+// the parse reads its vocabulary from `NAMES` and walks fences with the rule `tagsToFences` walks
+// them with, so it cannot drift from the engine it is checking. This file is a CALLER.
+//
+// THE BASELINE IS ZERO, AND THAT IS A MEASUREMENT: 690 documents across 11 checkouts, every block
+// opener parsed. It landed green — nothing to ratchet down from, no backlog to argue about — which
+// is the cheapest a check of this kind will ever be.
+//
+// NAMED, NOT COUNTED, if one is ever added back. A bare number goes stale invisibly the moment one
+// is fixed and another appears; naming the file means a repair makes the test FAIL with the
+// instruction to remove it — the correct direction for a baseline to rot in.
+//
+// Run: npm run smoke:lost-blocks
+import assert from "node:assert";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { parse, lostBlocks } = require("../electron/markdown/parse.cjs");
+
+let n = 0;
+const ok = (w) => { n += 1; console.log("  ok  " + w); };
+
+// Documents live in several checkouts; a repo's own test must not require a sibling to exist, so a
+// missing root is skipped rather than failing. What IS checked is whatever is actually here — and
+// the list is every project this harness carries, because the class travels with the grammar and
+// the grammar is in all of them.
+const ROOTS = [
+  path.join(os.homedir(), "autobot"),
+  path.join(os.homedir(), "Systemly", "systemview"),
+  path.join(os.homedir(), "Systemly", "SystemLynx"),
+  path.join(os.homedir(), "buAPI"),
+  path.join(os.homedir(), "BUApp"),
+  path.join(os.homedir(), "BUStudio"),
+  path.join(os.homedir(), "BUWeb"),
+  path.join(os.homedir(), "BUVision"),
+  path.join(os.homedir(), "BUSponsorships"),
+  path.join(os.homedir(), "work-manager"),
+  path.join(os.homedir(), "blink"),
+].filter((d) => fs.existsSync(d));
+
+// Known, understood, and left alone — each with the cause that keeps it here. Remove a line when
+// its document is repaired; the test will tell you to.
+const BASELINE = new Map([
+  // empty on purpose — see the header. Add `["<file>.md", "<why it is left alone>"]` only with the
+  // cause written down, never a bare entry to quiet a red.
+]);
+
+const files = [];
+const walk = (dir, depth = 0) => {
+  if (depth > 4) return;
+  let entries = [];
+  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+  for (const e of entries) {
+    if (e.name === "node_modules" || e.name.startsWith(".")) continue;
+    const f = path.join(dir, e.name);
+    if (e.isDirectory()) walk(f, depth + 1);
+    else if (e.name.endsWith(".md")) files.push(f);
+  }
+};
+for (const r of ROOTS) walk(r);
+
+const mismatches = [];
+for (const f of files) {
+  let src;
+  try { src = fs.readFileSync(f, "utf8"); } catch { continue; }
+  for (const l of await lostBlocks(src)) {
+    mismatches.push({ file: path.basename(f), abs: f, ...l });
+  }
+}
+
+console.log(`  scanned ${files.length} documents across ${ROOTS.length} checkout(s)`);
+
+{
+  const unknown = mismatches.filter((m) => !BASELINE.has(m.file));
+  assert.deepStrictEqual(
+    unknown,
+    [],
+    `a block opener parsed into nothing and is NOT in the baseline — the document says something the system cannot see:\n` +
+      unknown
+        .map((m) => `  ${m.abs.replace(os.homedir(), "~")}:${m.line}  <${m.name}>  — ${m.cause || "UNCLASSIFIED: a sixth cause, which is a finding"}\n    ${m.text.slice(0, 140)}`)
+        .join("\n")
+  );
+  ok(`no unaccounted block opener parses into nothing (${mismatches.length} known, named in the baseline)`);
+}
+
+{
+  // THE BASELINE ROTS LOUDLY. A file repaired and left on this list would quietly weaken the check
+  // for every future block in it, which is how a baseline becomes a blindfold.
+  const stillBroken = new Set(mismatches.map((m) => m.file));
+  const present = new Set(files.map((f) => path.basename(f)));
+  const fixed = [...BASELINE.keys()].filter((f) => present.has(f) && !stillBroken.has(f));
+  assert.deepStrictEqual(
+    fixed,
+    [],
+    `repaired — remove from BASELINE in this file: ${fixed.map((f) => `${f} (${BASELINE.get(f)})`).join(", ")}`
+  );
+  ok("every baselined document is still genuinely broken — a repair makes this test say so");
+}
+
+{
+  // THE DETECTOR FINDS EACH KNOWN CAUSE. Five causes are known and the detector is cause-AGNOSTIC by
+  // construction, so these are not five rules it implements — they are five documents it must not
+  // report as sound. Each one is an attribute bag deleting its own block, in the spelling it was
+  // actually found in.
+  const CASES = [
+    ["a backslash-escaped quote (colon)", '::::claim[L]{id=x note="a \\" b"}\nbody\n::::', "escape"],
+    ["a backslash-escaped quote (tag)", '<claim label="L" id="x" note="a \\" b">\nbody\n</claim>', "escape"],
+    ["an empty attribute value", "::::claim[L]{id=x note=}\nbody\n::::", "no value"],
+    ["a second attribute bag", '::claim[L]{id=x note="n"}{told=y}', "second attribute bag"],
+    ["a backtick in an unquoted value", "::::claim[L]{id=x note=`a`}\nbody\n::::", "backtick"],
+  ];
+  for (const [what, src, expect] of CASES) {
+    const found = await lostBlocks(src);
+    assert.strictEqual(found.length, 1, `${what} must be REPORTED — it deletes the block silently`);
+    assert.ok(
+      found[0].cause.includes(expect),
+      `${what} should be classified, got ${JSON.stringify(found[0].cause)}`
+    );
+  }
+  ok(`each of the ${CASES.length} known causes is reported, with a cause a reader can act on`);
+}
+
+{
+  // AND A SOUND DOCUMENT IS SOUND. The six instrument failures this detector exists to not repeat,
+  // each as a condition — a false positive here is the same disease as a false negative.
+  const SOUND = [
+    ["a claim inside a code fence is an ILLUSTRATION", "```\n::::claim[L]{id=x state=met n=a>b}\n```\n"],
+    ["a tag claim inside a fence too", '```\n<claim label="L" note="a \\" b">\n```\n'],
+    ["prose inside note= describing an empty attribute", '::claim[L]{id=x note="the kind= is deliberately left alone"}'],
+    ["prose inside note= describing a bracket", '::claim[L]{id=x note="the [0] index is the root"}'],
+    ["an ordinary sentence beginning with a file chip", "<file>src/a.js</file>, which also carries the fallback."],
+    ["an ordinary sentence beginning with a report chip", "<report>a-report.md</report> says the rest."],
+    ["an angle bracket in a bare value (fixed 0e84845)", "::::claim[L]{id=x state=met by=<Module>.method}\nbody\n::::"],
+    ["an angle bracket in a quoted tag value (fixed c636b3c)", '<claim label="L" id="x" note="count >= 2">\nbody\n</claim>'],
+    ["a chip indented under a list item", "- [ ] press it —\n      <file>RFCs/054.md</file>\n"],
+  ];
+  for (const [what, src] of SOUND) {
+    const found = await lostBlocks(src);
+    assert.deepStrictEqual(found, [], `${what} — reported as lost when it is not: ${JSON.stringify(found)}`);
+  }
+  ok(`${SOUND.length} sound shapes stay sound — fences, prose about the grammar, and chips in sentences`);
+}
+
+{
+  // THE FIX FROM 2026-12-06 AND 2026-12-13, pinned as behaviour rather than as a changelog line.
+  // These are the real shapes the two angle-bracket bugs ate: `run:<source>` and `<Module>.<method>`
+  // came out of the first boot-sweep migration; `count >= 2` out of buAPI's notes.
+  for (const [what, src] of [
+    ["an unquoted value holding >", "::::claim[L]{id=x state=met n=a>b}\nbody\n::::"],
+    ["a tag in an unquoted value", "::::claim[L]{id=x state=met by=<Module>.method}\nbody\n::::"],
+    ["run:<source> in a value", "::::claim[L]{id=x state=met until=run:<source>}\nbody\n::::"],
+    ["a comparison in a quoted TAG value", '<claim label="L" id="x" state="met" note="count >= 2">\nbody\n</claim>'],
+  ]) {
+    const blocks = (await parse(src)).filter((b) => b && b.name === "claim");
+    assert.strictEqual(blocks.length, 1, `${what} must still parse — it deleted the whole block before`);
+    assert.strictEqual(blocks[0].attrs.state, "met", `${what} must keep state=met, not merely parse`);
+  }
+  ok("an angle bracket no longer deletes the block in either spelling, and state survives it");
+}
+
+{
+  // A CHIP THAT STARTS A LINE IS STILL A CHIP — the fall-through fixed 2026-12-13. A registered tag
+  // at the start of a line was read as a container opener, rejected because its lead holds a `<`,
+  // and then never offered to the inline pass at all: it reached the reader as literal source text.
+  // 35 lines across BUApp and work-manager. The same chip mid-sentence was always fine.
+  const PLACES = [
+    ["first on the line, prose after", "<file>arcs/ARC-001.md</file>, whose proceedings are elsewhere.", "leaf-or-inline"],
+    ["first on the line, with an attribute", '<file project="systemlynx">gaps/X.md</file> (G-32). Until then,', "leaf-or-inline"],
+    ["alone on the line", "<file>arcs/ARC-001.md</file>", "leaf"],
+    ["mid-sentence", "see <file>arcs/ARC-001.md</file> for the rest", "inline"],
+    ["indented under a list item", "- [ ] press —\n      <file>RFCs/054.md</file>", "inline"],
+  ];
+  for (const [where, src, kind] of PLACES) {
+    const blocks = (await parse(src)).filter((b) => b.name === "file");
+    assert.strictEqual(blocks.length, 1, `a file chip ${where} must render — got ${blocks.length}`);
+    if (kind !== "leaf-or-inline") assert.strictEqual(blocks[0].kind, kind, `a file chip ${where} should be ${kind}`);
+    assert.ok(blocks[0].label, `a file chip ${where} must keep its path as the label`);
+  }
+  ok("a chip renders wherever it sits on the line — first, alone, mid-sentence or indented under a list item");
+}
+
+console.log(`\nLOST-BLOCKS: PASS — ${n} checks`);

@@ -100,7 +100,7 @@
     "smoke:markdown-taggrammar": "node --test tests/markdown-taggrammar.js",
     "gate": "node tests/gate.js",
     "smoke:stellar": "AUTOBOT_SHELL_SHOW=0 electron electron/stellar-smoke.cjs",
-    "smoke:claim-parse": "node tests/claim-parse.js"
+    "smoke:lost-blocks": "node tests/lost-blocks.js"
   },
   "repository": {
     "type": "git",

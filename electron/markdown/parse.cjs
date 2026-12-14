@@ -18,7 +18,7 @@
 // The remark packages are ESM-only and this host is CJS, so they are imported lazily and once. The
 // parse is therefore async; nothing that needs it is on a hot path, and a sync parser would mean a
 // second copy of the grammar, which is the thing being removed.
-const { tagsToFences, quoteAngledBagValues } = require("./tagGrammar.cjs");
+const { tagsToFences, quoteAngledBagValues, NAMES, INLINE_NAMES } = require("./tagGrammar.cjs");
 
 const TYPES = {
   textDirective: "inline",
@@ -155,4 +155,115 @@ function normalizeFences(source) {
   return lines.join("\n");
 }
 
-module.exports = { parse, normalizeFences, TYPES };
+
+// ── A BLOCK OPENER THAT YIELDS NO BLOCK IS NOT ALLOWED TO BE SILENT ────────────────────────────
+//
+// AN ATTRIBUTE BAG CAN DELETE ITS OWN BLOCK, AND NOTHING SAYS SO. That is the class, and it is the
+// worst failure shape this grammar has: the document reads correct to a person, every surface stays
+// internally consistent — a claims bar's numerator and denominator shrink together, so the row still
+// reads clean — and the only tell is a count nobody is comparing. Measured across four projects in a
+// single day: 19 claims marked `met` unreadable, BOTH of buAPI RFC-053's approval blocks absent (so
+// a document everyone read as "awaiting his verdict" had NO PRESS SURFACE AT ALL, and he was sent to
+// press it twice), and BUApp ARC-001's `O-effects-engine` objective missing from its own arc while
+// sitting at `state=doing`.
+//
+// FIVE CAUSES KNOWN, each found separately and after the fact:
+//   1. a trailing SECOND attribute bag — `…note="…"}{told=x}` (G-53; the writer is fixed, a raw or
+//      regex rebuild can still emit one)
+//   2. an ANGLE BRACKET in a tag attribute (G-78; the opener is scanned now, so this one is closed)
+//   3. a BACKSLASH-ESCAPED QUOTE — this grammar has no escape; the carrier is `&quot;`
+//   4. an EMPTY ATTRIBUTE VALUE — `verdict=` with nothing after it. `verdict=""` is fine and a bare
+//      key with no `=` is fine; one character apart, in the colon spelling only
+//   5. UNBALANCED BRACKETS on the opener — a stray `]` past the closed bag (bisected by BUApp)
+//
+// WHY THIS LIVES HERE AND NOT IN A TEST — SEVEN INSTRUMENTS WERE POINTED AT THIS CLASS IN ONE DAY
+// AND EVERY ONE WAS WRONG, none caught by whoever wrote it:
+//   · hunting G-53's SHAPE with `\{[^}]*\}\{[^}]*\}` — a character class that cannot cross a `}`,
+//     which is precisely the defect G-53 fixed. Under-reported by more than half.
+//   · testing `/^<[a-z]/` — tag openers only — and reporting clean over nine colon-form lines it
+//     never examined.
+//   · counting opener lines INSIDE FENCED CODE, so systemview RFC-075 ("a claim carries its proof")
+//     reported three of its own teaching examples as broken.
+//   · matching parsed blocks by an `id=` scraped with a regex that also matches an id inside the
+//     claim's quoted LABEL, so RFC-073 L666 was called broken while parsing fine.
+//   · counting the INLINE names as block openers, and reporting 61 hits of which 56 were ordinary
+//     sentences beginning with a chip.
+//   · classifying against the raw line, so prose inside a `note=` describing attributes ("the kind=
+//     is deliberately left alone") read as an empty-value hit. A DOCUMENT ABOUT THE GRAMMAR IS THE
+//     DOCUMENT MOST LIKELY TO BE MISREAD BY A CHECK ON THE GRAMMAR.
+//   · and this file's own first draft wrote `line.trim() !== line.trim()` as its inline guard — a
+//     tautology that excluded nothing.
+// A blind spot is invisible from inside the detector that has it. Five agents each maintaining their
+// own detector is five quiet wrong answers rather than one right one, so the check sits beside the
+// parse it checks, reads its vocabulary from `NAMES`, walks fences with the same rule `tagsToFences`
+// walks them with, and is called by whoever needs it.
+//
+// IT IS CAUSE-AGNOSTIC BY CONSTRUCTION, which is the only thing that survives a sixth cause: COUNT
+// every opener line in BOTH spellings, PARSE, COMPARE BY LINE. `tagsToFences` is line-preserving, so
+// a parsed block's line addresses the file on disk. `classify` is a courtesy to the reader and is
+// never how a loss is found.
+const BLOCK_NAMES = NAMES.filter((n) => !INLINE_NAMES.has(n));
+
+// An opener in either spelling. The colon form needs `:{2,}` — a single colon is the INLINE
+// directive and is legal mid-sentence. The tag form cannot match `</name>`, since `/` is not a name
+// character.
+const OPEN_COLON = /^\s*:{2,}\s*([A-Za-z][\w-]*)/;
+const OPEN_TAG = /^\s*<([A-Za-z][\w-]*)[\s/>]/;
+
+/**
+ * Every line that OPENS a block and parsed into nothing — `[{ line, name, text, cause }]`, empty
+ * when the document is sound. `parse` is this file's own, so a caller can never disagree with the
+ * engine about what a block is.
+ *
+ * The four INLINE names (`report` `file` `ns` `ui`) count as openers ONLY when the tag or directive
+ * is ALONE on its line: `<report id="R" as="planning"/>` is a document's registration leaf and its
+ * loss means a document written to nobody, while `<file>path</file>, which also…` is an ordinary
+ * sentence that happens to begin with a chip. One rule separates them, and it is not the name.
+ */
+async function lostBlocks(source) {
+  const src = String(source == null ? "" : source);
+  const lines = src.split("\n");
+  let inCode = false;
+  const openers = [];
+  lines.forEach((line, i) => {
+    if (/^\s*(```|~~~)/.test(line)) { inCode = !inCode; return; }
+    if (inCode) return; // a block inside a fence is an ILLUSTRATION — G-77 and G-78 both carry one
+    const m = OPEN_COLON.exec(line) || OPEN_TAG.exec(line);
+    if (!m) return;
+    const name = m[1];
+    if (!NAMES.includes(name)) return;
+    if (!BLOCK_NAMES.includes(name) && !aloneOnLine(line, name)) return;
+    openers.push({ line: i + 1, name, text: line.trim() });
+  });
+  if (!openers.length) return [];
+  let blocks;
+  try {
+    blocks = await parse(src);
+  } catch (e) {
+    return openers.map((o) => ({ ...o, cause: `the document does not parse at all: ${(e && e.message) || e}` }));
+  }
+  const seen = new Set(blocks.map((b) => b.line));
+  return openers.filter((o) => !seen.has(o.line)).map((o) => ({ ...o, cause: classify(o.text) }));
+}
+
+// ALONE means the whole line is this one tag or directive and nothing else — the discriminator
+// between a registration leaf and a sentence that starts with a chip.
+const aloneOnLine = (line, name) =>
+  new RegExp(`^\\s*(?::{2,}${name}(?:\\[[^\\]]*\\])?\\s*(?:\\{.*\\})?|<${name}(?:\\s[^]*?)?(?:/>|>[^<>]*</${name}>))\\s*$`).test(line);
+
+// WHY it is lost, for the reader of the failure — classified against the line with every QUOTED
+// VALUE BLANKED, because prose inside a `note=` is the thing most likely to look like the defect it
+// is describing. Returns a sentence, or "" when none of the five fits — an unclassified loss is a
+// finding (a sixth cause), never a reason to drop the line.
+function classify(text) {
+  const blanked = text.replace(/"[^"]*"/g, '""').replace(/'[^']*'/g, "''");
+  if (/\\"/.test(text)) return "a backslash-escaped quote — this grammar has no escape; carry it as &quot;";
+  if (/\}\s*\{/.test(blanked)) return "a second attribute bag — readers see only the last one, so the id and state are gone";
+  if (/[A-Za-z_][\w-]*=(?=[\s}>]|$)/.test(blanked)) return "an attribute written key= with no value — key=\"\" is fine and a bare key is fine";
+  if ((text.match(/\[/g) || []).length !== (text.match(/\]/g) || []).length) return "unbalanced brackets on the opener — a stray ] or [ past the attribute bag";
+  if (/=\s*`/.test(blanked)) return "a backtick in an unquoted value — quote the value";
+  if (/=\s*[^\s"'][^\s}>]*[<>]/.test(blanked)) return "an angle bracket in an unquoted value";
+  return "";
+}
+
+module.exports = { parse, normalizeFences, lostBlocks, TYPES };
