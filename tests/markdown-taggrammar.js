@@ -228,3 +228,43 @@ test("the press reaches write.cjs's real door — no appended bag on a tag line"
   assert.strictEqual(out.split("\n")[2], '<claim id="c1" state="met" note="segmentCount >= 2" by="you">');
   assert.ok(!out.includes("{state=met"), "and nothing appended a directive bag to a tag line");
 });
+
+// ── A BARE BAG VALUE CANNOT CARRY FOUR CHARACTERS, AND THE BLOCK DOES NOT DEGRADE — IT VANISHES ──
+// `toDirectiveBag` went bare whenever a value held none of /[\s"'{}]/. Measured 2026-12-13 against
+// the real parser, character by character: a BARE value holding a backtick, `<`, `>` or `=` makes
+// remark-directive fail the WHOLE directive, so `parse` returns zero blocks. Those four plus
+// whitespace, quotes and braces are the entire set.
+//
+// IT BIT FROM BOTH DIRECTIONS THE SAME DAY. A real claim in systemview's RFC-074 carried
+// note="`speechQueue.test.js`" and had been invisible ever since; and freeing `<`/`>` in
+// `toTagAttrs` an hour earlier let the emitter write `note=dev:<device_id>` BARE, which is the same
+// deletion arriving from the opposite side. The settle round-tripped that perfectly, tag → colon →
+// tag, because a fixed-point test never inspects whether the state in the MIDDLE parses.
+test("a value the colon bag would have to quote is quoted — four characters, measured, not guessed", () => {
+  const win = require(WINDOW_PATH);
+  for (const value of ["dev:<device_id>", "count>=2", "`speechQueue.test.js`", "a=b", "x>y"]) {
+    const out = host.tagsToFences(`<claim id="c1" state="met" note="${value}">\nbody\n</claim>\n`);
+    assert.match(out, /note="/, `went bare and would delete the block: ${value}`);
+    assert.ok(out.includes(value), "and the value survives whole");
+    assert.strictEqual(win.tagsToFences(`<claim id="c1" state="met" note="${value}">\nbody\n</claim>\n`), out);
+  }
+});
+
+test("THE TRANSLATED FORM PARSES — the middle of the round trip, which a fixed-point test cannot see", async () => {
+  for (const value of ["dev:<device_id>", "count>=2", "`speechQueue.test.js`", "a=b", "segmentCount >= 2"]) {
+    const blocks = await parse(host.tagsToFences(`<claim id="c1" state="met" note="${value}">\nbody\n</claim>\n`));
+    assert.strictEqual(blocks.length, 1, `the block vanished in the colon form: ${value}`);
+    assert.strictEqual(blocks[0].attrs.note, value, "with its note intact");
+  }
+});
+
+// THE SHAPE THAT DELETES A BLOCK AND LOOKS LIKE NOTHING AT ALL. `verdict=` / `needs=` — a key with
+// an `=` and no value — takes the whole directive down. Found 2026-12-13 across four documents in
+// two other repos, including two unpressable approvals on buAPI's RFC-053 and one invisible
+// objective in his own ARC-001. A bare key with NO `=` is fine, which is what makes the typo so
+// cheap to make and so expensive to have.
+test("an empty attribute value deletes the whole block, and a bare key does not — the difference is one character", async () => {
+  assert.strictEqual((await parse(':::approval{ask="x" verdict=}\nbody\n:::\n')).length, 0, "this is the shape to catch");
+  assert.strictEqual((await parse(':::approval{ask="x" verdict}\nbody\n:::\n')).length, 1, "a bare key is legitimate");
+  assert.strictEqual((await parse(':::approval{ask="x"}\nbody\n:::\n')).length, 1, "and so is leaving it off");
+});
