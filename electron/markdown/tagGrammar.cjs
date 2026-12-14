@@ -372,8 +372,15 @@ const tagsToFences = (source, names) => {
   return normalizeAllFences(out).join("\n");
 };
 
-const DIR_LEAF = /^(\s*)::(?!:)([A-Za-z][\w-]*)(?:\[([^\]]*)\])?\s*(?:\{([^}]*)\})?\s*$/;
-const DIR_OPEN = /^(\s*)(:{3,})([A-Za-z][\w-]*)(?:\[([^\]]*)\])?\s*(?:\{([^}]*)\})?\s*$/;
+// THE BAG IS THE BRACES THAT CLOSE THE LINE, so it is matched GREEDILY TO THE LAST `}` — never
+// `[^}]*`, which stops at the first `}` inside a quoted value and then fails the anchor, leaving the
+// whole line unrecognised. Measured 2026-12-13: a decision in the Stellar-mode plan carried
+// chose="… hooks match {step: <milestone>} regardless …", so `fencesToTags` could not read its own
+// colon form — and the watcher's settle therefore moved that document OUT of tag form on every
+// save. Same `[^}]*` disease the claim readers had; `parseBag` below already tokenizes quoted
+// values correctly, so widening the span is the whole fix.
+const DIR_LEAF = /^(\s*)::(?!:)([A-Za-z][\w-]*)(?:\[([^\]]*)\])?\s*(?:\{(.*)\})?\s*$/;
+const DIR_OPEN = /^(\s*)(:{3,})([A-Za-z][\w-]*)(?:\[([^\]]*)\])?\s*(?:\{(.*)\})?\s*$/;
 const DIR_CLOSE = /^(\s*)(:{3,})\s*$/;
 const BAG_TOKEN = /([#.]?[A-Za-z_][\w:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s}]+)))?/g;
 
