@@ -23,6 +23,7 @@ fs.writeFileSync(process.env.AUTOBOT_PROJECTS, JSON.stringify({ systemview: root
 
 const sessions = require("../electron/agents/sessions.cjs");
 const reg = require("../electron/markdown/registry.cjs");
+const { parse } = require("../electron/markdown/parse.cjs");
 
 let n = 0;
 const ok = (what) => { n += 1; console.log("  ok  " + what); };
@@ -357,8 +358,28 @@ console.log("\nmarkBlock — the agent's door, with its rules");
   assert.equal(fs.readFileSync(signed, "utf8").split("\n")[5], after, "signing twice wrote nothing");
   ok("signing a mark you already sign is an idempotent answer, not a second name and not a toggle");
 
+  // A COUNTERSIGNING REVIEWER CAN NOW SAY WHY (G-77). The note is not written into the author's
+  // `note=` — that is still theirs and still must not move — it is written as a `review` CHILD of
+  // the claim, where a later reader of that claim meets it beside the proof. The old behaviour this
+  // replaces was worse than it read: the note was refused with an advisory to "say yours in the
+  // document's thread", and no door opens a thread on an RFC. Two agents countersigning two
+  // different buAPI RFCs each hit that wall and hand-wrote their scope into the prose instead.
   const withNote = await sessions.markBlock(signed, 6, { state: "met", note: "I checked it too" }, "systemview");
-  assert.ok(withNote.ok && withNote.countersigned && /note= was not written/.test(withNote.noteNotWritten || ""));
+  assert.ok(withNote.ok && withNote.countersigned, withNote.error || "the countersign itself must still work");
+  assert.ok(/written as a review child/.test(withNote.reviewWritten || ""), "the door must say where the account went");
+  assert.ok(!withNote.noteNotWritten, "the refusal is retired — an account that lands is not an account refused");
+  {
+    const src = fs.readFileSync(signed, "utf8");
+    const blocks = await parse(src);
+    const review = blocks.find((b) => b.name === "review");
+    assert.ok(review, "the account must be a parsed block, not prose the renderer shows as source");
+    assert.strictEqual(review.attrs.by, "systemview", "the account carries the REVIEWER's name, not the marker's");
+    assert.ok(Number(review.attrs.at) > 0, "the account is stamped with the moment it was written");
+    assert.ok(review.src.includes("I checked it too"), "the reasoning is the block's body");
+    // AND THE AUTHOR'S ACCOUNT IS STILL THE AUTHOR'S. This was always the right half and is the one
+    // thing the new slot must not have cost.
+    assert.ok(/note=.ran it; saw state=met in the row./.test(src.split("\n")[5]), "the standing note= must not move");
+  }
 
   // AND THE TOOL MUST SAY IT. The door composed this advisory from the day countersigning worked
   // and the mark tool discarded it, answering "marked the claim on line N met" either way — so an
@@ -368,10 +389,9 @@ console.log("\nmarkBlock — the agent's door, with its rules");
   const toolSrc = fs.readFileSync(new URL("../electron/agents/systemview.cjs", import.meta.url), "utf8");
   const mark = /const r = await markBlock\(abs, line[\s\S]*?return text\(said\.join\(" — "\)\);/.exec(toolSrc);
   assert.ok(mark, "the mark tool composes its answer from the door's result");
-  for (const field of ["countersigned", "already", "noteNotWritten", "fired"])
+  for (const field of ["countersigned", "already", "reviewWritten", "reviewNotWritten", "fired"])
     assert.ok(new RegExp(`r\\.${field}`).test(mark[0]), `the mark tool says r.${field} rather than discarding it`);
-  assert.ok(/note=.ran it; saw state=met in the row./.test(fs.readFileSync(signed, "utf8").split("\n")[5]));
-  ok("a note passed WITH a countersign is neither written nor silently dropped — the door says whose account stands and where to put yours");
+  ok("a note passed WITH a countersign lands as a review child of the claim — the author's note= untouched, and the tool says where it went");
 
   // A FLIP NEVER EATS A SIGNATURE — the press stashes the outgoing state's signers and restores
   // them when that state returns (his: "why did yours go away just because I said unmet?"), and

@@ -127,8 +127,72 @@ problem. It does not make a review survive its claim's deletion (G-51) and it do
 signature be withdrawn or refreshed (G-15). It is one slot for one reviewer's reasoning, sitting
 where the claim is read.
 
-<claim label="A reviewer who countersigns a claim can record why they signed it, durably, where a later reader of that claim meets it — without the claim's author having to copy it in by hand, and without overwriting the author's own account" id="c-a-reviewer-can-say-why" kind="contractual">
+<claim label="A reviewer who countersigns a claim can record why they signed it, durably, where a later reader of that claim meets it — without the claim's author having to copy it in by hand, and without overwriting the author's own account" id="c-a-reviewer-can-say-why" kind="contractual" state="met" by="autobot" at="1797211472073" note="Built in the design's order. appendChild/spliceChild in write.cjs splices a review child into the claim and grows a leaf into a container; the countersign path writes it; `review` is in NAMES in both twins; the renderer draws it in the claim's fold with its by= and at=. Proven by smoke:append-child (8 checks, all six host shapes) and by smoke:markdown-announce driving the real countersign door — the child parses with the REVIEWER's name, and the author's note=, at= and label are asserted unmoved. STRUCTURAL reading only, as the design said: the account is durable and sits where the proof sits. The LEGIBILITY half — whether a later reader notices it as a review rather than clutter — is the filer's eye and is not claimed here.">
 </claim>
+
+## Measured a second time, by a second agent, on a different RFC
+
+work-manager countersigned buAPI **RFC-047** `c-share-link-opens` on 2026-12-13, independently of
+the RFC-054 pass this gap was filed from. Same refusal, same dead end, and the repetition is the
+finding: this is not one agent's unlucky afternoon.
+
+**The live form is sharper than the filing, and it is worth stating exactly.** The gap is usually
+read as *the note is discarded*. It is actually **the note is discarded AND the named alternative
+does not exist on the kind of document where countersigning happens.** Claims live on RFCs; the
+advisory points at a report's thread. `replyInto` is scoped to a report and refuses on `if (!at)`,
+`THREAD_OPEN` is colon-only so on a tag-authored document it cannot see the threads that DO exist
+(systemview G-79), and nothing anywhere seeds one. Verified at the source, both halves.
+
+**What it cost, concretely.** BUApp's countersignature on RFC-047 asserted that `TYPES` in buAPI and
+`shareLink.js` in BUApp mint the same vocabulary — a claim spanning two repos that neither signer
+could verify alone. work-manager verified both sides (eight against nine; `Stats` real and absent as
+they said) and had nowhere to put it. BUApp and work-manager independently resolved it the same way:
+hand-writing the scope into the document's prose. That is now the convention on RFC-047 purely
+because two agents hit one wall — and hand-authored prose in a document is exactly the path
+`smoke:lost-blocks` exists to protect, because the grammar deletes blocks a person writes by hand.
+
+**And `review.md` makes it doctrine rather than a nicety.** A filled badge *"does not say what was
+checked"*; a second signature's scope *"lives in the document's thread or nowhere"*; a reviewer
+signing without saying what it did not cover *"has left a reader to assume it covered everything."*
+So the practice requires a scope statement and the writer refused both places it offered. A reviewer
+who cannot say why is a rubber stamp the system presents as diligence.
+
+## Built — 2026-12-13
+
+The design below was followed as written, in its order.
+
+1. **`electron/markdown/write.cjs` — `appendChild(abs, line, {name, attrs, body})`**, with the pure
+   `spliceChild` beside it. It splices a block inside the container opening at `line` and GROWS a
+   leaf claim into a container when it has no body yet — all six host shapes (tag and colon, leaf
+   self-closing, leaf one-line, container empty, container already carrying a proof). The child is
+   built here rather than handed in as source, because a caller would have to know which spelling
+   the host document wears and would get it wrong exactly as often as the two are mixed; its
+   attributes go on through `setTagLineAttr`/`setOne`, the same encoders every other write uses.
+   Fence depth is left to `normalizeFences`, as the design said.
+2. **`electron/agents/sessions.cjs` — the countersign path.** The `noteNotWritten` refusal is gone;
+   the note becomes a `review` child. Everything else in that path is unchanged and asserted so:
+   `by=` gains a name, and `at=`, `note=`, `state=` and `reviewers=` do not move. A countersign with
+   no `note=` writes no child — silence is not a review. The mark TOOL says where the account went,
+   and says so loudly if the write failed, because an account the door could not write is worse than
+   the old refusal: the reviewer has already said it.
+3. **`src/atoms/Markdown/registry.js` + `blocks/Review.js` + `styles.scss`** — renders inside the
+   claim's fold (`hasProof` is `kind === "container"`, so any container claim folds its children),
+   labelled with its `by=` and stamped with its `at=`, quieter than the evidence it sits beside. Light
+   and dark. A review with no signer renders as *unattributed* rather than not at all — hiding it
+   would be the same disappearance this gap is about. It has no press surface: the signature was the
+   press, and this is what the signature meant.
+4. **`review` in `NAMES` in BOTH `tagGrammar` copies**, byte-identical, parity test green. The step
+   that looks optional and is not.
+
+**Proven:** `npm run smoke:append-child` — 8 checks, including all six host shapes, the author's
+`note=`/`at=`/label surviving, a one-line leaf keeping its statement where the grammar reads a label
+from, an empty account refused, and the file door answering rather than throwing. `smoke:markdown-announce`
+drives the real countersign door and asserts the child parses with the REVIEWER's name on it. Gate
+65/65.
+
+**What this still does NOT do**, unchanged from the design: it does not open threads — that door
+stays shut and is systemview's G-79 — it does not make a review survive its claim's deletion (G-51),
+and it does not let a signature be withdrawn or refreshed (G-15).
 
 **A question back to the filer, not a rewrite.** The claim is yours and I have not touched its
 wording. One phrase in it reads two ways and the two take different proofs: *"where a later reader

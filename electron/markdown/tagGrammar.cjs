@@ -45,6 +45,15 @@ const NAMES = [
   "ns", "ui", "file", "diff", "help", "chart", "test", "image", "members", "run", "cmd", "load",
   "topology", "logs", "question", "ask", "thread", "reply", "arc", "rfc", "report", "gap",
   "objective", "cue", "prompt", "credentials", "objectives", "progress", "claim", "claims",
+  // `review` is a COUNTERSIGNING REVIEWER'S ACCOUNT, a child of the claim it signs (G-77). The
+  // badge recorded only THAT someone signed, never WHY — which is the whole value of the second
+  // mind — and the refusal it returned pointed at a document thread no door can open. RFC-075 made
+  // a claim a container that carries its proof, so the reviewer's reasoning is another child of the
+  // same container: durable, in the claim's own fold, and it never touches the author's note=.
+  // A NAME ABSENT FROM THIS LIST DOES NOT TRANSLATE and renders as visible source text, so this is
+  // the step that looks optional and is not.
+  "review",
+
   "approval", "decision", "tasks", "task", "group", "decisions", "commit", "record", "branch",
   "instructions", "step", "walkthrough", "walkstep", "component", "callout", "glance", "details",
   "columns", "col", "tabs", "tab", "carousel", "slide",

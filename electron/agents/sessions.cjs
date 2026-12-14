@@ -2340,6 +2340,36 @@ async function markBlock(absPath, line, { state, note } = {}, by = "") {
       const next = [...signers, me].join("|");
       const w = docWrite.writeAttr(abs, n, { by: next });
       if (!w.ok) return w;
+      // A NOTE PASSED WITH A COUNTERSIGN GETS ITS OWN SLOT (G-77). The standing `note=` is somebody
+      // else's statement of what THEY saw and a countersign never rewrites it — that half was
+      // always right and has not changed. What was wrong is what happened next: the note was
+      // refused, and the reviewer was told to "say yours in the document's thread", a door that
+      // does not open. `replyInto` splices into an EXISTING thread and refuses on `if (!at)`;
+      // nothing anywhere seeds one; and `THREAD_OPEN` is colon-only, so on a tag-form document it
+      // cannot even see the threads that do exist. Measured twice by two agents countersigning two
+      // different buAPI RFCs, each of whom then hand-wrote their scope into the prose because the
+      // instruction was unfollowable — and one of those was a cross-repo claim neither signer could
+      // verify alone, which is precisely what a reviewer's note is for.
+      //
+      // So the account becomes a `review` CHILD of the claim: RFC-075 made a claim a container that
+      // carries its proof, so the reviewer's reasoning sits beside the evidence, in the document,
+      // where a later reader of that claim meets it. The author's note= is untouched, as are at=,
+      // state= and reviewers=.
+      //
+      // A COUNTERSIGN WITH NO note= WRITES NO CHILD. Silence is not a review, and an empty block
+      // would read as one.
+      let account = {};
+      const reasoning = String(note || "").trim();
+      if (reasoning) {
+        const r = docWrite.appendChild(abs, n, {
+          name: "review",
+          attrs: { by: me, at: Date.now() },
+          body: reasoning,
+        });
+        account = r.ok
+          ? { reviewWritten: `your account was written as a review child of the claim — the standing note= is ${signers.join("|")}'s and was not touched` }
+          : { reviewNotWritten: r.error };
+      }
       const a = await announceDocument(abs, { by });
       return {
         ok: true,
@@ -2348,12 +2378,7 @@ async function markBlock(absPath, line, { state, note } = {}, by = "") {
         countersigned: true,
         by: next,
         fired: a.fired || 0,
-        // A NOTE PASSED WITH A COUNTERSIGN IS NOT SILENTLY DROPPED AND NOT WRITTEN EITHER: the
-        // standing note is somebody else's statement of what THEY saw, and there is no second
-        // slot in the grammar. Say so, and name where the account goes instead.
-        ...(String(note || "").trim()
-          ? { noteNotWritten: `note= was not written — the standing note is ${signers.join("|")}'s account and a countersign never rewrites it; say yours in the document's thread` }
-          : {}),
+        ...account,
       };
     }
     if (!String(note || "").trim())

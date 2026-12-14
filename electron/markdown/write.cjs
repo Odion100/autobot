@@ -240,4 +240,167 @@ function attrsOf(row) {
   return out;
 }
 
-module.exports = { writeAtomic, setAttr, writeAttr, sanitizeValue, attrsOf };
+
+// ── APPEND A BLOCK INSIDE THE CONTAINER THAT OPENS AT THIS LINE ────────────────────────────────
+//
+// THE SECOND SLOT (G-77). `setAttr` can only change what a line already says, and some accounts are
+// not an attribute: a countersigning reviewer's reasoning is a paragraph, the author's `note=` is
+// somebody else's statement, and a countersign must never rewrite it. There was no second slot in
+// the grammar, so the mark door refused the note and told the reviewer to "say yours in the
+// document's thread" — a door that DOES NOT OPEN. `replyInto` (systemview api/reports.js) splices
+// into an existing thread and refuses on `if (!at)`; `Comments()` saves a sidecar; nothing anywhere
+// seeds a thread, and `THREAD_OPEN` is colon-only so on a tag-form document it cannot even see the
+// threads that DO exist. Measured twice, independently, by two agents countersigning two different
+// RFCs — buAPI RFC-054 and RFC-047 — each of whom then hand-wrote their scope into the prose,
+// because the instruction they were given was unfollowable. One of those was a cross-repo claim
+// neither signer could verify alone, which is exactly what a reviewer's note is for.
+//
+// RFC-075 MADE A CLAIM A CONTAINER THAT CARRIES ITS PROOF, so the slot already exists in shape: a
+// reviewer's account is another child of the same container, sitting where the evidence sits.
+//
+// THE CHILD IS BUILT HERE, NOT BY THE CALLER, and that is deliberate — a caller handing in raw
+// source would have to know whether the host document is tag-form or colon-form, and would get it
+// wrong exactly as often as the two spellings are mixed. The attributes go on through
+// `setTagLineAttr`/`setOne`, the same encoders every other write uses, so a quote in a reviewer's
+// reasoning is sanitized by the one rule rather than a second one invented here.
+//
+// FENCE DEPTH IS NOT COMPUTED HERE. `normalizeFences` already derives every container's fence from
+// its children (children + 1, min 3) over the whole document, so growing `::claim` to `::::claim`
+// is ITS job. A second implementation of that rule is how the two writers drifted the first time.
+const COLON_HEAD = /^(\s*)(:{2,})\s*([A-Za-z][\w-]*)/;
+
+/**
+ * Splice `child` inside the block opening on `line` (1-based), growing a LEAF into a container when
+ * it has no body yet. `child` is `{ name, attrs, body }` — never source. Pure; returns
+ * `{ text, grown, at }` or `{ error }`.
+ */
+function spliceChild(source, line, child) {
+  const lines = String(source == null ? "" : source).split("\n");
+  const i = Number(line) - 1;
+  if (i < 0 || i >= lines.length) return { error: `line ${line} is outside the document` };
+  const name = String((child && child.name) || "").trim();
+  if (!/^[A-Za-z][\w-]*$/.test(name)) return { error: "a child block needs a name" };
+  const bodyText = String((child && child.body) || "").replace(/\s+$/, "");
+  if (!bodyText.trim()) return { error: "a child block with no body says nothing — nothing written" };
+  const bodyLines = bodyText.split("\n");
+  const row = lines[i];
+
+  // TAG SPELLING — canonical since 2026-12-12, so it is tried first.
+  const op = require("./tagGrammar.cjs").tagLineAttrs(row) == null ? null : row.match(/^(\s*)<([A-Za-z][\w-]*)/);
+  if (op) {
+    const indent = op[1];
+    const host = op[2];
+    const selfClose = /\/>\s*$/.test(row);
+    const oneLine = new RegExp(`</${host}>\\s*$`).test(row);
+    let at;
+    if (selfClose || oneLine) {
+      // A LEAF GROWN INTO A CONTAINER. `<claim …/>` becomes `<claim …>`; a one-line
+      // `<claim …>statement</claim>` keeps its statement on the opener, which is where the tag
+      // grammar reads a trailing label from.
+      const open = selfClose
+        ? row.replace(/\s*\/>\s*$/, ">")
+        : row.replace(new RegExp(`\\s*</${host}>\\s*$`), "");
+      lines.splice(i, 1, open, `${indent}<${name}>`, ...bodyLines, `${indent}</${name}>`, `${indent}</${host}>`);
+      at = i + 2;
+    } else {
+      const close = tagCloserOf(lines, i, host);
+      if (close < 0) return { error: `<${host}> on line ${line} is never closed` };
+      lines.splice(close, 0, `${indent}<${name}>`, ...bodyLines, `${indent}</${name}>`);
+      at = close + 1;
+    }
+    let text = lines.join("\n");
+    text = applyChildAttrs(text, at, child && child.attrs);
+    return { text, grown: selfClose || oneLine, at };
+  }
+
+  const colon = row.match(COLON_HEAD);
+  if (colon) {
+    const indent = colon[1];
+    let at;
+    let grown = false;
+    if (colon[2].length === 2) {
+      // A LEAF — `::claim[…]{…}` has no body to splice into, so it is grown. Three colons here and
+      // normalizeFences widens it to whatever its children actually need.
+      lines.splice(i, 1, row.replace(/^(\s*):{2}/, "$1:::"), `${indent}:::${name}`, ...bodyLines, `${indent}:::`, `${indent}:::`);
+      at = i + 2;
+      grown = true;
+    } else {
+      const close = colonCloserOf(lines, i);
+      if (close < 0) return { error: `the container on line ${line} is never closed` };
+      lines.splice(close, 0, `${indent}:::${name}`, ...bodyLines, `${indent}:::`);
+      at = close + 1;
+    }
+    let text = applyChildAttrs(lines.join("\n"), at, child && child.attrs);
+    return { text: require("./parse.cjs").normalizeFences(text), grown, at };
+  }
+  return { error: `line ${line} opens no block to append to` };
+}
+
+// The attributes go on through the ONE writer, whichever spelling the child was emitted in, so the
+// quoting and sanitizing rules cannot differ from every other write in this file.
+function applyChildAttrs(text, at, attrs) {
+  const pairs = Object.entries(attrs || {}).filter(([, v]) => v != null && String(v) !== "");
+  if (!pairs.length) return text;
+  const next = setAttr(text, at, Object.fromEntries(pairs));
+  return next == null ? text : next;
+}
+
+// WHERE A TAG CONTAINER CLOSES — nesting-aware, because a claim's body holds blocks of its own, and
+// fence-aware, because a documented example is not structure.
+function tagCloserOf(lines, from, name) {
+  const open = new RegExp(`^\\s*<${name}(?=[\\s/>])`);
+  const shut = new RegExp(`^\\s*</${name}>\\s*$`);
+  const oneLine = new RegExp(`</${name}>\\s*$`);
+  let depth = 0;
+  let inCode = false;
+  for (let n = from; n < lines.length; n += 1) {
+    if (/^\s*(```|~~~)/.test(lines[n])) { inCode = !inCode; continue; }
+    if (inCode) continue;
+    if (shut.test(lines[n])) {
+      depth -= 1;
+      if (depth === 0) return n;
+      continue;
+    }
+    if (open.test(lines[n]) && !/\/>\s*$/.test(lines[n]) && !oneLine.test(lines[n])) depth += 1;
+  }
+  return -1;
+}
+
+// The colon twin — the same walk `normalizeFences` makes, for the same reason.
+function colonCloserOf(lines, from) {
+  let depth = 0;
+  let inCode = false;
+  for (let n = from; n < lines.length; n += 1) {
+    if (/^\s*(```|~~~)/.test(lines[n])) { inCode = !inCode; continue; }
+    if (inCode) continue;
+    if (/^\s*:{3,}\s*[A-Za-z]/.test(lines[n])) { depth += 1; continue; }
+    if (/^\s*:{3,}\s*$/.test(lines[n])) {
+      depth -= 1;
+      if (depth === 0) return n;
+    }
+  }
+  return -1;
+}
+
+/**
+ * The FILE door for `spliceChild` — read, splice, write atomically. `{ ok, changed, grown, at }`.
+ */
+function appendChild(absPath, line, child) {
+  let text;
+  try {
+    text = fs.readFileSync(absPath, "utf8");
+  } catch {
+    return { ok: false, error: `cannot read ${absPath}` };
+  }
+  const next = spliceChild(text, line, child);
+  if (next.error) return { ok: false, error: next.error };
+  if (next.text === text) return { ok: true, changed: false };
+  try {
+    writeAtomic(absPath, next.text);
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e) };
+  }
+  return { ok: true, changed: true, grown: !!next.grown, at: next.at };
+}
+
+module.exports = { writeAtomic, setAttr, writeAttr, sanitizeValue, attrsOf, spliceChild, appendChild };

@@ -1176,14 +1176,20 @@ function toolsFor(identity = {}) {
             if (!r || !r.ok) return text(`not marked: ${(r && r.error) || "no answer"}`);
             // EVERYTHING THE DOOR SAID, not just that it answered. markBlock composes three things
             // this line used to discard, and each one is a case where the caller believes something
-            // that did not happen: a COUNTERSIGN does not write your note (the standing note is the
-            // first signer's account), a RE-SIGN writes nothing at all, and both used to come back
-            // as "marked the claim on line N met". An agent that trusts the success string believes
+            // that did not happen: a COUNTERSIGN does not write your note into the author's note=
+            // (that is theirs), a RE-SIGN writes nothing at all, and both used to come back as
+            // "marked the claim on line N met". An agent that trusts the success string believes
             // its account landed. Measured 2026-11-09 by manager, countersigning RFC-078.
+            //
+            // A COUNTERSIGNER'S ACCOUNT NOW LANDS SOMEWHERE (G-77) — a `review` child of the claim —
+            // so the line that used to say "not written, put it in a thread" says WHERE IT WENT. The
+            // failure case is reported too: an account the door could not write is the one thing
+            // worse than the old refusal, because the reviewer has already said it.
             const said = [`marked the ${r.marked} on line ${line} ${r.state}`];
             if (r.countersigned) said.push(`countersigned — by= is now ${r.by}`);
             if (r.already) said.push(r.already);
-            if (r.noteNotWritten) said.push(r.noteNotWritten);
+            if (r.reviewWritten) said.push(r.reviewWritten);
+            if (r.reviewNotWritten) said.push(`your account was NOT written: ${r.reviewNotWritten}`);
             if (r.fired) said.push("announced to the document's audience");
             return text(said.join(" — "));
           } catch (e) { return fail(e); }
