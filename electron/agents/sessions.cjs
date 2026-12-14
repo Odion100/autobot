@@ -66,6 +66,15 @@ function repoHolding(branch, cwd) {
 
 const sessions = new Map(); // key -> session record
 
+// WHEN HE LAST SAID ANYTHING, ANYWHERE. Stamped in fireHooks at the one moment that can know it (a
+// turn beginning with `turnFromHook` false) and read back as the ambient `humanQuietMin`.
+//
+// 0 MEANS "NOT SINCE THIS SHELL STARTED", and that is reported as unknown rather than as an eternity
+// of absence: a shell that just booted has observed no message, which is not the same claim as "he
+// has been gone forever" — and a hook asking `{humanQuietMin: {gte: 45}}` must not fire on a fresh
+// boot. Same omission rule the compaction distances keep, and for the same reason.
+let lastHumanAt = 0;
+
 // THE LAST QUOTA REPORT the API gave anyone — {status, type, resetsAt(sec)} — cached so ambient
 // stamping (fireHooks) can say what the account can afford. Absent until a limit event arrives;
 // the API only speaks at limit moments, and inventing a number would be worse than saying nothing.
@@ -918,6 +927,18 @@ function fireHooks(s, event) {
     if (!s.turnActive) {
       s.turnFromHook = s.nextTurnFromHook === true;
       s.nextTurnFromHook = false;
+      // THE HUMAN'S CLOCK, AND IT IS THE ONLY MOMENT THAT KNOWS. A turn starting with
+      // `turnFromHook` false is a turn HE started — every mechanism that pushes onto a session's
+      // input (a hook pointer, a nudge, a document delivery, the compaction valve) sets
+      // `nextTurnFromHook` first, precisely so the harness can tell "nobody sent this one" from a
+      // real message. So the discriminator already existed; this is the stamp it was missing.
+      //
+      // MODULE-LEVEL, NOT PER-SESSION, because the question is "is he at the keyboard" and that is
+      // not a fact about any one session. A session he has not touched in three hours may be one he
+      // parked deliberately while talking to another agent — `quietMin` on that session says
+      // nothing about whether he is here. One clock across every session is the only thing that
+      // answers it.
+      if (!s.turnFromHook) lastHumanAt = Date.now();
     }
     s.turnActive = true;
     if (s.turnEndTimer) { clearTimeout(s.turnEndTimer); s.turnEndTimer = null; }
@@ -955,9 +976,29 @@ function fireHooks(s, event) {
     s.turnActive || s.toolsInFlight > 0 || !s.quietSince
       ? 0
       : Math.floor((Date.now() - s.quietSince) / 60000);
+  // HIS PRESENCE, AND HOW MUCH WORK IS RUNNING WITHOUT HIM — the pair, because neither one means
+  // anything alone. His design, 2026-12-14: work-manager should wake when he walks away WHILE agents
+  // are still working, and what it does on waking is ARM its supervision hooks and stay up managing
+  // — *"he wakes up and then he arms his hooks that makes him watch the work. And then he's up from
+  // then on."* The hooks are off while he is here because he can see an abandoned run himself.
+  //
+  // FIELDS, NOT AN EVENT, because absence has no edge: nothing happens at the moment he stops, so
+  // there is nothing to fire on. The idle tick is already the heartbeat that notices. Pair these
+  // with `rate: "once-per-rise"` and the arming happens once per absence and re-arms when he comes
+  // back, which is the edge family doing exactly what it was built for.
+  //
+  // `agentsWorking` COUNTS EVERY SESSION BUT THIS ONE'S OWN TURN HONESTLY — a session is working if
+  // it has a turn in flight or tools outstanding, which is the same pair `armIdle` and
+  // `flushTurnEndHooks` both read. Counted live rather than tracked, so nothing can drift.
+  const humanQuiet = lastHumanAt ? Math.floor((Date.now() - lastHumanAt) / 60000) : null;
+  let working = 0;
+  for (const other of sessions.values()) if (other.turnActive || other.toolsInFlight > 0) working += 1;
+
   const ev = {
     ...event,
     ...(event.quietMin == null ? { quietMin: quiet } : {}),
+    ...(humanQuiet == null ? {} : { humanQuietMin: humanQuiet }),
+    agentsWorking: working,
     ...(win && s.lastCtxSnapshot ? { ctxPct: Math.round((s.lastCtxSnapshot / win) * 100) } : {}),
     ...(lastQuota
       ? {

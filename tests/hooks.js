@@ -374,6 +374,52 @@ try {
         eq("the feed receipt names the job as the target", receipt && receipt.to, `job:${JOB}`);
       }
 
+      // -----------------------------------------------------------------------------------------
+      // HIS PRESENCE AS A HOOK CONDITION (his ask 2026-12-14). Work-manager should wake when he
+      // walks away WHILE agents are still working, and on waking arm its own supervision hooks —
+      // *"he wakes up and then he arms his hooks that makes him watch the work."* The arming is
+      // work-manager's own skill or job; what the harness owes is the MOMENT, and the moment is a
+      // pair of ambient fields rather than an event, because absence has no edge to fire on.
+      console.log("\nhe walked away while work is running — the pair, and the fresh-boot omission");
+      {
+        const sessions = require("../electron/agents/sessions.cjs");
+        const WHOOK = "smoke-watch-the-work";
+        hooks.save({ name: WHOOK, on: "idle", when: { humanQuietMin: { gte: 45 }, agentsWorking: { gte: 1 } },
+                     do: "skill:take-the-watch", rate: "once-per-rise", author: "agent:smoke", note: "throwaway" });
+
+        const fire = (ev) => hooks.fire(ev, { carries: [WHOOK], fired: new Map(), cleared: new Map(), turn: 1 }).length;
+        ok("he is gone and work is running — it fires",
+          fire({ kind: "idle", quietMin: 9, humanQuietMin: 60, agentsWorking: 2 }) === 1);
+        ok("he is gone and NOTHING is running — it does not, because there is no work to watch",
+          fire({ kind: "idle", quietMin: 9, humanQuietMin: 60, agentsWorking: 0 }) === 0);
+        ok("he is HERE and work is running — it does not; he can see an abandoned run himself",
+          fire({ kind: "idle", quietMin: 9, humanQuietMin: 2, agentsWorking: 2 }) === 0);
+
+        // THE OMISSION IS THE LOAD-BEARING ONE. A shell that just booted has observed no message
+        // from him, which is NOT the claim "he has been gone forever" — and the matcher's
+        // Number(undefined) must not satisfy a gte. Absent, never 0, never null.
+        ok("a shell that has never seen him speak does NOT read as a long absence",
+          fire({ kind: "idle", quietMin: 9, agentsWorking: 2 }) === 0);
+
+        // AND THE FIELDS REALLY REACH THE MATCHER FROM THE REAL CHOKE POINT, not just from a
+        // hand-built event — the markBroughtIn lesson: a field stamped nowhere tests green forever.
+        const s2 = {
+          key: "smoke:human-idle", sessionId: "smoke", projectCode: "smoke", cwd: process.cwd(), model: "",
+          events: [], subs: new Set(), toolsInFlight: 0, sent: [],
+          hooksFired: new Map(), pendingHooks: new Map(), runsDone: new Map(),
+          turnSeq: 0, turnActive: false, turnEndTimer: null, carriesHooks: [],
+        };
+        s2.input = { push() {} };
+        let stamped = null;
+        const realFire = hooks.fire;
+        hooks.fire = (ev, ctx) => { stamped = ev; return realFire(ev, ctx); };
+        try { sessions.fireHooks(s2, { kind: "idle", quietMin: 9 }); } finally { hooks.fire = realFire; }
+        ok("agentsWorking is stamped on every event, counted live", stamped && typeof stamped.agentsWorking === "number");
+        ok("and humanQuietMin is ABSENT until he has spoken this shell", stamped && !("humanQuietMin" in stamped));
+
+        try { hooks.remove(WHOOK); } catch {}
+      }
+
       console.log("\na skill hook is untouched by any of it");
       const skillHit = hooks.fire({ kind: "usage", pct: 90 }, { carries: [HOOK2], fired: new Map(), cleared: new Map(), turn: 1 });
       ok("no job verdict is attached to one", skillHit.length === 1 && !("given" in skillHit[0]) && !("job" in skillHit[0]));

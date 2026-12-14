@@ -162,6 +162,8 @@ const AMBIENT = [
   { name: "quotaStatus", what: "last account quota status the API reported (e.g. rejected) — absent until one arrives" },
   { name: "quotaType", what: "which limit that report named — five_hour | weekly — absent until one arrives" },
   { name: "quotaResetsInMin", what: "minutes until that limit resets, at fire time — absent until one arrives" },
+  { name: "humanQuietMin", what: "minutes since the HUMAN last said anything, in ANY session — a global clock, not this session's. `quietMin` answers \"am I free\"; this answers \"is he here\", which no single session can know: one he has not touched in hours may be one he parked while talking to someone else. ABSENT until he has spoken once this shell, so a fresh boot never reads as a long absence" },
+  { name: "agentsWorking", what: "how many sessions have a turn in flight or tools outstanding right now, counted live. Pair it with humanQuietMin: {humanQuietMin:{gte:45}, agentsWorking:{gte:1}} is \"he walked away and work is still running\" — the moment to take over watching it. With `rate: once-per-rise` that fires once per absence and re-arms when he comes back" },
 ];
 
 // ---------------------------------------------------------------------------------------------
