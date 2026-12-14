@@ -186,6 +186,55 @@ console.log("\nauto-compaction on the usage event — distances only, and the om
   ok("autoCompactionFields: distances for the when-clause, no vague boolean, absent when dead");
 }
 
+// ── 4b · ONE CROSSING, ONE /compact (G-81) ─────────────────────────────────────────────────────
+// `fireCompaction` pushes a bare `/compact` onto the input queue, which compacts AT THE YIELD. Every
+// usage reading between the push and the yield still carries the OLD high pct — so `softAt` was
+// re-stamped, `evaluate` saw hard again, and it armed and fired for the SAME crossing. Measured
+// 2026-12-14 over the whole of agents.log: 40 double-fires out of 168 (24%), arriving in STORMS
+// rather than pairs — buAPI fired thirteen times in five minutes on 2026-12-06.
+console.log("\none crossing, one /compact — the valve does not re-arm on a push already in flight");
+{
+  const s = compaction.normalizeSettings({ on: true, softPct: 60, hardPct: 70, countdownSec: 10, snoozeSec: 10 });
+  const now = 1000000;
+
+  // THE EXACT SEQUENCE THAT FIRED TWICE: over the hard line, a push 19 seconds ago, pct unmoved
+  // because the turn has not yielded yet.
+  const held = compaction.evaluate({ pct: 72, now, settings: s, countdown: null, snoozeUntil: 0, passReady: true, firedAt: now - 19000 });
+  assert.equal(held.kind, "hold", "a second push for one crossing is held, not fired");
+  assert.equal(held.reason, "compacting", "and the reason says what it is waiting for");
+  ok("the hard valve holds while its own /compact is still in flight");
+
+  // AND IT HOLDS THE SOFT PATH TOO, for the same reason and with the same word.
+  assert.equal(
+    compaction.evaluate({ pct: 64, now, settings: s, countdown: null, snoozeUntil: 0, passReady: true, firedAt: now - 5000 }).reason,
+    "compacting",
+  );
+  ok("...and so does the soft path");
+
+  // THE BACKSTOP. A push that never landed must not disarm the valve forever — a session that
+  // genuinely cannot compact has to keep trying, which is why this is a timeout and not a latch.
+  assert.equal(
+    compaction.evaluate({ pct: 72, now, settings: s, countdown: null, snoozeUntil: 0, passReady: true, firedAt: now - 121000 }).kind,
+    "start-hard",
+    "a stale push expires and the valve comes back",
+  );
+  ok("a lost push expires rather than disarming the valve");
+
+  // NOTHING IN FLIGHT CHANGES NOTHING — the whole point is that the ordinary path is untouched.
+  assert.equal(compaction.evaluate({ pct: 72, now, settings: s, countdown: null, snoozeUntil: 0, passReady: true, firedAt: 0 }).kind, "start-hard");
+  assert.equal(compaction.evaluate({ pct: 64, now, settings: s, countdown: null, snoozeUntil: 0, passReady: true, firedAt: 0 }).kind, "start-soft");
+  assert.equal(compaction.evaluate({ pct: 50, now, settings: s, countdown: null, snoozeUntil: 0, passReady: true, firedAt: 0 }).kind, "none");
+  ok("with nothing in flight every verdict is exactly what it was");
+
+  // A countdown left ticking when a push goes out is stale — clear it rather than letting it fire
+  // a second time at zero.
+  assert.equal(
+    compaction.evaluate({ pct: 72, now, settings: s, countdown: { hard: true }, snoozeUntil: 0, passReady: true, firedAt: now - 1000 }).kind,
+    "clear",
+  );
+  ok("a countdown still running when a push is in flight is cleared, not fired again");
+}
+
 // ── 5 · THE POINTER LANDS AT EACH AGENT'S OWN LINE, END TO END ────────────────────────────────
 // `resolveFor` being right is not the claim he asked about — the claim is that an agent on a LOWER
 // setting meets the maintenance pointer EARLIER than everyone else, which only holds if the hook's

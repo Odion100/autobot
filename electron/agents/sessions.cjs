@@ -1208,6 +1208,9 @@ function maybeCompact(s, pct) {
     pct, now: Date.now(), settings,
     countdown: ctl.countdown, snoozeUntil: ctl.snoozeUntil,
     passReady: passReadyFor(s),
+    // THE FIELD THAT WAS WRITTEN AND NEVER READ (G-81). Without it every reading between the push
+    // and the yield re-armed the valve on the same crossing — 40 double-fires out of 168, in storms.
+    firedAt: ctl.firedAt,
   });
   if (verdict.kind === "start-soft") startCountdown(s, false, pct);
   else if (verdict.kind === "start-hard") startCountdown(s, true, pct);
@@ -1220,6 +1223,8 @@ function maybeCompact(s, pct) {
   // because the maintenance pass has not closed since the crossing or a stop is still snoozed.
   // Logged ONCE per reason while it holds (the reading repeats every usage event), and cleared when
   // fill drops back under soft, so a re-crossing says so again.
+  // `compacting` is a hold like any other and is logged the same once-per-reason way — but it is the
+  // one hold that is GOOD NEWS, so the line says what it is waiting for rather than what is wrong.
   else if (verdict.kind === "hold" && ctl.heldFor !== verdict.reason) {
     ctl.heldFor = verdict.reason;
     logLife(s, `compaction held at ${pct}%: ${verdict.reason}`);
@@ -2857,6 +2862,11 @@ async function pump(s) {
         // completely: this is the moment an agent holds a summary instead of the reasoning, which
         // is the whole reason to point it at retrieval. (Its twin, `compaction.before`, will be a
         // different event emitted where the harness HOLDS the trigger — not a flag on this one.)
+        // THE PUSH HAS LANDED, so the valve stops waiting on it (G-81). Cleared HERE and not on a
+        // timer because this is the only moment that actually knows: `compaction.after` is the
+        // SDK's receipt that the compaction already happened. The timeout in `evaluate` is a
+        // backstop for a push that never arrives, never the mechanism.
+        if (s.compactionCtl) s.compactionCtl.firedAt = 0;
         emit(s, {
           kind: "compaction.after",
           trigger: cm.trigger,

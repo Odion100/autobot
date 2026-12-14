@@ -103,9 +103,33 @@ function writeSettings(patch = {}) {
 // Verdicts: "start-soft" (arm a stoppable countdown) · "start-hard" (arm the forced valve) ·
 // "hold" (conditions not yet met — snoozed, or pass not done) · "clear" (drop a countdown that no
 // longer applies, e.g. fill fell back under soft) · "none" (leave everything as it is).
-function evaluate({ pct, now = 0, settings, countdown = null, snoozeUntil = 0, passReady = false } = {}) {
+// HOW LONG A PUSHED `/compact` IS ALLOWED TO BE IN FLIGHT before the valve stops waiting on it. A
+// BACKSTOP, never the mechanism: `compaction.after` clears the flag the moment the real thing lands,
+// so this only matters when the push was dropped or the turn never yielded — and then the valve must
+// come back rather than stay disarmed forever by one lost message.
+const IN_FLIGHT_MS = 120000;
+
+function evaluate({ pct, now = 0, settings, countdown = null, snoozeUntil = 0, passReady = false, firedAt = 0 } = {}) {
   const s = normalizeSettings(settings);
   if (!s.on || pct == null) return { kind: countdown ? "clear" : "none", reason: pct == null ? "no-reading" : "off" };
+
+  // A COMPACTION ALREADY IN FLIGHT HOLDS EVERYTHING, THE VALVE INCLUDED — and this is the one
+  // condition the valve may be held by, because it is not a question about whether a compaction is
+  // WARRANTED. It is already happening.
+  //
+  // `fireCompaction` pushes a bare `/compact` onto the input queue, which compacts AT THE YIELD. Every
+  // usage reading between the push and the yield still carries the OLD, high pct — so `softAt` was
+  // re-stamped, this function saw `pct >= hardPct` again, and it armed and fired for the SAME
+  // crossing. A second push does not make the first more likely to land; it queues a second
+  // compaction, and the worst case is one landing on the fresh summary the first just produced,
+  // destroying the reasoning compaction exists to preserve.
+  //
+  // MEASURED 2026-12-14 over the whole of agents.log: 40 double-fires out of 168 fires — 24% — and
+  // they arrive in STORMS rather than pairs, which is what says feedback loop rather than race.
+  // buAPI fired THIRTEEN times in five minutes on 2026-12-06; BUApp's pair today was the hard valve
+  // firing twice 19 seconds apart. `ctl.firedAt` already recorded the moment and was declared with a
+  // comment naming this exact purpose — written in one place, read in none. This reads it.
+  if (firedAt && now - firedAt < IN_FLIGHT_MS) return { kind: countdown ? "clear" : "hold", reason: "compacting" };
 
   // HARD FIRST, and it ignores snooze and the gate entirely — that is what makes it the valve. If a
   // soft countdown is already ticking when fill reaches hard, it is replaced by the forced one so
