@@ -41,6 +41,15 @@ const DEFAULTS = Object.freeze({
   hardPct: 85,
   countdownSec: 15,
   snoozeSec: 70,
+  // HOW EARLY THE NOTICE SHOWS, in points before the soft line. His ask 2026-12-14: *"maybe I can
+  // control when it shows."* It was a literal `10` in the window — my policy wearing a setting's
+  // clothes, in the one surface whose whole job is to tell him the truth about this.
+  //
+  // ONE NUMBER COVERS THE WHOLE RANGE, including both ends: 0 shows the bar only once compaction is
+  // actually due, and a number at or past the soft line shows it from the moment there is a reading.
+  // So "different options for when it pops up" is this, rather than a list of named modes nobody can
+  // compose.
+  noticeFromPct: 10,
 });
 
 const clampInt = (v, lo, hi, fallback) => {
@@ -66,6 +75,9 @@ function normalizeSettings(raw) {
     countdownSec: clampInt(r.countdownSec, 1, 600, DEFAULTS.countdownSec),
     // 0 is legitimate and means "stop does not defer, it just cancels this one countdown".
     snoozeSec: clampInt(r.snoozeSec, 0, 24 * 3600, DEFAULTS.snoozeSec),
+    // 0 IS LEGITIMATE HERE TOO and means "only tell me when it is actually due". Capped at 100 so
+    // "always show it" is sayable rather than needing a magic flag.
+    noticeFromPct: clampInt(r.noticeFromPct, 0, 100, DEFAULTS.noticeFromPct),
   };
 }
 

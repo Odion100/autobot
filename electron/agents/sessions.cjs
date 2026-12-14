@@ -1280,6 +1280,10 @@ function autoCompactionFields(pct, cst) {
     autoCompactOn: !!cst.on,
     autoCompactSoftPct: cst.softPct,
     autoCompactHardPct: cst.hardPct,
+    // RIDES WITH THE THRESHOLDS, for the same reason they do: the window must never carry a copy of
+    // a setting, and "how early does the notice show" is a setting like any other. It was a literal
+    // in the window until he asked to control it.
+    autoCompactNoticeFromPct: cst.noticeFromPct,
   };
   if (pct != null && cst.on) {
     f.pctToAutoCompact = cst.softPct - pct; // points left before the soft line; 0 or negative = at/past it
