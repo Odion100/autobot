@@ -62,14 +62,11 @@ const ROOTS = [
 // Known, understood, and left alone — each with the cause that keeps it here. Remove a line when
 // its document is repaired; the test will tell you to.
 const BASELINE = new Map([
-  // ANOTHER PROJECT'S DOCUMENTS ARE NOT MINE TO EDIT. These three carry `::gap-claim`, a block name
-  // nothing implements — it parses and no surface renders, counts or marks it — so their claims are
-  // invisible to every claim surface. Found 2026-12-13 when the detector learned to see invented
-  // names; autobot's own two (G-78) were repaired the same hour. buAPI has been told. The entries
-  // come off this list the day they repair them, and the test below will say so.
-  ["PINNED_ENTRIES_ARE_DROPPED_BY_THE_NEAR_LIMIT.md", "buAPI's: ::gap-claim, a name nothing implements"],
-  ["PRODUCTION_DISABLES_ALL_OUTBOUND_TLS_VERIFICATION.md", "buAPI's: ::gap-claim, a name nothing implements"],
-  ["PRODUCTION_RUNS_ON_AN_UNSUPERVISED_DEV_WATCHER.md", "buAPI's: ::gap-claim, a name nothing implements"],
+  // EMPTY, AND IT GOT HERE THE RIGHT WAY. Three buAPI gap documents carried `::gap-claim` — a block
+  // name nothing implements, so their claims were invisible to every claim surface. They were
+  // repaired in buAPI (cc5a79e, d931c1d) and the detector did exactly what the note above promised:
+  // it went RED with the instruction to remove them. Removed 2026-12-13. A baseline that rots
+  // towards zero by failing is the only kind worth keeping.
 ]);
 
 const files = [];
