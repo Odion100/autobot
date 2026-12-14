@@ -3375,7 +3375,7 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
   // The JOB run this session is inside, held under whatever is current — see runSlots.cjs for the
   // bug that made a second slot necessary.
   s.jobRun = null; // { job, runId }
-  const worklistServer = worklist.serverFor((items, source) => {
+  const worklistServer = worklist.serverFor((items, source, brief) => {
     if (source) {
       // ─── A `lane:` SOURCE IS A PROMISE THAT A BRANCH EXISTS, and now it is checked ───────────
       //
@@ -3493,7 +3493,12 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
       // carrying this and there must never be one. writeRun stamps it only at the run's BIRTH, so
       // a lane's later list writes — possibly landing in a turn the human did start — cannot
       // relabel the provenance of the run.
-      worklist.writeRun(s.currentRun.id, s.worklistOwner, items, source, { selfDirected: s.turnFromHook === true });
+      // THE BRIEF IS THE AGENT'S OWN WHY, and it reaches writeRun by the same door a manager's
+      // does — one storage, one reader, no second concept. `save` merges the existing brief before
+      // the patch and writeRun only spreads a non-empty one, so this is write-once-and-preserved:
+      // the repeated `set` calls a procedure makes as it advances cannot wipe the reason it opened
+      // with, and passing a new one deliberately replaces it.
+      worklist.writeRun(s.currentRun.id, s.worklistOwner, items, source, { selfDirected: s.turnFromHook === true, brief });
       // the repo resolved at the lane verify lands the moment the record exists — synchronous,
       // because a stamp scheduled for "later" raced the very first read of the row
       if (s.pendingLaneRepo && String(source).startsWith("lane:")) {

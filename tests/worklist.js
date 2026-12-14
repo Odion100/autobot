@@ -381,8 +381,20 @@ const bad = (n) => { console.error(`\n  FAILED  ${n}\n`); process.exitCode = 1; 
   const keys = Object.keys(setTool.inputSchema || {});
   assert.ok(!keys.includes("selfDirected"),
     "there is NO selfDirected parameter — a field an agent sets about its own provenance is testimony");
-  assert.deepEqual(keys.sort(), ["items", "source"], "exactly two parameters, no third door");
-  ok("`set` takes items and source and nothing else — provenance is not settable at all");
+  // THE ALLOWLIST IS NAMED, AND `brief` IS ON IT BY ARGUMENT RATHER THAN BY WIDENING. The guard
+  // above is the real one and it is untouched: `selfDirected` is a claim about WHO STARTED the
+  // work, a fact the harness observes, and an agent that could assert it would be testifying about
+  // its own provenance.
+  //
+  // A BRIEF IS NOT THAT. It is what the agent understood it was asked for — intent, which is the one
+  // thing only the agent can supply, and which a manager already supplies from the other side when
+  // it assigns work. Nothing reads it as evidence of anything; it is prose handed to whoever opens
+  // the run next, including the agent itself on the far side of a compaction.
+  //
+  // So the list is an allowlist with a reason per entry, not a count. A fourth key still needs an
+  // argument made for it here before it can exist.
+  assert.deepEqual(keys.sort(), ["brief", "items", "source"], "items, source, brief — and no fourth door");
+  ok("`set` takes items, source and the agent's own brief — provenance is still not settable at all");
 
   // AN EXTRA KEY REACHES NOTHING. A handler that forwards whatever it was handed is the same
   // failure as a parameter, one layer deeper.
@@ -1233,6 +1245,56 @@ await sessions.kill(s.key, { forget: false }).catch(() => sessions.kill(s.key));
   ok("the default list is undeletable by name, carries one claim in two forms, and says what it is after a compaction");
 }
 
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+// AN AGENT'S OWN BRIEF — the WHY on a run it opened itself.
+//
+// A manager has always been able to attach one when ASSIGNING work, for exactly one reason: the
+// agent that owes the work cannot infer the reason from a list of steps. After a compaction YOU are
+// that agent reading somebody else's list — the steps survive and the reasoning does not.
+//
+// MEASURED 2026-12-14 across every run on disk: 76 carried a source, 16 carried a brief, and all 16
+// were written by `assign`. Zero self-written runs had one, because the door would not take it. And
+// the worse half: `get` rendered the id, source, counts, status and steps and DROPPED the prose, so
+// even a manager's brief reached nobody but the window — one of those 16 (`rmxc9ksjq0b`,
+// correction:manager, 2000c) was read back through that call after a compaction and showed its six
+// steps with none of its reason.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wl-brief-"));
+  const prev = process.env.AUTOBOT_WORKLISTS_DIR;
+  process.env.AUTOBOT_WORKLISTS_DIR = dir;
+  delete require.cache[require.resolve("../electron/agents/worklist.cjs")];
+  const w = require("../electron/agents/worklist.cjs");
+  const steps = (d) => [{ text: "one", state: d ? "done" : "active" }, { text: "two", state: "pending" }];
+  // SELECT THE RUN BY ITS OWN OWNER. `openRunsFor` answers for a PLACE (`session:<place>:…`), so
+  // two runs sharing a place both come back and `[0]` is whichever is stalest — which is how the
+  // first draft of this test read r1's brief while asserting about r2 and failed honestly.
+  const rowOf = (id) => (w.openRunsFor("session:p:r1").find((r) => r.owner.endsWith(id)) || {});
+  const read = () => rowOf("r1");
+
+  w.writeRun("r1", "session:p:r1", steps(false), "assignment:thing", { brief: "why this run exists" });
+  assert.equal(read().brief, "why this run exists", "an agent's own run carries a brief, same storage a manager's uses");
+
+  // WRITE-ONCE-AND-PRESERVED, and this is the one that would have broken it in practice: a
+  // procedure calls `set` on every step it advances, and if an omitted brief wiped the stored one
+  // the reason would survive exactly until the first checkbox moved.
+  w.writeRun("r1", "session:p:r1", steps(true), "assignment:thing", {});
+  assert.equal(read().brief, "why this run exists", "a later set with NO brief does not wipe it");
+
+  w.writeRun("r1", "session:p:r1", steps(true), "assignment:thing", { brief: "replaced deliberately" });
+  assert.equal(read().brief, "replaced deliberately", "and passing a new one replaces it on purpose");
+
+  // A brief is never invented: a run opened without one has no key at all, so "no brief" stays a
+  // thing the reader can test rather than an empty quote it has to render.
+  w.writeRun("r2", "session:p:r2", steps(false), "assignment:other", {});
+  assert.equal(rowOf("r2").brief, "", "a run opened with no brief reads as an empty string on the row, never another run's prose");
+  const onDisk = JSON.parse(fs.readFileSync(path.join(dir, "run-r2.json"), "utf8"));
+  assert.ok(!("brief" in onDisk), "and the key is absent on DISK — \"no brief\" is a value the renderer tests, not one it invents");
+
+  if (prev === undefined) delete process.env.AUTOBOT_WORKLISTS_DIR; else process.env.AUTOBOT_WORKLISTS_DIR = prev;
+  delete require.cache[require.resolve("../electron/agents/worklist.cjs")];
+  ok("a run's brief: the agent's own door writes it, repeated sets preserve it, a new one replaces it");
+}
 
 fs.rmSync(scratch, { recursive: true, force: true });
 console.log(`\n${pass} assertions held — the agent worklist\n`);

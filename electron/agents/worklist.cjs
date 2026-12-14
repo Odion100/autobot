@@ -1380,13 +1380,27 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
                 "and then held by nothing — legitimate for a scratch list, and a silent hole for " +
                 "work (one such run sat four-of-thirteen and un-nudged for eleven days)"
             ),
+          brief: z
+            .string()
+            .optional()
+            .describe(
+              "the WHY, in prose — what you understood you were asked for and what you are going " +
+                "after, for work that will outlive the conversation that started it. A manager " +
+                "already writes one of these when they ASSIGN work, for exactly one reason: the " +
+                "agent that owes the work cannot infer the reason from a list of steps. After a " +
+                "compaction YOU are that agent reading somebody else's list — the steps survive and " +
+                "the reasoning does not, so this is the half a summary cannot paraphrase wrong. It " +
+                "rides `get` from then on. Only meaningful WITH a `source` (it belongs to the run, " +
+                "not to your session plan), and it is for the run's whole life rather than a status " +
+                "line — not worth writing for a short mechanical list that finishes in one turn."
+            ),
         },
-        async ({ items, source }) => {
+        async ({ items, source, brief }) => {
           const list = normalize(items);
           const src = sourceOf(source);
           const refused = milestoneRefusal(src, list);
           if (refused) return { content: [{ type: "text", text: refused }] };
-          onSet(list, src);
+          onSet(list, src, brief);
           const done = list.filter((i) => i.state === "done").length;
           const active = list.find((i) => i.state === "active");
           let note = "";
@@ -1684,7 +1698,22 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
                   // is a different thing from one simply unfinished, and reading the list without
                   // that word invites re-driving work somebody already accounted for.
                   const said = r.status && r.status.text ? ` — ${r.status.text}` : "";
-                  return `\n\nrun ${r.owner.replace(/^run:/, "")} (${r.source || "no source"}): ${r.done}/${r.total} done${said}\n${render(r.items)}`;
+                  // THE BRIEF RIDES THE READ, AND UNTIL NOW IT REACHED NOBODY BUT THE WINDOW. A
+                  // manager writes it precisely so the agent that owes the work knows WHY — `assign`
+                  // caps it at 2000 characters and the row carries it — and the only path to an
+                  // agent was this call, which rendered the id, the source, the counts, the status
+                  // and the steps, and dropped the prose.
+                  //
+                  // MEASURED 2026-12-14 across every run on disk: 76 carry a source, 16 carry a
+                  // brief, and all 16 were written by `assign`. One of them (`rmxc9ksjq0b`,
+                  // correction:manager, 2000c) was read back through this very call after a
+                  // compaction and showed its six steps with none of its reason. The announcement
+                  // does not carry it either — `onAssigned` sends slot, source and runId.
+                  //
+                  // A LIST OF STEPS IS WHAT, NEVER WHY, and the why is exactly what a compaction
+                  // destroys. This call is the one thing built to survive one.
+                  const why = r.brief ? `\nwhy: ${r.brief}` : "";
+                  return `\n\nrun ${r.owner.replace(/^run:/, "")} (${r.source || "no source"}): ${r.done}/${r.total} done${said}${why}\n${render(r.items)}`;
                 })
                 .join("")
             : (() => {
