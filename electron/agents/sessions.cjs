@@ -1228,6 +1228,20 @@ function maybeCompact(s, pct) {
   else if (verdict.kind === "hold" && ctl.heldFor !== verdict.reason) {
     ctl.heldFor = verdict.reason;
     logLife(s, `compaction held at ${pct}%: ${verdict.reason}`);
+    // AND IT IS EMITTED, NOT ONLY LOGGED — his ask 2026-12-14: "I need to see the context information
+    // in the UI… so I know what's happening in real life." A hold was a log line and nothing else, so
+    // a session sitting at its line waiting on a maintenance pass looked identical in the window to
+    // one with plenty of room. The window could not have drawn it: the state did not leave the host.
+    //
+    // The thresholds ride `usage` already (autoCompactionFields), so this event carries only what
+    // usage cannot: WHY it is holding, and at what reading. A surface reads state; this is the state.
+    emit(s, { kind: "compaction.hold", reason: verdict.reason, pct, softPct: settings.softPct, hardPct: settings.hardPct });
+  }
+  // AND THE HOLD HAS TO BE ABLE TO END. Without this the window would latch on the last hold forever:
+  // every other verdict means the hold is over, and saying so is the same honesty as saying it began.
+  else if (verdict.kind !== "hold" && ctl.heldFor) {
+    ctl.heldFor = "";
+    emit(s, { kind: "compaction.hold", reason: "", pct, softPct: settings.softPct, hardPct: settings.hardPct });
   }
 }
 
