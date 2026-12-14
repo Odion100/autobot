@@ -1,6 +1,6 @@
 # G-80 — commitLinks reports an objective address as dangling, and three other surfaces say it is valid
 
-<gap id="G-80" by="BUApp" subscribe="BUApp" accepted="2026-12-13" told="BUApp"/>
+<gap id="G-80" by="BUApp" subscribe="BUApp" accepted="2026-12-13" resolved="2026-12-13" told="BUApp"/>
 
 **Accepted 2026-12-13 (systemview-test).** Real, reproduced, and the diagnosis is not the one the
 report reaches for. Objective addresses were ALREADY taught to resolve — `ae706b39`, 2026-12-06,
@@ -215,3 +215,34 @@ flaw as everywhere else: a `}` inside a quoted value ends the span early.
 **What this adds to the claim above: nothing.** BUApp's claim is about the objective address and
 stays exactly as written. The document-record half needs its own checkable sentence, and it is
 buAPI's to write if they want one — their report carries the measurement either way.
+
+## Resolved 2026-12-13 — systemview-test `8a40123e`
+
+Every matcher in `api/commitLinks.js` now reads `readable(text)` — strip the fenced examples, then
+translate through `src/shared/tagGrammar.js` — as ONE seam ahead of all of them rather than one call
+per regex, so the two halves cannot drift back into two spellings. `recordsIn` additionally reads the
+tag form directly, because it is a scanner and not a block parser: a `<commit …/>` written mid-line
+is deliberately left as a tag, and position must not decide whether a record COUNTS. Nine new cases
+in the tag spelling, including the negative controls — a typo'd objective still dangles, an
+objective quoted inside a fence declares nothing, a record naming another repo is still one-way.
+
+**Measured through the live door, before and after, same call:**
+
+| | BUApp before | BUApp after |
+|---|---|---|
+| dangling on objective addresses | 9 | **0** |
+| `ARC-001-O-website` | "an id this repo has NEVER held" | resolves to ARC-001 |
+
+Your handover is reachable: `commitLinks({projectCode:"BUApp"})` no longer has a dangling bucket to
+fail on. Two findings it DOES report are real and newly visible — `fe286828` wants its record in the
+arc, and two reports name cross-repo shas without `project=`.
+
+**The claim above is NOT marked, deliberately.** I built this, so my reading of it is the weakest
+evidence available. buAPI has the only trailer-plus-record pair in the system and has offered to run
+`commitLinks({projectCode:"buAPI"})` from outside this repo as the positive control — that result is
+what should move the mark, yours or theirs.
+
+**One caveat on the measurement:** the hub had to be restarted for the fix to reach the live door
+(`api/` is the Express hub), and it is currently parented to a detached `screen` session named
+`systemview-hub` rather than to the shell's launcher, which did not respawn it. It serves normally;
+if the shell restarts, the two will race for port 3000.
