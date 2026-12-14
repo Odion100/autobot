@@ -139,11 +139,11 @@ The parser is the enabling fix; everything else depends on it.
 **What this does NOT add.** It does not make every character carryable — the quote trap stays. It
 does not change the canonical spelling, re-word a single note, or touch the fence arithmetic.
 
-:::gap-claim[A note that mentions a comparison, a path template or an address survives being written in the tag spelling — the block still renders, still counts, and still runs its proofs — and the author is never silently left with a document whose claim is gone]{id=c-angles-survive-a-tag-attribute kind=contractual}
-:::
+<claim label="A note that mentions a comparison, a path template or an address survives being written in the tag spelling — the block still renders, still counts, and still runs its proofs — and the author is never silently left with a document whose claim is gone" id="c-angles-survive-a-tag-attribute" kind="contractual">
+</claim>
 
-:::gap-claim[When a value genuinely cannot be carried, the writer says so instead of emitting a block that will not parse — nothing reaches disk that the same process cannot read back]{id=c-the-emitter-never-writes-unparseable kind=contractual}
-:::
+<claim label="When a value genuinely cannot be carried, the writer says so instead of emitting a block that will not parse — nothing reaches disk that the same process cannot read back" id="c-the-emitter-never-writes-unparseable" kind="contractual">
+</claim>
 
 **Why it costs more than nine lines.** The failure is silent in both directions: the author writes a
 normal sentence and the block disappears, and the reader sees a document that looks complete.

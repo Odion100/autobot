@@ -14,9 +14,16 @@
 // the parse reads its vocabulary from `NAMES` and walks fences with the rule `tagsToFences` walks
 // them with, so it cannot drift from the engine it is checking. This file is a CALLER.
 //
-// THE BASELINE IS ZERO, AND THAT IS A MEASUREMENT: 690 documents across 11 checkouts, every block
-// opener parsed. It landed green — nothing to ratchet down from, no backlog to argue about — which
-// is the cheapest a check of this kind will ever be.
+// THE BASELINE WAS ZERO ON ARRIVAL: 690 documents across 11 checkouts, every block opener parsed.
+// It landed green — nothing to ratchet down from, no backlog to argue about — which is the cheapest
+// a check of this kind will ever be.
+//
+// IT THEN FOUND FIVE MORE BY LEARNING A CAUSE THE VOCABULARY ITSELF WAS HIDING: an INVENTED BLOCK
+// NAME. `:::gap-claim[…]{id=… kind=contractual}` parses perfectly as a directive named `gap-claim`,
+// and nothing implements that name — not the renderer registry, not NAMES, not the claim counters,
+// not the mark door, which matches `claim\b` and refuses it. Four documents across two repos were
+// carrying claims no claim surface could see, two of them on autobot's own G-78. A vocabulary check
+// cannot find this by construction, which is the point: the name is the thing that is wrong.
 //
 // NAMED, NOT COUNTED, if one is ever added back. A bare number goes stale invisibly the moment one
 // is fixed and another appears; naming the file means a repair makes the test FAIL with the
@@ -55,8 +62,14 @@ const ROOTS = [
 // Known, understood, and left alone — each with the cause that keeps it here. Remove a line when
 // its document is repaired; the test will tell you to.
 const BASELINE = new Map([
-  // empty on purpose — see the header. Add `["<file>.md", "<why it is left alone>"]` only with the
-  // cause written down, never a bare entry to quiet a red.
+  // ANOTHER PROJECT'S DOCUMENTS ARE NOT MINE TO EDIT. These three carry `::gap-claim`, a block name
+  // nothing implements — it parses and no surface renders, counts or marks it — so their claims are
+  // invisible to every claim surface. Found 2026-12-13 when the detector learned to see invented
+  // names; autobot's own two (G-78) were repaired the same hour. buAPI has been told. The entries
+  // come off this list the day they repair them, and the test below will say so.
+  ["PINNED_ENTRIES_ARE_DROPPED_BY_THE_NEAR_LIMIT.md", "buAPI's: ::gap-claim, a name nothing implements"],
+  ["PRODUCTION_DISABLES_ALL_OUTBOUND_TLS_VERIFICATION.md", "buAPI's: ::gap-claim, a name nothing implements"],
+  ["PRODUCTION_RUNS_ON_AN_UNSUPERVISED_DEV_WATCHER.md", "buAPI's: ::gap-claim, a name nothing implements"],
 ]);
 
 const files = [];
@@ -153,6 +166,19 @@ console.log(`  scanned ${files.length} documents across ${ROOTS.length} checkout
     assert.deepStrictEqual(found, [], `${what} — reported as lost when it is not: ${JSON.stringify(found)}`);
   }
   ok(`${SOUND.length} sound shapes stay sound — fences, prose about the grammar, and chips in sentences`);
+}
+
+{
+  // AN INVENTED BLOCK NAME IS REPORTED, AND AN UNRELATED ONE IS NOT. The rule is narrow: a name is
+  // suspicious only when a REGISTERED name is one of its hyphen-separated parts. Flagging every
+  // unregistered directive would cry wolf over ordinary authoring, and a detector that cries wolf
+  // gets a baseline entry instead of a repair.
+  const invented = await lostBlocks(":::gap-claim[the statement]{id=c1 kind=contractual}\n:::\n");
+  assert.strictEqual(invented.length, 1, "`gap-claim` must be reported — nothing implements it");
+  assert.ok(invented[0].cause.includes("the author meant <claim>"), `the head noun is on the RIGHT: ${invented[0].cause}`);
+  for (const sound of [":::notes[x]\nbody\n:::\n", ":::aside\nbody\n:::\n", ":::my-own-fence\nbody\n:::\n"])
+    assert.deepStrictEqual(await lostBlocks(sound), [], `an unregistered name borrowing nothing is ordinary authoring: ${sound}`);
+  ok("an invented name borrowing a registered one is reported and names what the author meant; an unrelated fence is left alone");
 }
 
 {

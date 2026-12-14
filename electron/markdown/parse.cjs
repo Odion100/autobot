@@ -231,7 +231,26 @@ async function lostBlocks(source) {
     const m = OPEN_COLON.exec(line) || OPEN_TAG.exec(line);
     if (!m) return;
     const name = m[1];
-    if (!NAMES.includes(name)) return;
+    // AN INVENTED BLOCK NAME IS THE SAME LOSS WEARING A DIFFERENT COAT, AND IT HIDES FROM A
+    // VOCABULARY CHECK BY DEFINITION. `:::gap-claim[…]{id=… kind=contractual}` parses perfectly as a
+    // directive named `gap-claim` — and NOTHING implements that name: not the renderer registry, not
+    // NAMES, not the claim counters, not the mark door (which matches `claim\b` and so refuses it).
+    // Measured 2026-12-13: four documents across two repos carrying claims no claim surface can see,
+    // including two on autobot's own G-78. A detector reporting "baseline 0" over those is a
+    // detector that lies, which is the failure its own header is about.
+    //
+    // The rule is narrow on purpose — a name is suspicious only when a REGISTERED name is one of its
+    // hyphen-separated parts. `gap-claim` and `rfc-claim` are caught; an arbitrary `:::notes` fence
+    // or a word nobody registered is not, because flagging every unregistered directive would cry
+    // wolf over ordinary authoring.
+    if (!NAMES.includes(name)) {
+      // The LAST registered part, not the first: in a hyphenated name the head noun is on the right,
+      // so `gap-claim` means a claim on a gap rather than a gap. Reading it the other way told the
+      // author to write `<gap>`, which is a registration leaf and not remotely what they meant.
+      const borrowed = name.split("-").filter((part) => NAMES.includes(part)).pop();
+      if (borrowed) openers.push({ line: i + 1, name, text: line.trim(), invented: borrowed });
+      return;
+    }
     if (!BLOCK_NAMES.includes(name) && !aloneOnLine(line, name)) return;
     openers.push({ line: i + 1, name, text: line.trim() });
   });
@@ -243,7 +262,16 @@ async function lostBlocks(source) {
     return openers.map((o) => ({ ...o, cause: `the document does not parse at all: ${(e && e.message) || e}` }));
   }
   const seen = new Set(blocks.map((b) => b.line));
-  return openers.filter((o) => !seen.has(o.line)).map((o) => ({ ...o, cause: classify(o.text) }));
+  // An invented name PARSES, so the line-match test can never find it — it is reported on the name
+  // alone, with the registered name it borrowed, because that is the block the author meant.
+  return openers
+    .filter((o) => o.invented || !seen.has(o.line))
+    .map((o) => ({
+      ...o,
+      cause: o.invented
+        ? `no block is registered under the name "${o.name}" — it parses and nothing renders, counts or marks it; the author meant <${o.invented}>`
+        : classify(o.text),
+    }));
 }
 
 // ALONE means the whole line is this one tag or directive and nothing else — the discriminator
