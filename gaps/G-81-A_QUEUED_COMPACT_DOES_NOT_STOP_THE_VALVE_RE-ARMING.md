@@ -95,8 +95,13 @@ moment that knows. The 120s timeout is a backstop for a dropped push, never the 
 session that genuinely cannot compact has to keep trying, so it is a timeout and not a latch.
 
 <cmd>
-cd ~/autobot && npm run smoke:compaction
+cd ~/autobot && node --test tests/compaction.js
 </cmd>
+
+(The same suite `npm run smoke:compaction` runs. Written the long way ON PURPOSE: a `:::cmd` body
+containing an npm script name with a colon — `smoke:compaction`, `test:api`, any of them — has its
+`:name` eaten by remark as a text directive, which splits the block and can cost the command its
+words. Found by parsing this document after writing it, which is the habit that keeps paying.)
 
 34 assertions (2026-12-14). Six are new and two of them are the ones worth reading: with nothing in
 flight every verdict is byte-for-byte what it was before, and a stale push expires rather than
