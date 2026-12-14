@@ -381,9 +381,28 @@ function closesSince(place = "", since = 0) {
 // laneRuns reads), and the project is the only handle a run record carries on whose work it was —
 // nothing on it names an agent. "-" for an owner with no project in it, which is a real case
 // (`session:<key>` from the terminal door) and not an error.
+// A PLACE IS CASE-FOLDED, because one agent otherwise has TWO of them and its assigned work reaches
+// neither. A live session is `session:<projectCode>:<id>` and `assign` writes
+// `session:<projectCode>:assigned` — but five of ten agents on this machine have a slot that differs
+// from their project code by CASE ALONE (buapp/BUApp, buapi/buAPI, bustudio/BUStudio,
+// buvision/BUVision, relativescaletheory/RelativeScaleTheory), and anything that wrote the slot put
+// the run somewhere no live session matches.
+//
+// MEASURED 2026-12-14, which is what settled the size of this fix: four `correction:work-manager`
+// runs sat at `session:buapp:assigned` and `session:buapi:assigned` — 0/4, 0/3, 0/5, 0/1, five and
+// six days old, `nudges` absent, never chased once. The only assigned run that WAS ever nudged
+// belonged to the one agent whose slot and project code are identical. G-56 fixed the WRITER
+// forward (6ffc224, and it resolves correctly — verified, including under the host's load order),
+// and nothing moved the runs already on disk, nor could it have: a forward-only fix cannot reach
+// them.
+//
+// FOLDING AT THE READER REPAIRS BOTH, past and future, and touches nobody's data. It is safe
+// because every slot/projectCode difference here is case ONLY — checked across every definition —
+// so no two agents can collide, and a stamp key that folds is a stamp key that stops splitting in
+// two for the same agent.
 const placeOf = (session) => {
   const m = /^session:([^:]+):/.exec(String(session || ""));
-  return m ? m[1] : "-";
+  return m ? m[1].toLowerCase() : "-";
 };
 
 // Called at a close and nowhere else. Monotone: a stamp never moves backwards, so an out-of-order

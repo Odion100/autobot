@@ -380,9 +380,12 @@ function nudgeText(run, cfg, { session } = {}) {
 // A SESSION WITH NO PROJECT FALLS BACK TO ITSELF. `session:<key>` from the terminal door has no
 // project in it, and treating every such session as one agent would have them nudging each other
 // about lists they never wrote — so an unplaceable session only ever hears about its own runs.
+// CASE-FOLDED, for the reason worklist.cjs's copy states at length: a slot and a project code that
+// differ only by case are ONE agent, and comparing them raw left four assigned corrections
+// unchaseable for six days with no nudge ever fired.
 const placeOf = (session) => {
   const m = /^session:([^:]+):/.exec(String(session || ""));
-  return m ? m[1] : "";
+  return m ? m[1].toLowerCase() : "";
 };
 const sameAgent = (a, b) => {
   const pa = placeOf(a);
