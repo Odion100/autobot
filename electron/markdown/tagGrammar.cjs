@@ -320,19 +320,46 @@ const tagsToFences = (source, names) => {
       }
       // no match → the closer stays text, and whatever it failed to close stays text too
     } else if (op && registered.has(op.name)) {
+      // A REGISTERED TAG OPENING A LINE IS NOT AUTOMATICALLY A BLOCK, AND FAILING TO BE ONE MUST NOT
+      // COST IT THE INLINE READING. Every exit below used to `continue`, which skips the inline pass
+      // at the bottom of this loop — so a chip that STARTS a sentence (`<file>path</file>, whose
+      // proceedings are…`) was read as a container opener, rejected because its lead holds a `<`,
+      // and then never offered to `translateInline` at all. It reached the reader as literal
+      // `<file>…</file>` source text. Measured 2026-12-13 by a cause-agnostic sweep: 35 such lines
+      // across BUApp and work-manager. The SAME chip mid-sentence was always fine, which is exactly
+      // why it survived this long — the bug needed the tag to be first on its line, and nobody
+      // reading a document thinks of that as a different case.
+      //
+      // So each "stay text" exit now falls through to `inline()`, which is already gated on
+      // INLINE_NAMES: a `<claim>` whose lead cannot be a label still stays visibly text (A JAM STAYS
+      // VISIBLE — the doctrine above `INLINE_NAMES`), while the four chip names get the reading they
+      // actually have.
+      const inline = () => {
+        const t = translateInline(line, registered);
+        if (t != null) edits.set(n, t);
+      };
       const attrs = parseTagAttrs(op.attrsRaw);
-      if (!attrs) continue;
+      if (!attrs) { inline(); continue; }
       // Does the rest of the line close this same tag? Then it is the one-line leaf form.
       const shut = op.rest.match(new RegExp(`^([\\s\\S]*)</${op.name}>\\s*$`));
       if (op.selfClose && !op.rest.trim()) {
         const d = toDirectiveBag(attrs);
-        if (!d) continue;
+        if (!d) { inline(); continue; }
         edits.set(n, leafLine(op.indent, op.name, d.label, d.bag));
       } else if (shut) {
         const body = shut[1].trim();
-        if (body.includes("]") || body.includes("<")) continue; // not carryable as a bracket label
-        const d = toDirectiveBag(attrs);
-        if (!d || (d.label && body)) continue; // two labels is an authoring error — stay text
+        // AN INDENTED LEAF DIRECTIVE DOES NOT PARSE, AND A CHIP UNDER A LIST ITEM IS INDENTED BY
+        // DEFINITION. remark-directive reads `::file[x]` only at column 0; at a list item's
+        // continuation indent it is a lazy paragraph line and the directive is simply gone —
+        // measured 2026-12-13, three chips sitting as literal `<file>…</file>` in BUApp and buAPI
+        // reports. The INLINE spelling parses at ANY indent and draws the same chip, so for the four
+        // inline names an indent picks `:file[x]` over `::file[x]`. Narrow on purpose: a tag with a
+        // BODY only, so a registration leaf (`<report id=… />`, never indented) cannot take this path.
+        if (op.indent && INLINE_NAMES.has(op.name) && body) { inline(); continue; }
+        // a body carrying `]` or `<` is not carryable as a bracket label — but it may well be two
+        // chips on one line, which is the inline pass's job rather than a loss
+        const d = body.includes("]") || body.includes("<") ? null : toDirectiveBag(attrs);
+        if (!d || (d.label && body)) { inline(); continue; } // two labels is an authoring error
         edits.set(n, leafLine(op.indent, op.name, body || d.label, d.bag));
       } else {
         // A CONTAINER — and text trailing the opener is its LABEL, not a lost line.
@@ -343,7 +370,7 @@ const tagsToFences = (source, names) => {
         // it. A lead that cannot be a label (it holds a `]`), or one competing with an explicit
         // `label=`, stays text rather than being guessed at.
         const lead = op.rest.trim();
-        if (lead && (lead.includes("]") || lead.includes("<"))) continue;
+        if (lead && (lead.includes("]") || lead.includes("<"))) { inline(); continue; }
         stack.push({ line: n, name: op.name, indent: op.indent, attrs, lead });
       }
     } else if (line.includes("<")) {
@@ -584,4 +611,4 @@ const tagLineAttrs = (row, names) => {
   return out;
 };
 
-module.exports = { tagsToFences, fencesToTags, setTagLineAttr, tagLineAttrs, quoteAngledBagValues, NAMES };
+module.exports = { tagsToFences, fencesToTags, setTagLineAttr, tagLineAttrs, quoteAngledBagValues, NAMES, INLINE_NAMES };
