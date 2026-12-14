@@ -186,6 +186,57 @@ console.log("\nauto-compaction on the usage event — distances only, and the om
   ok("autoCompactionFields: distances for the when-clause, no vague boolean, absent when dead");
 }
 
+// ── 5 · THE POINTER LANDS AT EACH AGENT'S OWN LINE, END TO END ────────────────────────────────
+// `resolveFor` being right is not the claim he asked about — the claim is that an agent on a LOWER
+// setting meets the maintenance pointer EARLIER than everyone else, which only holds if the hook's
+// `when` does its arithmetic on the DISTANCE and the distance is derived per agent. This drives the
+// real hook engine with the real event shape rather than asserting on the settings object, because
+// a copied threshold in a `when` clause would pass every test above this one and still fire the
+// whole fleet at the same fill. Settings here are local to the test; no definition is read.
+{
+  const hooks = require("../electron/agents/hooks.cjs");
+  const HOOK = "context-maintenance";
+  const carried = hooks.list().some((h) => h.name === HOOK);
+  if (!carried) {
+    console.log(`  --  skipped: no "${HOOK}" hook on this machine (nothing to drive end to end)`);
+  } else {
+    // The usage event exactly as sessions.cjs builds it (autoCompactionFields): distances only.
+    const reading = (settings, pct) => {
+      const ev = { kind: "usage", pct, ctxPct: pct, snapshot: true,
+        autoCompactSoftPct: settings.softPct, autoCompactHardPct: settings.hardPct };
+      if (pct != null && settings.on) {
+        ev.pctToAutoCompact = settings.softPct - pct;
+        ev.pctToForcedCompact = settings.hardPct - pct;
+      }
+      return ev;
+    };
+    const fires = (settings, pct) =>
+      hooks
+        .fire(reading(settings, pct), {
+          agentId: "smoke-compaction", projectCode: "smoke-compaction",
+          carries: [HOOK], fired: new Map(), cleared: new Map(), turn: 1,
+        })
+        .some((h) => h.name === HOOK);
+
+    const lower = compaction.resolveFor({ softPct: 50, hardPct: 60 });  // a work-manager-shaped agent
+    const base = compaction.resolveFor({ softPct: 60, hardPct: 70 });   // everyone else
+
+    assert.equal(fires(lower, 45), false, "below its own line, the agent on the lower setting is left alone");
+    assert.equal(fires(lower, 50), true, "AT its own line it gets the pointer");
+    assert.equal(fires(base, 50), false, "...and at that same fill, an agent on the default does NOT");
+    assert.equal(fires(base, 60), true, "the default agent gets it at its own line, ten points later");
+    ok("the maintenance pointer lands at each agent's OWN compaction line, not at one shared number");
+
+    // AND IT CANNOT BE SATISFIED BY A DEAD STATE. The distances are OMITTED when auto-compaction is
+    // off, because the matcher coerces null to 0 and a null distance would satisfy any `lte` —
+    // firing the whole fleet's maintenance pass on a session that will never compact at all.
+    const off = compaction.resolveFor({ on: false });
+    assert.equal(reading(off, 95).pctToAutoCompact, undefined, "the distance is absent, never null");
+    assert.equal(fires(off, 95), false, "so a session with auto-compaction off never gets the pointer");
+    ok("auto-compaction off omits the distance, and an absent field matches nothing");
+  }
+}
+
 try { fs.unlinkSync(TMP); } catch {}
 try { fs.rmSync(LOGS, { recursive: true, force: true }); } catch {}
 console.log(`\n${n} assertions, all green — auto-compaction, the release valve`);

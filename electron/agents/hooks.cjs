@@ -1183,6 +1183,39 @@ function mayWrite(existing, author) {
   return !!author && existing.author === author;
 }
 
+// ...EXCEPT THE BODY, WHICH IS AGENT CONTEXT AND THEREFORE THE AGENTS' TO CORRECT. A hook's front
+// matter is the operator's instrument — what it fires on, who it is suggested for, what it points
+// at — and `mayWrite` above keeps it that way. Its BODY is something else: prose INJECTED into
+// every carrying agent at the moment the hook matches, read as the most considered thing they
+// hold. When the trigger moves and the prose does not, every carrier is handed a false statement
+// at the one moment it is acting on it, and the agents are both the only readers and the only
+// party in a position to know it has gone wrong.
+//
+// Measured 2026-12-13: `context-maintenance` fires at `lte: 0` and its body still said "within 0
+// points … the 5 is this hook's own margin" — a sentence contradicting itself, delivered to eleven
+// carrying agents, sitting uncorrectable for days behind `author: user` while two agents noted it
+// as "waits on him". Nothing was waiting on him; the rule had simply made a documentation defect
+// unfixable.
+//
+// So a write that changes ONLY the body is allowed, and the attribution stays with whoever wrote
+// the trigger. "Cannot lose someone's work" still holds for everything that makes the hook a hook.
+const TRIGGER_FIELDS = ["on", "scope", "do", "kind", "rate", "until", "deliver"];
+function isBodyOnlyWrite(existing, incoming) {
+  if (!existing || !incoming) return false;
+  const norm = (v) => (v == null || v === "" ? "" : String(v).trim());
+  if (norm(incoming.name || existing.name) !== norm(existing.name)) return false;
+  for (const k of TRIGGER_FIELDS) {
+    // An omitted field means "unchanged" at this door — the caller is editing prose, not clearing
+    // configuration, and a blank that silently wiped a rate would be exactly the loss this guards.
+    if (incoming[k] === undefined) continue;
+    if (norm(incoming[k]) !== norm(existing[k])) return false;
+  }
+  const same = (a, b) => JSON.stringify(a && typeof a === "object" ? a : {}) === JSON.stringify(b && typeof b === "object" ? b : {});
+  if (incoming.when !== undefined && !same(incoming.when, existing.when)) return false;
+  if (incoming.with !== undefined && !same(incoming.with, existing.with)) return false;
+  return true;
+}
+
 const isEvent = (name) => EVENTS.some((e) => e.name === String(name || "").trim());
 
 function remove(name) {
@@ -1210,6 +1243,8 @@ module.exports = {
   AMBIENT,
   isEvent,
   mayWrite,
+  isBodyOnlyWrite,
+  TRIGGER_FIELDS,
   list,
   fire,
   pointerText,

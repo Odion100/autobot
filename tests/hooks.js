@@ -898,5 +898,57 @@ console.log("\nthe event catalog is a writing surface, and these are its promise
   eq("every `values` key names a field the event actually declares", orphans, []);
 }
 
+// ── THE BODY IS THE AGENTS' TO CORRECT; THE TRIGGER IS THE AUTHOR'S ───────────────────────────
+// `mayWrite` keeps a hook's front matter with whoever wrote it, which is right — and it used to
+// keep the BODY there too. The body is prose INJECTED into every carrying agent at the moment the
+// hook matches, so a trigger that moves while the prose stays hands each of them a false statement
+// at the one moment they are acting on it. Measured 2026-12-13: `context-maintenance` fired at
+// `lte: 0` while its body still said "within 0 points … the 5 is this hook's own margin" —
+// self-contradicting, delivered to eleven agents, and uncorrectable for days behind `author: user`
+// while two agents recorded it as "waiting on him". Nothing was waiting on him.
+{
+  const existing = {
+    name: "smoke-hooks-authored", on: "usage", when: { pctToAutoCompact: { lte: "0" } },
+    scope: "every-agent", do: "skill:context-maintenance", kind: "context", rate: "3-per-rise",
+    author: "user", note: "the old prose",
+  };
+  const me = "agent:smoke";
+  ok("someone else's hook still refuses a whole-record write", !hooks.mayWrite(existing, me));
+  ok("the operator may still write anything", hooks.mayWrite(existing, "user"));
+  ok(
+    "a write that changes only the note is allowed",
+    hooks.isBodyOnlyWrite(existing, { name: existing.name, note: "corrected prose" }),
+  );
+  ok(
+    "omitting a trigger field means unchanged, not cleared",
+    hooks.isBodyOnlyWrite(existing, { name: existing.name, on: "usage", note: "x" }),
+  );
+  ok(
+    "sending every trigger field back verbatim is still body-only",
+    hooks.isBodyOnlyWrite(existing, { ...existing, note: "x" }),
+  );
+  for (const [field, value] of [
+    ["on", "idle"], ["do", "skill:something-else"], ["rate", "once-per-day"],
+    ["kind", "work"], ["scope", "agent:smoke"], ["until", "run"], ["deliver", "now"],
+  ])
+    ok(
+      `moving \`${field}\` is NOT a body edit and stays refused`,
+      !hooks.isBodyOnlyWrite(existing, { name: existing.name, [field]: value, note: "x" }),
+    );
+  ok(
+    "moving `when` is not a body edit",
+    !hooks.isBodyOnlyWrite(existing, { name: existing.name, when: { pctToAutoCompact: { lte: 9 } }, note: "x" }),
+  );
+  ok(
+    "moving `with` is not a body edit",
+    !hooks.isBodyOnlyWrite(existing, { name: existing.name, with: { project: "x" }, note: "x" }),
+  );
+  ok(
+    "renaming is not a body edit",
+    !hooks.isBodyOnlyWrite(existing, { name: "smoke-hooks-renamed", note: "x" }),
+  );
+  ok("a hook that does not exist yet is not a body edit", !hooks.isBodyOnlyWrite(null, { name: "x", note: "y" }));
+}
+
 console.log(failed ? `\n✗ ${failed} failed\n` : "\n✓ hooks smoke passed\n");
 process.exit(failed ? 1 : 0);

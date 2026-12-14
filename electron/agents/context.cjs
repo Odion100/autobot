@@ -1770,15 +1770,21 @@ function toolsFor(identity = {}) {
             // than trusted: an unattributed hook was hand-written before authors were recorded, and
             // is read as the operator's — the conservative side of an ambiguity.
             const existing = hooks.list().find((h) => h.name === args.name || h.name === args.wasName);
-            if (!hooks.mayWrite(existing, me))
+            // THE BODY IS THE ONE PART AN AGENT MAY CORRECT ON SOMEBODY ELSE'S HOOK — it is prose
+            // injected into every carrying agent, so a body left behind by a moved trigger hands
+            // each of them a false statement at the moment they act on it. Everything that makes
+            // the hook a hook stays the author's, and the attribution stays theirs too.
+            const bodyOnly = !hooks.mayWrite(existing, me) && hooks.isBodyOnlyWrite(existing, args);
+            if (!hooks.mayWrite(existing, me) && !bodyOnly)
               return {
                 content: [{ type: "text", text:
                   `"${existing.name}" was written by ${existing.author || "hand (unattributed)"}, not by you. ` +
-                  `Editing someone else's hook is not yours to do — say what you would change and let ` +
-                  `them or the human change it.` }],
+                  `You may correct its NOTE — the prose injected into every agent that carries it — but ` +
+                  `its trigger (${hooks.TRIGGER_FIELDS.join(", ")}, when, with) is theirs. Send the same ` +
+                  `values back, or change only \`note\`, and this write goes through.` }],
                 isError: true,
               };
-            const saved = hooks.save({ ...args, author: me });
+            const saved = hooks.save({ ...args, author: bodyOnly ? existing.author : me });
             const jobs = require("./jobs.cjs"); // lazily, like the job verbs below — jobs requires hooks
             // THE WARNING IS ABOUT THE TARGET, so it has to know which kind of target it is. Run
             // against a job name this checked ~/.claude/skills and always missed, so every job hook
