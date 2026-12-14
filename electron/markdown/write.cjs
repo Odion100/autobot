@@ -15,6 +15,29 @@
 // without `note=` is refused); this file only writes.
 const fs = require("fs");
 
+// WRITE THE WHOLE FILE OR NONE OF IT. `fs.writeFileSync` TRUNCATES and then writes, so any reader
+// landing inside that window sees a SHORT file — and the readers here are parsers, so a short file
+// is a document with fewer claims rather than an error. Measured as a mechanism 2026-12-06 while
+// chasing a registry row that read total 5 / met 0 against a direct parse of the same document
+// reading total 6 / met 1: both document writers in this system were in-place, and the settle
+// rewrites files unprompted (triggered by a git checkout, not by an author), so the two races
+// constantly.
+//
+// tmp + rename IS the fix and it is cheap: rename is atomic within a filesystem, and the temp file
+// is created BESIDE the target so it is never on a different one. A reader sees the old bytes or
+// the new bytes, never half of either.
+function writeAtomic(absPath, text) {
+  const tmp = `${absPath}.tmp-${process.pid}-${Date.now()}`;
+  try {
+    fs.writeFileSync(tmp, text);
+    fs.renameSync(tmp, absPath);
+  } catch (e) {
+    try { fs.unlinkSync(tmp); } catch {}
+    throw e;
+  }
+}
+
+
 /**
  * Rewrite one or several attributes inside a directive's `{…}` on a given source LINE (1-based).
  * `pairs` is `{ key: value }` — a null value REMOVES the attribute (un-answering a question has to
@@ -182,7 +205,7 @@ function writeAttr(absPath, line, pairs) {
   const next = setAttr(text, line, pairs);
   if (next == null) return { ok: true, changed: false };
   try {
-    fs.writeFileSync(absPath, next);
+    writeAtomic(absPath, next);
   } catch (e) {
     return { ok: false, error: String((e && e.message) || e) };
   }
@@ -217,4 +240,4 @@ function attrsOf(row) {
   return out;
 }
 
-module.exports = { setAttr, writeAttr, sanitizeValue, attrsOf };
+module.exports = { writeAtomic, setAttr, writeAttr, sanitizeValue, attrsOf };

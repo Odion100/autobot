@@ -2040,7 +2040,11 @@ async function announceDocument(absPath, opts = {}) {
     // the emitter guards keep unrepresentable values (quotes, angle brackets) in colon residue.
     const settled = tagGrammar.fencesToTags(tagGrammar.tagsToFences(rawSrc));
     if (settled !== rawSrc) {
-      fs.writeFileSync(abs, settled);
+      // ATOMIC, because this fires unprompted (a git checkout settles a whole corpus) while the
+      // registry is parsing the same documents. An in-place writeFileSync truncates first, so a
+      // parse landing in that window reads a SHORT file — which is not an error, it is a document
+      // with fewer claims, and the row it produces disagrees with a direct parse of the same path.
+      require("../markdown/write.cjs").writeAtomic(abs, settled);
       // THE LEDGER — the settle is the ONE moment the system observes tag authoring (the rewrite
       // erases the evidence from disk by design), so his question "which form is being used?" is
       // answerable only if this moment writes itself down. One JSONL line per settle: who, which
