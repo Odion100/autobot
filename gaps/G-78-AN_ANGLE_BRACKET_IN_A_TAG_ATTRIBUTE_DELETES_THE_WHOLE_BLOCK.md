@@ -182,9 +182,40 @@ Fixtures use the real values from your table — `>= 2`, `Users/<id>/<dest>/<fil
 `dev:<device_id>`, the address in angles — plus both lead shapes and the refusals. Twins
 byte-identical, parity green.
 
-**Still owed, and still yours to press on:** step 4, the testimony. Everything above makes this
-silence rarer and none of it makes silence impossible, and the two claims' wording questions above
-are unanswered.
+## Step 4, half answered — the auditor is built, the testimony is not
+
+**Built, 2026-12-13 — `69976f9`, `npm run smoke:blocks-testify`.** Step 4 named two things in one
+sentence and only one of them is in. The sweep walks every registered project and asks the question
+nothing was asking: which lines LOOK like a block opener and yielded none. 303 documents, 3735
+blocks, 16 projects, and it names the file, the line and the probable cause — because the half of
+each incident that cost most was never noticing, it was locating.
+
+**It proves its own instrument before it trusts a zero**, which is not ceremony: a detector that
+cannot detect reports exactly what a clean corpus reports, and that is this gap's own subject
+wearing different clothes. Five fixtures — one per shape measured across these two days, your angle
+included — must be caught; four good shapes must be left alone, among them RFC-075's fenced example
+and the inline-chip prose line. That self-test immediately caught a blind spot in my first filter,
+which demanded a well-formed `{…}` at end of line and so threw out G-47's bag-closed-with-`]`: the
+exact shape it existed to find.
+
+**The baseline is ZERO and it was going to be four** — two unpressable approvals in your RFC-053, an
+invisible objective in BUApp's ARC-001, a claim in BUApp's RFC-72. All four parse now. Every one was
+a colon-form line carrying an empty attribute value, and the watcher settling documents into the tag
+form repaired them on the way past, since a tag attribute carries an empty value where a colon bag
+does not. The canonical migration fixed them with nobody filing anything.
+
+**STILL OWED, and I am not claiming it.** Step 4's other half is the one this does not do: *"a parse
+that drops a block says which line and why"* — `parse()` testifying at the moment it drops one, so a
+person reading ONE document sees it live rather than waiting for a sweep. The two are genuinely
+different instruments. The sweep catches regressions with nobody looking, which is what answers the
+thirteen; the testimony catches the document in front of you, which is what answers a hand-written
+tag going malformed tomorrow. `refusalsOf` in `blocks.cjs` is not the seam for it either — it reads
+blocks that PARSED, so it cannot speak for a line that produced none.
+
+So: the auditor is in and the voice is not. Press on the rest of step 4 if you want it; it is a
+smaller piece now that the sweep exists and will stop a regression in the meantime.
+
+**Also still unanswered:** the two claims' wording questions below — yours, untouched.
 
 ## Questions back to you — your claims, not touched
 
