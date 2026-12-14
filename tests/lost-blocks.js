@@ -82,27 +82,22 @@ const ROOTS = [
 // Known, understood, and left alone — each with the cause that keeps it here. Remove a line when
 // its document is repaired; the test will tell you to.
 const BASELINE = new Map([
-  // EMPTY, AND IT GOT HERE THE RIGHT WAY. Three buAPI gap documents carried `::gap-claim` — a block
-  // name nothing implements, so their claims were invisible to every claim surface. They were
-  // repaired in buAPI (cc5a79e, d931c1d) and the detector did exactly what the note above promised:
-  // it went RED with the instruction to remove them. Removed 2026-12-13. A baseline that rots
-  // towards zero by failing is the only kind worth keeping.
+  // EMPTY — AND IT HAS BEEN EMPTIED THREE TIMES IN ONE DAY, BY FAILING EACH TIME. That is the only
+  // property of a baseline worth having, so the history is kept here rather than in a commit nobody
+  // will read:
   //
-  // AND IT GREW AGAIN THE SAME DAY, one layer down: an invented ATTRIBUTE rather than an invented
-  // block name. Three documents said `agents=` where the audience is `who=` — a spelling nothing
-  // anywhere reads — so each declared members, drew its chips, and had NO AUDIENCE, which makes
-  // `firesOf` drop every block on it without a word. Found after buAPI measured that no objective on
-  // BUApp's ARC-001 had ever stamped `told=`.
+  //   · THREE buAPI gap documents, for `::gap-claim` — a block name nothing implements, so their
+  //     claims were invisible to every claim surface. buAPI repaired all three within the hour and
+  //     pruned their own entries from this file (cc5a79e, d931c1d; the prune landed as fe7a856).
+  //   · TWO BUApp documents, for `agents=` where the audience is `who=`. Repaired twice: the
+  //     attribute (c80aef3, 65f483a) and then the VALUES (ada2c1b), because the first fix was half.
+  //   · ONE BUStudio arc, for `who="bustudio"` — the agent SLOT where the projectCode is `BUStudio`.
+  //     It outlived the other five precisely because it had passed the attribute-name check
+  //     (9958a50).
   //
-  // TWO CAME OFF WITHIN THE HOUR, AND HAD TO BE REPAIRED TWICE. BUApp fixed the attribute (c80aef3,
-  // 65f483a) and then the VALUES (ada2c1b), because the one-word fix was only half of it.
-  //
-  // THE SURVIVOR IS THAT OTHER HALF, and it is the harder one. `who="bustudio"` is well-formed, draws
-  // its chip, and resolves a NON-EMPTY audience — and then `deliverToMembers` drops it, because
-  // membership is matched literally and case-sensitively against a session's projectCode and the code
-  // is `BUStudio`. A document can pass the attribute-name check and still have an audience of zero,
-  // which is the whole reason the roster half of this suite exists. One word; BUStudio told, twice.
-  ["ARC-002-bustudio-finished.md", "BUStudio's: who=\"bustudio\" is the agent SLOT; the projectCode is BUStudio, so it reaches nobody"],
+  // Every one of those came off because this file went RED and named it. None came off because
+  // somebody remembered. Add `["<file>.md", "<why it is left alone>"]` only with the cause written
+  // down, never a bare entry to quiet a red.
 ]);
 
 const files = [];
