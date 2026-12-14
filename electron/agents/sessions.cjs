@@ -2289,6 +2289,26 @@ async function documentFires(absPath) {
   };
 }
 
+// IS THIS ACCOUNT ALREADY IN THE CLAIM'S FOLD? Matched on the SIGNER plus the body text, never on
+// "a review by this agent exists" — a reviewer who checks a second thing about the same claim is
+// owed a second block, and one who re-runs the same check and reaches the same conclusion is not.
+// Compared with whitespace collapsed, because the writer re-wraps nothing but a caller might.
+async function reviewAlreadyThere(abs, line, who, body) {
+  const flat = (t) => String(t || "").replace(/\s+/g, " ").trim();
+  const wanted = flat(body);
+  let blocks;
+  try {
+    blocks = await require("../markdown/parse.cjs").parse(fs.readFileSync(abs, "utf8"));
+  } catch {
+    return false; // unreadable is not "already there" — better a duplicate than a lost account
+  }
+  const host = blocks.find((b) => b.name === "claim" && b.line === line);
+  if (!host) return false;
+  return blocks.some(
+    (b) => b.name === "review" && b.line > host.line && b.end <= host.end && b.attrs.by === who && flat(b.src) === wanted,
+  );
+}
+
 // RFC-073 §3.1 — THE AGENT'S DOOR. An agent marks a claim or moves an objective through THIS, not
 // by hand-editing the line: one writer (write.cjs), so a mark written by an agent is the same write
 // a press makes — and the rules the block cannot police live here. A claim's mark carries the
@@ -2335,8 +2355,51 @@ async function markBlock(absPath, line, { state, note } = {}, by = "") {
     const signers = listOf(prior.by);
     const me = by || "agent";
     if (prior.state === want && signers.length) {
-      if (signers.includes(me))
-        return { ok: true, changed: false, marked: "claim", state: want, already: `${me} already signs this mark` };
+      // RE-SIGNING IS IDEMPOTENT. THE ACCOUNT IS NOT. Signing a mark you already sign writes no
+      // second name and is not a toggle — that was right and has not changed. What was wrong is that
+      // a `note=` passed with it was dropped on the floor with NOTHING SAID, so the tool answered
+      // "BUStudio already signs this mark" and a reviewer's finding evaporated. Reported 2026-12-13
+      // by BUStudio, who caught it only by grepping the file for their own text and getting zero:
+      // the success line and the silent discard were indistinguishable, which is the same disease
+      // G-77 is about. An EARLIER SESSION of theirs had signed it, so the second session's
+      // verification — with a real finding in it — had nowhere to go at all.
+      //
+      // The slot built for G-77 answers this too: the signature is already there, the ACCOUNT is
+      // new, so the account is written and the signature is left alone. Saying the same thing twice
+      // is caught by body, not by count — a reviewer who re-runs their check and reaches the same
+      // conclusion should not stack identical blocks, and should be told their account already
+      // stands rather than silently no-op'd a second time.
+      if (signers.includes(me)) {
+        const reasoning = String(note || "").trim();
+        if (!reasoning)
+          return { ok: true, changed: false, marked: "claim", state: want, already: `${me} already signs this mark` };
+        const said = await reviewAlreadyThere(abs, n, me, reasoning);
+        if (said)
+          return {
+            ok: true,
+            changed: false,
+            marked: "claim",
+            state: want,
+            already: `${me} already signs this mark, and your account is already in the claim's fold`,
+          };
+        const r = docWrite.appendChild(abs, n, {
+          name: "review",
+          attrs: { by: me, at: Date.now() },
+          body: reasoning,
+        });
+        const a = r.ok ? await announceDocument(abs, { by }) : null;
+        return {
+          ok: true,
+          changed: !!r.ok,
+          marked: "claim",
+          state: want,
+          already: `${me} already signs this mark — the signature was left alone`,
+          fired: (a && a.fired) || 0,
+          ...(r.ok
+            ? { reviewWritten: `your account was written as a review child of the claim` }
+            : { reviewNotWritten: r.error }),
+        };
+      }
       const next = [...signers, me].join("|");
       const w = docWrite.writeAttr(abs, n, { by: next });
       if (!w.ok) return w;

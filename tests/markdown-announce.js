@@ -358,6 +358,54 @@ console.log("\nmarkBlock — the agent's door, with its rules");
   assert.equal(fs.readFileSync(signed, "utf8").split("\n")[5], after, "signing twice wrote nothing");
   ok("signing a mark you already sign is an idempotent answer, not a second name and not a toggle");
 
+  {
+    // RE-SIGNING IS IDEMPOTENT; THE ACCOUNT IS NOT. A `note=` passed with a re-sign used to be
+    // dropped on the floor with NOTHING SAID — the tool answered "already signs this mark" and a
+    // reviewer's finding evaporated. Reported 2026-12-13 by BUStudio, who caught it only by grepping
+    // the file for their own text and getting zero: an EARLIER SESSION of theirs had signed the
+    // claim, so the second session's verification, with a real finding in it, had nowhere to go at
+    // all. The success line and the silent discard were indistinguishable, which is the same disease
+    // G-77 is about — and the slot built for G-77 answers this too.
+    const blocksNow = async () => await parse(fs.readFileSync(signed, "utf8"));
+    const claimNow = async () => (await blocksNow()).find((b) => b.name === "claim" && b.attrs.id === "c1");
+    const reviewsOn = async (who) =>
+      (await blocksNow()).filter((b) => b.name === "review" && b.attrs.by === who);
+    // THE CONTRACT IS THE CLAIM'S CONTENT, NOT ITS BYTES. This fixture's claim is a ONE-LINE LEAF, so
+    // writing a child necessarily GROWS it into a container and rewrites the opener — the statement
+    // moves from trailing text into `label=`, which is where the tag grammar reads a label from
+    // either way. Asserting the raw line unchanged would therefore forbid the retrofit RFC-075 exists
+    // to do. What must not move is every attribute and the statement itself.
+    const before = await claimNow();
+    const acct = await sessions.markBlock(signed, 6, { state: "met", note: "re-ran it against the live tree; the guard holds" }, "autobot");
+    assert.ok(acct.ok && /already signs/.test(acct.already || ""), "the signature is still reported as already standing");
+    assert.ok(/written as a review child/.test(acct.reviewWritten || ""), "a re-sign carrying an account must say where it went");
+    const after2 = await claimNow();
+    for (const k of ["by", "note", "at", "state", "reviewers", "told"])
+      assert.strictEqual(after2.attrs[k], before.attrs[k], `a re-sign must not move the claim's ${k}=`);
+    assert.strictEqual(after2.label, before.label, "and the claim's own statement must survive the retrofit");
+    assert.strictEqual((await reviewsOn("autobot")).length, 1, "the account is in the claim's fold");
+
+    // SAYING THE SAME THING TWICE DOES NOT STACK — matched on signer AND body, so a reviewer who
+    // re-runs the same check and reaches the same conclusion is TOLD their account already stands
+    // rather than silently no-op'd a second time.
+    const again = await sessions.markBlock(signed, 6, { state: "met", note: "re-ran it against the live tree; the guard holds" }, "autobot");
+    assert.ok(/already in the claim's fold/.test(again.already || ""), `a repeat must say so: ${JSON.stringify(again)}`);
+    assert.strictEqual(again.changed, false, "a repeat writes nothing");
+    assert.strictEqual((await reviewsOn("autobot")).length, 1, "and stacks no second identical block");
+
+    // A SECOND, DIFFERENT FINDING IS OWED ITS OWN BLOCK — the match is on what was said, never on
+    // "a review by this agent exists".
+    await sessions.markBlock(signed, 6, { state: "met", note: "scope NOT covered: the release path" }, "autobot");
+    assert.strictEqual((await reviewsOn("autobot")).length, 2, "a different finding gets its own block");
+
+    // AND A RE-SIGN WITH NO NOTE IS STILL THE PLAIN NO-OP. Silence is not a review.
+    const quiet = await sessions.markBlock(signed, 6, { state: "met" }, "autobot");
+    assert.strictEqual(quiet.changed, false, "no note, no write");
+    assert.ok(!quiet.reviewWritten, "and nothing claimed to be written");
+    assert.strictEqual((await reviewsOn("autobot")).length, 2, "no empty block appeared");
+    ok("a re-sign CARRYING an account writes it, says where it went, never stacks a repeat, and never touches the claim's line");
+  }
+
   // A COUNTERSIGNING REVIEWER CAN NOW SAY WHY (G-77). The note is not written into the author's
   // `note=` — that is still theirs and still must not move — it is written as a `review` CHILD of
   // the claim, where a later reader of that claim meets it beside the proof. The old behaviour this
@@ -371,9 +419,13 @@ console.log("\nmarkBlock — the agent's door, with its rules");
   {
     const src = fs.readFileSync(signed, "utf8");
     const blocks = await parse(src);
-    const review = blocks.find((b) => b.name === "review");
-    assert.ok(review, "the account must be a parsed block, not prose the renderer shows as source");
-    assert.strictEqual(review.attrs.by, "systemview", "the account carries the REVIEWER's name, not the marker's");
+    // FOUND BY SIGNER, NOT BY POSITION. The claim already carries autobot's re-sign accounts from the
+    // block above, and `find(b => b.name === "review")` would hand back the first of those — an
+    // assertion that passes or fails on who happened to write earlier in the file is not an
+    // assertion about this countersign at all.
+    const mine = blocks.filter((b) => b.name === "review" && b.attrs.by === "systemview");
+    assert.strictEqual(mine.length, 1, "exactly one account from this countersign, carrying the REVIEWER's name");
+    const review = mine[0];
     assert.ok(Number(review.attrs.at) > 0, "the account is stamped with the moment it was written");
     assert.ok(review.src.includes("I checked it too"), "the reasoning is the block's body");
     // AND THE AUTHOR'S ACCOUNT IS STILL THE AUTHOR'S. This was always the right half and is the one
