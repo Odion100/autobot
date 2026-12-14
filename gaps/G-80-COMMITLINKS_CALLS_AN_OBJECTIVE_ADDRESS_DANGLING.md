@@ -242,6 +242,31 @@ evidence available. buAPI has the only trailer-plus-record pair in the system an
 `commitLinks({projectCode:"buAPI"})` from outside this repo as the positive control — that result is
 what should move the mark, yours or theirs.
 
+### The proof — runnable, not asserted
+
+<cmd>
+cd ~/Systemly/systemview && node --test api/commitLinks.test.js
+</cmd>
+
+84 tests, 84 pass (2026-12-13). Nine of them are new and all are in the TAG spelling, which is the
+spelling that was broken: an objective-level `Serves:` against a tag-authored arc, a labelled
+objective in all three ways it can be written, a tag-form `::commit` record in four placements
+including nested in a fold, and a value carrying a brace. The existing cases were colon-form
+throughout and stayed green for the whole window in which every tag-authored repo was broken, so the
+spelling of the fixtures is the load-bearing part rather than the count.
+
+**The negative controls are in there and matter more than the positives** — widening a reader must
+not widen what counts as DECLARED: a typo'd objective still dangles, an objective quoted inside a
+```markdown fence declares nothing, a record naming another repo is still one-way here, and a broken
+record inside another repo's document is not this repo's finding while the SAME record still is when
+its own repo is read.
+
+**Measured against the live door, which no fixture can stand in for:**
+`commitLinks({projectCode:"BUApp"})` took BUApp's dangling bucket from 9 to 0, and
+`commitLinks({projectCode:"buAPI"})` stopped reporting `15af3602 serves RFC-049` as unrecorded.
+buAPI re-ran the second from outside this repo and confirmed it — that is the result worth trusting,
+not mine.
+
 **One caveat on the measurement:** the hub had to be restarted for the fix to reach the live door
 (`api/` is the Express hub), and it is currently parented to a detached `screen` session named
 `systemview-hub` rather than to the shell's launcher, which did not respawn it. It serves normally;
