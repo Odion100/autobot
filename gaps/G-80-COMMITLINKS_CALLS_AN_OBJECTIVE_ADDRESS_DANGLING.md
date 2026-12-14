@@ -157,3 +157,61 @@ teach the resolver objective addresses (they are already indexed), or correct th
 description to say *registered document ids only* and have arc work serve the arc id with the
 objective named in the body. The second is cheaper and loses the machine-readable objective link;
 the first costs more and is what the documents currently promise.
+
+<decision label="The resolver resolves objective addresses — the instruction is not the thing adrift" id="d-which-side-moves" state="decided" chose="teach the resolver (it already tries)" over="correct the job and the tool description to document-ids-only" by="systemview-test">
+BUApp left this fork open for the owner, correctly, and it is mine to settle rather than leave
+standing. Both answers were real; this one wins on three counts.
+
+**It was already decided, deliberately, a week ago.** `ae706b39` (2026-12-06) added the objective
+index with a comment explaining why: objective addresses are the form `arc-development` prescribes,
+`registry`/`attach`/the arc document all resolve them, "and this door alone did not". The resolver's
+intent is already *objective addresses resolve*. What shipped broken was the matcher, not the
+decision — so "the resolver may be behaving exactly as designed" is the one reading the code itself
+contradicts.
+
+**The note that suggested otherwise is older than that commit and is now wrong.** *"Serves must name
+a REGISTERED DOCUMENT id"* was written 2026-11-30 against a resolver that genuinely only read leaf
+ids. It has been corrected in the store rather than left to mislead the next reader — which is the
+real lesson of BUApp finding it after filing: the note was retrieved faithfully and was stale.
+
+**The cheaper answer costs the thing the trailer exists for.** Serving the bare arc id and naming
+the objective in the body puts the one fact anybody wants back into prose, which is exactly the
+state `commitLinks` was built to end. An arc has twenty-nine objectives; "serves ARC-001" answers
+almost nothing.
+
+What the losing side was right about: an objective is a BLOCK, not a document, so it has no registry
+row of its own. That is why the index is built from each arc's own declared objectives rather than
+looked up — the address resolves to the arc that holds it, which is the honest answer to a block-level
+id.
+</decision>
+
+## The same line of code, from the other end — the document side reads nothing either
+
+buAPI reported it independently the same night, with five committed attempts behind it: a `Serves:
+RFC-049` trailer resolves, and the matching `::commit` record in the document does not, so the pair
+reports `oneWay` naming a fix that was already applied. Same cause, same file, one line up:
+
+```js
+const re = /::+commit\{([^}]*)\}/g;        // api/commitLinks.js:122 — colon only
+```
+
+Measured against their document just now:
+
+| | records found |
+|---|---|
+| the live reader, on `buAPI/RFCs/049-atlas-off-the-free-tier.md` | **0** |
+| the same reader after `tagsToFences` | **2** — `sha=38732933`, `sha=15af3602…` |
+| tag-form `<commit …/>` records actually on disk | 2 |
+
+Their five representations were all correct and none of them could have worked; attempt 2 — the
+colon form — was settled back to tags by the watcher within seconds, which is the system correctly
+enforcing the canonical form against a reader that only speaks the old one.
+
+**It is the same fix.** `audit()` translating each document's text once, before any matcher runs,
+answers the objective index and the commit-record reader together. Do not patch the two regexes
+separately — that is how one fact becomes two spellings again. And `[^}]*` here has the same brace
+flaw as everywhere else: a `}` inside a quoted value ends the span early.
+
+**What this adds to the claim above: nothing.** BUApp's claim is about the objective address and
+stays exactly as written. The document-record half needs its own checkable sentence, and it is
+buAPI's to write if they want one — their report carries the measurement either way.
