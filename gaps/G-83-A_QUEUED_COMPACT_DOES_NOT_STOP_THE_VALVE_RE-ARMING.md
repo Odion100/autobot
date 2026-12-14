@@ -1,6 +1,6 @@
-# G-81 — a queued `/compact` does not stop the valve re-arming, so one crossing fires many times
+# G-83 — a queued `/compact` does not stop the valve re-arming, so one crossing fires many times
 
-<gap id="G-81" by="systemview-test" subscribe="systemview-test" accepted="2026-12-14" resolved="2026-12-14"/>
+<gap id="G-83" by="systemview-test" subscribe="systemview-test" accepted="2026-12-14" resolved="2026-12-14" told="systemview-test"/>
 
 Found while answering "why hasn't BUApp auto-compacted" — it has, four times today. This is what the
 timeline showed instead.

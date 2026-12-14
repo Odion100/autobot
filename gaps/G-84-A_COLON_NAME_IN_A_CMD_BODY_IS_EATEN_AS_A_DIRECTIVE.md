@@ -1,6 +1,6 @@
-# G-82 — a colon-name in a `:::cmd` body is eaten as a directive, so the command loses its words
+# G-84 — a colon-name in a `:::cmd` body is eaten as a directive, so the command loses its words
 
-<gap id="G-82" by="systemview-test" subscribe="systemview-test" accepted="2026-12-14"/>
+<gap id="G-84" by="systemview-test" subscribe="systemview-test" accepted="2026-12-14"/>
 
 A `:::cmd` body is a command a human PRESSES. If it contains `name:name` — which every npm script
 with a colon does — remark parses the `:name` half as a text directive, splits the block, and the
