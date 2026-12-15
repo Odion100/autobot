@@ -382,7 +382,7 @@ body {
 html:not(.sv-dark) .agent-column {
   --sky-b0: #c6d6ea; --sky-b1: #f0f5fb;
   --sky-star: rgba(255, 255, 255, 0.95);
-  --sky-neb-a: rgba(172, 156, 216, 0.44); --sky-neb-b: rgba(148, 180, 217, 0.26);
+  --sky-neb-a: rgba(148, 180, 217, 0.44); --sky-neb-b: rgba(126, 162, 206, 0.26);
 }
 .agent-section-label { font-size: 10.5px; color: var(--sv-text-faint); text-transform: lowercase; letter-spacing: 0.4px; padding: 8px 8px 2px; }
 .agent-row {
