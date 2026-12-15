@@ -396,6 +396,17 @@ const aloneOnLine = (line, name) =>
 // finding (a sixth cause), never a reason to drop the line.
 function classify(text) {
   const blanked = text.replace(/"[^"]*"/g, '""').replace(/'[^']*'/g, "''");
+  // SEVERAL LEAF DIRECTIVES ON ONE LINE, AND NONE OF THEM PARSES. A leaf directive owns its whole
+  // line — `::commit{sha=a} ::commit{sha=b}` is not two chips, it is zero, because the first one's
+  // match runs to end-of-line and then fails its own anchor. Measured twice: `::file[a] · ::file[b]`
+  // in BUApp reports this morning, and three commit records on one line in a BUApp report written
+  // this afternoon. It is the most natural thing in the world to write and the most completely
+  // silent — three shas, no chips, no error. Classified first because the line LOOKS fine in every
+  // other respect, so every cause below would read as "not it" and the reader would be told nothing.
+  const leaves = (blanked.match(/(?:^|\s):{2}(?!:)[A-Za-z][\w-]*/g) || []).length
+    + (blanked.match(/(?:^|\s)<[A-Za-z][\w-]*(?=[\s/>])/g) || []).length;
+  if (leaves > 1)
+    return `${leaves} block openers share this line — a leaf directive owns its whole line, so NONE of them parses; put each on its own line`;
   if (/\\"/.test(text)) return "a backslash-escaped quote — this grammar has no escape; carry it as &quot;";
   if (/\}\s*\{/.test(blanked)) return "a second attribute bag — readers see only the last one, so the id and state are gone";
   if (/[A-Za-z_][\w-]*=(?=[\s}>]|$)/.test(blanked)) return "an attribute written key= with no value — key=\"\" is fine and a bare key is fine";

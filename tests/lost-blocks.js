@@ -98,6 +98,14 @@ const BASELINE = new Map([
   // Every one of those came off because this file went RED and named it. None came off because
   // somebody remembered. Add `["<file>.md", "<why it is left alone>"]` only with the cause written
   // down, never a bare entry to quiet a red.
+  //
+  // JOINED 2026-12-14, hours after it was emptied, and found by the gate rather than by eye: BUApp's
+  // newest report carries `::commit{sha=a} ::commit{sha=b} ::commit{sha=c}` on two of its lines. A
+  // leaf directive OWNS ITS WHOLE LINE, so three records on one line is not three chips, it is zero —
+  // the first match runs to end-of-line and then fails its own anchor. Five commit records on that
+  // page render as nothing. It arrived UNCLASSIFIED, which is what the "a sixth cause is a finding"
+  // branch is for; it is now classified and named by the detector. One line each to fix, theirs.
+  ["arc-001-two-approved-plans-were-sitting-unexecuted.md", "BUApp's: several ::commit leaves share one line, so none parses"],
 ]);
 
 const files = [];
@@ -206,6 +214,14 @@ console.log(
   // suspicious only when a REGISTERED name is one of its hyphen-separated parts. Flagging every
   // unregistered directive would cry wolf over ordinary authoring, and a detector that cries wolf
   // gets a baseline entry instead of a repair.
+  // SEVERAL LEAVES ON ONE LINE — the cause that arrived unclassified and was named by the detector
+  // saying so. Three commit records on one line is zero chips, not three.
+  const crowded = await lostBlocks("::commit{sha=3dbedd4} ::commit{sha=781b351} ::commit{sha=443ce9a}\n");
+  assert.strictEqual(crowded.length, 1, "a line carrying several leaf directives must be reported");
+  assert.ok(/3 block openers share this line/.test(crowded[0].cause), crowded[0].cause);
+  assert.ok(/own its own line|its own line/.test(crowded[0].cause), "and must say what to do about it");
+  assert.deepStrictEqual(await lostBlocks("::commit{sha=3dbedd4}\n"), [], "one leaf alone on its line is sound");
+
   const invented = await lostBlocks(":::gap-claim[the statement]{id=c1 kind=contractual}\n:::\n");
   assert.strictEqual(invented.length, 1, "`gap-claim` must be reported — nothing implements it");
   assert.ok(invented[0].cause.includes("the author meant <claim>"), `the head noun is on the RIGHT: ${invented[0].cause}`);
