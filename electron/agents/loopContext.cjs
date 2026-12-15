@@ -36,7 +36,10 @@ const loopContextKey = (fm) => {
 };
 
 // source "skill:x" | "job:y" → the declared loop-context types, or null.
-const configFor = (source) => runConfig.configFor(source).loopContext;
+// THE AGENT RIDES THROUGH, so a PROJECT-LOCAL skill's `## Loop context` is actually read. Without
+// it `runConfig` searched only `~/.claude/skills` and the synced dirs, so a project skill declaring
+// the mode looked armed and resolved nothing (measured 2026-12-14, BUApp's `web-from-app`).
+const configFor = (source, agent) => runConfig.configFor(source, { agent }).loopContext;
 
 // ---- fetching domain context from the Automation service -------------------------------------
 
@@ -169,7 +172,7 @@ function current(sessionKey, { session, deps } = {}) {
   const d = {
     openRunsFor: (deps && deps.openRunsFor) || worklist.openRunsFor,
     configFor: (deps && deps.configFor) || configFor,
-    remindConfigFor: (deps && deps.remindConfigFor) || runConfig.configFor,
+    remindConfigFor: (deps && deps.remindConfigFor) || ((src, agent) => runConfig.configFor(src, { agent })),
     fetch: (deps && deps.fetch) || fetchDomainContext,
   };
   const entry = _cache.get(sessionKey) || { at: 0, block: "", refreshing: false };
@@ -182,9 +185,10 @@ function current(sessionKey, { session, deps } = {}) {
       try {
         // Only a run that DECLARED it carries it — the skill/job is the unit of control.
         const runs = d.openRunsFor(session || sessionKey) || [];
+        const agent = require("./worklist.cjs").placeOf(session || sessionKey);
         let types = null;
         for (const r of runs) {
-          types = d.configFor(r.source);
+          types = d.configFor(r.source, agent);
           if (types) break;
         }
         if (types) {
@@ -208,7 +212,7 @@ function current(sessionKey, { session, deps } = {}) {
   let notes = "";
   try {
     const runs = d.openRunsFor(session || sessionKey);
-    reminder = objectiveReminder(runs, d.remindConfigFor);
+    reminder = objectiveReminder(runs, (src) => d.remindConfigFor(src, require("./worklist.cjs").placeOf(session || sessionKey)));
     notes = skillNotes(runs, d.remindConfigFor);
   } catch {}
 

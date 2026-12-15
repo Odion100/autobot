@@ -812,7 +812,7 @@ function carriesOf(s) {
     const worklist = require("./worklist.cjs");
     const runConfig = require("./runConfig.cjs");
     for (const r of worklist.openRunsFor(s.worklistOwner) || []) {
-      const armed = runConfig.configFor(r.source).hooks || [];
+      const armed = runConfig.configFor(r.source, { agent: worklist.placeOf(s.worklistOwner) }).hooks || [];
       for (const h of armed) if (!base.includes(h)) base.push(h);
     }
   } catch {}

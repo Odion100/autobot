@@ -618,7 +618,7 @@ function writeRun(id, session, items, source, { selfDirected, brief } = {}) {
   let cadence = {};
   if (born && source) {
     try {
-      const rc = require("./runConfig.cjs").configFor(source);
+      const rc = require("./runConfig.cjs").configFor(source, { agent: placeOf(session) });
       if (rc.nudgeIdleMin) cadence.idleMin = rc.nudgeIdleMin;
       if (rc.nudgeCooldownMin) cadence.cooldownMin = rc.nudgeCooldownMin;
       if (rc.nudgeCtxCeilingPct) cadence.ctxCeilingPct = rc.nudgeCtxCeilingPct;
@@ -1329,11 +1329,13 @@ function all() {
 // about, and a misplaced milestone revealing a misread is the list doing its oldest job. The
 // refusal names what is missing, like every other refusal here. `cfgFor` is injectable so the
 // rule is testable without a real skill file; the door passes the real reader.
-function milestoneRefusal(src, list, cfgFor = null) {
+function milestoneRefusal(src, list, cfgFor = null, agent = "") {
   if (!src || !/^(skill|job):/.test(src)) return "";
   let cfg = null;
   try {
-    cfg = (cfgFor || require("./runConfig.cjs").configFor)(src);
+    // The agent rides through so a PROJECT-LOCAL skill's `milestones:` is actually read — without it
+    // the gate resolved nothing and the refusal never fired for the skills most likely to need it.
+    cfg = (cfgFor || ((s2, o) => require("./runConfig.cjs").configFor(s2, o)))(src, { agent });
   } catch {
     return "";
   }
@@ -1398,7 +1400,9 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
         async ({ items, source, brief }) => {
           const list = normalize(items);
           const src = sourceOf(source);
-          const refused = milestoneRefusal(src, list);
+          // `identity.slot` is this session's agent, already wired for the assign verb below — a
+          // project-local skill's `milestones:` is only readable with it.
+          const refused = milestoneRefusal(src, list, null, String(identity.slot || ""));
           if (refused) return { content: [{ type: "text", text: refused }] };
           onSet(list, src, brief);
           const done = list.filter((i) => i.state === "done").length;

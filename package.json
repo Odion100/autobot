@@ -102,6 +102,7 @@
     "smoke:stellar": "AUTOBOT_SHELL_SHOW=0 electron electron/stellar-smoke.cjs",
     "smoke:lost-blocks": "node tests/lost-blocks.js",
     "smoke:append-child": "node tests/append-child.js",
+    "smoke:run-config-project-skill": "node tests/run-config-project-skill.js",
     "smoke:blocks-testify": "node tests/blocks-testify.js"
   },
   "repository": {

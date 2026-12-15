@@ -448,7 +448,7 @@ function injectedFor(identity = {}, type, ctx = {}) {
       const worklist = require("./worklist.cjs");
       const runConfig = require("./runConfig.cjs");
       for (const r of worklist.openRunsFor(ctx.session) || []) {
-        const cfg = runConfig.configFor(r.source);
+        const cfg = runConfig.configFor(r.source, { agent: worklist.placeOf(ctx.session) });
         for (const what of (cfg && cfg.subscriptions) || [])
           armed.push({ what, when: ["session-start", "post-compaction"], addedAt: 0, runArmed: r.source });
       }

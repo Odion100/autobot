@@ -52,10 +52,39 @@ const loopNoteOf = (file) => {
   }
 };
 
-function skillFile(name) {
+// A RUN'S SETTINGS COME FROM THE DEFINITION ITS OWNING AGENT WOULD LOAD, AND THAT INCLUDES THAT
+// AGENT'S OWN REPO. `skillSources.resolved(cwd)` hard-returns `dirs: []` for its `<cwd>` project
+// source when cwd is falsy — deliberately, because an unexpanded `<cwd>` would otherwise glob the
+// filesystem root — so calling it bare searched ONLY `~/.claude/skills` and the two synced dirs. A
+// project-local skill (`<repo>/.claude/skills/<name>/SKILL.md`) therefore got NO run configuration:
+// its `milestones:`, `## Loop context`, `hooks:`, `subscriptions:` and nudge cadence all read as
+// absent, silently. The skill still FIRED, because Claude Code discovers project skills itself — so
+// a declaration looked armed and resolved nothing, which is exactly the state skillSources' own
+// header says `discoverable` exists to prevent. Measured 2026-12-14 by BUApp on their `web-from-app`,
+// who declared `milestones:` and then checked the declaration instead of trusting it. Three
+// project-local skills exist across the system (BUApp, BUStudio, work-manager), and
+// `skill-maintenance` §2f actively instructs agents to audit these declarations per skill — so the
+// trap is armed for anyone who follows the practice.
+//
+// THE AGENT, NOT A SESSION. This module knows agents and the skills they can load; sessions are the
+// worklist's business, and a caller holding a session id folds it to a slot with `worklist.placeOf`
+// before calling in. Keeps the layering one-way (worklist requires runConfig, never the reverse).
+// Omitting the agent is still legal and behaves exactly as before: home plus the synced dirs.
+const cwdForAgent = (agent) => {
+  const slot = String(agent || "").trim().toLowerCase();
+  if (!slot || !/^[a-z0-9][\w-]*$/.test(slot)) return "";
+  try {
+    const def = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".autobot", "agents", `${slot}.json`), "utf8"));
+    return String(def.cwd || "");
+  } catch {
+    return "";
+  }
+};
+
+function skillFile(name, agent) {
   try {
     const { resolved } = require("./skillSources.cjs");
-    for (const src of resolved()) {
+    for (const src of resolved(cwdForAgent(agent))) {
       for (const dir of src.dirs || []) {
         const p = path.join(dir, name, "SKILL.md");
         if (fs.existsSync(p)) return p;
@@ -73,11 +102,11 @@ const jobFile = (name) => {
 
 // source "skill:x" | "job:y" → that definition's file, or null for everything else (a lane, an
 // assignment, a correction — those have no definition document to carry settings).
-function fileFor(source) {
+function fileFor(source, agent) {
   const [kind, ...rest] = String(source || "").split(":");
   const name = rest.join(":").trim();
   if (!name) return null;
-  if (kind === "skill") return skillFile(name);
+  if (kind === "skill") return skillFile(name, agent);
   if (kind === "job") return jobFile(name);
   return null;
 }
@@ -98,8 +127,8 @@ const listOf = (fm, key) => {
 
 // The whole settings category for one run source. Everything null/false when the source carries
 // no definition — the config layer's defaults stand underneath.
-function configFor(source, { file } = {}) {
-  const f = file || fileFor(source);
+function configFor(source, { file, agent } = {}) {
+  const f = file || fileFor(source, agent);
   if (!f) return { loopContext: null, loopNote: null, nudgeIdleMin: null, nudgeCooldownMin: null, nudgeCtxCeilingPct: null, nudgeOff: false, remindAtObjectives: false };
   const fm = frontMatterOf(f);
   return {
@@ -131,4 +160,4 @@ function configFor(source, { file } = {}) {
   };
 }
 
-module.exports = { configFor, fileFor, frontMatterOf };
+module.exports = { configFor, fileFor, frontMatterOf, cwdForAgent };
