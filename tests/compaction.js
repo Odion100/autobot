@@ -14,6 +14,9 @@
 //      run from the previous cycle (before soft) does not clear this one.
 //   4. the live flow — a soft countdown emits `compaction.pending` and pushes a bare `/compact` at
 //      zero; a hard countdown refuses `stopCountdown`; a soft one cancels and sets the snooze.
+//   5. the push watchdog — a /compact that is never answered re-arms the valve on a TIMER instead of
+//      latching "compacting" forever, because an idle session produces no usage reading to re-evaluate
+//      on. Measured: 22.5 hours latched before this existed.
 
 import assert from "node:assert";
 import os from "node:os";
@@ -26,6 +29,10 @@ const require = createRequire(import.meta.url);
 // ~/.autobot/compaction.json. Set BEFORE requiring, since FILE() reads the env each call.
 const TMP = path.join(os.tmpdir(), `compaction-test-${process.pid}.json`);
 process.env.AUTOBOT_COMPACTION_FILE = TMP;
+// A 600ms WATCHDOG window so claim 5 is provable in a smoke test rather than in two minutes. This
+// is the watchdog's knob only — shortening evaluate's IN_FLIGHT_MS instead makes claim 1's
+// in-flight assertion go stale by the time it runs, which is exactly what happened first try.
+process.env.AUTOBOT_COMPACTION_WATCHDOG_MS = "600";
 fs.writeFileSync(TMP, JSON.stringify({ on: true, softPct: 60, hardPct: 85, countdownSec: 1, snoozeSec: 70 }));
 
 // AND A TEMP LOG DIR, for the same reason and one more: `ledger.cjs` resolves ROOT once at require
@@ -431,3 +438,40 @@ console.log("\none crossing, one /compact — the valve does not re-arm on a pus
 try { fs.unlinkSync(TMP); } catch {}
 try { fs.rmSync(LOGS, { recursive: true, force: true }); } catch {}
 console.log(`\n${n} assertions, all green — auto-compaction, the release valve`);
+
+
+// ── 5 · A PUSH NOBODY ANSWERS RE-ARMS THE VALVE, ON A TIMER ────────────────────────────────────
+// THE BUG THIS PINS: evaluate()'s IN_FLIGHT_MS check only runs from maybeCompact, and maybeCompact
+// only runs on a `usage` reading. A swallowed push starts no turn, so no reading ever arrives, so
+// the backstop written for a push-that-never-lands could not execute in the one case it existed
+// for. systemview-test, 2026-12-15: fired 20:19:50, "compacting" 20:19:51, then 22.5 HOURS of log
+// silence until he compacted by hand. Nothing in the process could unlatch it.
+{
+  const quiet = fakeSession();
+  sessions.fireCompaction(quiet);
+  assert.equal(quiet.pushed.length, 1, "idle: the first /compact goes out");
+  assert.ok(quiet.compactionCtl.firedAt > 0, "and the valve is held while it is outstanding");
+  ok("a push goes out and the valve holds while it is in flight");
+
+  // Nobody answers — no compaction.after, so firedAt is never cleared. Before the watchdog this is
+  // where the session stayed until a human typed.
+  await new Promise((r) => setTimeout(r, 900));
+  assert.equal(quiet.pushed.length, 2, "the unanswered push is retried rather than latching");
+  ok("an unanswered /compact is retried on the timer, not left latched");
+
+  await new Promise((r) => setTimeout(r, 900));
+  assert.equal(quiet.pushed.length, 3, "a second retry, and that is the budget");
+  await new Promise((r) => setTimeout(r, 900));
+  assert.equal(quiet.pushed.length, 3, "it stands down rather than spinning on a broken queue");
+  assert.equal(quiet.compactionCtl.firedAt, 0, "and the valve is left ARMABLE, never latched");
+  ok("it retries twice, then stands down leaving the valve armable — never a spin, never a latch");
+
+  // The receipt stops it dead: compaction.after clears the debt, so no retry is owed.
+  const answered = fakeSession();
+  sessions.fireCompaction(answered);
+  assert.equal(answered.pushed.length, 1);
+  answered.compactionCtl.firedAt = 0; // what the compaction.after branch does
+  await new Promise((r) => setTimeout(r, 900));
+  assert.equal(answered.pushed.length, 1, "a push that landed is never retried");
+  ok("a push the SDK confirmed is never retried — the receipt wins over the timer");
+}

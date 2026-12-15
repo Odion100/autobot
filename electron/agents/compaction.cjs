@@ -215,4 +215,4 @@ function passState({ src = "", doneAt = 0, softAt = 0, open = false } = {}) {
   return open ? "running" : "never";
 }
 
-module.exports = { DEFAULTS, FILE, normalizeSettings, readSettings, writeSettings, resolveFor, evaluate, passReady, passState };
+module.exports = { DEFAULTS, FILE, IN_FLIGHT_MS, normalizeSettings, readSettings, writeSettings, resolveFor, evaluate, passReady, passState };

@@ -1206,6 +1206,51 @@ function pushCompact(s) {
   } catch {}
   emit(s, { kind: "compaction.fired", trigger: "auto" });
   logLife(s, "compaction fired — /compact pushed to the input queue");
+  armPushWatchdog(s);
+}
+
+// THE BACKSTOP HAS TO BE A TIMER, BECAUSE WHAT IT GUARDS AGAINST IS A SESSION GOING QUIET.
+// `evaluate()`'s IN_FLIGHT_MS check is only ever reached from `maybeCompact`, and `maybeCompact`
+// only runs on a `usage` reading. A push that is swallowed starts no turn — so there is no reading,
+// so the check written for exactly this case can never execute. The comment at `compaction.after`
+// calls that check "a backstop for a push that never arrives"; it was a backstop that could only
+// run when the push DID arrive.
+//
+// MEASURED 2026-12-15, systemview-test's own log: fired 20:19:50.357, held "compacting" at
+// 20:19:51.404 — and then not one line for TWENTY-TWO AND A HALF HOURS, until he came home to a
+// session sitting at 67% with the chip still reading "compacting" and compacted it by hand. The
+// valve had latched and nothing in the process could unlatch it.
+//
+// So: one-shot timer per push. If `compaction.after` has not cleared `firedAt` by the deadline the
+// push was swallowed — retry it while the session is idle (twice, so a genuinely broken queue cannot
+// spin), then stand down and leave the valve ARMABLE rather than latched. `unref` so a pending
+// watchdog never holds the process open.
+// The watchdog's own deadline. Defaults to evaluate's IN_FLIGHT_MS — the same number, because they
+// are the same judgement about how long a push may be outstanding — but separately overridable so
+// the smoke test can prove it in under a second. It is deliberately NOT an override of IN_FLIGHT_MS
+// itself: that one is evaluate's, and shortening it makes every in-flight assertion in the suite go
+// stale mid-run (measured — it broke claim 1 the first time I tried it).
+const watchdogMs = () => Number(process.env.AUTOBOT_COMPACTION_WATCHDOG_MS) || compaction.IN_FLIGHT_MS;
+
+function armPushWatchdog(s) {
+  const ctl = s.compactionCtl;
+  if (!ctl) return;
+  if (ctl.watchdog) clearTimeout(ctl.watchdog);
+  ctl.watchdog = setTimeout(() => {
+    ctl.watchdog = null;
+    if (!ctl.firedAt) return; // compaction.after already cleared it — the push landed, nothing owed
+    ctl.firedAt = 0;
+    ctl.pendingPush = false;
+    ctl.pushTries = (ctl.pushTries || 0) + 1;
+    if (ctl.pushTries <= 2 && !s.turnActive && !(s.toolsInFlight > 0)) {
+      logLife(s, `compaction push went unanswered — retrying (${ctl.pushTries}/2)`);
+      pushCompact(s);
+      return;
+    }
+    logLife(s, "compaction push went unanswered — valve re-armed, no further retry");
+    try { emit(s, { kind: "compaction.pending", ...compactionPending(s) }); } catch {}
+  }, watchdogMs());
+  if (ctl.watchdog && ctl.watchdog.unref) ctl.watchdog.unref();
 }
 
 function fireCompaction(s) {
@@ -3019,7 +3064,12 @@ async function pump(s) {
         // timer because this is the only moment that actually knows: `compaction.after` is the
         // SDK's receipt that the compaction already happened. The timeout in `evaluate` is a
         // backstop for a push that never arrives, never the mechanism.
-        if (s.compactionCtl) { s.compactionCtl.firedAt = 0; s.compactionCtl.pendingPush = false; }
+        if (s.compactionCtl) {
+          s.compactionCtl.firedAt = 0;
+          s.compactionCtl.pendingPush = false;
+          s.compactionCtl.pushTries = 0;
+          if (s.compactionCtl.watchdog) { clearTimeout(s.compactionCtl.watchdog); s.compactionCtl.watchdog = null; }
+        }
         emit(s, {
           kind: "compaction.after",
           trigger: cm.trigger,
@@ -3316,7 +3366,7 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
     // the session's. `softAt` is when fill first crossed soft, the base the pass-gate measures from;
     // `countdown` is the live {hard, endsAt} or null; `timer` its 1s interval; `snoozeUntil` a
     // stop's deferral; `firedAt` when /compact was last pushed.
-    compactionCtl: { softAt: 0, snoozeUntil: 0, countdown: null, timer: null, firedAt: 0, pendingPush: false },
+    compactionCtl: { softAt: 0, snoozeUntil: 0, countdown: null, timer: null, firedAt: 0, pendingPush: false, watchdog: null, pushTries: 0 },
     turnSeq: 0,
     turnActive: false,
     // WHO STARTED THE TURN THAT IS RUNNING (RFC-066 §3). `turnFromHook` is the COMMITTED answer for
