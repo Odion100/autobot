@@ -99,13 +99,12 @@ const BASELINE = new Map([
   // somebody remembered. Add `["<file>.md", "<why it is left alone>"]` only with the cause written
   // down, never a bare entry to quiet a red.
   //
-  // JOINED 2026-12-14, hours after it was emptied, and found by the gate rather than by eye: BUApp's
-  // newest report carries `::commit{sha=a} ::commit{sha=b} ::commit{sha=c}` on two of its lines. A
-  // leaf directive OWNS ITS WHOLE LINE, so three records on one line is not three chips, it is zero —
-  // the first match runs to end-of-line and then fails its own anchor. Five commit records on that
-  // page render as nothing. It arrived UNCLASSIFIED, which is what the "a sixth cause is a finding"
-  // branch is for; it is now classified and named by the detector. One line each to fix, theirs.
-  ["arc-001-two-approved-plans-were-sitting-unexecuted.md", "BUApp's: several ::commit leaves share one line, so none parses"],
+  // FOURTH EMPTYING, 2026-12-14. BUApp's newest report joined hours after the third, found by the
+  // GATE rather than by eye: five `::commit` records across two lines, rendering as zero chips,
+  // because a leaf directive owns its whole line. It arrived as "UNCLASSIFIED: a sixth cause", which
+  // is what that branch is for — it is classified now. BUApp put each on its own line and confirmed
+  // all five shas resolve while they were in there (800c64d), and this assertion is what told me to
+  // take the entry off rather than my remembering to.
 ]);
 
 const files = [];
