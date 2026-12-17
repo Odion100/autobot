@@ -498,6 +498,30 @@ function postCompactionInjection(identity = {}, ctx = {}) {
   } catch { return null; }
 }
 
+// HOW MUCH THE AGENT SAYS — `def.verbosity`, his ask 2026-12-17: *"I need to be able to tweak how
+// verbose you guys are to see if I can get the right setting."*
+//
+// NAMED LEVELS, NOT A NUMBER. A slider from 1 to 10 reads like a control and reaches the model as
+// nothing it can act on; each level here is a sentence the model can actually follow. And an UNSET
+// verbosity injects NOTHING, so every agent defined before this existed is unchanged — the absence
+// is the old behaviour rather than a silent default somebody has to discover.
+const VERBOSITY = {
+  terse:
+    "LENGTH: answer in as few words as carry the answer. No preamble, no restating the question, no " +
+    "recap of what you just did, no closing summary. A sentence is a complete reply. Where a table or " +
+    "a list is the answer, give that alone.",
+  brief:
+    "LENGTH: lead with the answer, then at most a short paragraph of why. Cut preamble and closing " +
+    "summaries. Detail is owed when it changes what they would do, and not otherwise.",
+  full:
+    "LENGTH: explain your reasoning and what you measured. Long is fine where the content earns it; " +
+    "padding is not.",
+};
+const verbosityClause = (def = {}) => {
+  const v = String(def.verbosity || "").trim().toLowerCase();
+  return VERBOSITY[v] ? `\n\n${VERBOSITY[v]}\n` : "";
+};
+
 function sdkOptionsOf(def = {}, ctx = {}) {
   const o = {};
   // A CUSTOM systemPrompt REPLACES the preset — and per the SDK, `append` has no
@@ -508,7 +532,7 @@ function sdkOptionsOf(def = {}, ctx = {}) {
   // RFC-013 — the session-start shelf rides the same composition as presence: not part of the
   // conversation, costs no turn, and survives compaction by construction. Read at open — a fresh
   // mark reaches the NEXT session, which is what "session-start" means.
-  const stamped = presence() + systemContext() + startInjection(def, ctx) + STAMP;
+  const stamped = presence() + systemContext() + verbosityClause(def) + startInjection(def, ctx) + STAMP;
   o.systemPrompt = def.prompt
     ? `${def.prompt}\n\n${stamped}`
     : { type: "preset", preset: "claude_code", append: stamped };
