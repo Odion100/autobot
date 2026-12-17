@@ -46,6 +46,26 @@ test("auth reports whether signing in is even possible", () => {
   assert.match(HOST, /canSignIn: !!bin/);
 });
 
+// AND THE PAGE HAS TO READ THE CHANNEL THAT CARRIES IT. The first cut shipped the guard against a
+// different channel — `setup:auth-status`, which returns signedIn/email/hasApiKey and no canSignIn —
+// so `a.canSignIn === false` could never be true and the guard above was unreachable. The test that
+// only checked HOST passed the whole time.
+test("the page reads canSignIn from the channel that actually computes it", () => {
+  assert.match(SETUP_PRELOAD, /auth: \(\) => ipcRenderer\.invoke\("agent:auth"\)/);
+  assert.match(SETUP, /S\.auth\(\)/, "renderAuth must read agent:auth, not a channel without canSignIn");
+  assert.ok(!/S\.authStatus\(\)/.test(SETUP), "setup:auth-status does not carry canSignIn");
+});
+
+// A REJECTED invoke RENDERS AS THE DEAD BUTTON unless somebody prints it. The shell caches
+// main-process code until it restarts, so a page newer than the running main calls a handler that is
+// not there yet — and an async onclick with `try/finally` and no `catch` swallows that silently.
+test("a sign-in that cannot start says why, instead of going quiet", () => {
+  const click = SETUP.match(/claude-signin"\)\.onclick[\s\S]*?\n  \};/)[0];
+  assert.match(click, /catch \(e\)/, "the click path must catch a rejected invoke");
+  assert.match(click, /out\.textContent = `Sign-in could not start/);
+  assert.match(SETUP, /S\.auth\(\)\.catch/, "and reading the state must report its own failure too");
+});
+
 test("the binary is resolved across platforms rather than hardcoded to this mac", () => {
   for (const p of ["darwin-arm64", "darwin-x64", "linux-x64", "linux-arm64"]) {
     assert.ok(HOST.includes(p), `sdkClaude should consider ${p}`);

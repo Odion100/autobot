@@ -4,7 +4,10 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("autobotSetup", {
-  authStatus: () => ipcRenderer.invoke("setup:auth-status"),
+  // ONE READER FOR "who is signed in, and can we sign in at all" — `agent:auth`, the same
+  // channel the chrome's bridge serves. The page had its own `setup:auth-status`, which does not
+  // carry canSignIn, so the no-binary guard below was unreachable.
+  auth: () => ipcRenderer.invoke("agent:auth"),
   // SIGNING IN, FOR REAL. This page said "sign in" for months and only ever READ the auth file —
   // the word was wired to a readout, which is exactly why it looked broken. `signIn()` resolves the
   // bundled binary's login verb; `openTerm` then starts it HERE so its output is wired to this

@@ -93,8 +93,13 @@
   let picked = null;
 
   async function renderAuth() {
-    const a = await S.authStatus();
     const dot = document.getElementById("claude-dot");
+    const a = await S.auth().catch((e) => {
+      document.getElementById("claude-status").textContent = `Could not read the login state — ${e && e.message}`;
+      dot.className = "dot";
+      return null;
+    });
+    if (!a) return;
     const status = document.getElementById("claude-status");
     const hint = document.getElementById("claude-hint");
     dot.className = "dot" + (a.signedIn ? " on" : "");
@@ -106,10 +111,14 @@
     // moment he needs it — which is the moment he described: *"whenever my credentials expire."*
     hint.style.display = "flex";
     document.getElementById("claude-signin").textContent = a.signedIn ? "sign in again" : "sign in";
-    if (a.canSignIn === false) {
-      // a button that cannot work must not render as one
-      document.getElementById("claude-signin").style.display = "none";
-    }
+    const btn = document.getElementById("claude-signin");
+    const why = hint.querySelector(".grow");
+    // A BUTTON THAT CANNOT WORK MUST NOT RENDER AS ONE — and renderAuth runs again after a
+    // successful login, so the branch restores the control rather than only hiding it.
+    btn.style.display = a.canSignIn === false ? "none" : "";
+    why.textContent = a.canSignIn === false
+      ? "no bundled claude binary here — the API key below is the only way in"
+      : "every agent in this browser rides this login — no key needed";
     document.getElementById("key-dot").className = "dot" + (a.hasApiKey ? " on" : "");
     document.getElementById("key-clear").style.display = a.hasApiKey ? "" : "none";
     document.getElementById("key-input").placeholder = a.hasApiKey
@@ -145,6 +154,12 @@
         // the token lands in a FILE, not in a return value, so the only honest check is to re-read
         if (/success|logged in|authenticated/i.test(chunk)) renderAuth();
       });
+    } catch (e) {
+      // A REJECTION HERE IS INDISTINGUISHABLE FROM THE DEAD BUTTON unless it is printed. The common
+      // cause is a shell running older main-process code than the tree: ipcRenderer.invoke rejects
+      // with "No handler registered", and the page must say that rather than go quiet.
+      out.textContent = `Sign-in could not start — ${e && e.message}`;
+      live.style.display = "flex";
     } finally {
       btn.disabled = false;
     }
