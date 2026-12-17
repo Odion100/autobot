@@ -53,8 +53,20 @@
       <span class="dot" id="claude-dot"></span>
       <span class="grow" id="claude-status">checking…</span>
     </div>
-    <div class="row muted" id="claude-hint" style="display:none">
-      Sign in once with <code>claude login</code> in any terminal — the IDE's included — and every agent in this browser rides that login. No key needed.
+    <!-- THE LOGIN RUNS HERE. There is no `claude` on PATH — the Agent SDK spawns its own bundled
+         binary — so the only login verb on this machine is that binary's `setup-token`, and this
+         button is what reaches it. The account is the BROWSER's: every app and every agent in it
+         rides this one login, which is why it lives on this page and not inside any app. -->
+    <div class="row" id="claude-hint" style="display:none">
+      <button type="button" id="claude-signin">sign in</button>
+      <span class="grow muted">every agent in this browser rides this login — no key needed</span>
+    </div>
+    <div class="row muted" id="claude-live" style="display:none;flex-direction:column;align-items:stretch;gap:6px">
+      <pre id="claude-out" style="margin:0;max-height:240px;overflow:auto;white-space:pre-wrap;font-size:11px;line-height:1.45"></pre>
+      <div class="row">
+        <input id="claude-code" placeholder="paste the code here, then press enter" spellcheck="false" />
+        <button type="button" id="claude-send">send</button>
+      </div>
     </div>
     <div class="row">
       <span class="dot" id="key-dot"></span>
@@ -89,7 +101,15 @@
     status.textContent = a.signedIn
       ? `Signed into Claude as ${a.email || "your account"} — agents ride this login`
       : "Not signed into Claude";
-    hint.style.display = a.signedIn ? "none" : "flex";
+    // ALWAYS OFFERED, NOT ONLY WHEN SIGNED OUT. An EXPIRED credential still leaves `oauthAccount` in
+    // ~/.claude.json, so signedIn stays true and hiding the control here would hide it at exactly the
+    // moment he needs it — which is the moment he described: *"whenever my credentials expire."*
+    hint.style.display = "flex";
+    document.getElementById("claude-signin").textContent = a.signedIn ? "sign in again" : "sign in";
+    if (a.canSignIn === false) {
+      // a button that cannot work must not render as one
+      document.getElementById("claude-signin").style.display = "none";
+    }
     document.getElementById("key-dot").className = "dot" + (a.hasApiKey ? " on" : "");
     document.getElementById("key-clear").style.display = a.hasApiKey ? "" : "none";
     document.getElementById("key-input").placeholder = a.hasApiKey
@@ -97,6 +117,48 @@
       : "ANTHROPIC_API_KEY — only needed with no Claude login";
   }
 
+
+  // SIGN IN — start the bundled binary's login in a PTY whose output is wired to THIS page, print it
+  // as it arrives, and send the pasted code back. `term:open` attaches output to its caller, which
+  // is why the page opens the session rather than the handler that resolved the command.
+  let signInKey = null;
+  document.getElementById("claude-signin").onclick = async () => {
+    const btn = document.getElementById("claude-signin");
+    btn.disabled = true;
+    const out = document.getElementById("claude-out");
+    const live = document.getElementById("claude-live");
+    try {
+      const r = await S.signIn();
+      if (!r || !r.ok) {
+        out.textContent = (r && r.error) || "could not start a sign-in";
+        live.style.display = "flex";
+        return;
+      }
+      live.style.display = "flex";
+      out.textContent = "";
+      const { key, history } = await S.openTerm(r);
+      signInKey = key;
+      if (history) out.textContent = history;
+      S.onTermData(key, (chunk) => {
+        out.textContent += chunk;
+        out.scrollTop = out.scrollHeight;
+        // the token lands in a FILE, not in a return value, so the only honest check is to re-read
+        if (/success|logged in|authenticated/i.test(chunk)) renderAuth();
+      });
+    } finally {
+      btn.disabled = false;
+    }
+  };
+  const sendCode = () => {
+    const i = document.getElementById("claude-code");
+    if (!signInKey || !i.value.trim()) return;
+    S.writeTerm(signInKey, `${i.value.trim()}\r`);
+    i.value = "";
+  };
+  document.getElementById("claude-send").onclick = sendCode;
+  document.getElementById("claude-code").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); sendCode(); }
+  });
 
   document.getElementById("key-save").onclick = async () => {
     const v = document.getElementById("key-input").value.trim();

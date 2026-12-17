@@ -5,6 +5,21 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("autobotSetup", {
   authStatus: () => ipcRenderer.invoke("setup:auth-status"),
+  // SIGNING IN, FOR REAL. This page said "sign in" for months and only ever READ the auth file —
+  // the word was wired to a readout, which is exactly why it looked broken. `signIn()` resolves the
+  // bundled binary's login verb; `openTerm` then starts it HERE so its output is wired to this
+  // page (term:open attaches to whoever calls it), and `writeTerm` sends the pasted code back.
+  signIn: () => ipcRenderer.invoke("agent:sign-in"),
+  openTerm: (opts) => ipcRenderer.invoke("term:open", opts),
+  writeTerm: (key, data) => ipcRenderer.send("term:write", key, data),
+  // The data channel is KEYED — `term:data:<key>` — so a page listening on a bare "term:data"
+  // hears nothing at all and reads as a terminal that never prints.
+  onTermData: (key, cb) => {
+    const ch = `term:data:${key}`;
+    const l = (_e, chunk) => cb(chunk);
+    ipcRenderer.on(ch, l);
+    return () => ipcRenderer.removeListener(ch, l);
+  },
   saveKey: (key) => ipcRenderer.invoke("setup:save-key", key),
   clearKey: () => ipcRenderer.invoke("setup:save-key", null),
   projects: () => ipcRenderer.invoke("setup:projects"),

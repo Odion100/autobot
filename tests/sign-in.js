@@ -12,6 +12,8 @@ import path from "node:path";
 const here = path.dirname(new URL(import.meta.url).pathname);
 const HOST = fs.readFileSync(path.join(here, "..", "electron", "agents", "host.cjs"), "utf8");
 const BRIDGE = fs.readFileSync(path.join(here, "..", "electron", "agentsBridge.cjs"), "utf8");
+const SETUP = fs.readFileSync(path.join(here, "..", "electron", "setup.html"), "utf8");
+const SETUP_PRELOAD = fs.readFileSync(path.join(here, "..", "electron", "setup-preload.cjs"), "utf8");
 
 test("the bundled binary really is there, and it really has setup-token", () => {
   const bin = path.join(here, "..", "node_modules", "@anthropic-ai", "claude-agent-sdk-darwin-arm64", "claude");
@@ -26,13 +28,17 @@ test("reading auth and signing in are SEPARATE verbs", () => {
   assert.match(BRIDGE, /signIn: \(\) => ipcRenderer\.invoke\("agent:sign-in"\)/);
 });
 
-// THE LOAD-BEARING ONE. setup-token is interactive — it prints a URL and waits for a pasted code.
-// Spawned headless it hangs with its prompt invisible, which is the failure that reads as "sign in
-// does nothing". It must get a real PTY.
-test("sign-in runs setup-token in a PTY, in its own session, not headless", () => {
-  assert.match(HOST, /terminal\/sessions\.cjs/, "it should go through the terminal module");
+// THE LOAD-BEARING ONE. setup-token is interactive — it prints a URL and waits for a pasted code,
+// so it needs a PTY whose output something is ATTACHED to. `term:open` wires output to whoever
+// called it, so this handler must hand back the command rather than open the session itself:
+// opening it here would leave setup-token running with nothing watching, which is the same
+// invisible-prompt failure as the button that did nothing.
+test("sign-in hands back the command and its own session, and opens nothing itself", () => {
   assert.match(HOST, /setup-token/);
   assert.match(HOST, /sessionId: "sign-in"/, "its own session, never a shell somebody is working in");
+  const handler = HOST.match(/ipcMain\.handle\("agent:sign-in"[\s\S]*?\n  \}\);/)[0];
+  assert.ok(!/terminal\/sessions|sessions\.open/.test(handler), "it must not open the session itself");
+  assert.match(handler, /command:/, "it should return the command for the display surface to open");
 });
 
 // A BUTTON THAT CANNOT WORK MUST NOT RENDER AS ONE — the whole complaint about the old page.
@@ -44,4 +50,25 @@ test("the binary is resolved across platforms rather than hardcoded to this mac"
   for (const p of ["darwin-arm64", "darwin-x64", "linux-x64", "linux-arm64"]) {
     assert.ok(HOST.includes(p), `sdkClaude should consider ${p}`);
   }
+});
+
+// THE BROWSER'S OWN SETTINGS PAGE IS WHERE THIS BELONGS — the login is account-wide, so every app
+// and every agent rides it, and it must not live inside one app.
+test("the settings page no longer names a command this machine does not have", () => {
+  assert.ok(!/claude login/.test(SETUP), "the `claude login` instruction was false — there is no claude on PATH");
+  assert.match(SETUP, /id="claude-signin"/, "it should carry a real control");
+});
+
+test("the sign-in row is offered even when signedIn is true", () => {
+  // An EXPIRED credential leaves oauthAccount in place, so hiding on signedIn hides it exactly when
+  // it is needed. This is the case he actually reported.
+  assert.ok(!/hint\.style\.display = a\.signedIn/.test(SETUP), "it must not hide when signed in");
+  assert.match(SETUP, /hint\.style\.display = "flex"/);
+  assert.match(SETUP, /sign in again/);
+});
+
+test("the page opens the terminal itself, and listens on the KEYED data channel", () => {
+  assert.match(SETUP, /S\.openTerm\(r\)/, "the display surface opens it, so output is wired to this page");
+  assert.match(SETUP_PRELOAD, /term:data:\$\{key\}/, "a bare term:data channel hears nothing");
+  assert.match(SETUP, /S\.writeTerm\(signInKey/, "and the pasted code goes back to the PTY");
 });

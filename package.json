@@ -103,7 +103,10 @@
     "smoke:lost-blocks": "node tests/lost-blocks.js",
     "smoke:append-child": "node tests/append-child.js",
     "smoke:run-config-project-skill": "node tests/run-config-project-skill.js",
-    "smoke:blocks-testify": "node tests/blocks-testify.js"
+    "smoke:blocks-testify": "node tests/blocks-testify.js",
+    "smoke:verbosity": "node --test tests/verbosity.js",
+    "smoke:sign-in": "node --test tests/sign-in.js",
+    "smoke:dictation": "node --test tests/dictation.js"
   },
   "repository": {
     "type": "git",

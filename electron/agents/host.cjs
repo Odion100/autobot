@@ -173,19 +173,24 @@ function register(surfaceOf) {
       canSignIn: !!bin,
     };
   });
-  ipcMain.handle("agent:sign-in", async () => {
+  // IT HANDS BACK THE ADDRESS AND THE COMMAND — it does NOT open the session itself. `term:open`
+  // wires its output to WHOEVER CALLED IT, so a handler that opened the terminal here would start
+  // setup-token with nothing attached to its output: the prompt would be running and invisible,
+  // which is the same failure as the button that did nothing. The surface that will DISPLAY it
+  // opens it, and this stays the one place that knows where the binary is.
+  //
+  // Its OWN session id, never a shell somebody is working in — this writes credentials, and sharing
+  // one would put a token prompt under their cursor.
+  ipcMain.handle("agent:sign-in", () => {
     const bin = sdkClaude();
     if (!bin) return { ok: false, error: "no bundled claude binary — cannot sign in from here" };
-    const terminalSessions = require("../terminal/sessions.cjs");
-    // Its OWN terminal, not whatever one is open: this writes credentials, and sharing a shell with
-    // a session somebody is working in would put a token prompt under their cursor.
-    const s = await terminalSessions.open({
+    return {
+      ok: true,
       projectCode: "autobot",
       sessionId: "sign-in",
       cwd: os.homedir(),
       command: `${JSON.stringify(bin)} setup-token`,
-    });
-    return { ok: true, key: s.key, projectCode: "autobot", sessionId: "sign-in" };
+    };
   });
   ipcMain.handle("agent:defs", () => definitions.list());
   // RFC-013 — one agent's subscriptions, RESOLVED for display: title, size, spent count, and
