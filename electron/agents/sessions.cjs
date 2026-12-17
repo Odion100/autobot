@@ -338,6 +338,9 @@ function skillsStamp(agentId) {
 const COMPOSED_FIELDS = [
   "prompt", "skills", "tools", "disallowedTools",
   "mcpServers", "model", "effort", "thinking", "maxTurns", "background", "memory",
+  // `verbosity` composes into the system prompt through `stamped`, so it belongs here or changing it
+  // moves no fingerprint, offers no re-init, and reads as a setting that does nothing.
+  "verbosity",
 ];
 const STAMP_CACHE = new Map(); // agentId -> { mtime, stamp }
 function composedStamp(agentId) {

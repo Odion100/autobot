@@ -49,3 +49,12 @@ test("a known level is injected, and the name is case and space tolerant", () =>
 test("the clause rides the stamp, so it reaches a preset agent and a prompted one alike", () => {
   assert.match(SRC, /const stamped = presence\(\) \+ systemContext\(\) \+ verbosityClause\(def\)/);
 });
+
+// A SETTING THAT MOVES NO FINGERPRINT READS AS A SETTING THAT DOES NOTHING. verbosity composes into
+// the system prompt through `stamped`, so it has to be in COMPOSED_FIELDS — otherwise changing it
+// offers no re-init and the old length instruction keeps running. Caught by a maintenance pass two
+// hours after shipping it, not by the build.
+test("verbosity is in the composition fingerprint, so changing it offers a re-init", () => {
+  const fields = SRC.match(/const COMPOSED_FIELDS = \[[\s\S]*?\n\];/)[0];
+  assert.match(fields, /"verbosity"/);
+});
