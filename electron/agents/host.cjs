@@ -138,6 +138,55 @@ function register(surfaceOf) {
   // the same agents. Deliberately separate verbs from the session ones: defining
   // an agent and running one are different acts, and collapsing them is how you
   // end up unable to edit a definition without disturbing a conversation.
+  // SIGNING IN, FROM HERE INSTEAD OF FROM AN EDITOR. His ask 2026-12-17: when credentials expire he
+  // goes back to VS Code to run /login, because there is no `claude` on PATH — the Agent SDK spawns
+  // its own BUNDLED binary, so the login verb lives in a file nothing on the shell surface pointed
+  // at. The setup page's "sign in" only ever READ ~/.claude.json; nothing there could sign anybody
+  // in, which is why it read as broken.
+  //
+  // `setup-token` takes no arguments and is purely interactive — it prints a URL, waits for the code
+  // pasted back. So it is given a real PTY through the terminal module rather than spawned headless,
+  // where it would hang with its prompt invisible.
+  const sdkClaude = () => {
+    for (const pkg of [
+      "@anthropic-ai/claude-agent-sdk-darwin-arm64",
+      "@anthropic-ai/claude-agent-sdk-darwin-x64",
+      "@anthropic-ai/claude-agent-sdk-linux-x64",
+      "@anthropic-ai/claude-agent-sdk-linux-arm64",
+    ]) {
+      const p = path.join(__dirname, "..", "..", "node_modules", pkg, "claude");
+      if (fs.existsSync(p)) return p;
+    }
+    return null;
+  };
+  ipcMain.handle("agent:auth", () => {
+    const read = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")) || {}; } catch { return {}; } };
+    const claude = read(path.join(os.homedir(), ".claude.json"));
+    const auth = read(path.join(os.homedir(), ".autobot", "agent-auth.json"));
+    const bin = sdkClaude();
+    return {
+      signedIn: !!claude.oauthAccount,
+      email: (claude.oauthAccount && claude.oauthAccount.emailAddress) || null,
+      hasApiKey: !!auth.ANTHROPIC_API_KEY,
+      // WHETHER SIGNING IN IS EVEN POSSIBLE, said out loud. Without the bundled binary there is no
+      // login verb at all, and a button that cannot work must not render as one.
+      canSignIn: !!bin,
+    };
+  });
+  ipcMain.handle("agent:sign-in", async () => {
+    const bin = sdkClaude();
+    if (!bin) return { ok: false, error: "no bundled claude binary — cannot sign in from here" };
+    const terminalSessions = require("../terminal/sessions.cjs");
+    // Its OWN terminal, not whatever one is open: this writes credentials, and sharing a shell with
+    // a session somebody is working in would put a token prompt under their cursor.
+    const s = await terminalSessions.open({
+      projectCode: "autobot",
+      sessionId: "sign-in",
+      cwd: os.homedir(),
+      command: `${JSON.stringify(bin)} setup-token`,
+    });
+    return { ok: true, key: s.key, projectCode: "autobot", sessionId: "sign-in" };
+  });
   ipcMain.handle("agent:defs", () => definitions.list());
   // RFC-013 — one agent's subscriptions, RESOLVED for display: title, size, spent count, and
   // whether the target still exists. Reads two small files per call — fetched on open and on

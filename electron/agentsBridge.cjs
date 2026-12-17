@@ -32,6 +32,12 @@ module.exports = (ipcRenderer) => (
     // beside it because they are session facts, not agent facts.
     // Run one with open({ agentId }) — anything passed explicitly still wins.
     defs: () => ipcRenderer.invoke("agent:defs"),
+    // WHO IS SIGNED IN, AND THE DOOR TO CHANGE IT. `auth()` reads; `signIn()` opens a real terminal
+    // running the bundled binary's `setup-token` and hands back the key to mount it on. Reading and
+    // signing in are separate verbs on purpose — the old setup page collapsed them into one word
+    // that only ever read, which is exactly why it looked broken.
+    auth: () => ipcRenderer.invoke("agent:auth"),
+    signIn: () => ipcRenderer.invoke("agent:sign-in"),
     def: (id) => ipcRenderer.invoke("agent:def", id),
     saveDef: (rec) => ipcRenderer.invoke("agent:def-save", rec),
     removeDef: (id) => ipcRenderer.invoke("agent:def-remove", id),
