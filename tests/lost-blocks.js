@@ -175,6 +175,14 @@ console.log(
     ["an empty attribute value", "::::claim[L]{id=x note=}\nbody\n::::", "no value"],
     ["a second attribute bag", '::claim[L]{id=x note="n"}{told=y}', "second attribute bag"],
     ["a backtick in an unquoted value", "::::claim[L]{id=x note=`a`}\nbody\n::::", "backtick"],
+    // THE TWO BRACKET SHAPES ARE DIFFERENT BUGS WITH IDENTICAL SYMPTOMS, and one cause line for
+    // both is worse than none: buAPI, 2026-12-18, took "a stray ] or [" literally and went looking
+    // for a character that was not in the file. Both of its invisible decisions were WRAPS — a
+    // label running onto the next line, so the opener never closes and nothing is stray at all.
+    ["an opener whose label wraps onto the next line",
+      "::decision[A delete that finds nothing answers 404 because the ADAPTER says so\nnot because one provider raises ENOENT]{id=d-1}",
+      "does not close on its own line"],
+    ["an extra ] closing the label early", "::decision[a label with a stray ] bracket]{id=d-2}", "extra ]"],
   ];
   for (const [what, src, expect] of CASES) {
     const found = await lostBlocks(src);
@@ -185,6 +193,16 @@ console.log(
     );
   }
   ok(`each of the ${CASES.length} known causes is reported, with a cause a reader can act on`);
+
+  // EVERY OCCURRENCE, NOT THE FIRST PER DOCUMENT. buAPI asked, having found a second invisible
+  // decision I had not relayed — and the scan was right; the single line in my message was my own
+  // truncation of the gate output. Pinned so the answer stays checkable: a repaired document coming
+  // back red on its next run would read as a regression and send somebody chasing a fix that held.
+  const twice = await lostBlocks(
+    "::decision[one label that wraps\nonto the next line]{id=d-1}\n\nprose\n\n::decision[another that wraps\nthe very same way]{id=d-2}\n"
+  );
+  assert.strictEqual(twice.length, 2, "both broken openers in one document must be reported, not just the first");
+  ok("a document with two lost blocks reports both — the scan does not stop at the first");
 }
 
 {

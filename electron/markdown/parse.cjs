@@ -410,7 +410,17 @@ function classify(text) {
   if (/\\"/.test(text)) return "a backslash-escaped quote — this grammar has no escape; carry it as &quot;";
   if (/\}\s*\{/.test(blanked)) return "a second attribute bag — readers see only the last one, so the id and state are gone";
   if (/[A-Za-z_][\w-]*=(?=[\s}>]|$)/.test(blanked)) return "an attribute written key= with no value — key=\"\" is fine and a bare key is fine";
-  if ((text.match(/\[/g) || []).length !== (text.match(/\]/g) || []).length) return "unbalanced brackets on the opener — a stray ] or [ past the attribute bag";
+  // AN OPENER THAT WRAPPED IS NOT A STRAY BRACKET, and the two want opposite fixes. A label that
+  // runs onto the next line leaves `[` unclosed here — nothing is stray and nothing is extra, so
+  // "a stray ] or [" sends the reader hunting a character that is not in the file. Reported by
+  // buAPI 2026-12-18 against two invisible `::decision` openers in one RFC, both of them wraps.
+  // More `[` than `]` is the WRAP; more `]` than `[` is the bracket that closes the label early.
+  const opens = (text.match(/\[/g) || []).length;
+  const closes = (text.match(/\]/g) || []).length;
+  if (opens > closes)
+    return "the opener does not close on its own line — a [label] that wraps leaves the directive unclosed; keep the whole opener, bag and all, on one line";
+  if (closes > opens)
+    return "an extra ] on the opener — it closes the label early and the rest of the line becomes prose";
   if (/=\s*`/.test(blanked)) return "a backtick in an unquoted value — quote the value";
   if (/=\s*[^\s"'][^\s}>]*[<>]/.test(blanked)) return "an angle bracket in an unquoted value";
   return "";
