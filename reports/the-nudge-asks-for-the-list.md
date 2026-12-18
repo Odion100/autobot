@@ -35,26 +35,34 @@ between can be read by anyone.
 
 70/70 gate suites green, 717 documents scanned, 0 unaccounted.
 
-## Where it stops, and on what
+## Verified, by being the subject
 
-**The new wording reaches nobody until the shell restarts.** Node has the old `electron/agents/nudge.cjs`
-cached in the running main process; every nudge fired since `8ab272e` — including two onto this very
-run — has carried the old text.
+The shell restarted at **10:51:51**, 26 minutes after `8ab272e` landed at 10:25:25, so the running
+main process read the new `nudge.cjs` from disk. The verification this account could not originally
+claim is now made, and it was made the only way that counts — a real nudge, fired by the harness at
+an idle session, onto this very run:
 
-So the one thing this account cannot claim is the only thing that would prove the change works:
-**whether a list actually moves on a nudge carrying the new paragraph.** That verification is mine
-and it is not blocked by anything I can do — it is waiting on a restart, which is his, because a
-shell restart takes every session and his window with it.
+> ⏰ Idle nudge … `assignment:the-nudge-asks-for-the-list` stands at 1/3 …
+>
+> **FIRST, BRING THE LIST CURRENT** — before you decide anything about the work. If you have moved
+> since you last wrote it … write it now: `worklist set`, the WHOLE list, exactly one item active.
+> Recording what happened is not the same as making a list look finished — mark done only what is
+> actually done.
 
-**Reopen this run under the same source once the shell has restarted**, with that one item on it.
+The paragraph is there, it names the verb, and the ordinary closing line still follows it. The change
+is live in front of every agent.
+
+**And the loop closed on itself**: the nudge asking for the list is what caused this list to be
+written. The run was its own instrument — it went quiet, it was chased, and the text that arrived
+was the measurement.
 
 <decision label="The two remaining items were never work, and that is why this run could not close" id="d1" owner="systemview-test" state="decided" chose="end it and say what it waits on" over="leaving it open to be nudged">
 I put *"the shell restart"* on the list as an item. A run's list is work the owner does — a step only
 somebody else can check off never reaches done, so a run carrying one can never close by the ordinary
 ending, and nudging it forever is the system working correctly on a list that was wrong.
 
-The honest ending is this account plus the word, and reopening under the same source when the
-restart lands. Noted because I have now made the same mistake in the same session that the change
+The honest ending was this account plus the word, and reopening under the same source once the
+restart landed — which is exactly how it finished. Noted because I have now made the same mistake in the same session that the change
 itself is about: a list that does not describe real work is as unreadable as one that is never
 written.
 </decision>
