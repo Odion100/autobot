@@ -2603,6 +2603,48 @@ async function markBlock(absPath, line, { state, note } = {}, by = "") {
         const reasoning = String(note || "").trim();
         if (!reasoning)
           return { ok: true, changed: false, marked: "claim", state: want, already: `${me} already signs this mark` };
+        // THE SOLE SIGNER IS NOT A SECOND READER OF ITS OWN CLAIM. The rule this branch enforces is
+        // that a countersign never rewrites THE STANDING NOTE, because that note is SOMEBODY ELSE'S
+        // statement of what THEY saw. With exactly one signer there is no somebody else: the note is
+        // the caller's own account, and refusing to refresh it means an author who learns more about
+        // their own claim has no door at all — the reviewer's slot was built for a SECOND reader and
+        // filing the author's update there says a second mind looked when none did.
+        //
+        // WHAT IT COST, measured 2026-12-18 on BUApp's RFC-54 `c-a-game-survives-a-deleted-player`
+        // (kind=experiential, so shown evidence IS the proof): the note said "Device walk with his
+        // eye: pending the walkthrough" while four photographs of that walk sat in the claim's own
+        // fold. The document UNDER-claimed its own evidence — the opposite direction from the failure
+        // everyone watches for, and worse for being invisible, since nothing judges a note for being
+        // too pessimistic. And `note=` is the half that TRAVELS: the registry row and the claims bar
+        // surface it, so a reader who never opens the document gets the note and nothing else.
+        //
+        // THE PROOF THAT THE DOOR'S ABSENCE IS THE COST, not the author's carelessness: the note was
+        // eventually repaired in BUApp 006bea5 with `at=` UNMOVED. No door here writes a note without
+        // moving `at=`, so that line was hand-edited — the one thing the one-writer rule exists to
+        // prevent, reached for because the door refused. A missing door does not stop the write, it
+        // relocates it somewhere nothing checks.
+        //
+        // `at=` MOVES WITH IT, which is not a new rule: the flip branch below already moves `note=`
+        // and `at=` together, for the same reason — the account changed, so the stamp on the account
+        // changes. G-15 asks whether re-signing should refresh `at=`; this does not answer that for a
+        // COUNTERSIGN, where the signature's moment belongs to a decision that did not change.
+        // Several signers is still G-15's open question and is deliberately untouched below: with two
+        // names in `by=` nothing in the document says whose account `note=` is, so refreshing it
+        // could overwrite the other signer's words.
+        if (signers.length === 1 && signers[0] === me) {
+          const w = docWrite.writeAttr(abs, n, { state: want, note: reasoning, at: Date.now(), told: null });
+          if (!w.ok) return w;
+          const a = await announceDocument(abs, { by });
+          return {
+            ok: true,
+            changed: !!w.changed,
+            marked: "claim",
+            state: want,
+            refreshed: `you are the only signer, so this is your own account — note= and at= were refreshed and the signature stands`,
+            fired: a.fired || 0,
+            ...(w.sanitized ? { sanitized: w.sanitized } : {}),
+          };
+        }
         const said = await reviewAlreadyThere(abs, n, me, reasoning);
         if (said)
           return {

@@ -406,6 +406,56 @@ console.log("\nmarkBlock — the agent's door, with its rules");
     ok("a re-sign CARRYING an account writes it, says where it went, never stacks a repeat, and never touches the claim's line");
   }
 
+  {
+    // THE SOLE SIGNER IS NOT A SECOND READER OF ITS OWN CLAIM. The rule the branch above enforces —
+    // a countersign never rewrites the standing note — exists because that note is SOMEBODY ELSE'S
+    // statement. With exactly one signer there is no somebody else, and refusing the refresh left an
+    // author who learns more about their own claim with no door at all.
+    //
+    // Measured 2026-12-18 on BUApp's RFC-54 `c-a-game-survives-a-deleted-player` (experiential, so
+    // shown evidence IS the proof): its note read "Device walk with his eye: pending the walkthrough"
+    // while four photographs of that walk sat in the claim's own fold. The document UNDER-claimed its
+    // own evidence, which nothing judges — no checker looks for a note that is too pessimistic — and
+    // `note=` is the half that travels, since the registry row and the claims bar surface it.
+    //
+    // AND THE DOOR'S ABSENCE IS THE COST RATHER THAN THE AUTHOR'S CARE: the note was eventually
+    // repaired with `at=` UNMOVED, and no door writes a note without moving `at=`. That line was
+    // hand-edited — the one thing the one-writer rule exists to prevent, reached for because the door
+    // refused. A missing door does not stop the write, it relocates it somewhere nothing checks.
+    const solo = path.join(tmp, "solo.md");
+    fs.writeFileSync(
+      solo,
+      [
+        "# RFC", "", '<rfc id="RFC-SOLO" kind="rfc"/>', "",
+        '<claim label="S" id="c-solo" kind="experiential" state="met" by="autobot" at="1700000000000" note="Device walk with his eye: pending the walkthrough.">',
+        "</claim>", "",
+      ].join("\n"),
+    );
+    const claimIn = async (f) => (await parse(fs.readFileSync(f, "utf8"))).find((b) => b.name === "claim");
+
+    const r = await sessions.markBlock(solo, 5, { state: "met", note: "DEVICE WALK DONE — four photographs under the walkthrough." }, "autobot");
+    assert.ok(r.ok && /only signer/.test(r.refreshed || ""), `the sole signer's own account must refresh: ${JSON.stringify(r)}`);
+    assert.ok(!r.reviewWritten, "and it is NOT filed as a review — there is no second reader here");
+    const c = await claimIn(solo);
+    assert.match(String(c.attrs.note), /DEVICE WALK DONE/, "note= carries the fresh account");
+    assert.ok(Number(c.attrs.at) > 1700000000000, "at= moves with it, exactly as a flip already does");
+    assert.strictEqual(c.attrs.by, "autobot", "the signature stands and gains no second name");
+    assert.strictEqual(c.attrs.state, "met", "and the state does not move");
+    assert.ok(!c.attrs.told, "a changed account clears the receipt — whoever heard the old note has not heard this");
+    assert.strictEqual((await parse(fs.readFileSync(solo, "utf8"))).filter((b) => b.name === "review").length, 0, "no review child");
+
+    // SEVERAL SIGNERS IS STILL G-15's OPEN QUESTION, and is deliberately untouched: with two names in
+    // `by=` nothing in the document says whose account `note=` is, so refreshing it could overwrite
+    // the other signer's words. Pinned so a future change to this branch is a DECISION and not a slip.
+    const pair = path.join(tmp, "pair.md");
+    fs.writeFileSync(solo === pair ? solo : pair, fs.readFileSync(solo, "utf8").replace('by="autobot"', 'by="autobot|buapi"').replace(/note="[^"]*"/, 'note="the standing account."'));
+    const r2 = await sessions.markBlock(pair, 5, { state: "met", note: "a second look" }, "autobot");
+    assert.ok(/already signs/.test(r2.already || ""), "with a co-signer it is still a countersign");
+    assert.ok(r2.reviewWritten, "and the account still goes to the review child");
+    assert.match(String((await claimIn(pair)).attrs.note), /the standing account/, "the shared note must NOT move — G-15 owns that call");
+    ok("the SOLE signer refreshes its own note= and at=; with a co-signer the shared note is still frozen");
+  }
+
   // A COUNTERSIGNING REVIEWER CAN NOW SAY WHY (G-77). The note is not written into the author's
   // `note=` — that is still theirs and still must not move — it is written as a `review` CHILD of
   // the claim, where a later reader of that claim meets it beside the proof. The old behaviour this

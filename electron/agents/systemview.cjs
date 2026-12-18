@@ -1188,6 +1188,7 @@ function toolsFor(identity = {}) {
             const said = [`marked the ${r.marked} on line ${line} ${r.state}`];
             if (r.countersigned) said.push(`countersigned — by= is now ${r.by}`);
             if (r.already) said.push(r.already);
+            if (r.refreshed) said.push(r.refreshed);
             if (r.reviewWritten) said.push(r.reviewWritten);
             if (r.reviewNotWritten) said.push(`your account was NOT written: ${r.reviewNotWritten}`);
             if (r.fired) said.push("announced to the document's audience");
