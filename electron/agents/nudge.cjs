@@ -307,6 +307,27 @@ function nudgeText(run, cfg, { session } = {}) {
   const stalled = active
     ? `the item left active is: "${active}"`
     : `nothing is marked active, which is its own problem — ${total - done} item(s) never started`;
+  // BRING THE LIST CURRENT — his instruction, 2026-12-18: "nudges need to remind agents to update
+  // their worklists." Every other word of this message tells the agent to READ the list; nothing
+  // told it to WRITE one, and the ordinary nudge's closing line — never tidy the list to look
+  // complete — reads as a reason to leave it alone entirely. Measured the same day: buAPI took 16
+  // nudges past a full cycle with its list unmoved for 97 minutes while it was demonstrably
+  // building. The mechanical half matters as much as the manners: a WRITE is what resets the cycle
+  // (`write` drops `nudges`), so an agent that works without recording it accumulates nudges
+  // forever and the count stops telling a stall from progress.
+  //
+  // IT IS NOT ON THE DECLARED-BUT-UNACCOUNTED BRANCH, for the same reason that branch does not get
+  // the ordinary closing line: that run is over and owes exactly one thing. Opening its bill with
+  // a list instruction buries the only sentence it is there to deliver.
+  const bringCurrent =
+    `\n\nFIRST, BRING THE LIST CURRENT — before you decide anything about the work. If you have ` +
+    `moved since you last wrote it (items finished, an item you now understand well enough to ` +
+    `split into the steps it really is, something you found along the way and did not do), write ` +
+    `it now: \`worklist set\`, the WHOLE list, exactly one item active. Recording what happened is ` +
+    `not the same as making a list look finished — mark done only what is actually done. A list ` +
+    `that no longer describes what you are doing is why this nudge cannot tell a run that stalled ` +
+    `from one that is moving, and writing it is what resets this cycle.`;
+
   const head =
     `⏰ Idle nudge — from the harness, not the human. Your session went quiet with a run still ` +
     `open on the worklist: \`${run.source}\` stands at ${done}/${total} and ${stalled}. ` +
@@ -348,12 +369,12 @@ function nudgeText(run, cfg, { session } = {}) {
   // where it belongs, beside the fact that the nudging does not otherwise stop.
   if (!finalNotice) {
     return (
-      `${head} Then drive it to done — or leave it exactly where it stopped; never tidy the list ` +
+      `${head}${bringCurrent}\n\nThen drive it to done — or leave it exactly where it stopped; never tidy the list ` +
       `to look complete, because where a procedure died is the most useful thing it records.`
     );
   }
   return (
-    `${head}\n\nThis is the cycle's FINAL NOTICE — and it is not a stopping point: the cycle ` +
+    `${head}${bringCurrent}\n\nThis is the cycle's FINAL NOTICE — and it is not a stopping point: the cycle ` +
     `resets and the nudging continues until this run earns one of its two endings. Either drive ` +
     `the list to done, or end it honestly: write the account as a report document (a file with a ` +
     `\`::report\` leaf) saying why it cannot go further, attach it to this run ` +

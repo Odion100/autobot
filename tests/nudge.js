@@ -214,6 +214,30 @@ assert.ok(/worklist get/.test(text), "it must point at the list, since the line 
 assert.ok(/never started/.test(nudge.nudgeText(run({ active: "" }), CFG)), "no active item is itself worth saying");
 ok("the nudge names the source, the item left active and how far it got");
 
+// ---- 5b. AND IT ASKS FOR THE LIST ITSELF -------------------------------------------------------
+// His instruction, 2026-12-18: "nudges need to remind agents to update their worklists." Every
+// other line of this message pointed the agent at READING the list; nothing asked it to write one,
+// and the closing line ("never tidy the list to look complete") reads as a reason to leave it
+// alone. Measured the same day: one agent took 16 nudges past a full cycle with its list unmoved
+// for 97 minutes while it was demonstrably building — so the count had stopped telling a stall
+// from progress, because only a WRITE resets it.
+assert.ok(/BRING THE LIST CURRENT/.test(text), "an ordinary nudge must ask for the list to be brought current");
+assert.ok(/worklist set/.test(text), "and must name the verb that does it");
+assert.ok(/only what is actually done/.test(text), "updating is distinguished from making the list look finished");
+
+const finalText = nudge.nudgeText(run({ nudges: { count: CFG.giveUpAfter - 1 } }), CFG);
+assert.ok(/FINAL NOTICE/.test(finalText), "the cycle's last word is still the final notice");
+assert.ok(/BRING THE LIST CURRENT/.test(finalText), "which is still a live run, so it still asks for the list");
+
+// THE DECLARED-BUT-UNACCOUNTED BRANCH IS EXEMPT, for the same reason it does not carry the ordinary
+// closing line: that run is over and owes exactly one thing. Opening its bill with a list
+// instruction buries the only sentence it exists to deliver.
+const owedText = nudge.nudgeText(run({ status: { text: "abandoned — blocked on his press" }, attachments: [] }), CFG);
+assert.ok(/the REPORT/.test(owedText), "a declared run is still told the account is what is missing");
+assert.ok(!/BRING THE LIST CURRENT/.test(owedText), "and is NOT asked to update a list it has already ended");
+ok("the nudge asks for the list to be brought current — except where the run is already declared");
+
+
 // ---- 6 & 7. THE COUNT LIVES ON THE RUN ---------------------------------------------------------
 worklist.writeRun("t1", "session:sv:1", [{ text: "a", state: "active" }], "skill:x");
 const first = worklist.markNudged("run:t1");
