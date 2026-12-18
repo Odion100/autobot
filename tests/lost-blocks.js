@@ -81,6 +81,11 @@ const ROOTS = [
 
 // Known, understood, and left alone — each with the cause that keeps it here. Remove a line when
 // its document is repaired; the test will tell you to.
+// KEYED ON THE PATH FROM HOME, NEVER THE BASENAME. `042-stored-files-are-records.md` is a name
+// three checkouts can hold at once, so a basename entry excused a document in every repo that
+// happened to name a file the same way — one repair's baseline line silently pre-authorising two
+// other projects' breakage. Tightened 2026-12-18 while the map was EMPTY, which is the only moment
+// it costs nothing: there were no entries to migrate, and the next one written is written right.
 const BASELINE = new Map([
   // EMPTY — AND IT HAS BEEN EMPTIED THREE TIMES IN ONE DAY, BY FAILING EACH TIME. That is the only
   // property of a baseline worth having, so the history is kept here rather than in a commit nobody
@@ -126,7 +131,7 @@ for (const f of files) {
   let src;
   try { src = fs.readFileSync(f, "utf8"); } catch { continue; }
   for (const l of await lostBlocks(src, { codes: PROJECT_CODES })) {
-    mismatches.push({ file: path.basename(f), abs: f, ...l });
+    mismatches.push({ file: path.basename(f), key: f.replace(os.homedir() + path.sep, ""), abs: f, ...l });
   }
 }
 
@@ -138,7 +143,7 @@ console.log(
 );
 
 {
-  const unknown = mismatches.filter((m) => !BASELINE.has(m.file));
+  const unknown = mismatches.filter((m) => !BASELINE.has(m.key));
   assert.deepStrictEqual(
     unknown,
     [],
@@ -153,8 +158,8 @@ console.log(
 {
   // THE BASELINE ROTS LOUDLY. A file repaired and left on this list would quietly weaken the check
   // for every future block in it, which is how a baseline becomes a blindfold.
-  const stillBroken = new Set(mismatches.map((m) => m.file));
-  const present = new Set(files.map((f) => path.basename(f)));
+  const stillBroken = new Set(mismatches.map((m) => m.key));
+  const present = new Set(files.map((f) => f.replace(os.homedir() + path.sep, "")));
   const fixed = [...BASELINE.keys()].filter((f) => present.has(f) && !stillBroken.has(f));
   assert.deepStrictEqual(
     fixed,
@@ -162,6 +167,21 @@ console.log(
     `repaired — remove from BASELINE in this file: ${fixed.map((f) => `${f} (${BASELINE.get(f)})`).join(", ")}`
   );
   ok("every baselined document is still genuinely broken — a repair makes this test say so");
+
+  // AND AN ENTRY WHOSE DOCUMENT IS GONE ROTS JUST AS LOUDLY. The repaired check is guarded on the
+  // file still being PRESENT, so a baselined document that was deleted or renamed left an orphan
+  // nothing ever reported — and an orphan is not inert: it stands ready to excuse whatever is
+  // written at that path next. The repair direction was closed; this is the same blindfold arriving
+  // the other way, raised by buAPI 2026-12-18 asking what happens to a baseline across a repair.
+  const orphans = [...BASELINE.keys()].filter((f) => !present.has(f));
+  assert.deepStrictEqual(
+    orphans,
+    [],
+    `gone — the document no longer exists at this path, so remove it from BASELINE rather than leaving it to excuse whatever is written there next: ${orphans
+      .map((f) => `${f} (${BASELINE.get(f)})`)
+      .join(", ")}`
+  );
+  ok("no baseline entry outlives its document — a deleted or renamed one is named, not left standing");
 }
 
 {
