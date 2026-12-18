@@ -60,6 +60,10 @@ const NAMES = [
   "lifecycle", "state", "edge", "lap",
 ];
 
+// A FENCE WIDTH FLOOR, PER KIND. A thread's is four — not "one deeper to be safe", but the width a
+// thread needs to do the one thing a thread is for: hold replies written into it later.
+const FLOOR = { thread: 4 };
+
 const CODE_FENCE = /^\s*(```|~~~)/;
 const TAG_CLOSE = /^(\s*)<\/([A-Za-z][\w-]*)>\s*$/;
 
@@ -279,7 +283,10 @@ const normalizeAllFences = (lines) => {
     if (CODE_FENCE.test(lines[n])) { inCode = !inCode; continue; }
     if (inCode) continue;
     if (/^\s*:{3,}\s*[a-zA-Z]/.test(lines[n])) {
-      const node = { open: n, close: -1, children: [] };
+      // The KIND is carried on the node because the floor below is per kind — `thread` must come
+      // out at four whatever is nested inside it.
+      const kind = (lines[n].match(/^\s*:{3,}\s*([a-zA-Z][\w-]*)/) || [])[1] || "";
+      const node = { open: n, close: -1, children: [], kind };
       (stack.length ? stack[stack.length - 1].children : roots).push(node);
       stack.push(node);
     } else if (/^\s*:{3,}\s*$/.test(lines[n])) {
@@ -291,7 +298,14 @@ const normalizeAllFences = (lines) => {
   const apply = (node) => {
     let maxChild = 0;
     node.children.forEach((c) => { maxChild = Math.max(maxChild, apply(c)); });
-    const len = Math.max(3, maxChild + 1);
+    // THE PER-KIND FLOOR, same as docEdit's — and leaving it out of this half made the tag form of
+    // a thread UNREPLYABLE. `api/reports.js` matches `/^(:{4,})thread\{/`, because a thread has to
+    // stay wider than the replies that will be written into it later. A `<thread>` with no
+    // container child normalised to `:::thread` here, three colons, which that matcher rejects —
+    // so `reply` answered "no thread" AND "threads: []", saying the document had none at all.
+    // Measured 2026-12-18, while the doctrine was being rewritten to tell every agent to write
+    // tags. One definition, exported, so the two halves cannot drift again.
+    const len = Math.max(FLOOR[node.kind] || 3, maxChild + 1);
     lines[node.open] = lines[node.open].replace(/:{3,}/, ":".repeat(len));
     lines[node.close] = lines[node.close].replace(/:{3,}/, ":".repeat(len));
     return len;
@@ -621,4 +635,4 @@ const tagLineAttrs = (row, names) => {
   return out;
 };
 
-module.exports = { tagsToFences, fencesToTags, setTagLineAttr, tagLineAttrs, quoteAngledBagValues, NAMES, INLINE_NAMES };
+module.exports = { tagsToFences, fencesToTags, setTagLineAttr, tagLineAttrs, quoteAngledBagValues, NAMES, INLINE_NAMES, FLOOR };
