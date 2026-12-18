@@ -88,12 +88,20 @@ test("the inline pass rides every seam — a tag in a sentence is the link form,
 
 // MEASURED ON HIS SCREEN, 2026-12-13. Three commit records written as tags on one line of a chat
 // message rendered as the literal text `:commit{sha=…}` ×3, because the inline gate was "is this
-// name registered" when the question is "does this name have an inline form". Four do.
-test("a registered name with NO inline form stays a visible tag mid-sentence, not a directive nothing draws", () => {
+// name registered" while only four names had an inline form.
+//
+// THESE THREE ASSERTIONS PINNED THAT REFUSAL, AND THE REFUSAL IS GONE — rewritten 2026-12-18, not
+// merely re-expected. The premise was that a directive nothing renders is worse than visible
+// source, which was true while nothing rendered one. Every registered block now degrades to a
+// generic chip (systemview `src/atoms/Markdown/inlineBlock.js`), drawn by the document renderer and
+// the chat alike, so the gate is the registry again and what each of these measures is the NEW
+// contract: translated, and the forced reading carried through the settle.
+test("every registered name translates mid-sentence — the chip is what it degrades to, not raw source", () => {
   const win = require(WINDOW_PATH);
   const prose = 'Three landed: <commit sha="c1ecb5fc" project="systemview-test"/> and <commit sha="ba12b8f9"/>.';
-  assert.strictEqual(host.tagsToFences(prose), prose, "untouched — the author sees their own tag");
-  assert.strictEqual(win.tagsToFences(prose), prose);
+  const expected = "Three landed: :commit{sha=c1ecb5fc project=systemview-test} and :commit{sha=ba12b8f9}.";
+  assert.strictEqual(host.tagsToFences(prose), expected, "both commits become inline directives");
+  assert.strictEqual(win.tagsToFences(prose), expected, "and the window's copy agrees");
   // and the same tag ALONE on its line is still the leaf it has always been — position still decides
   assert.strictEqual(
     host.tagsToFences('<commit sha="c1ecb5fc" project="systemview-test"/>'),
@@ -101,19 +109,33 @@ test("a registered name with NO inline form stays a visible tag mid-sentence, no
   );
 });
 
-test("an inline form with no label stays a tag — all four inline chips are a chip FOR something", () => {
-  const prose = 'See <file path="src/x.js"/> please.';
-  assert.strictEqual(host.tagsToFences(prose), prose);
+test("a self-closing tag mid-sentence translates — the chip takes its text from the bag when there is no label", () => {
+  assert.strictEqual(host.tagsToFences('See <file path="src/x.js"/> please.'), "See :file{path=src/x.js} please.");
+  // NEITHER a label nor a bag identifies nothing, so that one still stays a tag — a chip with no
+  // subject is the blank this whole seam exists to replace.
+  assert.strictEqual(host.tagsToFences("A bare <task/> here."), "A bare <task/> here.");
 });
 
 // THE ROUND TRIP IS THE SETTLE: sessions.cjs writes `fencesToTags(tagsToFences(src))`. Anything the
-// inverse turns into a tag must be something the forward pass turns back, or a block that renders
-// today becomes visible text on the next read.
-test("the settle round-trips: an inline directive with no tag form is left exactly as written", () => {
+// inverse turns into a tag must be something the forward pass turns back — and now that EVERY name
+// converts, the hazard moved: a one-colon directive ALONE on its line renders as a chip, and the tag
+// it becomes would be read back as the LEAF. `render="link"` is written onto exactly that case so
+// the rendering, not just the spelling, survives the save.
+test("the settle round-trips, and a whole-line chip is pinned rather than promoted to a leaf", () => {
   const doc = "Three landed: :commit{sha=c1ecb5fc} and :file[src/x.js] too.\n";
   const settled = host.fencesToTags(host.tagsToFences(doc));
-  assert.ok(settled.includes(":commit{sha=c1ecb5fc}"), "the commit directive is untouched by the sweep");
-  assert.strictEqual(host.tagsToFences(settled), host.tagsToFences(doc), "and a second settle is a fixed point");
+  assert.ok(settled.includes('<commit sha="c1ecb5fc"/>'), "mid-sentence needs no pin — position answers");
+  assert.ok(!settled.includes("render="), "and nothing is pinned that position already reads correctly");
+  assert.strictEqual(host.tagsToFences(settled), host.tagsToFences(doc), "a second settle is a fixed point");
+
+  const alone = ":commit{sha=c1ecb5fc}\n";
+  const pinned = host.fencesToTags(host.tagsToFences(alone));
+  assert.strictEqual(pinned, '<commit sha="c1ecb5fc" render="link"/>\n', "alone on its line, the chip reading is pinned");
+  assert.strictEqual(
+    host.fencesToTags(host.tagsToFences(pinned)),
+    pinned,
+    "and the pin is a fixed point — it is not re-pinned on every save",
+  );
 });
 
 test("a source with no tags is returned IDENTICAL — two parses that differ in a pre-pass are two parses", () => {

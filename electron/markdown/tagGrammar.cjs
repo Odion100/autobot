@@ -226,10 +226,19 @@ const leafLine = (indent, name, label, bag) =>
 // `/:(report|file|ns|ui)\[…\]/` in chatLinks.js, which also REQUIRES a bracketed label. Everything
 // else was being translated into a directive no renderer has, so the source landed as prose.
 //
-// So the gate is the inline vocabulary, not the registry, and the refusal is the file's own
-// doctrine — A JAM STAYS VISIBLE. A `<commit/>` that shows up as `<commit/>` tells the author
-// exactly what went wrong; `:commit{…}` tells them nothing and reads as the engine being broken.
-// A commit record wants its own line, and leaving the tag intact is what says so.
+// AND THAT REFUSAL HELD UNTIL THERE WAS SOMETHING BETTER TO DRAW. Its reasoning was A JAM STAYS
+// VISIBLE: a `<commit/>` that shows up as `<commit/>` tells the author what went wrong, where
+// `:commit{…}` tells them nothing and reads as the engine being broken. True of a directive
+// NOTHING renders — and the premise, not the logic, is what changed. Every registered block now has
+// a generic inline chip behind it (`src/atoms/Markdown/inlineBlock.js`), drawn by the document
+// renderer and the chat's own parser alike, so a block written mid-sentence names itself and what
+// it points at instead of breaking. His ask, twice: *"there should be an inline. for. All
+// interactive markdowns … that's how a lot of them just break too."*
+//
+// So the gate is the REGISTRY again, and the four names below keep a narrower job: they are the
+// ones whose own component IS the chip — a `:file[…]` navigates, a generic chip does not. autobot's
+// `parse.cjs` reads this set as the names that are never a block (`BLOCK_NAMES`), which is the same
+// fact from the other side, so it must not grow to the whole vocabulary.
 const INLINE_NAMES = new Set(["report", "file", "ns", "ui"]);
 const INLINE_PAIR = /<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)>([^<>]*)<\/\1>/g;
 const INLINE_SELF = /<([A-Za-z][\w-]*)((?:\s[^<>]*?)?)\s*\/>/g;
@@ -243,19 +252,22 @@ const inlineDirective = (name, attrsRaw, body) => {
   if (d.label && txt) return null; // two labels is an authoring error — stay text
   const label = txt || d.label;
   if (label && label.includes("]")) return null;
-  // THE LABEL IS NOT OPTIONAL INLINE. All four inline forms are a chip for a THING — a path, a
-  // namespace, a route, a report — and the matchers that render them require `[…]`. `<file
-  // path="x"/>` mid-sentence has no label, so it would translate into `:file{path=x}`, which is
-  // again a directive nothing draws. It stays a tag instead.
-  if (!label) return null;
-  return `:${name}[${label}]${d.bag ? `{${d.bag}}` : ""}`;
+  // A LABEL IS NO LONGER REQUIRED, AND THAT IS THE SELF-CLOSING CASE. `<file src="x"/>` written
+  // mid-sentence has no label, so this returned null and the tag reached the page as literal source
+  // — one of the two measured breakages (2026-12-18). A chip derives its text from the most
+  // identifying attribute it carries when there is no label (`identOf`), and both matchers that read
+  // one — `INLINE_DIR` here and `LINKISH` in `chatLinks.js` — now accept a bag with no bracket.
+  // What still cannot be carried is NEITHER: `:name` on its own identifies nothing and would be a
+  // chip with no subject, so that stays a tag.
+  if (!label && !d.bag) return null;
+  return `:${name}${label ? `[${label}]` : ""}${d.bag ? `{${d.bag}}` : ""}`;
 };
 
 const translateInline = (line, registered) => {
   const parts = line.split(/(`[^`]*`)/); // inline code is quoted speech, never structure
   let changed = false;
   const swap = (m, name, a, body) => {
-    if (!registered.has(name) || !INLINE_NAMES.has(name)) return m;
+    if (!registered.has(name)) return m;
     const t = inlineDirective(name, a, body);
     if (t == null) return m;
     changed = true;
@@ -354,10 +366,10 @@ const tagsToFences = (source, names) => {
       // why it survived this long — the bug needed the tag to be first on its line, and nobody
       // reading a document thinks of that as a different case.
       //
-      // So each "stay text" exit now falls through to `inline()`, which is already gated on
-      // INLINE_NAMES: a `<claim>` whose lead cannot be a label still stays visibly text (A JAM STAYS
-      // VISIBLE — the doctrine above `INLINE_NAMES`), while the four chip names get the reading they
-      // actually have.
+      // So each "stay text" exit now falls through to `inline()`, which is gated on the REGISTRY: any
+      // registered name gets the inline reading it now has, and an unregistered one stays visibly
+      // text. A lead that cannot be a bracket label (it holds a `]`) still stays text — that is a
+      // jam with nothing better to draw, which is the one case the old doctrine was really about.
       const inline = () => {
         const t = translateInline(line, registered);
         if (t != null) edits.set(n, t);
@@ -369,6 +381,11 @@ const tagsToFences = (source, names) => {
       if (op.selfClose && !op.rest.trim()) {
         const d = toDirectiveBag(attrs);
         if (!d) { inline(); continue; }
+        // AN INDENTED LEAF DOES NOT PARSE — the same fact as the bodied case below, and the
+        // self-closing half of it. `::commit{sha=…}` under a list item is a lazy paragraph line and
+        // the block is simply gone; the inline spelling parses at any indent and now draws a chip
+        // for every registered name, so an indent picks it. At column 0 nothing changes.
+        if (op.indent) { inline(); continue; }
         edits.set(n, leafLine(op.indent, op.name, d.label, d.bag));
       } else if (shut) {
         const body = shut[1].trim();
@@ -379,7 +396,7 @@ const tagsToFences = (source, names) => {
         // reports. The INLINE spelling parses at ANY indent and draws the same chip, so for the four
         // inline names an indent picks `:file[x]` over `::file[x]`. Narrow on purpose: a tag with a
         // BODY only, so a registration leaf (`<report id=… />`, never indented) cannot take this path.
-        if (op.indent && INLINE_NAMES.has(op.name) && body) { inline(); continue; }
+        if (op.indent && body) { inline(); continue; }
         // a body carrying `]` or `<` is not carryable as a bracket label — but it may well be two
         // chips on one line, which is the inline pass's job rather than a loss
         const d = body.includes("]") || body.includes("<") ? null : toDirectiveBag(attrs);
@@ -455,7 +472,16 @@ const parseBag = (raw) => {
 // an emoticon — never translates), exactly one leading colon, and backtick spans are left alone.
 const INLINE_DIR = /(^|[^:\w]):([a-z][\w-]*)((?:\[[^\]]*\]\{[^}]*\})|(?:\[[^\]]*\])|(?:\{[^}]*\}))/g;
 
-const inlineToTag = (line, registered) => {
+// A line that is NOTHING BUT one inline directive. It renders as a chip today — a one-colon
+// directive alone on its line is still a textDirective inside a paragraph — and the tag it converts
+// to would be read back as a LEAF, which is a different block at a different weight. See `pinLink`.
+// AT COLUMN 0 ONLY. An INDENTED inline directive needs no pin — the forward pass already picks the
+// inline reading at an indent, because a leaf directive does not parse there at all. Pinning it too
+// would write `render="link"` into every chip under a list item to restate a rule the grammar
+// already keeps.
+const WHOLE_INLINE = /^:[a-z][\w-]*(?:\[[^\]]*\])?(?:\{[^}]*\})?[ \t]*$/;
+
+const inlineToTag = (line, registered, pinLink) => {
   const parts = line.split(/(`[^`]*`)/);
   let changed = false;
   const out = parts
@@ -468,13 +494,20 @@ const inlineToTag = (line, registered) => {
         // document's existing `:commit{sha=…}` converted to `<commit sha="…"/>` would come back as
         // visible text on the next read — a block that renders today, broken by a sweep. Gated the
         // same way, it stays a colon directive on disk and keeps rendering exactly as it does now.
-        if (!registered.has(name) || !INLINE_NAMES.has(name)) return m;
+        if (!registered.has(name)) return m;
         const lm = rest.match(/^\[([^\]]*)\]/);
         const bm = rest.match(/\{([^}]*)\}$/);
         const label = lm ? lm[1] : "";
         const pairs = parseBag(bm ? bm[1] : "");
         if (!pairs) return m;
-        const attrs = toTagAttrs(pairs, "", true); // inline: the reader here is still a regex
+        // THE PIN, AND IT IS THE ROUND TRIP'S ONE REAL HAZARD. With every registered name now
+        // convertible, `:commit{sha=…}` ALONE on its line becomes `<commit sha="…"/>` alone on its
+        // line, which the forward pass reads as the LEAF — so a save would quietly promote a chip
+        // into a full block. `render="link"` says out loud what position used to say implicitly,
+        // and the renderer honours it from any position, so the rendering survives the settle. It
+        // is only written where the ambiguity exists: mid-sentence, position already answers.
+        const pinned = pinLink && !pairs.some((pr) => pr.key === "render") ? [...pairs, { key: "render", val: "link" }] : pairs;
+        const attrs = toTagAttrs(pinned, "", true); // inline: the reader here is still a regex
         if (attrs == null || label.includes("<")) return m;
         changed = true;
         return (
@@ -575,7 +608,7 @@ const fencesToTags = (source, names) => {
           : `${indent}<${name}${attrs ? ` ${attrs}` : ""}/>`
       );
     } else if (line.includes(":")) {
-      const t = inlineToTag(line, registered);
+      const t = inlineToTag(line, registered, WHOLE_INLINE.test(line));
       if (t != null) edits.set(n, t);
     }
   }
