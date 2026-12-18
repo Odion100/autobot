@@ -48,7 +48,7 @@ So `document.updated` is delivered **twice over, on purpose**:
   members and otherwise emits the ambient event. The window observes; the host announces.
 - **`deliverToMembers`** (`electron/agents/sessions.cjs`) runs off `emitAmbient` and pushes a turn
   into every session whose `projectCode` appears in the event's `members`. Nothing is armed, nothing
-  is carried, and no agent can opt out by not having a hook — the `::members` line in the document
+  is carried, and no agent can opt out by not having a hook — the `<members>` line in the document
   IS the subscription. **The push only happens at an idle session** — a message handed to the CLI
   mid-turn lands in the CLI's own queue (the human's) and rides his next message instead of waking
   anybody. A busy session's delivery is HELD (`s.pendingDeliveries`, merged per document while it
