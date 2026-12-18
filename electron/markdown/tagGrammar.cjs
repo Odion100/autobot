@@ -57,6 +57,7 @@ const NAMES = [
   "approval", "decision", "tasks", "task", "group", "decisions", "commit", "record", "branch",
   "instructions", "step", "walkthrough", "walkstep", "component", "callout", "glance", "details",
   "columns", "col", "tabs", "tab", "carousel", "slide",
+  "lifecycle", "state", "edge", "lap",
 ];
 
 const CODE_FENCE = /^\s*(```|~~~)/;
