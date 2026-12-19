@@ -325,4 +325,87 @@ ok("the host registers documents:send-update");
   ok("a wake with no decision count is read as an edit rather than throwing");
 }
 
+// ONE FAULT REPORTED AGAINST SEVERAL BLOCKS IS NOT SEVERAL FAULTS.
+//
+// Reported 2026-12-19 by buapi-38, measured on buAPI RFC-038. A claim whose fold closed early
+// swallowed the two claims after it, the window reported the same fault against each of the three,
+// and this composer headlined "3 things you wrote are broken" over three claim ids. Only one was
+// broken; the other two were sound claims sitting inside a runaway fold, and they nearly edited
+// all three. Their words: *"If the reporter can say 'these N are downstream of the jam at line X',
+// that saves the next person two unnecessary edits."*
+//
+// Pinned against the REAL composer region rather than a copy of its wording — the whole span is
+// evaluated, because the headline now leans on a grouping helper beside it and a test that
+// extracted the headline alone would pass while the helper was missing.
+{
+  const fs = require("fs");
+  const src = fs.readFileSync(new URL("../electron/agents/sessions.cjs", import.meta.url), "utf8");
+  const from = src.indexOf("const DELIVERY_TAIL");
+  const to = src.indexOf("// One push, one wake.", from);
+  assert.ok(from > 0 && to > from, "the delivery composer region is still there to pin");
+  const compose = eval(`(function () { ${src.slice(from, to)} return composeDelivery; })`)();
+
+  const JAM = "closed early by a fence at or below its own depth — everything after that line is outside the fold";
+  const at = { project: "buAPI", path: "RFCs/038-rtmp-ingest-tie-in.md" };
+
+  const three = compose({
+    ...at,
+    threads: [],
+    summaries: [`the ::claim you wrote at "c-live-clip-any-point" is ${JAM}`,
+                `the ::claim you wrote at "c-ingest-state-told" is ${JAM}`,
+                `the ::claim you wrote at "c-boot-preflight" is ${JAM}`],
+    faults: 3,
+    faultReasons: [JAM, JAM, JAM],
+    faultRefs: ["c-live-clip-any-point", "c-ingest-state-told", "c-boot-preflight"],
+  });
+  assert.ok(!/3 things you wrote are broken/.test(three),
+    "three reports of ONE fault must not be counted as three breakages");
+  assert.match(three, /One fault, reported against 3 things you wrote/);
+  assert.match(three, /c-live-clip-any-point, c-ingest-state-told, c-boot-preflight/);
+  assert.match(three, /swallows every block AFTER it and none before it/);
+  assert.match(three, /Fix the earliest of these/);
+  ok("one fault on three swallowed blocks is said once, with the blocks named and the order of work");
+
+  // The reason is said ONCE, not once per block — three copies of one sentence is what made the
+  // count look like three independent facts in the first place.
+  assert.equal(three.split(JAM).length - 1, 1, "the reason appears exactly once");
+  ok("the shared reason is stated once rather than repeated per block");
+
+  // TWO GENUINELY DIFFERENT FAULTS STILL COUNT AS TWO. The collapse is keyed on the reason, so it
+  // can only ever merge reports that say the same thing.
+  const two = compose({
+    ...at,
+    threads: [],
+    summaries: [`the ::claim you wrote at "c1" is ${JAM}`,
+                `a ::commit you wrote points at "abc1234" and it does not resolve — no such sha`],
+    faults: 2,
+    faultReasons: [JAM, "no such sha"],
+    faultRefs: ["c1", "abc1234"],
+  });
+  assert.match(two, /2 things you wrote are broken/);
+  ok("two different faults are still two, because the grouping is on the reason");
+
+  // ONE BLOCK, ONE FAULT — unchanged.
+  const single = compose({
+    ...at, threads: [], summaries: [`the ::claim you wrote at "c1" is ${JAM}`],
+    faults: 1, faultReasons: [JAM], faultRefs: ["c1"],
+  });
+  assert.match(single, /Something you wrote is broken/);
+  ok("a single fault keeps the wording it had");
+
+  // A WAKE WRITTEN BEFORE THIS LANDED carries no reasons, so it must fall back rather than throw.
+  const old = compose({
+    ...at, threads: [], summaries: [`the ::claim you wrote at "c1" is ${JAM}`, `and at "c2" is ${JAM}`],
+    faults: 2,
+  });
+  assert.match(old, /2 things you wrote are broken/);
+  ok("a wake with no fault reasons is composed exactly as it was before");
+
+  // AND THE FAULT TAIL IS STILL THE RIGHT ONE — there is nothing to open either way.
+  assert.match(three, /Nothing to open — the line above is the whole fact/);
+  assert.ok(!/Read the file rather than trusting this line/.test(three),
+    "a fault must not close with the document tail");
+  ok("the collapsed delivery still closes with the fault tail, not the document one");
+}
+
 console.log(`\n  ${n} assertions, all green — a document update is an event\n`);

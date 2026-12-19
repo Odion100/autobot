@@ -115,6 +115,10 @@ async function buildUpdate(payload = {}, absPath = "") {
       // a member of was updated", which is the wrong sentence for a block reporting itself from a
       // chat: there is no document, and the recipient is the author rather than a member.
       ...(payload.fault ? { fault: true } : {}),
+      // The fault's parts ride through unjoined — `deliverToMembers` groups by reason, so one
+      // fault reported against several swallowed blocks stops being counted as several faults.
+      ...(payload.fault && payload.faultReason ? { faultReason: String(payload.faultReason) } : {}),
+      ...(payload.fault && payload.faultRef ? { faultRef: String(payload.faultRef) } : {}),
       // Only when the document actually is an arc. An empty field on every other document would
       // make `exists` useless as a way to ask "is this an arc update?".
       ...(arc ? { arc } : {}),

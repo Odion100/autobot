@@ -1694,6 +1694,33 @@ const FAULT_TAIL = `\n\nThis is yours to fix where you wrote it. Nothing to open
 // sending somebody to open a file to discover what they have already been told is the same cost
 // autobot filed as a bug the first time it received a creation wearing the word "moved". So
 // decisions are counted and named, and `m.decisions` survives a merge.
+// SEVERAL FAULTS THAT SAY ONE THING ARE ONE FAULT, AND COUNTING THEM AS SEVERAL SENDS SOMEBODY TO
+// EDIT WORK THAT IS NOT BROKEN. A claim whose fold closes early swallows every block after it, so
+// the IDENTICAL fault is reported once per swallowed block and this composed "3 things you wrote
+// are broken" over three claim ids. Reported 2026-12-19 by buapi-38 on buAPI RFC-038: one jam and
+// two sound claims sitting inside its runaway fold, and they nearly edited all three. Grouped on
+// the reason the sender supplies rather than on the composed sentence — the summary is prose and
+// regrouping prose is the guessing the payload's `decision`/`fault` flags already exist to avoid.
+const faultGroups = (m) => {
+  const reasons = m.faultReasons || [];
+  const refs = m.faultRefs || [];
+  const out = [];
+  reasons.forEach((reason, i) => {
+    const hit = out.find((g) => g.reason === reason);
+    if (hit) hit.refs.push(refs[i] || "");
+    else out.push({ reason, refs: [refs[i] || ""] });
+  });
+  return out;
+};
+// ONE GROUP WITH SEVERAL SUBJECTS is the shape worth saying differently; anything else keeps the
+// wording it had. An older wake carries no reasons at all, so this answers null and the count
+// below stays exactly as it was.
+const oneFaultManyBlocks = (m) => {
+  const groups = faultGroups(m);
+  if (groups.length !== 1) return null;
+  const refs = groups[0].refs.filter(Boolean);
+  return refs.length > 1 ? { reason: groups[0].reason, refs } : null;
+};
 const deliveryHeadline = (m) => {
   const where = `${m.project}:${m.path}`;
   if (m.decisions > 0 && m.decisions === m.summaries.filter(Boolean).length)
@@ -1709,6 +1736,8 @@ const deliveryHeadline = (m) => {
     // path invited somebody to open the wrong thing, and there is no right thing to open: the
     // summary is the whole fact. His catch: "how is that the chat?"
     const spot = /^\.systemview\/chats\//.test(m.path || "") ? `the ${m.project} chat` : where;
+    const one = oneFaultManyBlocks(m);
+    if (one) return `One fault, reported against ${one.refs.length} things you wrote — in ${spot}.`;
     return m.faults > 1
       ? `${m.faults} things you wrote are broken — in ${spot}.`
       : `Something you wrote is broken — in ${spot}.`;
@@ -1721,6 +1750,18 @@ const composeDelivery = (m) => {
   // ALL FAULTS, OR THE DOCUMENT TAIL. A merge that mixed a fault with a real edit still has a file
   // worth opening, so the stronger instruction wins rather than the last one in.
   const allFaults = m.faults > 0 && m.faults === notes.length;
+  const one = allFaults ? oneFaultManyBlocks(m) : null;
+  if (one) {
+    // SAID ONCE, WITH THE SUBJECTS NAMED — and the order of work, because which of them is the
+    // cause is readable from the document and not from here. A fold closes early FORWARDS: it
+    // swallows what follows it and never what precedes it, so the earliest is the one to fix.
+    const body =
+      `${one.refs.join(", ")} — the same fault on every one of them: ${one.reason}. ` +
+      `A fold that closes early swallows every block AFTER it and none before it, so this is one ` +
+      `break and the rest are inside it. Fix the earliest of these and re-read the document ` +
+      `before touching the others.`;
+    return `${deliveryHeadline(m)} ${body}${FAULT_TAIL}`;
+  }
   return `${deliveryHeadline(m)}${notes.length ? ` ${notes.join(" ")}` : ""}${allFaults ? FAULT_TAIL : DELIVERY_TAIL}`;
 };
 // One push, one wake. `nextTurnFromHook` rides along so the turn this starts is labelled as the
@@ -1778,6 +1819,11 @@ function deliverToMembers(e) {
       // pattern-matched prose would be guessing at the one thing the sender knows for certain.
       faults: e.fault ? 1 : 0,
       fault: !!e.fault,
+      // THE FAULT'S PARTS, PARALLEL ARRAYS — so a merge can group by reason at FLUSH time. They
+      // are only ever read together and a held delivery composes later than it arrives, which is
+      // why the reason cannot be recovered from the summary at that point either.
+      faultReasons: e.fault && e.faultReason ? [String(e.faultReason)] : [],
+      faultRefs: e.fault && e.faultReason ? [String(e.faultRef || "")] : [],
     };
     const tag = `doc:${e.project || ""}:${e.path || ""}`;
     try {
@@ -1793,6 +1839,10 @@ function deliverToMembers(e) {
         // before this landed, so it is coerced rather than assumed.
         m.decisions = (m.decisions || 0) + (e.decision ? 1 : 0);
         m.faults = (m.faults || 0) + (e.fault ? 1 : 0);
+        if (e.fault && e.faultReason) {
+          m.faultReasons = [...(m.faultReasons || []), String(e.faultReason)];
+          m.faultRefs = [...(m.faultRefs || []), String(e.faultRef || "")];
+        }
         return composeDelivery(m);
       };
       const held = s.pendingDeliveries ? s.pendingDeliveries.get(tag) : null;
