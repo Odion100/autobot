@@ -1704,11 +1704,13 @@ const FAULT_TAIL = `\n\nThis is yours to fix where you wrote it. Nothing to open
 const faultGroups = (m) => {
   const reasons = m.faultReasons || [];
   const refs = m.faultRefs || [];
+  const lines = m.faultLines || [];
   const out = [];
   reasons.forEach((reason, i) => {
+    const subject = { ref: refs[i] || "", line: Number(lines[i]) || 0 };
     const hit = out.find((g) => g.reason === reason);
-    if (hit) hit.refs.push(refs[i] || "");
-    else out.push({ reason, refs: [refs[i] || ""] });
+    if (hit) hit.subjects.push(subject);
+    else out.push({ reason, subjects: [subject] });
   });
   return out;
 };
@@ -1718,9 +1720,20 @@ const faultGroups = (m) => {
 const oneFaultManyBlocks = (m) => {
   const groups = faultGroups(m);
   if (groups.length !== 1) return null;
-  const refs = groups[0].refs.filter(Boolean);
-  return refs.length > 1 ? { reason: groups[0].reason, refs } : null;
+  const subjects = groups[0].subjects.filter((x) => x.ref);
+  return subjects.length > 1 ? { reason: groups[0].reason, subjects } : null;
 };
+// EACH SUBJECT WITH ITS COORDINATE, when it has one. buapi-38's argument, 2026-12-19: a line number
+// is not an ordering CLAIM — it is true whatever order the reports arrived in — so naming them lets
+// the reader find the earliest themselves, which is the inference the direction sentence licenses.
+// Saying WHICH one is the jam from here would mean trusting that reports arrive in document order,
+// and they arrive in RENDER order. Sorted, because numbers the reader has to re-sort are numbers
+// that have not done their job; a subject with no line keeps its place at the end.
+const faultSubjects = (subjects) =>
+  [...subjects]
+    .sort((a, b) => (a.line || Infinity) - (b.line || Infinity))
+    .map((x) => (x.line ? `${x.ref} (L${x.line})` : x.ref))
+    .join(", ");
 const deliveryHeadline = (m) => {
   const where = `${m.project}:${m.path}`;
   if (m.decisions > 0 && m.decisions === m.summaries.filter(Boolean).length)
@@ -1737,7 +1750,7 @@ const deliveryHeadline = (m) => {
     // summary is the whole fact. His catch: "how is that the chat?"
     const spot = /^\.systemview\/chats\//.test(m.path || "") ? `the ${m.project} chat` : where;
     const one = oneFaultManyBlocks(m);
-    if (one) return `One fault, reported against ${one.refs.length} things you wrote — in ${spot}.`;
+    if (one) return `One fault, reported against ${one.subjects.length} things you wrote — in ${spot}.`;
     return m.faults > 1
       ? `${m.faults} things you wrote are broken — in ${spot}.`
       : `Something you wrote is broken — in ${spot}.`;
@@ -1756,7 +1769,7 @@ const composeDelivery = (m) => {
     // cause is readable from the document and not from here. A fold closes early FORWARDS: it
     // swallows what follows it and never what precedes it, so the earliest is the one to fix.
     const body =
-      `${one.refs.join(", ")} — the same fault on every one of them: ${one.reason}. ` +
+      `${faultSubjects(one.subjects)} — the same fault on every one of them: ${one.reason}. ` +
       `A fold that closes early swallows every block AFTER it and none before it, so this is one ` +
       `break and the rest are inside it. Fix the earliest of these and re-read the document ` +
       `before touching the others.`;
@@ -1824,6 +1837,7 @@ function deliverToMembers(e) {
       // why the reason cannot be recovered from the summary at that point either.
       faultReasons: e.fault && e.faultReason ? [String(e.faultReason)] : [],
       faultRefs: e.fault && e.faultReason ? [String(e.faultRef || "")] : [],
+      faultLines: e.fault && e.faultReason ? [Number(e.faultLine) || 0] : [],
     };
     const tag = `doc:${e.project || ""}:${e.path || ""}`;
     try {
@@ -1842,6 +1856,7 @@ function deliverToMembers(e) {
         if (e.fault && e.faultReason) {
           m.faultReasons = [...(m.faultReasons || []), String(e.faultReason)];
           m.faultRefs = [...(m.faultRefs || []), String(e.faultRef || "")];
+          m.faultLines = [...(m.faultLines || []), Number(e.faultLine) || 0];
         }
         return composeDelivery(m);
       };

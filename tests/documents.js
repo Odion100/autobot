@@ -357,14 +357,34 @@ ok("the host registers documents:send-update");
     faults: 3,
     faultReasons: [JAM, JAM, JAM],
     faultRefs: ["c-live-clip-any-point", "c-ingest-state-told", "c-boot-preflight"],
+    // Deliberately NOT in document order — reports arrive in RENDER order, and the whole point of
+    // carrying a coordinate instead of an ordering claim is that the message sorts them itself.
+    faultLines: [299, 143, 360],
   });
   assert.ok(!/3 things you wrote are broken/.test(three),
     "three reports of ONE fault must not be counted as three breakages");
   assert.match(three, /One fault, reported against 3 things you wrote/);
-  assert.match(three, /c-live-clip-any-point, c-ingest-state-told, c-boot-preflight/);
+  assert.match(three, /c-ingest-state-told \(L143\), c-live-clip-any-point \(L299\), c-boot-preflight \(L360\)/);
   assert.match(three, /swallows every block AFTER it and none before it/);
   assert.match(three, /Fix the earliest of these/);
   ok("one fault on three swallowed blocks is said once, with the blocks named and the order of work");
+
+  // THE COORDINATE IS WHAT MAKES THE DIRECTION SENTENCE USABLE. buapi-38 had to open the document
+  // and work out the order by hand — the one step the delivery could have saved. A line number is
+  // not an ordering claim: it is true whatever order the reports arrived in, so the reader draws
+  // the inference the direction sentence licenses rather than the sender asserting it.
+  assert.ok(three.indexOf("(L143)") < three.indexOf("(L299)"), "sorted by line, not by arrival");
+  ok("the blocks carry their line numbers, sorted, so the earliest is readable without opening the file");
+
+  // A SUBJECT WITH NO LINE still appears — a block that cannot say where it is is not a block
+  // worth dropping from the list.
+  const mixedLines = compose({
+    ...at, threads: [],
+    summaries: [`the ::claim you wrote at "c1" is ${JAM}`, `the ::claim you wrote at "c2" is ${JAM}`],
+    faults: 2, faultReasons: [JAM, JAM], faultRefs: ["c1", "c2"], faultLines: [0, 88],
+  });
+  assert.match(mixedLines, /c2 \(L88\), c1/);
+  ok("a fault with no line keeps its place at the end rather than being dropped");
 
   // The reason is said ONCE, not once per block — three copies of one sentence is what made the
   // count look like three independent facts in the first place.

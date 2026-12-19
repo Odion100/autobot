@@ -119,6 +119,7 @@ async function buildUpdate(payload = {}, absPath = "") {
       // fault reported against several swallowed blocks stops being counted as several faults.
       ...(payload.fault && payload.faultReason ? { faultReason: String(payload.faultReason) } : {}),
       ...(payload.fault && payload.faultRef ? { faultRef: String(payload.faultRef) } : {}),
+      ...(payload.fault && Number(payload.faultLine) > 0 ? { faultLine: Number(payload.faultLine) } : {}),
       // Only when the document actually is an arc. An empty field on every other document would
       // make `exists` useless as a way to ask "is this an arc update?".
       ...(arc ? { arc } : {}),
