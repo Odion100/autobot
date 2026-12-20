@@ -59,3 +59,47 @@ its id and state, `lostBlocks` reports zero findings, and the mark's receipt nam
 (or the refusal names the container to use) rather than reporting an untouched write. Seen to fail
 today: the objective vanishes and the receipt reads `{ ok: true, changed: true }`.
 </claim>
+
+---
+
+## It took four CLAIMS in one production RFC, and he found it by reading the page
+
+Added 2026-12-20 by systemview-test. A second sighting, in a different document kind, and the part
+worth having is that **a claim is NOT safe from this** — note `4ygn` reasons that "a claim survives
+long prose only because it is a container with a BODY", which is true of the body and says nothing
+about the opening tag's own attributes.
+
+**What he saw**, unprompted, scrolling buAPI's `RFCs/057-curation-…md` in the window: the text
+`<claim label="When a user who signed up today follows one person…` rendered as prose, with a live
+saved-test block sitting underneath it and `</claim>` as prose at the bottom. His words: *"why is
+this claim block broken in RFC 57? It was fine before."* It was. Nothing about the renderer changed.
+
+**What had happened.** An agent corrected that claim's `note=` earlier the same day and wrote the
+correction as PROSE — two paragraphs, blank line between them, inside the attribute. The opening tag
+then ran from line 99 to line 103.
+
+**FOUR of them in the one file**, at lines 99, 425, 790 and 1028, each five to seven lines long. He
+had only scrolled past the first. So the blast radius of one agent's habit is every claim it touched
+that day, and nothing announced any of it.
+
+**Confirmed at the translator**, same string, one difference:
+
+```
+<claim label="a" id="c1" note="short note">              ->  :::claim[a]{id=c1 note="short note"}
+<claim label="a" id="c1" note="line one\n\nline two">    ->  (unchanged, raw text)
+```
+
+**Repaired** by collapsing each tag back to one line — prose unchanged, paragraph breaks become
+spaces (buAPI `9b152ed`): 1868 lines preserved, fences balanced, 24 claims rendering, zero raw tag
+lines left.
+
+**And `fence-check` reports "balanced" on the broken file**, which `4ygn` already warns about and
+which I can now confirm from the other side: I ran it before and after and it said the same thing
+both times. It reads fences; this breaks an attribute. It is not a check for this and must not be
+cited as one.
+
+**Where this was first filed wrong, so the next reader does not repeat it:** I attached this evidence
+to G-78 (the angle bracket) before searching the store, because the two look like one family from
+outside. They are not — G-78 is a character the grammar cannot express, this is a character nobody
+thinks of as special. The store had `4ygn` and this gap all along; I rediscovered it instead of
+asking.
