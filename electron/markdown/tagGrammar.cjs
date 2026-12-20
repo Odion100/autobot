@@ -67,6 +67,21 @@ const FLOOR = { thread: 4 };
 const CODE_FENCE = /^\s*(```|~~~)/;
 const TAG_CLOSE = /^(\s*)<\/([A-Za-z][\w-]*)>\s*$/;
 
+// A CLOSER AT THE END OF A PROSE LINE — `…deliberately not made quietly.</callout>`. By every HTML
+// instinct that is a perfectly closed block, and the opener already accepts the mirror of it (text
+// trailing `<claim id="x">` becomes the label), so the asymmetry is invisible until a reader meets
+// the raw tags on the page. Measured 2026-12-20 on a chat message: both sides trailing, the whole
+// block reached the screen as literal source.
+//
+// The directive closer must own its line, and this translator cannot spend a line it was not
+// given — a press writes back BY LINE NUMBER, so an inserted line aims every later press one row
+// wrong. The line-safe reading is to spend the BLANK LINE that follows instead: a blank holds no
+// content and carries no press, and `:::` needs no blank after it (`:::` then a paragraph is
+// already what a normal close emits). The count is unchanged, so every line-addressed consumer
+// holds. With no blank line after it the closer stays text, exactly as before.
+const TAG_CLOSE_TRAILING = /^(.*\S)\s*<\/([A-Za-z][\w-]*)>\s*$/;
+const BLANK_LINE = /^\s*$/;
+
 // THE OPENING TAG IS SCANNED, NOT REGEXED — AND A `>` INSIDE A QUOTED VALUE IS NOT THE END OF IT.
 //
 // These were four regexes carrying `[^<>]*?` for the attribute section, so the FIRST `>` anywhere
@@ -263,6 +278,20 @@ const inlineDirective = (name, attrsRaw, body) => {
   return `:${name}${label ? `[${label}]` : ""}${d.bag ? `{${d.bag}}` : ""}`;
 };
 
+// BRACKETS IN A LABEL ONLY HAVE TO BALANCE — they are not forbidden. The directive parser is
+// micromark's, and it reads a label the way it reads a link label: `::callout[a chip :file[x] and
+// words]` parses into THREE children — text, a nested `file` textDirective, text — not a label cut
+// short at the first `]`. Measured 2026-12-19 against remark-directive itself. So the test is depth,
+// never presence; an unbalanced `]` really would end the label early and that one still refuses.
+const balanced = (text) => {
+  let depth = 0;
+  for (const ch of text) {
+    if (ch === "[") depth += 1;
+    else if (ch === "]" && (depth -= 1) < 0) return false;
+  }
+  return depth === 0;
+};
+
 const translateInline = (line, registered) => {
   const parts = line.split(/(`[^`]*`)/); // inline code is quoted speech, never structure
   let changed = false;
@@ -348,11 +377,31 @@ const tagsToFences = (source, names) => {
     if (inCode) continue;
     const close = line.match(TAG_CLOSE);
     const op = close ? null : scanOpen(line);
-    if (close) {
+    // A closer trailing prose is read as one only when three things hold, and the FIRST is what a
+    // regression sweep over 252 documents taught: the line must not itself OPEN a registered block.
+    // `<claim id="cTRY" …>one statement</claim>` ends in a closer and trails prose, and it is the
+    // one-line LEAF form — read as a trailing closer it was stolen to close the container three
+    // claims above it, which silently merged two claims in RFC-075.
+    // Then: the blank line below it has to be there to spend, and the prose half must close nothing
+    // else. That last judgement is made AFTER the inline pass, the same way the leaf case makes it —
+    // `See <file …>the file</file> here.</callout>` holds a `</file>` that is a complete pair and
+    // carries fine, while `a</inner></outer>` holds a closer with no opener and would need the
+    // second line this reading does not have.
+    let trail = null;
+    if (!close && !(op && registered.has(op.name))) {
+      const t = line.match(TAG_CLOSE_TRAILING);
       const top = stack[stack.length - 1];
-      if (top && top.name === close[2]) {
+      if (t && top && top.name === t[2] && BLANK_LINE.test(lines[n + 1] ?? "x")) {
+        const carried = translateInline(t[1], registered) ?? t[1];
+        if (!/<\/[A-Za-z]/.test(carried)) trail = { name: t[2], text: carried };
+      }
+    }
+    if (close || trail) {
+      const name = close ? close[2] : trail.name;
+      const top = stack[stack.length - 1];
+      if (top && top.name === name) {
         stack.pop();
-        pairs.push({ open: top.line, close: n, name: top.name, indent: top.indent, attrs: top.attrs, lead: top.lead });
+        pairs.push({ open: top.line, close: n, name: top.name, indent: top.indent, attrs: top.attrs, lead: top.lead, trail: trail ? trail.text : null });
       }
       // no match → the closer stays text, and whatever it failed to close stays text too
     } else if (op && registered.has(op.name)) {
@@ -397,11 +446,15 @@ const tagsToFences = (source, names) => {
         // inline names an indent picks `:file[x]` over `::file[x]`. Narrow on purpose: a tag with a
         // BODY only, so a registration leaf (`<report id=… />`, never indented) cannot take this path.
         if (op.indent && body) { inline(); continue; }
-        // a body carrying `]` or `<` is not carryable as a bracket label — but it may well be two
-        // chips on one line, which is the inline pass's job rather than a loss
-        const d = body.includes("]") || body.includes("<") ? null : toDirectiveBag(attrs);
-        if (!d || (d.label && body)) { inline(); continue; } // two labels is an authoring error
-        edits.set(n, leafLine(op.indent, op.name, body || d.label, d.bag));
+        // A ONE-LINE BLOCK MAY HOLD A CHIP, and refusing that put raw `<callout>…</callout>` source
+        // on his screen. The body becomes the bracket label, so a nested TAG cannot ride along — but
+        // its inline DIRECTIVE can, because the label is parsed and a nested directive inside one is
+        // a child node rather than a flattened string. So translate the inner tags first and judge
+        // what is left: `<callout>at <file>x</file> here</callout>` carries as `[at :file[x] here]`.
+        const carried = translateInline(body, registered) ?? body;
+        const d = !balanced(carried) || carried.includes("<") ? null : toDirectiveBag(attrs);
+        if (!d || (d.label && carried)) { inline(); continue; } // two labels is an authoring error
+        edits.set(n, leafLine(op.indent, op.name, carried || d.label, d.bag));
       } else {
         // A CONTAINER — and text trailing the opener is its LABEL, not a lost line.
         // `<claim id="x">the statement` is what a person writes; the colon form carries that
@@ -432,7 +485,13 @@ const tagsToFences = (source, names) => {
     // depth (children + 1) over the finished document, tag-born and colon-born fences alike.
     const fence = ":::";
     edits.set(p.open, `${p.indent}${fence}${p.name}${label ? `[${label}]` : ""}${d.bag ? `{${d.bag}}` : ""}`);
-    edits.set(p.close, `${p.indent}${fence}`);
+    if (p.trail == null) edits.set(p.close, `${p.indent}${fence}`);
+    else {
+      // The prose keeps its own line — already carrying the inline pass from the walk, so a chip in
+      // the last sentence survives — and the blank line below it becomes the closer.
+      edits.set(p.close, p.trail);
+      edits.set(p.close + 1, `${p.indent}${fence}`);
+    }
   }
 
   if (!edits.size) return text;
