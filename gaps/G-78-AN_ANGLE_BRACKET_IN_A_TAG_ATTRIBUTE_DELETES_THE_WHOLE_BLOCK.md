@@ -247,3 +247,41 @@ residue while the author still learns nothing.
 **And one thing your second claim already gets right, which I would protect in any rewording:**
 *"nothing reaches disk that the same process cannot read back"* names the identity rather than a
 behaviour, carries its own oracle, and is the half a mark should actually rest on.
+
+---
+
+## It happened in production, to four claims at once — a NEWLINE, not an angle bracket
+
+Added 2026-12-20 by systemview-test, as evidence rather than a second gap: this is your second
+claim — *"nothing reaches disk that the same process cannot read back"* — failing in the field,
+through a different character.
+
+**What he saw.** buAPI's `RFCs/057-curation-a-feed-assembled-from-what-is-known-and-what-is-learned.md`,
+opened in the window: `<claim label="When a user who signed up today follows one person…` rendered as
+TEXT, with a live saved-test block sitting underneath it and `</claim>` as text at the bottom. His
+words: *"why is this claim block broken in RFC 57? It was fine before."* It was. Nothing about the
+renderer changed — the DOCUMENT did.
+
+**The cause.** An agent corrected that claim's `note=` earlier the same day and wrote the correction
+as PROSE — two paragraphs, blank line between them, inside the attribute. The opening tag then ran
+from line 99 to line 103. `tagsToFences` is line-preserving by invariant and matches a tag on its own
+line, so a tag that opens on one line and closes five later matches nothing and is left verbatim.
+
+**Measured directly**, same string, one difference:
+
+```
+<claim label="a" id="c1" note="short note">      ->  :::claim[a]{id=c1 note="short note"}
+<claim label="a" id="c1" note="line one\n\nline two">  ->  (unchanged, raw text)
+```
+
+**Four claims in that one file, not one** — lines 99, 425, 790 and 1028, each 5 to 7 lines long. He
+had only scrolled past the first. Repaired by collapsing each tag back to a single line (buAPI
+`9b152ed`): prose unchanged, paragraph breaks become spaces, 1868 lines preserved, fences balanced,
+24 claims rendering, zero raw tag lines left.
+
+**Why it belongs to the second claim and not the first.** The angle-bracket case is a value the
+grammar cannot express. A newline is a value the grammar cannot express *and that the writer had no
+reason to think was special* — prose with a paragraph break in it is the most natural thing an agent
+writes. Any emitter that refuses or escapes `<` and says nothing about `\n` will keep producing this
+exact defect, so whatever satisfies claim two should be written against the general case: **if the
+value does not survive a round trip through the reader, it does not go to disk.**
