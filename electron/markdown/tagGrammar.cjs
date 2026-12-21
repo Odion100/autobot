@@ -436,6 +436,22 @@ const tagsToFences = (source, names) => {
         // for every registered name, so an indent picks it. At column 0 nothing changes.
         if (op.indent) { inline(); continue; }
         edits.set(n, leafLine(op.indent, op.name, d.label, d.bag));
+      } else if (op.selfClose) {
+        // A SELF-CLOSING TAG IS NEVER A CONTAINER, and without this line it was treated as one.
+        //
+        // `<commit sha="…" /> — the two seam claims now point at the walk` starts its line and
+        // carries text after it, so it misses the leaf branch above (which needs the line to itself)
+        // and finds no `</commit>` to close it — and fell through to the container arm, which
+        // pushed it onto the open-tag stack to wait for a closer that cannot exist. The stack entry
+        // is never matched, the line is never translated, and what reaches the page is the raw
+        // source. Measured 2026-12-21 in buAPI's chat: `<commit sha="b53e924" />` on screen as text.
+        //
+        // His rule, and it is the general one: *"any block that doesn't take content in the middle
+        // should be able to work as a self-closing [tag]"* — the slash says there is no body, so the
+        // only question left is POSITION. Alone on its line it is the leaf above; anywhere else,
+        // including the start of a line with prose after it, it is the inline chip.
+        inline();
+        continue;
       } else if (shut) {
         const body = shut[1].trim();
         // AN INDENTED LEAF DIRECTIVE DOES NOT PARSE, AND A CHIP UNDER A LIST ITEM IS INDENTED BY
