@@ -302,16 +302,34 @@ function proofInside(blocks, owner) {
   };
 }
 
-/** Marked met by somebody — and an agent's mark carries a statement or it is not a mark. */
+/** Marked met by somebody — and an AGENT's mark carries a statement or it is not a mark. */
 function isMarkedMet(claim) {
   const a = claim.attrs || {};
   if (String(a.state || "").trim() !== "met") return false;
   const by = String(a.by || "").trim();
   const note = String(a.note || "").trim();
-  // RFC-075's rule: `by=<projectCode>` with no `note=` counts as UNCHECKED. A human's press is its
-  // own evidence, so only an agent's mark owes the statement — and `by` naming a project code is
-  // how you tell them apart.
-  return by ? !!note : true;
+  // RFC-075's rule: an AGENT's mark (`by=<projectCode>`) with no `note=` counts as UNCHECKED, because
+  // a human's press is its own evidence and only an agent's mark owes the statement.
+  //
+  // AND THE NAME SAID "a project code" WHILE THE MECHANISM SAID "anything at all" — measured
+  // 2026-12-22 on buAPI RFC-045 `c-sendemail-is-the-one-door`, an experiential claim HE pressed:
+  // `state="met" by="you"`, a `<file>` embed sitting in the fold as its shown evidence, `claimProved`
+  // → true, and this function → FALSE. So the document said met, the proof was recognised, and the
+  // count called it unproven anyway. `by="you"` is exactly what the window writes for his press; it
+  // is not a project code and never was one.
+  //
+  // THE WINDOW ALREADY HAD THIS RIGHT (`src/atoms/Markdown/claims.js`), which is the part worth
+  // noticing: these two runtimes drifted on the MARK rule while `claimKinds` holds the KIND rule for
+  // both. One definition was extracted and the one beside it was left typed twice. It belongs in
+  // `systemview-plugin/claimKinds` next to the other, and goes there the moment that package's next
+  // version is installed here — until then this comment is the pointer, not a second opinion.
+  //
+  // `by` MAY NAME SEVERAL SIGNERS (`you|buAPI`), split the way the window splits them, so a claim he
+  // countersigned alongside an agent is still his press.
+  if (!by) return true;
+  const signers = by.split(/[|,]/).map((x) => x.trim()).filter(Boolean);
+  if (signers.includes("you")) return true;
+  return !!note;
 }
 
 /**
