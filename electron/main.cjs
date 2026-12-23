@@ -337,6 +337,11 @@ function state() {
       // is open. The declared icon wins, so an app in the dock looks like itself before you open it.
       return {
         id: a.id, title: a.title, tabId: t?.id ?? null,
+        // THE APP'S OWN ADDRESS, so the chrome can build a deep link into it rather than guessing a
+        // port. Added 2026-12-23 for the documents button, which read `app.url`, found undefined on
+        // every row, and correctly rendered nothing — the registry has carried a url the whole time
+        // and this map simply never forwarded it.
+        url: a.url ?? null,
         favicon: t ? iconFor(t.view.webContents.getURL() || t.pendingUrl || "", t.favicon) : null,
         // THE DECLARED ICON IS A LIVE URL ON THE APP'S OWN SERVER — `http://localhost:3000/icon.png`
         // — so it cannot load while the app is down, which is precisely when he is looking at the

@@ -313,6 +313,7 @@ body {
 .agents-btn {
   -webkit-app-region: no-drag;
   flex: none;
+  position: relative;  /* the count hovers off this, without widening it */
   margin-left: auto;   /* pinned right — this is what the empty spacer used to do, for free */
   display: inline-flex; align-items: center; justify-content: center;
   width: 30px; height: 30px; padding: 0;
@@ -358,23 +359,25 @@ html:not(.sv-dark) .agents-btn.active { background: rgba(19, 93, 137, 0.22); }
 html:not(.sv-dark) .agents-btn .stellar-mark { filter: none; }
 html:not(.sv-dark) .agents-btn .stellar-mark g { fill: #135d89; }
 html:not(.sv-dark) .agents-btn.lit .stellar-mark { filter: drop-shadow(0 0 5px rgba(19, 93, 137, 0.45)); }
+/* A BARE NUMBER ABOVE THE MARK — no pill, no ring, no ground of its own (his call). It is
+   absolutely positioned, so it never widens the button and every shade the button wears stays a
+   circle around Stellar alone; and it never takes a click.
+   TWO GREENS, BECAUSE WITHOUT A PILL IT SITS ON THE CANVAS AND NO SINGLE ONE WORKS. Measured
+   2026-12-23: #4caf50 is 5.80 on the night canvas and 2.55 on the day one — the pill used to carry
+   its own dark text, and removing the pill is what exposed this. #66bb6a reads 6.82 at night and
+   #2e7d32 reads 4.70 by day. */
 .agents-count {
-  -webkit-app-region: no-drag;
-  flex: none;
-  margin-left: auto;        /* the COUNT now pins the pair right… */
-  margin-right: 5px;
-  min-width: 13px; height: 13px; padding: 0 3px;
-  border-radius: 7px;
-  background: #4caf50; color: #0b0e13;
-  font-size: 9px; font-weight: 600; line-height: 13px;
+  position: absolute;
+  top: 1px; left: 0; right: 0;
+  pointer-events: none;
+  font-size: 9px; font-weight: 700; line-height: 1;
   text-align: center;
+  color: #66bb6a;
 }
-/* ONLY THE FIRST OF THE RUN PINS. Three siblings now carry margin-left:auto between them, and two
-   autos split the free space instead of one consuming it — which would wedge a gap into the middle
-   of the cluster. Each one that FOLLOWS another in the run gives its auto up. */
-.agents-count + .docs-btn,
-.agents-count + .agents-btn,
-.docs-btn + .agents-btn { margin-left: 0; }
+html:not(.sv-dark) .agents-count { color: #2e7d32; }
+/* ONLY THE FIRST OF THE RUN PINS — two autos split the free space rather than one consuming it,
+   which would wedge a gap between the pair. The count is no longer in this run at all; it hovers
+   inside the button. */
 .docs-btn + .agents-btn { margin-left: 4px; }
 /* THE PANEL, REBUILT AROUND THE CHAT (d-panel-redesign). No padding — the chat owns the space
    below one slim bar, and every colour is a token so light and dark are both real, not a
