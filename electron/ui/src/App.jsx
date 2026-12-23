@@ -157,12 +157,14 @@ export default function App() {
   const [urlDraft, setUrlDraft] = useState({});
   const [dockOpen, setDockOpen] = useState(false);
   const [agentCount, setAgentCount] = useState(0);
-  // THE DOCUMENTS URL COMES OFF THE APP REGISTRY ROW, never a hardcoded localhost:3000. The port is
-  // the app's own declaration and this chrome has never been told it (there is a standing card on
-  // exactly that), so reading the row is what keeps the button right when SystemView runs anywhere
-  // else. No row or no url means NO BUTTON — a door to nothing is worse than no door.
+  // ANOTHER DOOR INTO SYSTEMVIEW, kept on his call after the separate /documents route was taken
+  // back out ("we could keep the icon as another way to get to SystemView"). The address comes off
+  // the app REGISTRY row rather than a hardcoded localhost:3000 — the port is the app's own
+  // declaration and this chrome had never been told it. No row or no url means NO BUTTON: a door
+  // to nothing is worse than no door, which is exactly what it did when the broadcast was not yet
+  // forwarding `url`.
   const svApp = (state.apps || []).find((a) => a.id === "systemview");
-  const docsUrl = svApp && svApp.url ? `${String(svApp.url).replace(/\/+$/, "")}/documents` : "";
+  const docsUrl = svApp && svApp.url ? String(svApp.url) : "";
 
   useEffect(() => {
     const off = window.autobot.onState(setState);
@@ -901,7 +903,7 @@ export default function App() {
           <button
             type="button"
             className="docs-btn"
-            title="documents — searching and navigating, on its own page"
+            title="documents — open SystemView"
             onClick={() => window.autobot.tabs("create", { url: docsUrl })}
           ><DocsIcon /></button>
         ) : null}
