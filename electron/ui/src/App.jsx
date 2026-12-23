@@ -890,11 +890,18 @@ export default function App() {
         <button type="button" className="set-new" title="new set of tabs"
                 onClick={() => window.autobot.tabs("newSet", {})}><SetIcon /></button>
 
+        {/* THE COUNT IS NOT INSIDE THE BUTTON (his call, 2026-12-23). Two siblings, so the hover
+            shade is a circle around STELLAR ALONE rather than a lozenge around both — and the
+            count sits on the far side, which leaves the mark adjacent to the theme toggle in the
+            corner. The count keeps its own title because it is no longer part of the button. */}
+        {agentCount ? (
+          <span className="agents-count" title={`${agentCount} agents running`}>{agentCount}</span>
+        ) : null}
         <button
           className={`agents-btn ${state.agentsOpen ? "active" : ""} ${agentCount ? "lit" : ""}`}
           title={agentCount ? `${agentCount} agents running` : "agents"}
           onClick={() => window.autobot.tabs("agents", { open: !state.agentsOpen })}
-        ><StellarMark />{agentCount ? <span className="agents-count">{agentCount}</span> : null}</button>
+        ><StellarMark /></button>
 
         {/* THEME, BACK IN THE CORNER (his call, 2026-09-14). The redesign cut it as "a preference,
             not chrome" and that was wrong twice over: the state stayed (`dark` above, read from the shell),
