@@ -157,6 +157,12 @@ export default function App() {
   const [urlDraft, setUrlDraft] = useState({});
   const [dockOpen, setDockOpen] = useState(false);
   const [agentCount, setAgentCount] = useState(0);
+  // THE DOCUMENTS URL COMES OFF THE APP REGISTRY ROW, never a hardcoded localhost:3000. The port is
+  // the app's own declaration and this chrome has never been told it (there is a standing card on
+  // exactly that), so reading the row is what keeps the button right when SystemView runs anywhere
+  // else. No row or no url means NO BUTTON — a door to nothing is worse than no door.
+  const svApp = (state.apps || []).find((a) => a.id === "systemview");
+  const docsUrl = svApp && svApp.url ? `${String(svApp.url).replace(/\/+$/, "")}/documents` : "";
 
   useEffect(() => {
     const off = window.autobot.onState(setState);
@@ -897,6 +903,15 @@ export default function App() {
         {agentCount ? (
           <span className="agents-count" title={`${agentCount} agents running`}>{agentCount}</span>
         ) : null}
+        {/* THE DOCUMENTS DOOR, directly beside Stellar (his call, 2026-12-23). */}
+        {docsUrl ? (
+          <button
+            type="button"
+            className="docs-btn"
+            title="documents — searching and navigating, on its own page"
+            onClick={() => window.autobot.tabs("create", { url: docsUrl })}
+          ><DocsIcon /></button>
+        ) : null}
         <button
           className={`agents-btn ${state.agentsOpen ? "active" : ""} ${agentCount ? "lit" : ""}`}
           title={agentCount ? `${agentCount} agents running` : "agents"}
@@ -1082,6 +1097,18 @@ const SKY_LAYERS = [
   "radial-gradient(56% 52% at 84% 78%, var(--sky-neb-b) 0%, transparent 72%)",
   "radial-gradient(130% 95% at 50% 42%, var(--sky-b1) 0%, var(--sky-b0) 74%)",
 ].join(",");
+
+// DOCUMENTS — a page with lines on it, in the chrome's own stroke weight. It sits beside Stellar
+// and opens SystemView's documents route: the document interface with nothing else on it.
+function DocsIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+      <path d="M4.2 2.2h5l2.6 2.6v8.9a.3.3 0 0 1-.3.3H4.2a.3.3 0 0 1-.3-.3V2.5a.3.3 0 0 1 .3-.3Z" />
+      <path d="M9.2 2.3v2.7h2.7" />
+      <path d="M6 8.3h4M6 10.6h4" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 function StellarMark() {
   return (

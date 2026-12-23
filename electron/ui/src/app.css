@@ -305,6 +305,11 @@ body {
    So they are SIBLINGS: the count pins the pair to the right and sits on the far side, the button
    is a bare circle holding only the mark, and every shade it wears is therefore round and only as
    wide as Stellar. The count is not dropped — he is explicit it will mean something. */
+/* DOCUMENTS SITS BESIDE STELLAR AND IS SHAPED LIKE IT (his call: "put it as an icon next to
+   Stellar"). Same round button, same subtle disc, so the two read as one cluster in the corner
+   rather than one disc next to a bare glyph. The mark inside is the only difference: Stellar's
+   spark carries its own blue, this one takes the chrome's currentColor like every other icon. */
+.docs-btn,
 .agents-btn {
   -webkit-app-region: no-drag;
   flex: none;
@@ -322,6 +327,7 @@ body {
   cursor: pointer;
 }
 .agents-btn .stellar-mark { width: 16px; height: 16px; }
+.docs-btn:hover,
 .agents-btn:hover,
 .agents-btn.active { background: rgba(124, 196, 255, 0.20); color: var(--sv-text-strong); }
 /* LIT = agents are alive, and it is still a change to the SAME mark rather than a second icon.
@@ -332,10 +338,14 @@ body {
 /* THE DAY CANVAS NEEDS A DIFFERENT WASH, not a different idea. The spark is pale blue and white is
    a pale ground, so a pale-blue tint would leave the mark with nothing to sit against — the light
    version darkens instead, in the same deep blue this file already uses for its day borders. */
+html:not(.sv-dark) .docs-btn,
 html:not(.sv-dark) .agents-btn {
   background: rgba(19, 93, 137, 0.13);
   box-shadow: inset 0 0 0 1px rgba(19, 93, 137, 0.10);
 }
+/* the glyph takes currentColor, so on the day disc it needs the same deep blue the spark gets */
+html:not(.sv-dark) .docs-btn { color: #135d89; }
+html:not(.sv-dark) .docs-btn:hover,
 html:not(.sv-dark) .agents-btn:hover,
 html:not(.sv-dark) .agents-btn.active { background: rgba(19, 93, 137, 0.22); }
 /* AND ON THE DAY CANVAS THE MARK ITSELF HAS TO DARKEN, which the shade alone made WORSE.
@@ -359,7 +369,13 @@ html:not(.sv-dark) .agents-btn.lit .stellar-mark { filter: drop-shadow(0 0 5px r
   font-size: 9px; font-weight: 600; line-height: 13px;
   text-align: center;
 }
-.agents-count + .agents-btn { margin-left: 0; }  /* …so the mark hugs it instead of splitting the gap */
+/* ONLY THE FIRST OF THE RUN PINS. Three siblings now carry margin-left:auto between them, and two
+   autos split the free space instead of one consuming it — which would wedge a gap into the middle
+   of the cluster. Each one that FOLLOWS another in the run gives its auto up. */
+.agents-count + .docs-btn,
+.agents-count + .agents-btn,
+.docs-btn + .agents-btn { margin-left: 0; }
+.docs-btn + .agents-btn { margin-left: 4px; }
 /* THE PANEL, REBUILT AROUND THE CHAT (d-panel-redesign). No padding — the chat owns the space
    below one slim bar, and every colour is a token so light and dark are both real, not a
    hardcoded night. */
