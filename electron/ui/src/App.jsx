@@ -894,7 +894,7 @@ export default function App() {
           className={`agents-btn ${state.agentsOpen ? "active" : ""} ${agentCount ? "lit" : ""}`}
           title={agentCount ? `${agentCount} agents running` : "agents"}
           onClick={() => window.autobot.tabs("agents", { open: !state.agentsOpen })}
-        ><AgentsIcon />{agentCount ? <span className="agents-count">{agentCount}</span> : null}</button>
+        ><StellarMark />{agentCount ? <span className="agents-count">{agentCount}</span> : null}</button>
 
         {/* THEME, BACK IN THE CORNER (his call, 2026-09-14). The redesign cut it as "a preference,
             not chrome" and that was wrong twice over: the state stayed (`dark` above, read from the shell),
@@ -1047,17 +1047,6 @@ function AppsIcon() {
 // AGENTS — his "stupid dumb looking thing" was the ◍ glyph. A node with two others
 // orbiting it: several minds, one place. Draws in currentColor so the lit state is
 // a colour change, not a second icon.
-function AgentsIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden>
-      <circle cx="8" cy="8" r="2.4" fill="currentColor" stroke="none" />
-      <circle cx="8" cy="8" r="5.6" opacity="0.5" />
-      <circle cx="13.2" cy="4.4" r="1.5" fill="currentColor" stroke="none" />
-      <circle cx="3" cy="11.4" r="1.2" fill="currentColor" stroke="none" opacity="0.75" />
-    </svg>
-  );
-}
-
 // THE SKY, for the agents view — his correction ("converge to the stellar thing for everybody…
 // why did you go with this direction instead of the one you created when you created Stellar"):
 // the view where the agents are defined wears the SAME scenery as the Stellar page and the chat's

@@ -298,24 +298,33 @@ body {
 /* The real agent surface — SystemView's language, deliberately (Odion: siblings
    share; chat, icons and flow come from SystemView's AgentChat). sv-dark palette:
    surface var(--sv-surface), canvas #1e2127, blue var(--sv-blue), running-green #4caf50. */
+/* STELLAR'S MARK LIVES HERE, AND NOTHING IS PAINTED OVER IT. His call, 2026-12-23: "that stellar
+   icon needs to replace the icon on the top of the browser that opens up the chat… and it also
+   doesn't need to be covered by the number of chats. Stellar needs to be seen."
+   So the button SEATS the two things side by side instead of stacking one on the other — it grows
+   with the count rather than keeping a 30px square and overlapping. The count is NOT dropped: he
+   is explicit it will mean something ("that number doesn't mean anything at the moment for me.
+   But it will"), it just stops standing on the identity it is attached to. */
 .agents-btn {
   -webkit-app-region: no-drag;
   flex: none;
   margin-left: auto;   /* pinned right — this is what the empty spacer used to do, for free */
-  position: relative;
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 30px; height: 30px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-width: 30px; height: 30px; padding: 0 7px;
   border: none; border-radius: 8px;
   background: transparent; color: var(--sv-text-muted);
   cursor: pointer;
 }
+.agents-btn .stellar-mark { width: 16px; height: 16px; }
 .agents-btn:hover { background: var(--sv-hover); color: var(--sv-text-strong); }
 .agents-btn.active { background: var(--sv-hover); color: var(--sv-text-strong); }
-/* LIT = agents are alive. A colour change on the same mark, not a second icon —
-   the state is the thing that changed, not the object. */
-.agents-btn.lit { color: #4caf50; }
+/* LIT = agents are alive, and it is still a change to the SAME mark rather than a second icon.
+   It can no longer be `color`, because Stellar's spark carries its own blue and does not take
+   currentColor — swapping that out would be swapping the identity for a state. So the state rides
+   the GLOW the mark already has, which reads on every canvas because a shadow is not a fill. */
+.agents-btn.lit .stellar-mark { filter: drop-shadow(0 0 7px rgba(124, 196, 255, 0.95)); }
 .agents-count {
-  position: absolute; top: 1px; right: 0;
+  flex: none;
   min-width: 13px; height: 13px; padding: 0 3px;
   border-radius: 7px;
   background: #4caf50; color: #0b0e13;
