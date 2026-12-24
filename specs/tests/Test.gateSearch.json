@@ -1,0 +1,902 @@
+[
+  {
+    "title": "`c-the-silence-arrives-by-press` — with no press, an unscoped search still reads the legacy shelf: the switch is a stamp this process resolves, and nothing else can set it",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateSearch"
+    },
+    "Before": [
+      {
+        "title": "(world) unpress, so no later entry inherits a sunset it did not ask for",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "sunsetClear"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.cleared",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "SUNSET"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the throwaway scope — both shelves and its collections",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent:spec-gate"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) plant one note ON THE LEGACY SHELF — the gate builds no such note anywhere, so a spec about whether that shelf still answers has to put something on it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedLegacyNote"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "legacy-sunset-probe",
+              "title": "the hub needs a restart after an api change",
+              "text": "A change under api/ is dead until the hub restarts — node holds the old file. This is the legacy shelf's note, planted so a spec can ask whether that shelf still answers."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.legacy",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.observations",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(the probe) the real search, unscoped, with NO press — the legacy note answers and nothing reports a sunset",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSearch"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "why does the hub need restarting after an api change",
+              "sunset": null
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.ids[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "legacy-sunset-probe"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(the predicate, stated — not behaviour) `!scope && !!at` at (null, null): no press and no scope is NOT silenced. This buys the predicate's boundary only; the behaviour is the probe above",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "sunsetPredicate"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "scope": null,
+              "at": null
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.silenced",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) the stamp THIS process resolved — not pressed, and pinned to a scratch path, which is what proves the walk never touched his live store",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "sunsetLive"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.exists",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.scratch",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-the-sunset-is-silence-not-death` — after the press an unscoped search reads nothing from the legacy shelf while the LIVING shelf still answers, and naming the scope reads both",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateSearch"
+    },
+    "Before": [
+      {
+        "title": "(world) unpress, so no later entry inherits a sunset it did not ask for",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "sunsetClear"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.cleared",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "SUNSET"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the throwaway scope — both shelves and its collections",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent:spec-gate"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) plant one note ON THE LEGACY SHELF — the gate builds no such note anywhere, so a spec about whether that shelf still answers has to put something on it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedLegacyNote"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "legacy-sunset-probe",
+              "title": "the hub needs a restart after an api change",
+              "text": "A change under api/ is dead until the hub restarts — node holds the old file. This is the legacy shelf's note, planted so a spec can ask whether that shelf still answers."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.legacy",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.observations",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) and one OBSERVATION on the living shelf, about the same subject — so a silenced answer can be told apart from an empty one, which is the distinction a shelf-less fixture cannot make",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "A change under api/ is dead until the hub restarts — node holds the old file, so the window self-updates while the hub serves yesterday's code.",
+              "title": "an api change is dead until the hub restarts",
+              "concept": "the-hub",
+              "coin": "the-hub"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent:spec-gate"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "the-hub"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the press) land the stamp the production read reads",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "sunsetPress"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "at": "2026-12-24"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.read",
+            "expected_type": "date",
+            "validations": [
+              {
+                "name": "dateEquals",
+                "value": "2026-12-24"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(the probe, half one — SILENCE, not emptiness) unscoped, press landed: ONE hit, and it is the observation. The legacy note is gone from the answer while the living shelf answers exactly as before",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSearch"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "why does the hub need restarting after an api change"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.ids[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "an-api-change-is-dead-until-the-hub-restarts"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.sunset",
+            "expected_type": "date",
+            "validations": [
+              {
+                "name": "dateEquals",
+                "value": "2026-12-24"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(the probe, half two — NOT DEATH) the same press, the same question, the scope NAMED: TWO hits. The legacy note is readable the moment an owner asks for it by name, which is what keeps the harvest possible",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSearch"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "why does the hub need restarting after an api change",
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the predicate, at the boundary that does NOT silence) the press has landed and a scope is named — not silenced. The over-eager implementation fails here while passing a silence-only reading",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "sunsetPredicate"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "scope": "agent:spec-gate",
+              "at": "2026-12-24"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.silenced",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) unpress, so no later entry inherits a sunset it did not ask for",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "sunsetClear"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.cleared",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "SUNSET"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-the-silence-arrives-by-press` — THE PRODUCTION PATH: no argument is handed in at all, so the stamp on disk is the only thing that can decide, and clearing it hands the shelf straight back",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateSearch"
+    },
+    "Before": [
+      {
+        "title": "(world) unpress, so no later entry inherits a sunset it did not ask for",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "sunsetClear"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.cleared",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "SUNSET"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the throwaway scope — both shelves and its collections",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent:spec-gate"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) plant one note ON THE LEGACY SHELF — the gate builds no such note anywhere, so a spec about whether that shelf still answers has to put something on it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedLegacyNote"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "legacy-sunset-probe",
+              "title": "the hub needs a restart after an api change",
+              "text": "A change under api/ is dead until the hub restarts — node holds the old file. This is the legacy shelf's note, planted so a spec can ask whether that shelf still answers."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.legacy",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.observations",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) and one OBSERVATION on the living shelf, about the same subject — so a silenced answer can be told apart from an empty one, which is the distinction a shelf-less fixture cannot make",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "A change under api/ is dead until the hub restarts — node holds the old file, so the window self-updates while the hub serves yesterday's code.",
+              "title": "an api change is dead until the hub restarts",
+              "concept": "the-hub",
+              "coin": "the-hub"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent:spec-gate"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "the-hub"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(the press, then the real read) land the stamp, then search with NO sunset argument — search() reads it through sunsetAt() exactly as every real agent's search does: the legacy note is silent and the answer reports the date off the file",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "sunsetPress"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "at": "2026-12-24"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.read",
+            "expected_type": "date",
+            "validations": [
+              {
+                "name": "dateEquals",
+                "value": "2026-12-24"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(the probe) unscoped, nothing injected — the legacy shelf is held back on the strength of the FILE",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSearch"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "why does the hub need restarting after an api change"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.sunset",
+            "expected_type": "date",
+            "validations": [
+              {
+                "name": "dateEquals",
+                "value": "2026-12-24"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.ids[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "an-api-change-is-dead-until-the-hub-restarts"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      },
+      {
+        "title": "(the reversal) delete the stamp — the press is undone by removing a file, with no rebuild and no restart",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "sunsetClear"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.cleared",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "SUNSET"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the probe again) unscoped, still nothing injected — both shelves answer, so the silence really was the stamp and nothing else",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSearch"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "why does the hub need restarting after an api change"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

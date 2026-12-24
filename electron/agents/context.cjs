@@ -105,6 +105,57 @@ function obsPlace(scope) {
   };
 }
 
+// ── RFC-090 — THE SUNSET, step two of the legacy store's three ────────────────────────────────
+// Read-only arrived structurally with the gate (above: the legacy dirs take no new note from
+// anyone). SILENCE is the next step and it is HIS PRESS, never a clock and never a side effect of
+// a deploy — so the switch is a STAMP ON DISK rather than a constant in this file. A constant
+// would make the press a rebuild and a shell restart; a file lands the moment he presses the cmd
+// in RFC-090, is readable by anything, and is undone by deleting it.
+//
+// WHAT THE SILENCE IS, EXACTLY — and the second half is the one worth guarding. An UNSCOPED search
+// stops seeing the legacy shelf: that is the measured failure this kills, a hand-deleted note's
+// vector entry outranking the fresh chapter 0.84 to 0.77. A search that NAMES a scope still reads
+// it, until the drop — because the harvest (step three) is an owner reading their own legacy notes
+// one at a time, and a press that killed the store outright would pass a silence-only reading of
+// the claim while making the harvest impossible.
+// THE ONE ENV DOOR IN THIS MODULE, and it is here rather than on ROOT for a reason: the notes
+// themselves are files his surface edits, so their root is deliberately un-overridable — but a
+// SPEC about the press cannot be written at all without one. Writing his real stamp to prove the
+// read would silence his live store for the length of a test run, which is the one isolation rule
+// that does not bend: isolation lives in the DATA. So the stamp alone takes a pin, and the
+// production default is the only thing any real process ever resolves.
+const SUNSET_STAMP = process.env.AUTOBOT_SUNSET_STAMP || path.join(ROOT, "SUNSET");
+
+// The press, read: the stamp's first line — a DATE, which is both the account's record and the
+// validity test — or null for "not pressed".
+//
+// A STAMP THAT IS NOT A WHOLE DATE IS NOT A PRESS, and the shape is checked rather than trusted.
+// Three failures become "not pressed" and each one would otherwise be worse: a write that landed
+// `2026-12-2` and died would silence the store on a truncated date (the half-written case an
+// earlier version of this comment claimed was impossible and was not); junk in the file would
+// silence it and report "SUNSET asdf" to every agent; and a date in the future would silence it
+// immediately, since nothing here compares the stamp to the clock.
+//
+// AND AN UNREADABLE STAMP IS NOT PRESSED EITHER — a permissions error on a stamp that really
+// exists reverts his press silently, which is the honest direction to fail in: not-pressed means
+// the store ANSWERS, so the cost is noise rather than a hidden shelf. Said out loud here because
+// it is a real way for a landed press to stop being honoured, and nothing logs it.
+const PRESS_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
+function sunsetAt() {
+  try {
+    const at = String(fs.readFileSync(SUNSET_STAMP, "utf8") || "").split("\n")[0].trim();
+    return PRESS_SHAPE.test(at) ? at : null;
+  } catch {
+    return null;
+  }
+}
+
+// THE PREDICATE, kept pure and exported so it can be asserted at its boundaries rather than sampled
+// through behaviour: silence needs BOTH the press and the absence of a named scope.
+function legacySilenced(scope, at = sunsetAt()) {
+  return !scope && !!at;
+}
+
 const slug = (t) =>
   String(t || "note").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "note";
 
@@ -988,7 +1039,7 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
 
 // context() — merged search across every scope this session can see, or one scope
 // when aimed. Hits carry pointers; usage is bumped so aging has a signal.
-async function search(scopes, { question, scope, k = 5, by = null }) {
+async function search(scopes, { question, scope, k = 5, by = null, sunset } = {}) {
   // IDENTITY ON READ, NOT JUST WRITE — autobot's find, and the third instance of the same
   // shape in two days (RunBlock's namespace, serviceUrl, now this): the guard was written
   // where the risk FELT located — writes mutate, so writes got checked — while the read
@@ -999,9 +1050,16 @@ async function search(scopes, { question, scope, k = 5, by = null }) {
     ? [place(scope)].filter(Boolean).filter((t) => scopes.allowed.includes(t.scope))
     : scopes.allowed.map(place).filter(Boolean);
   if (!bases.length) throw new Error(`scope "${scope}" is not available to this session`);
-  // RFC-092 — TWO SHELVES PER SCOPE: the legacy note store (answering until the campaign's sunset
-  // press silences it, RFC-090) and the observation store the gate writes into. One ranking.
-  const targets = bases.concat(bases.map((b) => obsPlace(b.scope)).filter(Boolean));
+  // RFC-092 — TWO SHELVES PER SCOPE: the legacy note store and the observation store the gate
+  // writes into. One ranking.
+  // RFC-090 — AND AFTER THE SUNSET PRESS THE LEGACY SHELF LEAVES AN UNSCOPED SEARCH. `sunset` is a
+  // seam, not a mock: production passes nothing and the stamp on disk decides, while a spec hands
+  // the press in explicitly so the real search path can be walked on both sides of it without
+  // touching his live store.
+  const sunsetOn = sunset === undefined ? sunsetAt() : sunset;
+  const silenced = legacySilenced(scope, sunsetOn);
+  const shelves = bases.map((b) => obsPlace(b.scope)).filter(Boolean);
+  const targets = silenced ? shelves : bases.concat(shelves);
   // "COULD NOT SEARCH" IS NOT "NO HITS" — autobot's pre-relaunch catch. Swallowing a dead
   // embedder to [] hands the agent "nothing matches", whose tool description says PROCEED AND
   // remember() — a confident zero instructing the model to re-derive things we already know.
@@ -1042,6 +1100,9 @@ async function search(scopes, { question, scope, k = 5, by = null }) {
     .filter((h) => h.score >= FLOOR);
   bumpUsage(hits.map((h) => h.id), by || (scopes && scopes.by) || null);
   if (failed) hits.failed = failed;
+  // RFC-090 — the answer carries whether a shelf was held back, for the same reason a failed
+  // collection does: an absence somebody chose must never read as an absence of knowledge.
+  if (silenced) hits.sunset = sunsetOn;
   return hits;
 }
 
@@ -1428,6 +1489,14 @@ ${target.title ? `${target.title}
                 withheld.map((w) => `${w.corpus} (${w.hits}, best ${Number(w.best || 0).toFixed(2)})`).join(" · ")
               : "";
             const blind = hits.failed ? `\n(warning: ${hits.failed} scope(s) could not be searched — this answer may be incomplete)` : "";
+            // RFC-090 — THE SUNSET SAYS ITSELF. The legacy shelf leaving an unscoped search is a
+            // choice somebody pressed, and an unannounced one reads as "nothing was ever written" —
+            // the same confident zero the dead-embedder guard above exists to refuse. It also names
+            // the way back in, which is what the harvest walks: ask the scope by name.
+            const sunsetLine = hits.sunset
+              ? `\n\n(the legacy note store was SUNSET ${hits.sunset} and no longer answers an unscoped search — ` +
+                `name a scope to read it, one scope at a time, until the drop)`
+              : "";
             // RFC-092 — THE EMPTY ANSWER SPLITS AND SAYS WHICH (the fourth way — a dead store —
             // already throws above, never collapsed into an empty):
             //   concept hit            → the set knew what this IS (answered below, layer named)
@@ -1439,7 +1508,7 @@ ${target.title ? `${target.title}
               throw new Error(`the store did not answer — ${dead.message}. This is NOT an empty result; nothing was searched to completion.`);
             if (!conceptHits.length && !hits.length && !sections.length)
               return {
-                content: [{ type: "text", text: `TRUE MISS — the concept set holds nothing for this, no note scores above ${FLOOR}${wantDocs ? ", and no documentation section matches" : ""}. Empty means nothing matched THAT question — try another angle before concluding it is unrecorded. If you learn the answer, remember() it (naming the concept it files under).${heldLine}` }],
+                content: [{ type: "text", text: `TRUE MISS — the concept set holds nothing for this, no note scores above ${FLOOR}${wantDocs ? ", and no documentation section matches" : ""}. Empty means nothing matched THAT question — try another angle before concluding it is unrecorded. If you learn the answer, remember() it (naming the concept it files under).${heldLine}${sunsetLine}` }],
               };
             // WRITTEN FOR A READER — his rule: these are OUR logs, and they come out human. The
             // same words serve the model and the chat; nothing downstream reformats them.
@@ -1589,7 +1658,7 @@ ${target.title ? `${target.title}
               .filter((x) => x.t)
               .map(({ name, t }) => `◦ ${name} — ${[t.said, t.derived].filter(Boolean).join(" · ")}`);
             const readBlock = readLines.length ? "\n\nHow to read these shelves:\n" + readLines.join("\n") : "";
-            return { content: [{ type: "text", text: parts.join("\n\n") + readBlock + heldLine + blind }] };
+            return { content: [{ type: "text", text: parts.join("\n\n") + readBlock + heldLine + sunsetLine + blind }] };
           } catch (e) {
             return { content: [{ type: "text", text: e.message }], isError: true };
           }
@@ -3035,7 +3104,17 @@ function stats(scopes = []) {
   };
 }
 
-module.exports = { SERVER, TOOL_NAMES, ROOT, serverFor, toolsFor, remember, search, place, obsPlace, ECHO_FLOOR, DOCTRINE, listNotes, saveNote, deleteNote, editNote, purgeAgent, stats, readUsage, usageSince, injectedFor, subscribe, unsubscribe, resolveWhat, runCleared, INJECT_TYPES, INJECT_CAPS, INJECT_NOTE_MAX,
+module.exports = { SERVER, TOOL_NAMES, ROOT, serverFor, toolsFor, remember, search, place, obsPlace, ECHO_FLOOR, DOCTRINE,
+  // RFC-090 — the sunset switch: the stamp his press writes, the read of it, and the pure predicate
+  // the specs assert at its boundaries rather than sampling through behaviour.
+  SUNSET_STAMP, sunsetAt, legacySilenced,
+  // RFC-090 — THE LEGACY SHELF'S OWN TWO PRIMITIVES, exported so the campaign's spec can BUILD a
+  // legacy world that the gate no longer builds: read-only is structural, so nothing in production
+  // composes these into a new legacy note any more, and a spec about whether that shelf still
+  // ANSWERS needs something on it to answer with. The pair is the exact one that wrote every legacy
+  // note before the gate, which is what keeps the seeded world a real one rather than a hand-rolled
+  // imitation of the format.
+  writeNote, indexNote, listNotes, saveNote, deleteNote, editNote, purgeAgent, stats, readUsage, usageSince, injectedFor, subscribe, unsubscribe, resolveWhat, runCleared, INJECT_TYPES, INJECT_CAPS, INJECT_NOTE_MAX,
   // THE SUBSCRIPTION MERGE. `checkContent` and `contentDelivery` are the two doors hooks.cjs comes
   // back through — the write gate and the rendering — so the store's caps, scopes and wrapper stay
   // in the module that owns them. `hookOf` is exported for the tests, which assert that a

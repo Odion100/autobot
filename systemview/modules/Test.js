@@ -33,6 +33,13 @@ const concepts = require("../../electron/agents/concepts.cjs");
 const vectors = require("../../electron/apps/vectors.cjs");
 // The instrument reads the store the pins above already redirected, so it needs no pin of its own.
 const geometry = require("../../electron/agents/geometry.cjs");
+// THE SUNSET STAMP IS PINNED TOO (RFC-090), and it is the one pin the store's own module offers
+// rather than one taken: writing his REAL stamp to prove the press is read would silence his live
+// store for the length of a run. A scratch path means the spec exercises the production read —
+// search() → sunsetAt() → readFileSync — with the press landing nowhere near him.
+const SUNSET_SCRATCH = path.join(mkdtempSync(path.join(tmpdir(), "spec-sunset-")), "SUNSET");
+process.env.AUTOBOT_SUNSET_STAMP = SUNSET_SCRATCH;
+
 // THE GATE DOORS (RFC-092) call the real context.cjs — which resolves ITS root from the real
 // homedir on purpose (notes are files his surface edits; the module has no env door). Isolation is
 // the same split tests/context-gate.js documents: the CONCEPT half rides the scratch pins above,
@@ -952,6 +959,75 @@ export default {
   async gateConceptRead({ id } = {}) {
     const r = concepts.lookup({ id, scope: GATE_SCOPE });
     return { found: !!r.found, concept: r.found ? r.concept : null };
+  },
+
+  // ── THE SUNSET DOORS — RFC-090's claims walk. Same discipline: the throwaway scope, real
+  // functions, nothing decided here. ──────────────────────────────────────────────────────────
+
+  // (world) put a note ON THE LEGACY SHELF of the throwaway scope — the one thing the gate no
+  // longer does anywhere, and the thing a spec about whether that shelf still ANSWERS needs. It
+  // calls the store's own two primitives (the pair that wrote every legacy note before the gate),
+  // so the world is real; it is never the probe — the probe below is the real search.
+  async gateSeedLegacyNote({ id = "legacy-seed", title = "a legacy note", text = "" } = {}) {
+    const p = ctx.place(GATE_SCOPE);
+    ctx.writeNote(p.dir, { id, title, body: text, by: "spec-gate" });
+    await ctx.indexNote(p.collection, p.scope, { id, title, body: text });
+    return this.gateNoteShelves();
+  },
+
+  // (transcription) the REAL search, across the sunset seam. `sunset` is handed in rather than
+  // stamped on disk so the walk runs on both sides of the press without touching his live store;
+  // omitting it is what production does, and then the stamp decides.
+  async gateSearch({ question, scope, sunset } = {}) {
+    const hits = await ctx.search(GATE_SCOPES, { question, scope, k: 10, ...(sunset === undefined ? {} : { sunset }) });
+    return {
+      count: hits.length,
+      ids: hits.map((h) => h.id),
+      titles: hits.map((h) => (h.meta && h.meta.title) || ""),
+      sunset: hits.sunset || null,
+    };
+  },
+
+  // (world) LAND THE PRESS — write the stamp the production read actually reads, at the scratch path
+  // pinned above. This is what lets a spec walk `search()` with no `sunset` argument at all, which
+  // is the only path a real agent ever takes. It REFUSES to write anywhere but a temp directory, so
+  // a mis-wired pin fails loudly instead of silencing his live store.
+  sunsetPress({ at = "2026-12-24" } = {}) {
+    if (!SUNSET_SCRATCH.startsWith(tmpdir())) return { error: `refusing: the stamp path is not scratch (${SUNSET_SCRATCH})` };
+    writeFileSync(SUNSET_SCRATCH, String(at) + "\n");
+    return { wrote: SUNSET_SCRATCH, read: ctx.sunsetAt() };
+  },
+
+  // (world) UNPRESS — remove the stamp. Idempotent, and every press entry ends with one so no
+  // later entry inherits a sunset it did not ask for.
+  sunsetClear() {
+    try { rmSync(SUNSET_SCRATCH, { force: true }); } catch {}
+    return { cleared: SUNSET_SCRATCH, read: ctx.sunsetAt() };
+  },
+
+  // (transcription) the sunset predicate itself, asserted at its boundaries rather than sampled
+  // through behaviour: silence needs BOTH the press and no named scope.
+  sunsetPredicate({ scope = null, at = null } = {}) {
+    return { silenced: ctx.legacySilenced(scope, at), scope, at, stamp: ctx.SUNSET_STAMP };
+  },
+
+  // (measuring read) the stamp as THIS process resolved it, and whether it is pressed right now.
+  // Under the spec service that is the scratch path above — this door says nothing about his live
+  // store, and a spec that read it as though it did would be asserting a fact about his machine.
+  sunsetLive() {
+    return { at: ctx.sunsetAt(), stamp: ctx.SUNSET_STAMP, exists: existsSync(ctx.SUNSET_STAMP), scratch: ctx.SUNSET_STAMP === SUNSET_SCRATCH };
+  },
+
+  // (transcription) the EDIT door, which is the second way into the legacy shelf and the one claim
+  // one's "from anyone" is really about: saveNote writes the legacy dir when the id resolves there,
+  // so a spec has to show it cannot CREATE one. Hands back the verb's own refusal.
+  async gateEditNote({ id, text, title } = {}) {
+    try {
+      const r = await ctx.editNote(GATE_SCOPES, { id, scope: GATE_SCOPE, text, title });
+      return { ok: true, result: r };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
   },
 
   // (measuring read) both shelves' file counts for the throwaway scope — read-only means

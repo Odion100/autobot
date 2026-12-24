@@ -1,0 +1,603 @@
+[
+  {
+    "title": "`c-every-save-is-an-observation` — with the gate landed, a save lands in the observation store and the legacy dir takes nothing: read-only is structural, not a flag",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateNoteShelves"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the throwaway scope — so the counts below are only about this save",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent:spec-gate"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the act under test) one ordinary gated save, naming the concept it files under",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "A change under api/ is dead until the hub restarts — node holds the old file, so the window self-updates while the hub serves yesterday's code.",
+              "title": "an api change is dead until the hub restarts",
+              "concept": "the-hub",
+              "coin": "the-hub"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent:spec-gate"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "the-hub"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(the probe) both shelves counted — one observation, and the legacy dir still empty",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateNoteShelves"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.observations",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.legacy",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(measuring read) and the observation arrived UNDER its concept — one home, addressable, not a loose note on a new shelf",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateConceptRead"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "the-hub"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.observations",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the second door) `editNote` writes the legacy dir when an id resolves there — so the claim's \"from anyone\" owes this: it cannot CREATE one. The verb's own refusal, named",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateEditNote"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-legacy-note-that-does-not-exist",
+              "text": "trying to create a legacy note through the edit door"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.error",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "no note a-legacy-note-that-does-not-exist"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-the-harvest-runs-the-gauntlet` — a harvested legacy note goes through the SAME gate as a fresh save: the concept is forced, it lands as an observation under it, and the legacy copy stops answering",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateNoteShelves"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the throwaway scope",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent:spec-gate"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) plant the legacy note an owner is about to harvest",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedLegacyNote"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "legacy-harvest-probe",
+              "title": "the hub needs a restart after an api change",
+              "text": "A change under api/ is dead until the hub restarts — node holds the old file. The legacy note an owner judges load-bearing and re-saves through the gate."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.legacy",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the harvest itself) the owner re-saves that note through the gate — superseding the legacy id, naming the concept it files under. The GAUNTLET is the gate: no second door exists",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "A change under api/ is dead until the hub restarts — node holds the old file. Harvested from the legacy shelf through the gate, which is the gauntlet.",
+              "title": "the hub needs a restart after an api change",
+              "concept": "the-hub",
+              "coin": "the-hub",
+              "supersedes": "legacy-harvest-probe"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concept.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "the-hub"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.coined",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(the probe) the harvested note is now an OBSERVATION — it landed on the living shelf rather than being edited in place on the dying one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateNoteShelves"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.observations",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(the probe, the half that matters) the superseded legacy note no longer ANSWERS even when its own scope is named — the harvest took it off the shelf it was read from",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSearch"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "why does the hub need restarting after an api change",
+              "scope": "agent:spec-gate",
+              "sunset": null
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.ids[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "the-hub-needs-a-restart-after-an-api-change"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) and it hangs under the concept the gate forced it to name",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateConceptRead"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "the-hub"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concept.observations",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the gauntlet REFUSING) a harvest naming a concept that resolves to nothing is refused whole — this is what actually decides a harvested note's fate: the forced concept, with the doctrine and the coining path handed back",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "A note somebody harvested without deciding what it is about.",
+              "title": "an undecided harvest",
+              "concept": "no-such-concept-here"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.refused",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.doctrine",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "the-concept-grammar.md"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.coin",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "coin:true"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a second legacy note whose body TWINS the one already harvested — one piece of knowledge filed twice, which is what this campaign exists to end",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedLegacyNote"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "legacy-harvest-twin",
+              "title": "the hub needs a restart after an api change",
+              "text": "A change under api/ is dead until the hub restarts — node holds the old file. Harvested from the legacy shelf through the gate, which is the gauntlet."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.legacy",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the ECHO, on a harvest) harvesting the twin under a DIFFERENT concept comes back NAMING the one it landed next to — the duplicate is exposed at the moment of the harvest rather than found by a pass three weeks later. The echo informs; the refusal above is what decides",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "A change under api/ is dead until the hub restarts — node holds the old file. Harvested from the legacy shelf through the gate, which is the gauntlet.",
+              "title": "a second home for one piece of knowledge",
+              "concept": "the-second-home",
+              "coin": "the-second-home",
+              "supersedes": "legacy-harvest-twin"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts[0].id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "the-hub"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.concepts[0].score",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 0.62
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      }
+    ]
+  }
+]
