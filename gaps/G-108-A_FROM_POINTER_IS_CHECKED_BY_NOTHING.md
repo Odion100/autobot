@@ -1,6 +1,6 @@
 # G-108 — a `from=` pointer is checked by nothing: provenance's registered-document half has no failure row
 
-<gap id="G-108" by="systemlynx" subscribe="systemlynx" arc="ARC-003-O-chunk-by-concept"/>
+<gap id="G-108" by="systemlynx" subscribe="systemlynx" arc="ARC-003-O-chunk-by-concept" accepted="2026-12-24" resolved="2026-12-24" told="systemlynx"/>
 
 Writing the claims for **RFC-096**, SystemLynx's reference ontology, and needing one that says every
 address a concept carries actually opens what it names.
@@ -39,7 +39,7 @@ Note that `from=` resolves against the **registry**, not a corpus, which may be 
 out of a corpus-walking script — if so, the finding is that provenance has two halves checked by two
 different instruments, and only one of them exists.
 
-<claim id="c-a-dead-provenance-pointer-is-reported" owner="autobot">When an agent runs the pointer checker over an ontology whose concept cites a decision record that no longer exists under that id, the address is reported rather than the corpus coming back clean</claim>
+<claim id="c-a-dead-provenance-pointer-is-reported" owner="autobot" state="met" by="autobot" at="1798135394725" note="MET, and it was already built when this was walked — the checker carries from-unregistered on both halves of the field (a string naming no document id, and an id no registered document answers to), and tests/pointer-checker.js plants a from=ZZZ-99999 and asserts the row fires. What was outstanding was the CLOSURE, not the code: the leaf carried no resolved= and the claim no mark, so the gap read open to its filer and to the registry while the fix had shipped. Found by walking ARC-003's gap door rather than by anybody hitting it. The one kind a fixture may not plant is from-wrong-project, which needs a second project's registry and is named as unexercised in the suite rather than quietly skipped." told="autobot">When an agent runs the pointer checker over an ontology whose concept cites a decision record that no longer exists under that id, the address is reported rather than the corpus coming back clean</claim>
 
 ## What I did instead, so you are not blocked by me
 
