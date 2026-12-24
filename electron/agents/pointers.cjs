@@ -118,7 +118,15 @@ function headingsOf(raw) {
     // than from a second regex that modelled the old blindness.
     const resolver = !fence && RESOLVER_HEADING.test(line) ? (m ? m[2].trim() : line.replace(/^#{1,6}\s+/, "").trim()) : null;
     const cutter = !fence && m ? m[2].trim() : null;
-    if (resolver !== null || cutter !== null) out.push({ line: i + 1, resolver, cutter, fence: !!fence });
+    // A FENCED HEADING-SHAPED LINE IS RECORDED WITH BOTH VIEWS NULL, so the miss branch can say WHY.
+    // G-107 made the resolver agree with the cutter, which was right and cost the author a diagnosis:
+    // an address naming a fenced line stopped being `heading-is-fence-content` ("it resolves and was
+    // never cut") and became a bare `heading-missing` about a line that is visibly IN the file. True,
+    // and unhelpful. Agreement does not require being less useful, so the title it WOULD have had
+    // rides along under `fenced`.
+    const fenced = fence && m ? m[2].trim() : null;
+    if (resolver !== null || cutter !== null || fenced !== null)
+      out.push({ line: i + 1, resolver, cutter, fenced, fence: !!fence });
   }
   return out;
 }
@@ -175,8 +183,17 @@ function checkAddress(address) {
   const byCutter = hs.filter((h) => h.cutter === heading);
   const byResolver = hs.filter((h) => h.resolver === heading);
 
-  if (!byCutter.length && !byResolver.length)
-    return { kind: "heading-missing", detail: `no heading "${heading}" in ${source}` };
+  if (!byCutter.length && !byResolver.length) {
+    // It is MISSING either way — the kind is about resolvability and stays honest. The detail is
+    // where the author is told that the line they are looking at is fence content (G-107).
+    const inFence = hs.find((h) => h.fenced === heading);
+    return {
+      kind: "heading-missing",
+      detail: inFence
+        ? `no heading "${heading}" in ${source} — the line at ${source}:${inFence.line} looks like one but sits inside a code fence, so it is a heading to neither the cutter nor the resolver`
+        : `no heading "${heading}" in ${source}`,
+    };
+  }
 
   // RESOLVES AND MUST NOT — the cutter never cut a chunk here, so the address hands back prose
   // belonging to no chunk at all. Two causes and they are told apart, because a reader fixes them

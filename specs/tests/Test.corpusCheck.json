@@ -1,6 +1,6 @@
 [
   {
-    "title": "`c-a-clean-corpus-comes-back-empty` — RFC-093 — A CORPUS WHOSE ADDRESSES ALL RESOLVE ANSWERS WITH NOTHING: the checker reports zero findings and still says how many files and addresses it walked, so empty is readable as checked rather than as skipped",
+    "title": "`c-a-clean-corpus-comes-back-empty` \u2014 RFC-093 \u2014 A CORPUS WHOSE ADDRESSES ALL RESOLVE ANSWERS WITH NOTHING: the checker reports zero findings and still says how many files and addresses it walked, so empty is readable as checked rather than as skipped",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -213,7 +213,7 @@
     ]
   },
   {
-    "title": "`c-editing-prose-leaves-the-pointer-resolving` — RFC-093 — AN ADDRESS SURVIVES A REWRITE OF THE PROSE IT NAMES: the body under a named heading is replaced wholesale, the heading is untouched, and every pointer into it still resolves",
+    "title": "`c-editing-prose-leaves-the-pointer-resolving` \u2014 RFC-093 \u2014 AN ADDRESS SURVIVES A REWRITE OF THE PROSE IT NAMES: the body under a named heading is replaced wholesale, the heading is untouched, and every pointer into it still resolves",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -380,7 +380,7 @@
     ],
     "Main": [
       {
-        "title": "rewrite the prose under that heading — new sentences, a new paragraph, same heading",
+        "title": "rewrite the prose under that heading \u2014 new sentences, a new paragraph, same heading",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -411,7 +411,7 @@
         ]
       },
       {
-        "title": "the pointer still resolves — nothing is reported",
+        "title": "the pointer still resolves \u2014 nothing is reported",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -486,7 +486,7 @@
     ]
   },
   {
-    "title": "`c-a-duplicated-heading-is-reported` — RFC-093 — A HEADING NAMED TWICE RESOLVES AND IS REPORTED ANYWAY: the address hands back the FIRST of two sections with nothing to tell the reader a second exists, so it is a finding even though it resolves",
+    "title": "`c-a-duplicated-heading-is-reported` \u2014 RFC-093 \u2014 A HEADING NAMED TWICE RESOLVES AND IS REPORTED ANYWAY: the address hands back the FIRST of two sections with nothing to tell the reader a second exists, so it is a finding even though it resolves",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -741,7 +741,7 @@
     ]
   },
   {
-    "title": "`c-fence-content-is-not-a-heading` — RFC-093 — A HEADING INSIDE A CODE FENCE RESOLVES AND WAS NEVER CUT: the address machinery finds the line, the cutter never made a chunk there, and the checker says so rather than letting it pass as a resolving pointer",
+    "title": "`c-fence-content-is-not-a-heading` \u2014 RFC-093 \u2014 A HEADING INSIDE A CODE FENCE RESOLVES AND WAS NEVER CUT: the address machinery finds the line, the cutter never made a chunk there, and the checker says so rather than letting it pass as a resolving pointer",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -906,7 +906,7 @@
             "save": true
           },
           {
-            "namespace": "results.kinds.heading-is-fence-content",
+            "namespace": "results.kinds.heading-missing",
             "expected_type": "number",
             "validations": [
               {
@@ -922,7 +922,7 @@
             "validations": [
               {
                 "name": "strEquals",
-                "value": "heading-is-fence-content"
+                "value": "heading-missing"
               }
             ],
             "indexed": true,
@@ -963,7 +963,7 @@
             "validations": [
               {
                 "name": "strEquals",
-                "value": "heading-is-fence-content"
+                "value": "heading-missing"
               }
             ],
             "save": true
@@ -974,7 +974,7 @@
             "validations": [
               {
                 "name": "isLike",
-                "value": "is inside a code fence"
+                "value": "sits inside a code fence"
               }
             ],
             "save": true
@@ -984,7 +984,7 @@
     ]
   },
   {
-    "title": "`c-an-orphaned-edge-survives-and-is-reported` — RFC-093 — AN EDGE WHOSE TARGET'S HOME RETIRED IS KEPT AND NAMED: deleting it would destroy the evidence that anything ever pointed there, so it stays in the store and becomes a finding instead",
+    "title": "`c-an-orphaned-edge-survives-and-is-reported` \u2014 RFC-093 \u2014 AN EDGE WHOSE TARGET'S HOME RETIRED IS KEPT AND NAMED: deleting it would destroy the evidence that anything ever pointed there, so it stays in the store and becomes a finding instead",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -1036,7 +1036,7 @@
         ]
       },
       {
-        "title": "(world) a concept whose declaring document is NOT a live source — an orphan already",
+        "title": "(world) a concept whose declaring document is NOT a live source \u2014 an orphan already",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -1128,7 +1128,7 @@
         ]
       },
       {
-        "title": "(world) index — the pointing concept registers beside the orphan",
+        "title": "(world) index \u2014 the pointing concept registers beside the orphan",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -1219,7 +1219,7 @@
         ]
       },
       {
-        "title": "AND THE ORPHAN IS STILL IN THE STORE — the evidence survived the report",
+        "title": "AND THE ORPHAN IS STILL IN THE STORE \u2014 the evidence survived the report",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -1251,7 +1251,7 @@
     ]
   },
   {
-    "title": "`c-the-checker-names-every-unresolvable-address` — RFC-093 — EVERY ADDRESS THAT LEADS NOWHERE IS NAMED: one breakage of each kind is planted in a single corpus and every one of them comes back, each with the document and line it was read from",
+    "title": "`c-the-checker-names-every-unresolvable-address` \u2014 RFC-093 \u2014 EVERY ADDRESS THAT LEADS NOWHERE IS NAMED: one breakage of each kind is planted in a single corpus and every one of them comes back, each with the document and line it was read from",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -1464,24 +1464,13 @@
             "validations": [
               {
                 "name": "numEquals",
-                "value": 1
+                "value": 2
               }
             ],
             "save": true
           },
           {
             "namespace": "results.kinds.heading-duplicated",
-            "expected_type": "number",
-            "validations": [
-              {
-                "name": "numEquals",
-                "value": 1
-              }
-            ],
-            "save": true
-          },
-          {
-            "namespace": "results.kinds.heading-is-fence-content",
             "expected_type": "number",
             "validations": [
               {
@@ -1530,7 +1519,7 @@
             "validations": [
               {
                 "name": "lengthEquals",
-                "value": 7
+                "value": 6
               }
             ],
             "save": true
