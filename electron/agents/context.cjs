@@ -913,7 +913,11 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
     // Boundary-matched, not space-delimited: "…names gate-door." mentions gate-door, and the first
     // version of this scan missed exactly that — a name at a sentence's end, wearing punctuation.
     const esc = (n) => String(n).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const mentions = (n) => n && new RegExp(`(^|[^a-z0-9])${esc(n)}([^a-z0-9]|$)`).test(lower);
+    // The boundary class EXCLUDES hyphen and underscore, or a hyphen-separated prefix of another
+    // concept's id mentions itself from inside the longer name — measured by autobot-92's
+    // countersign fixture: with `span` and `span-part` both registered, "Each span-part is
+    // numbered" produced a spurious `span` edge beside the correct `span-part` one.
+    const mentions = (n) => n && new RegExp(`(^|[^a-z0-9_-])${esc(n)}([^a-z0-9_-]|$)`).test(lower);
     for (const sc of scopes.allowed) {
       const en = concepts.enumerate({ scope: sc });
       if (!en.ok) continue;

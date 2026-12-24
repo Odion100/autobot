@@ -113,6 +113,15 @@ test("a bare mention becomes an edge on the saved-under concept — nothing extr
     lk.concept.relations.some((rel) => rel.verb === "mentions" && rel.to === `concept:${SCOPE}:gate-smoke-neighbour`),
     "the mention reads as an edge from the saved concept"
   );
+  // A HYPHEN-SEPARATED PREFIX IS NOT A MENTION (autobot-92's countersign fixture): with `part`
+  // and `part-two` both registered, a body naming only the longer must produce exactly ONE edge.
+  await concepts.save({ id: "part", scope: SCOPE, body: "the shorter fixture, a prefix of its sibling." });
+  await concepts.save({ id: "part-two", scope: SCOPE, body: "the longer fixture, sharing its prefix on purpose." });
+  const r2 = await ctx.remember(scopes, { text: "the fixture body names only part-two, wearing its hyphen.", concept: "gate-smoke-thing" });
+  assert.ok(!r2.refused);
+  const lk2 = concepts.lookup({ id: "gate-smoke-thing", scope: SCOPE });
+  const partEdges = lk2.concept.relations.filter((rel) => rel.verb === "mentions" && /:part(-two)?$/.test(rel.to));
+  assert.deepStrictEqual(partEdges.map((rel) => rel.to), [`concept:${SCOPE}:part-two`], "the longer name edges; its prefix does not");
 });
 
 test("the ladder resolves a bare id upward, and a scope-qualified name pins it", async () => {
