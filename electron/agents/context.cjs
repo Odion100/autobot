@@ -1277,11 +1277,16 @@ function toolsFor(identity = {}) {
           ref: z.string().optional().describe("a concept address — `concept:<id>` in a scope, or `concept:<scope>:<id>` across the ladder"),
           question: z.string().optional().describe("ask the concept bodies a question, in plain language"),
           ladder: z.boolean().optional().describe("on a project-scoped question, also compare against `system` concepts in the SAME ranking"),
+          converging: z.boolean().optional().describe("which concepts have drifted close together — the pairs, with their scores, so a concept written twice is found by asking"),
           limit: z.number().optional().describe("how many concepts a question returns (default 5)"),
         },
-        async ({ id, scope, ref, question, ladder = false, limit = 5 }) => {
+        async ({ id, scope, ref, question, ladder = false, converging = false, limit = 5 }) => {
           try {
             const addr = (c) => conceptStore.addressOf({ id: c.id, scope: c.scope });
+            // EVERY REACH GOES IN THE RECORD, and `by` comes off the session's identity — never from
+            // the model, the same rule as `by:` on a note. Append-only, so two agents dialling at the
+            // same moment cannot lose each other's line.
+            const dial = (c, how) => conceptStore.logDial({ id: c.id, scope: c.scope, how, by: scopes.by });
             const full = (c) =>
               [
                 `${addr(c)}${c.label && c.label !== c.id ? ` — ${c.label}` : ""}`,
@@ -1302,6 +1307,7 @@ function toolsFor(identity = {}) {
               const rel = conceptStore.relations(at);
               if (!rel.ok) return { content: [{ type: "text", text: rel.said || rel.why || `no concept at ${ref}` }] };
               const hit = conceptStore.lookup(at);
+              dial(hit.concept, "traverse");
               const lines = [full(hit.concept), ""];
               lines.push(
                 rel.out.length
@@ -1320,6 +1326,7 @@ function toolsFor(identity = {}) {
             if (id) {
               const want = scope || scopes.default;
               const hit = conceptStore.lookup({ id, scope: want });
+              if (hit.found) dial(hit.concept, "lookup");
               if (hit.found)
                 return {
                   content: [{ type: "text", text: `EXISTS${hit.via === "alias" ? ` — "${id}" is an alias of ${hit.concept.id}` : ""}\n\n${full(hit.concept)}` }],
@@ -1346,6 +1353,7 @@ function toolsFor(identity = {}) {
                 return {
                   content: [{ type: "text", text: `No concept in ${[].concat(res.comparedAgainst).join(", ")} scores above ${FLOOR} on that. Nothing is filed on it yet — which is a finding, not a failed search.` }],
                 };
+              for (const r of res.results) dial(r, "search");
               const body = res.results
                 .map((r) => {
                   const days = r.at ? Math.max(0, Math.floor((Date.now() - r.at) / 86400000)) : null;
@@ -1356,6 +1364,20 @@ function toolsFor(identity = {}) {
               return {
                 content: [{ type: "text", text: `${res.results.length} concept(s), compared against ${[].concat(res.comparedAgainst).join(", ")}:\n\n${body}` }],
               };
+            }
+
+            // `converging` — the READING. Scope-tagged structured findings with their cross-scope
+            // interpretations are O-geometry-instrument's; this hands over the pairs and the scores.
+            if (converging) {
+              const read = scope ? conceptStore.converging({ scope }) : conceptStore.converging({ scopes: scopes.allowed });
+              if (!read.ok) return { content: [{ type: "text", text: read.why }], isError: true };
+              const head = `${read.compared} concept bodies compared${scope ? ` in ${scope}` : ` across ${scopes.allowed.join(", ")}`}, at ${read.threshold}`;
+              if (!read.count)
+                return { content: [{ type: "text", text: `${head} — no pair has drifted that close. Aliases are excluded from this reading, so a name sitting on another concept's body is never counted as a convergence.` }] };
+              const body = read.pairs
+                .map((pr) => `• ${pr.score.toFixed(3)}  ${conceptStore.addressOf(pr.a)} ≈ ${conceptStore.addressOf(pr.b)}${pr.crossScope ? "   [across scopes]" : ""}`)
+                .join("\n");
+              return { content: [{ type: "text", text: `${head} — ${read.count} converging pair(s):\n\n${body}\n\nA pair across scopes may be one concept written twice, or the same word meaning two things in two places. The reading does not decide which.` }] };
             }
 
             // `scope` alone — the whole scope, complete.
@@ -1370,7 +1392,7 @@ function toolsFor(identity = {}) {
             }
 
             return {
-              content: [{ type: "text", text: "Send one of: `id` (does this exist?), `scope` (what does this scope hold?), `ref` (the concept at an address and its edges), or `question` (search the bodies)." }],
+              content: [{ type: "text", text: "Send one of: `id` (does this exist?), `scope` (what does this scope hold?), `ref` (the concept at an address and its edges), `question` (search the bodies), or `converging: true` (which concepts have drifted together)." }],
               isError: true,
             };
           } catch (e) {

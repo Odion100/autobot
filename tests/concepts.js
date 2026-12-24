@@ -646,11 +646,139 @@ console.log("the concepts verb — exercised through the REAL MCP handler, not t
 
   const empty = await concepts_({});
   assert.ok(empty.isError && /Send one of: `id`/.test(said(empty)));
-  ok("called with nothing, the verb says which four shapes it takes");
+  ok("called with nothing, the verb says which five shapes it takes");
 
   // AND IT IS ON THE TOOL LIST — a door nothing advertises reaches nobody.
   assert.ok(ctx.TOOL_NAMES.includes("mcp__context__concepts"), "the verb must be on TOOL_NAMES or no session is given it");
   ok("the verb is named on TOOL_NAMES, so a session is actually handed it");
+}
+
+console.log("the dial log — append-only, and two agents cannot lose each other's line");
+{
+  const tools = ctx.serverFor({ slot: "smoketest", projectCode: "alpha" }).instance._registeredTools;
+  const concepts_ = (args) => tools.concepts.handler(args, {});
+  const said = (r) => (r.content || []).map((c) => c.text).join("");
+
+  try { fs.rmSync(concepts.USAGE()); } catch {}
+  assert.deepStrictEqual(concepts.dials(), [], "no file is no dials, not an error");
+
+  // EVERY REACH, AND WHICH KIND IT WAS. A lookup, a search hit and a traversal are three kinds of
+  // dial and the record says which.
+  await concepts_({ id: "run", scope: "system" });
+  await concepts_({ ref: "concept:system:run" });
+  await concepts_({ question: "how is work in flight held", scope: "project:alpha", ladder: true, limit: 5 });
+
+  const log = concepts.dials();
+  assert.ok(log.length >= 3, JSON.stringify(log));
+  assert.deepStrictEqual(Array.from(new Set(log.map((d) => d.how))).sort(), ["lookup", "search", "traverse"]);
+  assert.ok(log.every((d) => d.by === "smoketest"), "every line names the session that made it");
+  assert.ok(log.every((d) => typeof d.ts === "number" && d.ts > 0));
+  assert.deepStrictEqual(concepts.dials({ id: "run", scope: "system" }).length, log.filter((d) => d.id === "run" && d.scope === "system").length);
+  ok("a lookup, a search hit and a traversal each land in the record, naming the session and the kind of reach");
+
+  // A MISS IS NOT A DIAL. There is no concept to have reached for.
+  const beforeMiss = concepts.dials().length;
+  await concepts_({ id: "no-such-thing", scope: "system" });
+  assert.strictEqual(concepts.dials().length, beforeMiss, "a refusal reaches no concept, so it logs none");
+  ok("a refusal logs nothing — a dial is a reach for a concept that exists");
+
+  // `by` IS NEVER THE MODEL'S. The schema has no such parameter, so there is nothing to send.
+  assert.ok(!("by" in tools.concepts.inputSchema.shape), "the verb must not accept `by` — it is stamped from identity");
+  ok("the verb takes no `by` parameter at all — the session's identity is the only source");
+
+  // THE CONCURRENCY CASE, WITH TWO IDENTITIES AND TWO REAL PROCESSES. This is where the append-only
+  // decision is honoured or lost: read-modify-write on one file loses the slower writer, and the
+  // loss is worst for the busiest records. Two identities rather than N, because one identity
+  // would assert the column is POPULATED rather than that it DISCRIMINATES.
+  try { fs.rmSync(concepts.USAGE()); } catch {}
+  const EACH = 200;
+  const child = `
+    const c = require(${JSON.stringify(path.resolve("electron/agents/concepts.cjs"))});
+    // node -e leaves no script path in argv, so the argument is argv[1] and not argv[2].\n    const by = process.argv[process.argv.length - 1];
+    for (let i = 0; i < ${EACH}; i++) {
+      const r = c.logDial({ id: "run", scope: "system", how: "lookup", by });
+      if (!r.ok) { console.error(r.why); process.exit(1); }
+    }
+  `;
+  const spawn = (by) =>
+    new Promise((res, rej) => {
+      require("node:child_process").execFile(
+        process.execPath,
+        ["-e", child, by],
+        { env: { ...process.env, AUTOBOT_CONTEXT_DIR: tmp } },
+        (err) => (err ? rej(err) : res()),
+      );
+    });
+  await Promise.all([spawn("agent-one"), spawn("agent-two")]);
+
+  const both = concepts.dials();
+  assert.strictEqual(both.length, EACH * 2, `every line must survive — got ${both.length} of ${EACH * 2}`);
+  assert.strictEqual(both.filter((d) => d.by === "agent-one").length, EACH);
+  assert.strictEqual(both.filter((d) => d.by === "agent-two").length, EACH);
+  // And every line is whole — an interleaved write would leave unparseable JSON, which `dials`
+  // skips, so the count above is only honest because nothing was skipped.
+  const lines = fs.readFileSync(concepts.USAGE(), "utf8").split("\n").filter((l) => l.trim());
+  assert.strictEqual(lines.length, EACH * 2, "no line was torn by the other writer");
+  for (const l of lines) JSON.parse(l);
+  ok(`two sessions writing ${EACH} dials each at the same moment: all ${EACH * 2} lines present, whole, and correctly attributed`);
+
+  try { fs.rmSync(concepts.USAGE()); } catch {}
+}
+
+console.log("the converging reading — bodies against bodies, with aliases excluded");
+{
+  const tools = ctx.serverFor({ slot: "smoketest", projectCode: "alpha" }).instance._registeredTools;
+  const concepts_ = (args) => tools.concepts.handler(args, {});
+  const said = (r) => (r.content || []).map((c) => c.text).join("");
+
+  fs.writeFileSync(concepts.FILE(), JSON.stringify({ concepts: [] }));
+  for (const c of SCRATCH) vectors.drop(c);
+
+  const TWIN = "A lane is a branch a subagent works on, brought back in by whoever sent it out.";
+  for (const rec of [
+    { id: "lane", scope: "project:alpha", body: TWIN },
+    // THE SAME THING WRITTEN TWICE, which is what this reading exists to find.
+    { id: "worktree-branch", scope: "project:alpha", body: "A lane is a branch that a subagent works on, and it is brought back in by whoever sent it out." },
+    { id: "divider", scope: "project:alpha", body: "The gutter between two tab rails, measured at six pixels." },
+    // AN ALIAS WRITTEN TO SIT ON TOP OF ANOTHER CONCEPT'S BODY. Its vector is near-identical to
+    // lane's, so if aliases were in the reading this would read as a convergence — and it is one
+    // concept and a name, not two concepts.
+    { id: "unrelated", scope: "system", body: "Something else entirely: the order in which bundles are swapped.", aliases: [TWIN] },
+  ])
+    assert.ok((await concepts.save(rec)).ok);
+
+  const read = concepts.converging({ scope: "project:alpha" });
+  assert.ok(read.ok);
+  assert.strictEqual(read.compared, 3, "three concept bodies in that scope — aliases are not compared");
+  assert.strictEqual(read.count, 1, JSON.stringify(read.pairs));
+  const pair = read.pairs[0];
+  assert.deepStrictEqual([pair.a.id, pair.b.id].sort(), ["lane", "worktree-branch"]);
+  assert.ok(pair.score >= 0.8 && pair.score <= 1.0);
+  assert.strictEqual(pair.crossScope, false);
+  ok("a concept written twice is found by asking — the pair comes back with its score");
+
+  // THE ALIAS IS NEVER A CONCEPT TO THE INSTRUMENT, even sitting on another concept's body.
+  const everywhere = concepts.converging({ scopes: ["project:alpha", "system"] });
+  const touchesUnrelated = everywhere.pairs.filter((pr) => pr.a.id === "unrelated" || pr.b.id === "unrelated");
+  assert.deepStrictEqual(touchesUnrelated, [], "an alias copied from another concept's body must not read as a convergence: " + JSON.stringify(everywhere.pairs));
+  assert.strictEqual(everywhere.compared, 4, "four bodies across both scopes — the alias vector is not one of them");
+  ok("an alias written on top of another concept's body is never counted as a concept by the reading");
+
+  // Cross-scope pairs are flagged and not interpreted.
+  assert.ok((await concepts.save({ id: "lane", scope: "system", body: TWIN })).ok);
+  const crossed = concepts.converging({ scopes: ["project:alpha", "system"] });
+  const across = crossed.pairs.filter((pr) => pr.crossScope);
+  assert.ok(across.length >= 1, JSON.stringify(crossed.pairs));
+  ok("a pair that spans two scopes is flagged as crossing them, and the reading does not decide what it means");
+
+  // Through the door.
+  const text = said(await concepts_({ converging: true, scope: "project:alpha" }));
+  assert.ok(/3 concept bodies compared in project:alpha, at 0\.8 — 1 converging pair/.test(text), text);
+  assert.ok(/concept:project:alpha:lane ≈ concept:project:alpha:worktree-branch|concept:project:alpha:worktree-branch ≈ concept:project:alpha:lane/.test(text), text);
+  assert.ok(/does not decide which/.test(text));
+  const quiet = said(await concepts_({ converging: true, scope: "agent:smoketest" }));
+  assert.ok(/no pair has drifted that close/.test(quiet) && /Aliases are excluded/.test(quiet), quiet);
+  ok("asked through the verb, the reading names what it compared, at what threshold, and says when nothing converged");
 }
 
 // The scratch collection is itself a write into ~/.autobot/vectors, so it goes before the hash —

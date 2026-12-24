@@ -388,6 +388,21 @@ is what the write gate turns into its forced-search step.
 scope-tagged structured findings with their three cross-scope interpretations is
 `O-geometry-instrument`, and the instrument has no write path to the set.
 
+<decision label="The pairwise reading needs the passage vectors, so vectors.cjs grows a read-only accessor" id="d-raw-vectors">
+`vectors.raw(collection, where)` returns records with their vectors, and `vectors.similarity(a, b)` is
+the same cosine the search uses. Both read-only, no embedding.
+
+`search` cannot serve a reading that compares records against EACH OTHER. bge is trained
+asymmetrically — queries carry an instruction prefix and passages do not — so embedding one concept's
+body as a QUERY and scoring it against the others measures something else, and it is not even
+symmetric: A against B would not equal B against A. The passage vectors are already on disk.
+
+`similarity` is exposed beside it because a caller handed vectors and no way to compare them writes
+its own cosine loop, and two cosine implementations is how one of them quietly stops normalising.
+`O-geometry-instrument` reads through these same two doors, which is why they are on the store that
+owns the file rather than copied into the instrument.
+</decision>
+
 <claim id="c-a-duplicate-is-found-by-asking" kind="contractual" owner="autobot">When an agent asks which concepts in a scope have drifted close together, it gets those pairs with their scores — so a concept written twice is found by asking rather than by somebody happening to notice</claim>
 
 **Do these claims add up to the intent?** `c-a-duplicate-is-found-by-asking` claims the reading this
@@ -422,7 +437,7 @@ It carries no logic. Every refusal, every threshold and every ordering decision 
 | | |
 |---|---|
 | `electron/agents/concepts.cjs` | new — the record, the registry, lookup, search, traversal, the dial log |
-| `electron/apps/vectors.cjs` | list-valued `where` |
+| `electron/apps/vectors.cjs` | list-valued `where`; a read-only `raw` + `similarity` for the pairwise reading |
 | `electron/agents/context.cjs` | `TOOL_NAMES` + the `concepts` door in `toolsFor` |
 | `electron/agents/shellService.cjs` | a `Concepts` namespace wrapping the store's read and write surface — the namespace the claims address |
 | `tests/concepts.js` | the proofs, through the MCP handler as well as the module |

@@ -269,6 +269,27 @@ async function search(collection, query, { k = 5, min = 0, where } = {}) {
     .slice(0, k);
 }
 
+// RAW — records WITH their vectors, for a reading that compares records against each other rather
+// than against a query. `search` cannot serve this: bge is trained ASYMMETRICALLY, so embedding one
+// record's text as a QUERY and scoring it against the others is a different measurement, and it is
+// not even symmetric — A against B would not equal B against A. A pairwise reading needs the passage
+// vectors that are already on disk. Read-only, no embedding, and `where` takes the same list form.
+function raw(collection, where) {
+  const d = read(collection);
+  let rows = d.records;
+  if (where && typeof where === "object")
+    rows = rows.filter((r) =>
+      Object.entries(where).every(([key, val]) =>
+        r.meta && (Array.isArray(val) ? val.includes(r.meta[key]) : r.meta[key] === val),
+      ),
+    );
+  return rows.map((r) => ({ id: r.id, text: r.text, meta: r.meta || {}, vec: r.vec }));
+}
+
+// COSINE, exposed because `raw` is: a caller handed vectors and no way to compare them would write
+// its own loop, and two cosine implementations is how one of them quietly stops normalising.
+const similarity = (a, b) => cos(a, b);
+
 // RECORDS — the surface's read path. Search answers "what matches"; this answers "what is IN
 // here", which is what a management UI needs (browse, not query). Strips `vec` deliberately:
 // 384 floats per record is real payload and nothing a human view uses. Newest first, because a
@@ -302,4 +323,4 @@ function collections() {
 
 const status = () => ({ model: MODEL, dim: DIM, ready: modelReady(), models: MODELS, store: STORE, collections: collections() });
 
-module.exports = { embed, stop, records, replaceWhere, index, upsert, remove, drop, search, collections, status, modelReady, MODEL, DIM };
+module.exports = { embed, stop, records, raw, similarity, replaceWhere, index, upsert, remove, drop, search, collections, status, modelReady, MODEL, DIM };

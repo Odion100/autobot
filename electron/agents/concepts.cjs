@@ -493,6 +493,85 @@ async function merge({ from, into, scope } = {}) {
   return { ok: true, updated: true, survivor, retired: { id: retired.id, scope: retired.scope }, aliases: survivor.aliases, indexed };
 }
 
+// ── the dial log ───────────────────────────────────────────────────────────────────────────────
+//
+// APPEND-ONLY, and that is the whole decision. The note store's own usage ledger carries the reason:
+// read-modify-write on one JSON file loses concurrent increments, and the loss is not uniform noise —
+// busy agents collide most, so the most-used records undercount and any decay built on the counts
+// sinks exactly the wrong ones. One line per dial, O_APPEND, nothing read before writing.
+//
+// `by` IS STAMPED BY THE CALLER FROM SESSION IDENTITY AND NEVER SENT BY THE MODEL — the same rule as
+// `by:` on a note. The store takes it as an argument because only the door knows whose session this
+// is; a store that invented it would be guessing.
+
+const HOW = ["lookup", "search", "traverse"];
+const USAGE = () => path.join(ROOT(), "concept-usage.jsonl");
+
+function logDial({ id, scope, how, by, at = Date.now() } = {}) {
+  if (!isId(id) || !isScope(scope) || !HOW.includes(how)) return { ok: false, why: `a dial is {id, scope, how} with how one of ${HOW.join(" | ")}` };
+  const line = JSON.stringify({ id, scope, ts: at, by: by || null, how }) + "\n";
+  try {
+    fs.mkdirSync(ROOT(), { recursive: true });
+    fs.appendFileSync(USAGE(), line);
+    return { ok: true };
+  } catch (err) {
+    // A dial that cannot be recorded must never cost the dial itself — telemetry is not the work.
+    return { ok: false, why: String((err && err.message) || err).slice(0, 200) };
+  }
+}
+
+/** Every dial, newest last, as it was written. A corrupt line is skipped rather than ending the read. */
+function dials({ id, scope, since } = {}) {
+  let text = "";
+  try { text = fs.readFileSync(USAGE(), "utf8"); } catch { return []; }
+  const out = [];
+  for (const line of text.split("\n")) {
+    if (!line.trim()) continue;
+    let row;
+    try { row = JSON.parse(line); } catch { continue; }
+    if (id && row.id !== id) continue;
+    if (scope && row.scope !== scope) continue;
+    if (since && !(row.ts >= since)) continue;
+    out.push(row);
+  }
+  return out;
+}
+
+// ── the converging reading ─────────────────────────────────────────────────────────────────────
+//
+// Two concepts whose BODIES sit near each other in the space. The threshold is the note store's
+// near-duplicate threshold, because it is the same judgement about the same model.
+//
+// ALIAS VECTORS ARE EXCLUDED, which is the whole point of them being a separate kind: an alias is a
+// way IN, never a thing the geometry compares. An alias written to sit on top of another concept's
+// body would otherwise read as a convergence between two concepts when it is one concept and a name.
+const CONVERGING = 0.8;
+
+function converging({ scope, scopes, min = CONVERGING } = {}) {
+  if (scope !== undefined && !isScope(scope)) return { ok: false, why: `scope must be system, project:<code> or agent:<slot> — got ${JSON.stringify(scope)}` };
+  if (scopes !== undefined && (!Array.isArray(scopes) || !scopes.every(isScope))) return { ok: false, why: `scopes must be a list of real scopes — got ${JSON.stringify(scopes)}` };
+
+  const where = { kind: "concept" };
+  if (scopes) where.scope = scopes;
+  else if (scope) where.scope = scope;
+
+  const rows = vectors.raw(COLLECTION(), where).filter((r) => Array.isArray(r.vec) || ArrayBuffer.isView(r.vec));
+  const pairs = [];
+  for (let i = 0; i < rows.length; i++)
+    for (let j = i + 1; j < rows.length; j++) {
+      const score = vectors.similarity(rows[i].vec, rows[j].vec);
+      if (score >= min)
+        pairs.push({
+          score,
+          a: { id: rows[i].meta.concept, scope: rows[i].meta.scope, label: rows[i].meta.label || rows[i].meta.concept },
+          b: { id: rows[j].meta.concept, scope: rows[j].meta.scope, label: rows[j].meta.label || rows[j].meta.concept },
+          crossScope: rows[i].meta.scope !== rows[j].meta.scope,
+        });
+    }
+  pairs.sort((x, y) => y.score - x.score);
+  return { ok: true, compared: rows.length, threshold: min, scope: scope || null, scopes: scopes || null, count: pairs.length, pairs };
+}
+
 module.exports = {
   ROOT,
   FILE,
@@ -512,6 +591,12 @@ module.exports = {
   indexOne,
   reindex,
   ladderFor,
+  logDial,
+  dials,
+  converging,
+  USAGE,
+  CONVERGING,
+  HOW,
   isScope,
   isId,
 };
