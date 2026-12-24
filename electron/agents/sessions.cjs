@@ -4108,9 +4108,16 @@ function sendContent(identity, text, pics = [], ctx = {}) {
       source: { type: "base64", media_type: im.mime, data: im.data },
     })),
     ...(turnShelf && String(text || "").trim() ? [{ type: "text", text: turnShelf }] : []),
-    // RFC-084 slice 9 — LOOP CONTEXT: standing on every turn like presence while the session's
-    // open run declares it (the skill/job carries the config). Composed by the Automation module;
-    // read here from a cache so the send path never waits on a browser.
+    // RFC-084 slice 9 — LOOP CONTEXT: standing on every PROMPT the agent is handed while the
+    // session's open run declares it (the skill/job carries the config). Composed by the Automation
+    // module; read here from a cache so the send path never waits on a browser.
+    //
+    // "EVERY PROMPT" AND NOT "EVERY TURN", and the distinction is the line directly below this one:
+    // the block attaches only when the incoming text is non-empty, so it rides the prompts a human
+    // or a hook sends and NOT every turn of an agent's tool loop. This comment said "on every turn
+    // like presence" and its own code said otherwise — and the comment is the half people read, so
+    // RFC-095's claims inherited the same over-claim and a blind pass had to catch it there. The
+    // claim that survived says PROMPT for this reason.
     ...(ctx.loopBlock && String(text || "").trim() ? [{ type: "text", text: ctx.loopBlock }] : []),
     // A picture with no caption is a whole message — do not invent words for it, and do not send
     // an empty text block, which the API rejects.
