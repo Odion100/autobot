@@ -436,12 +436,35 @@ function globFilesOf(corpus) {
 
 const hashOf = (s) => crypto.createHash("sha1").update(s).digest("hex").slice(0, 12);
 
+// THE FILE HASH IS NOT ENOUGH ONCE A SPAN CROSSES DOCUMENTS, which is the ordinary case: a stanza in
+// `docs/ONTOLOGY.md` naming headings in `docs/API.md` decides how API.md is cut while leaving its
+// bytes untouched. RFC-093 §"Indexing IS registering" says hash-incrementality survives "because a
+// stanza is also in the file" — true only where the stanza and the prose share one, and `spansOf`'s
+// own comment says they routinely do not (`d-the-cut-hash-folds-the-spans`). So a file's chunks
+// carry a SECOND hash over the spans that applied to them, and either one changing re-cuts.
+//
+// Sorted twice over, because the store's row order is not a promise and neither is a `docs=` list's.
+// Null when nothing claims the file, so a corpus indexed before this existed compares equal and does
+// not churn — the migration is paid once, by the spanned files alone.
+const spanSignature = (spans) =>
+  spans && spans.length
+    ? hashOf(
+        spans
+          .map((sp) => `${sp.concept}#${sp.headings.slice().sort().join("|")}`)
+          .sort()
+          .join("\n"),
+      )
+    : null;
+
 // THE DRY RUN. Every chunk, its heading path, its size, where it came from — and NOTHING embedded.
 // He reads the cuts, says where they are wrong, the rules change, it runs again. Nothing is indexed
 // until the cuts have been looked at once.
 function plan(name, { maxChars = MAX_CHARS } = {}) {
   const corpus = corpusNamed(name);
   if (!corpus) throw new Error(`no corpus "${name}" — add it to ${CONFIG}`);
+  // The dry run reads the concept store the same way the index pass does, or it shows heading cuts
+  // for a corpus that would really be cut by span — which is the one thing a dry run must not do.
+  const rows = concepts.read();
   const files = [];
   for (const e of entriesOf(corpus)) {
     let text = "";
@@ -450,8 +473,16 @@ function plan(name, { maxChars = MAX_CHARS } = {}) {
     } catch {
       continue;
     }
-    const chunks = chunkMarkdown(text, { maxChars }).map((c) => ({ ...c, chars: c.text.length }));
-    files.push({ source: e.source, ...(e.sub ? { sub: e.sub } : {}), bytes: Buffer.byteLength(text), hash: hashOf(text), chunks });
+    const spans = spansOf(corpus.name, e.source, rows);
+    const chunks = chunkMarkdown(text, { maxChars, spans }).map((c) => ({ ...c, chars: c.text.length }));
+    files.push({
+      source: e.source,
+      ...(e.sub ? { sub: e.sub } : {}),
+      bytes: Buffer.byteLength(text),
+      hash: hashOf(text),
+      ...(spans.length ? { spanHash: spanSignature(spans), spans: spans.length } : {}),
+      chunks,
+    });
   }
   const all = files.flatMap((f) => f.chunks);
   return {
@@ -503,7 +534,9 @@ function indexedState(collection) {
   for (const r of rows) {
     const m = (r && r.meta) || {};
     if (!m.source) continue;
-    if (!byFile.has(m.source)) byFile.set(m.source, { hash: m.hash, ids: [] });
+    // `spanHash` is absent on every chunk written before it existed, and `|| null` is what makes
+    // that compare equal to an unspanned file's signature instead of re-cutting the world.
+    if (!byFile.has(m.source)) byFile.set(m.source, { hash: m.hash, spanHash: m.spanHash || null, ids: [] });
     byFile.get(m.source).ids.push(r.id);
   }
   return byFile;
@@ -579,6 +612,18 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
   let conceptsWritten = 0;
   const conceptFailures = [];
   let changed = 0;
+  let spanned = 0;
+
+  // THREE PHASES, AND THE ORDER IS THE WHOLE POINT (RFC-093, `d-the-pass-registers-before-it-cuts`).
+  // Cuts are derived from the concept store, and `docs=` is a corpus address — so the stanza that
+  // decides how a file is cut routinely lives in ANOTHER file, which `entriesOf` may well hand over
+  // afterwards: `docs/API.md` sorts before `docs/ONTOLOGY.md`. Register-then-cut in one loop cuts
+  // API.md against a store that does not yet know about it, and the hash skip then means the pass
+  // never comes back. So every stanza in the corpus lands first, every retirement second, and
+  // nothing is cut until the store is whole.
+
+  // PHASE 1 — REGISTER. Reads each file once, writes the stanzas, and remembers the text for phase 3.
+  const planned = [];
   for (const e of entriesOf(corpus)) {
     const source = e.source;
     present.add(source);
@@ -590,59 +635,31 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
     }
     const hash = hashOf(text);
     const known = before.get(source);
-    if (known && known.hash === hash) {
-      skipped += known.ids.length;
-      continue;
-    }
-    // THE STANZA IS READ ONCE PER CHANGED FILE, before the branch below, because a document can
-    // declare concepts and chunk to NOTHING — a stanza over sections under MIN_CHARS is exactly
-    // that shape — and registering only alongside a chunk write would leave those concepts
-    // unregistered with no one told. Indexing is registering for every document that changed,
-    // whether or not it had prose worth cutting.
+    planned.push({ e, source, text, hash, known });
+    // An unchanged file's stanza is unchanged with it, and its concepts are already in the store
+    // from the pass that wrote them — so re-registering would cost embeddings and change nothing.
+    // This skips the REGISTRATION only; the file still faces phase 3, because what changed may be a
+    // span declared somewhere else entirely.
+    if (known && known.hash === hash) continue;
+    // THE STANZA IS READ BEFORE THE CHUNK BRANCH BELOW, because a document can declare concepts and
+    // chunk to NOTHING — a stanza over sections under MIN_CHARS is exactly that shape — and
+    // registering only alongside a chunk write would leave those concepts unregistered with no one
+    // told. Indexing is registering for every document that changed, whether or not it had prose
+    // worth cutting.
     const stanza = await concepts.stanzaOf(text, { home: source });
     if (stanza.scope) {
       const w = await concepts.replaceFrom(source, stanza.concepts);
       conceptsWritten += (w.wrote || []).length;
       if (w.indexed && !w.indexed.ok) conceptFailures.push({ source, why: w.indexed.why });
     }
-
-    const chunks = chunkMarkdown(text, { maxChars });
-    if (!chunks.length) {
-      // A file that chunks to nothing but HAS an entry must lose it, or a doc emptied to a stub
-      // keeps answering from the version that had content.
-      if (known) await vectors.replaceWhere(collection, { source }, []);
-      continue;
-    }
-    const docs = chunks.map((c, n) => ({
-      id: chunkId(corpus.name, source, n),
-      text: c.text,
-      meta: {
-        kind: "docchunk",
-        corpus: corpus.name,
-        corpusKind: corpus.kind || "permanent",
-        source,
-        // The file's SUBSCOPE, when the corpus assigns one — a registry row's document kind. Safe
-        // under the hash-skip above: the kind is declared by a leaf IN the file, so a kind that
-        // changes changes the hash too and the chunk is rewritten with its new sub.
-        ...(e.sub ? { sub: e.sub } : {}),
-        headingPath: c.headingPath,
-        line: c.line,
-        part: c.part || null,
-        hash,
-        indexedAt: new Date().toISOString(),
-      },
-    }));
-    // replaceWhere, not upsert: a file that LOST a section leaves orphan chunks behind otherwise,
-    // and an orphan chunk is the worst kind — it reads as current and describes something deleted.
-    await vectors.replaceWhere(collection, { source }, docs);
-    indexed += docs.length;
-    if (known) changed += 1;
   }
 
-  // A file that no longer exists takes its chunks with it — AND the concepts it declared, which is
-  // the same loop running backwards (RFC-093, "Retiring is de-registering"). One motion out,
-  // matching the one motion in: for a registry-fed corpus the file set IS the project's registry
-  // rows, so a document that retires simply leaves `present`.
+  // PHASE 2 — RETIRE, and it is before the cuts for phase 1's reason running backwards. A file that
+  // no longer exists takes its chunks with it AND the concepts it declared (RFC-093, "Retiring is
+  // de-registering") — one motion out, matching the one motion in. For a registry-fed corpus the
+  // file set IS the project's registry rows, so a document that retires simply leaves `present`.
+  // Retiring it AFTER the cuts would leave its dependents cut against spans that no longer exist,
+  // with nothing to re-cut them until something else in those files happened to change.
   //
   // An EDGE whose target's home retired is deliberately not touched here. Deleting it would destroy
   // the evidence that something ever pointed there, so it survives and becomes a pointer-checker
@@ -658,6 +675,58 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
     retired += gone.removed || 0;
   }
 
+  // PHASE 3 — CUT, against a store that is now whole. One read of it for the corpus, not one per file.
+  const rows = concepts.read();
+  for (const { e, source, text, hash, known } of planned) {
+    const spans = spansOf(corpus.name, source, rows);
+    const spanHash = spanSignature(spans);
+    // BOTH HASHES, because either one moving changes the cuts: the bytes, or the spans claiming them.
+    if (known && known.hash === hash && known.spanHash === spanHash) {
+      skipped += known.ids.length;
+      continue;
+    }
+    const chunks = chunkMarkdown(text, { maxChars, spans });
+    if (!chunks.length) {
+      // A file that chunks to nothing but HAS an entry must lose it, or a doc emptied to a stub
+      // keeps answering from the version that had content.
+      if (known) await vectors.replaceWhere(collection, { source }, []);
+      continue;
+    }
+    if (spans.length) spanned += 1;
+    const docs = chunks.map((c, n) => ({
+      id: chunkId(corpus.name, source, n),
+      text: c.text,
+      meta: {
+        kind: "docchunk",
+        corpus: corpus.name,
+        corpusKind: corpus.kind || "permanent",
+        source,
+        // The file's SUBSCOPE, when the corpus assigns one — a registry row's document kind. Safe
+        // under the hash-skip above: the kind is declared by a leaf IN the file, so a kind that
+        // changes changes the hash too and the chunk is rewritten with its new sub.
+        ...(e.sub ? { sub: e.sub } : {}),
+        headingPath: c.headingPath,
+        line: c.line,
+        part: c.part || null,
+        // The concept this chunk belongs to, and where it sits in that concept's span. FLAT on the
+        // meta for `concept`, because `replaceWhere`/`records` filter by strict equality on a meta
+        // key — which is the door span-ordered delivery comes through.
+        ...(c.concept ? { concept: c.concept } : {}),
+        ...(c.span ? { span: c.span } : {}),
+        hash,
+        // Stored even when null, so the next pass's comparison reads a declared value rather than
+        // the absence that means "written before spans existed".
+        spanHash,
+        indexedAt: new Date().toISOString(),
+      },
+    }));
+    // replaceWhere, not upsert: a file that LOST a section leaves orphan chunks behind otherwise,
+    // and an orphan chunk is the worst kind — it reads as current and describes something deleted.
+    await vectors.replaceWhere(collection, { source }, docs);
+    indexed += docs.length;
+    if (known) changed += 1;
+  }
+
   return {
     corpus: corpus.name,
     kind: corpus.kind || "permanent",
@@ -667,6 +736,7 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
     changedFiles: changed,
     skipped,
     removed,
+    spanned,
     concepts: conceptsWritten,
     conceptsRetired: retired,
     ...(conceptFailures.length ? { conceptFailures } : {}),
