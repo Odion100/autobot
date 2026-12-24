@@ -199,6 +199,18 @@ from clearing everything, and it cannot be satisfied by an implementation that s
 What is not claimed: that a hold defaults to the open sourced run the step serves — that is which run
 an entry rides rather than whether its life is bounded.
 
+<decision label="A hold rides the run you touched most recently, and the door resolves it rather than asking" id="d-a-hold-rides-the-run-you-touched-last">
+The section leaves which run an entry rides as an execution detail and says so. Settled while
+building: the DOOR resolves it, not the agent. `concepts({hold: …})` reads the asker's own open
+sourced runs and takes the most recently touched; `run:` overrides, and naming a run that is not open
+is refused with the open ones listed.
+
+Most-recently-touched rather than `openRunsFor`'s own stalest-first order, because the two orderings
+answer different questions: the chaser wants the run most likely forgotten, and a hold wants the run
+the step in hand is serving. When more than one is open the answer says which it chose and how to aim
+it elsewhere, so the default is never silent.
+</decision>
+
 ### The budget, taken from the measurement rather than invented
 
 Three limits, each with its reason already proven on this surface:
@@ -226,7 +238,44 @@ overflow, nothing silently absent.
 
 <claim id="c-each-run-holds-its-own-set" kind="contractual" owner="autobot">While an agent has more than one run open, each run carries its own held set, and filling one of them to the limit leaves what the agent can hold under another unchanged</claim>
 <claim id="c-the-overflow-names-the-ids-it-is-not-showing" kind="contractual" owner="autobot">When an agent is holding more concepts than its block shows, the ones left out are named by address — a count of them is not enough</claim>
+
+<decision label="The overflow line marks an address that no longer resolves, found by writing the proof" id="d-the-overflow-marks-a-dead-address">
+The design is careful that a shown entry for a concept removed while held says so plainly rather than
+rendering the words that stood at `heldAt`. The overflow line had the same hole one line quieter: it
+names addresses *"so they stay dialable"*, and a removed concept's address dials to nothing — so the
+block was offering a dead lead as a live one, in the place that promises the opposite.
+
+Found by writing the proof rather than by reading the code, which is the second time in this arc a
+claim's own spec has turned up the defect the claim is about. Each overflow address is now resolved —
+one in-memory registry read — and an unresolvable one is marked `(gone from the store)`. The proof
+asserts BOTH places an address can appear, because fixing one and not the other is exactly what
+happened.
+</decision>
 <claim id="c-no-entry-outgrows-the-ceiling" kind="contractual" owner="autobot">While an agent holds a concept whose definition runs long, no single entry it is shown exceeds the per-entry limit, however long the body behind it runs</claim>
+
+<decision label="The budget met a real composed block, and the first per-entry ceiling clipped the median" id="d-the-held-budget-measured">
+The approval names `MAX_HELD = 5` as having no measurement behind it and says slice 2 is where it
+should meet a real composed block. It did, against the 44 concepts actually in the store.
+
+**`MAX_HELD = 5` stands.** At the cap one run's block is ~3,100 characters; the realistic worst case
+his ruling describes — three runs at once — is ~9,200. The measured ruin this surface is designed
+against was **50,000 characters in one turn**, so the worst case is under a fifth of it, every byte of
+it chosen by the agent, and the overflow line costs about 29 characters per named address.
+
+**The per-entry ceiling was WRONG and only the measurement showed it.** The first pass set body 220 /
+why 160 by analogy with the container clip. Against real bodies that clips the MEDIAN — every entry
+in a real block ended mid-sentence, which makes the block an index rather than standing context, and
+the whole point is that the definition is usable in place.
+
+| | body p50 | body max | whole at 400 |
+|---|---|---|---|
+| `system` — the practice ontology an agent holds while following a procedure | 335 | 388 | **100%** |
+| `project:systemlynx` — a reference ontology | 583 | 1287 | 31% |
+
+So 400 / 240, set at the knee for the ontology this block is actually for. A reference ontology's
+bodies are two to three times longer and stay clipped — that is the clip working rather than missing,
+and the dial is on the address beside it.
+</decision>
 
 **Do these claims add up to the intent?** The intent is that the standing cost is bounded and declared
 and that what does not fit is visibly absent rather than quietly gone. The three sentences are the
@@ -293,6 +342,19 @@ age. What renders that is room 1's monitor surface and the fuller slot design is
 RFC exposes the state and draws nothing.
 
 <claim id="c-what-is-held-is-askable" kind="contractual" owner="autobot">When an agent asks what it is holding, it is told the set for each run it has open and how long each concept has been held</claim>
+
+<decision label="`held` joins the dial vocabulary, and reading the function is what caught it" id="d-held-joins-the-dial-vocabulary">
+This design says a run closing moves its held entries into touch history, and touch history is
+RFC-091's dial log. `logDial` validates `how` against a closed list — `lookup | search | traverse` —
+and **refuses an unknown one with a well-formed `{ok: false}`**. So the release passing `held` against
+the original vocabulary would have reported every entry released while writing nothing at all.
+
+Caught by reading the function before trusting it, which is the standing lesson from earlier in this
+arc: a wrong call that throws costs a minute, a wrong call that returns a well-formed falsy answer
+becomes a measurement somebody publishes. `held` is now a fourth way a concept was reached, which it
+genuinely is — and `releaseRun` counts what LANDED rather than what it attempted, reporting
+`notRecorded` when a dial fails, so the same shape cannot hide behind a green count.
+</decision>
 
 **Do these claims add up to the intent?** The intent is that what is held, and for how long, is
 readable state — and that the distinction between holding and having touched survives, because

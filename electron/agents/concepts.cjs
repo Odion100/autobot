@@ -512,7 +512,13 @@ async function merge({ from, into, scope } = {}) {
 // `by:` on a note. The store takes it as an argument because only the door knows whose session this
 // is; a store that invented it would be guessing.
 
-const HOW = ["lookup", "search", "traverse"];
+// HOW A CONCEPT WAS REACHED. `held` joins the original three for RFC-095: a hold being released when
+// its run closes is a genuine fourth way an agent met a concept, and it is the one that makes HELD a
+// place an entry LIVES and TOUCHED what it BECOMES. Caught by reading this line rather than by
+// trusting it — `logDial` refuses an unknown `how` with a well-formed `{ok:false}`, so a release
+// passing "held" against the old vocabulary would have reported every entry released while writing
+// nothing at all to touch history (`d-held-joins-the-dial-vocabulary`).
+const HOW = ["lookup", "search", "traverse", "held"];
 const USAGE = () => path.join(ROOT(), "concept-usage.jsonl");
 
 function logDial({ id, scope, how, by, at = Date.now() } = {}) {
@@ -543,6 +549,153 @@ function dials({ id, scope, since } = {}) {
     out.push(row);
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// THE HELD SET (RFC-095) — the concepts an agent has deliberately taken up for the run it is in.
+//
+// A HOLD TAKES UP AN ADDRESS, NEVER THE WORDS. The record is `{id, scope, run, by, heldAt}` and
+// nothing else: the entry an agent is shown is resolved from the registry at COMPOSITION, so a
+// concept edited while somebody holds it arrives corrected on the very next prompt. Clipping the body
+// once at hold time and carrying the string forward would pass every other claim in RFC-095 while
+// rebuilding the exact failure it opens on — an agent working confidently from a dead copy with the
+// live correction one dial away.
+//
+// AND THE SET STARTS EMPTY AND STAYS THAT WAY UNTIL ASKED. Nothing here populates itself; `hold` is
+// the only writer, called by the agent. A skill's bottom-of-file ontology is a reading list, and
+// walking one is not holding it.
+// ---------------------------------------------------------------------------------------------
+
+const HOLDS = () => path.join(ROOT(), "concept-holds.json");
+
+// WHAT COUNTS AS A RUN A HOLD CAN RIDE. These five prefixes are the only ones anything reads — the
+// strip draws rows and the chaser chases by them, so a source spelled any other way is written to
+// disk and held by nothing, which is exactly the thing a hold must not ride.
+const RUN_PREFIXES = ["skill:", "job:", "lane:", "assignment:", "correction:"];
+const isSourcedRun = (s) => typeof s === "string" && RUN_PREFIXES.some((p) => s.startsWith(p) && s.length > p.length);
+
+// THE REFUSAL TEACHES, and the second paragraph is the half a correct implementation most wants to
+// drop. His words, 2026-12-24: the refusal is "also a reminder — like it says in our system context,
+// that we work by the worklist"; and, narrowing it in the same breath, "not everything needs a run —
+// if you just quick edit, who cares." A refusal that reads as *you should have opened a run* is wrong
+// about most work. What is true is that a HOLD rides one.
+const HOLD_NEEDS_A_RUN = [
+  "Nothing was held, because a hold rides a worklist and you have no sourced run open.",
+  "",
+  "We work by the worklist here: open one with `worklist set` carrying a `source` — `skill:<name>` for a procedure you are following, `job:<id>` for one that was given to you, `lane:<branch>` for work isolated on a branch, or `assignment:<name>` for work you picked up. Concepts you then take up stand in front of you for as long as that run is open, and clear themselves when it closes, so nothing you are holding outlives the work that justified it.",
+  "",
+  "AND PLENTY OF WORK RIGHTLY HAS NO RUN AT ALL — a quick edit, a question answered, one file read. This is not a reason to open ceremony around small work. It is why a HOLD needs something to ride: a set with nothing bounding its life is a set nobody ever clears.",
+].join("\n");
+
+function readHolds() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(HOLDS(), "utf8"));
+    const rows = Array.isArray(raw) ? raw : raw && Array.isArray(raw.holds) ? raw.holds : [];
+    return rows.filter((r) => r && isId(r.id) && isScope(r.scope));
+  } catch {
+    return []; // a reader may treat a broken holds file as empty — a hold is ephemeral by design
+  }
+}
+
+function writeHolds(rows) {
+  fs.mkdirSync(ROOT(), { recursive: true });
+  fs.writeFileSync(HOLDS(), JSON.stringify({ holds: rows }, null, 2));
+}
+
+const sameHold = (a, b) => a.id === b.id && a.scope === b.scope && a.run === b.run && a.by === b.by;
+
+/**
+ * Take up a concept for the run in hand.
+ *
+ * Refuses three ways and each refusal says which: a malformed address, a concept that is not there,
+ * and no sourced run to ride. The third is the one carrying his words.
+ */
+function hold({ id, scope, run, by, now = Date.now() } = {}) {
+  if (!isId(id) || !isScope(scope))
+    return { ok: false, why: `a hold names a concept by id and scope — got ${JSON.stringify({ id, scope })}` };
+  if (!isSourcedRun(run))
+    return { ok: false, refused: true, why: HOLD_NEEDS_A_RUN, prefixes: RUN_PREFIXES, run: run || null };
+  const found = lookup({ id, scope });
+  if (!found.found)
+    return { ok: false, why: `there is no concept "${id}" at ${scope} to hold — ${found.said || "nothing answers to that address"}`, nearest: found.nearest || [] };
+
+  const rows = readHolds();
+  const rec = { id, scope, run, by: by || null, heldAt: now };
+  const already = rows.find((r) => sameHold(r, rec));
+  if (already) return { ok: true, held: already, already: true, address: addressOf({ id, scope }) };
+  rows.push(rec);
+  writeHolds(rows);
+  return { ok: true, held: rec, already: false, address: addressOf({ id, scope }) };
+}
+
+/** Put one down. Dropping something not held is not an error — it is already true. */
+function drop({ id, scope, run, by } = {}) {
+  if (!isId(id) || !isScope(scope))
+    return { ok: false, why: `a drop names a concept by id and scope — got ${JSON.stringify({ id, scope })}` };
+  const rows = readHolds();
+  const keep = rows.filter((r) => !(r.id === id && r.scope === scope && (run === undefined || r.run === run) && (by === undefined || r.by === by)));
+  const dropped = rows.length - keep.length;
+  if (dropped) writeHolds(keep);
+  return { ok: true, dropped, held: dropped > 0 };
+}
+
+/**
+ * What is held, per run, with how long each has been held.
+ *
+ * PER RUN and not flat, because the budget is per run and a set with no scope on it cannot answer
+ * "what is this agent working from" for an agent with two procedures open.
+ */
+function heldSets({ by, run, now = Date.now() } = {}) {
+  const rows = readHolds().filter((r) => (by === undefined ? true : r.by === by) && (run === undefined ? true : r.run === run));
+  const byRun = new Map();
+  for (const r of rows) {
+    if (!byRun.has(r.run)) byRun.set(r.run, []);
+    byRun.get(r.run).push({
+      id: r.id,
+      scope: r.scope,
+      address: addressOf({ id: r.id, scope: r.scope }),
+      heldAt: r.heldAt || null,
+      heldMs: r.heldAt ? Math.max(0, now - r.heldAt) : null,
+    });
+  }
+  const runs = [...byRun.entries()].map(([r, concepts]) => ({
+    run: r,
+    count: concepts.length,
+    concepts: concepts.sort((a, b) => (b.heldAt || 0) - (a.heldAt || 0)),
+  }));
+  return { ok: true, runs, total: rows.length };
+}
+
+/**
+ * The run closed — its holds stop standing, on their own.
+ *
+ * They do not vanish: each one becomes a TOUCH, which is what makes HELD a place an entry LIVES and
+ * TOUCHED what it BECOMES. Another open run's set is untouched, which is the thing that separates
+ * clearing this run's holds from clearing everything.
+ */
+function releaseRun({ run, by, how = "held", now = Date.now() } = {}) {
+  if (!isSourcedRun(run)) return { ok: false, why: `a run to release is a sourced run — got ${JSON.stringify(run)}` };
+  const rows = readHolds();
+  const going = rows.filter((r) => r.run === run && (by === undefined ? true : r.by === by));
+  const keep = rows.filter((r) => !going.includes(r));
+  if (going.length) writeHolds(keep);
+  // THE RELEASE REPORTS WHAT LANDED, not what it attempted. `logDial` answers `{ok:false}` for an
+  // unknown `how` or an unwritable log, and a release that counted its intentions would read green
+  // while touch history stayed empty — the same well-formed-falsy shape that cost a published count
+  // earlier in this arc.
+  const recorded = [];
+  const unrecorded = [];
+  for (const r of going) {
+    const d = logDial({ id: r.id, scope: r.scope, how, by: r.by || by || null, at: now });
+    (d && d.ok ? recorded : unrecorded).push(addressOf({ id: r.id, scope: r.scope }));
+  }
+  return {
+    ok: true,
+    released: going.length,
+    remaining: keep.length,
+    intoTouchHistory: recorded,
+    ...(unrecorded.length ? { notRecorded: unrecorded } : {}),
+  };
 }
 
 // ── the converging reading ─────────────────────────────────────────────────────────────────────
@@ -798,6 +951,13 @@ module.exports = {
   logDial,
   dials,
   converging,
+  hold,
+  drop,
+  heldSets,
+  releaseRun,
+  HOLDS,
+  HOLD_NEEDS_A_RUN,
+  isSourcedRun,
   USAGE,
   CONVERGING,
   HOW,

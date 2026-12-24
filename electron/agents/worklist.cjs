@@ -637,7 +637,22 @@ function writeRun(id, session, items, source, { selfDirected, brief } = {}) {
   // THE CLOSE IS THE ONLY MOMENT THIS IS KNOWN (RFC-067 §4). Nothing new observes anything: the
   // stamp rides the same `allDone` the board's checked/unchecked already depends on, written in
   // the one place run files are written, so a run cannot close without leaving its residue.
-  if (allDone(items)) stampClosed(source, session);
+  if (allDone(items)) {
+    stampClosed(source, session);
+    // RFC-095 — AND THE RUN'S HELD CONCEPTS STOP STANDING, ON THEIR OWN. His rule: loop context is
+    // tied to the worklist so it "can die on its own, instead of sitting and running all the time."
+    // This is the one place a run closes, so it is the one place that can be true without anybody
+    // remembering to drop anything. The entries become TOUCHES rather than vanishing — HELD is where
+    // an entry lives, TOUCHED is what it becomes.
+    //
+    // Required lazily and swallowed on purpose: a release that fails must never cost the save or the
+    // stamp above, and composition filters to open runs anyway, so the worst case of a failure here
+    // is touch history missing an entry — never a held set that goes on standing.
+    try {
+      const src = sourceOf(source);
+      if (src) require("./concepts.cjs").releaseRun({ run: src, by: placeOf(session) });
+    } catch {}
+  }
   return items;
 }
 

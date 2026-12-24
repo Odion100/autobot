@@ -168,6 +168,133 @@ function skillNotes(runs, cfgFor) {
   return out.join("\n");
 }
 
+// ---------------------------------------------------------------------------------------------
+// THE HELD CONCEPTS (RFC-095) — a fourth block type, on the path that already runs.
+//
+// Run-scoped exactly as the skill note is, composed live rather than cached, and gone the moment the
+// run closes. No new hook type and no slot machinery.
+//
+// THE ENTRY IS RESOLVED FROM THE STORE HERE, AT COMPOSITION, and that is the whole design rather
+// than an implementation detail: a hold takes up an ADDRESS, so a concept edited while somebody
+// holds it arrives corrected on the very next prompt. Rendering a string clipped at hold time would
+// satisfy every other claim in RFC-095 while rebuilding the exact failure it opens on.
+// ---------------------------------------------------------------------------------------------
+
+// HOW MANY RENDER IN FULL, PER RUN. His ruling: the budget is per skill, and runs stack — "usually
+// one, sometimes two, rarely three" at once, so the realistic worst case is three blocks rather than
+// one global ceiling needing cross-run arbitration. No priority machinery between concurrent runs is
+// deliberate: the agents load them, so the agent is the arbiter.
+//
+// Lower than MAX_CONTAINERS (6) because a concept body is denser than a container label and this
+// block is additive to blocks already standing. MEASURED against a real composed block rather than
+// argued from density alone — see `d-the-held-budget-measured` in RFC-095.
+const MAX_HELD = 5;
+
+// PER-ENTRY CLIPPING, because one record carrying 900 characters is a measured event on this surface
+// and not a hypothetical. A concept gets far more room than a container label (64) because the body
+// IS the thing being held — a 64-character definition teaches nothing — but it is still a clip, and
+// the full body is one dial away, which is what the dialable-verbatim rule guarantees.
+//
+// MEASURED OVER THE 44 REAL CONCEPTS IN THE LIVE STORE, and the first attempt (220/160) was wrong in
+// a way only the measurement showed: it clipped the MEDIAN, so every entry in a real block ended
+// mid-sentence and the block was an index rather than standing context. The two ontologies have
+// different shapes and that is what picks the number:
+//
+//     system (the practice ontology — claim, run, press, review)  body p50 335, MAX 388
+//     project:systemlynx (a reference ontology)                   body p50 583, max 1287
+//
+// 400 is the knee for the one agents actually hold while following a procedure: at it, 100% of the
+// system ontology renders WHOLE and nothing is truncated. A reference ontology's bodies are two to
+// three times longer and stay clipped — that is the clip working rather than missing, and the dial
+// is right there on the address.
+const HELD_BODY = 400;
+const HELD_WHY = 240;
+
+const squeeze = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+const clipTo = (v, n) => {
+  const t = squeeze(v);
+  return t.length > n ? t.slice(0, n - 1) + "…" : t;
+};
+
+const heldAge = (ms) => {
+  if (!Number.isFinite(ms) || ms < 0) return "";
+  const m = Math.floor(ms / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  return h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`;
+};
+
+/**
+ * One `<loop-context type="concepts">` per run that is holding anything.
+ *
+ * Entries are most-recently-held first, so the concept just taken up for the step in hand is at the
+ * top. Beyond MAX_HELD the rest are NAMED BY ADDRESS rather than counted: the container precedent
+ * prints "…and 94 more" because containers are interchangeable discoveries, and a held concept is a
+ * deliberate choice — a bare count renders a decision as a number, and an id costs about twenty
+ * characters and stays dialable.
+ */
+function conceptNotes(runs, { store, by, now = Date.now() } = {}) {
+  const concepts = store || require("./concepts.cjs");
+  const sources = new Set((runs || []).map((r) => r && r.source).filter(Boolean));
+  if (!sources.size) return "";
+
+  let sets;
+  try {
+    sets = concepts.heldSets({ by, now });
+  } catch {
+    return ""; // a store that cannot be read holds nothing standing — never a stale copy
+  }
+  if (!sets || !sets.ok) return "";
+
+  const out = [];
+  for (const set of sets.runs || []) {
+    // ONLY RUNS THAT ARE ACTUALLY OPEN. A hold whose run has closed is cleared by `releaseRun`, but
+    // composition must not depend on that having happened — the block is what an agent reads.
+    if (!sources.has(set.run) || !set.concepts.length) continue;
+
+    const show = set.concepts.slice(0, MAX_HELD);
+    const rest = set.concepts.slice(MAX_HELD);
+    const lines = [
+      `<loop-context type="concepts" run="${set.run}" held="${set.concepts.length}">`,
+      "You are holding these concepts for this run. Dial any address here verbatim for the full body.",
+    ];
+    for (const c of show) {
+      const age = heldAge(c.heldMs);
+      let hit = null;
+      try { hit = concepts.lookup({ id: c.id, scope: c.scope }); } catch { hit = null; }
+      if (!hit || !hit.found || !hit.concept) {
+        // ABSENCE STATED, NEVER A STALE COPY SHOWN. A held concept that stopped resolving says so;
+        // rendering the words that stood at heldAt is the one thing this block may not do.
+        lines.push(`- ${c.address} — NO LONGER IN THE STORE. It was held${age ? ` ${age} ago` : ""} and nothing answers to that address now.`);
+        continue;
+      }
+      const rec = hit.concept;
+      const body = clipTo(rec.body, HELD_BODY);
+      const why = clipTo(rec.why, HELD_WHY);
+      lines.push(`- ${c.address} — ${body}${why ? ` Why: ${why}` : ""}${age ? ` [held ${age}]` : ""}`);
+      const leads = [].concat(rec.docs || []).filter(Boolean);
+      if (leads.length) lines.push(`  docs=${leads.slice(0, 2).join(" ")}${leads.length > 2 ? ` (+${leads.length - 2} more on the concept)` : ""}`);
+    }
+    if (rest.length) {
+      // THE OVERFLOW PROMISES DIALABILITY, SO IT HAS TO KEEP IT. Found by writing the proof: a held
+      // concept removed from the store had its address printed here unmarked, which is the same
+      // "stale copy" failure the shown entries are careful about, one line down and quieter — the
+      // entries say NO LONGER IN THE STORE, and the overflow was offering a dead address as a lead.
+      // Resolving each costs one in-memory registry read.
+      const marked = rest.map((c) => {
+        let hit = null;
+        try { hit = concepts.lookup({ id: c.id, scope: c.scope }); } catch { hit = null; }
+        return hit && hit.found ? c.address : `${c.address} (gone from the store)`;
+      });
+      lines.push(`- …and ${rest.length} more held under this run, shown by address so they stay dialable: ${marked.join(" ")}`);
+    }
+    lines.push("</loop-context>");
+    out.push(lines.join("\n"));
+  }
+  return out.join("\n");
+}
+
 function current(sessionKey, { session, deps } = {}) {
   const d = {
     openRunsFor: (deps && deps.openRunsFor) || worklist.openRunsFor,
@@ -210,15 +337,20 @@ function current(sessionKey, { session, deps } = {}) {
   // read plus one small file read per open run, synchronous.
   let reminder = "";
   let notes = "";
+  let held = "";
   try {
     const runs = d.openRunsFor(session || sessionKey);
-    reminder = objectiveReminder(runs, (src) => d.remindConfigFor(src, require("./worklist.cjs").placeOf(session || sessionKey)));
+    const place = require("./worklist.cjs").placeOf(session || sessionKey);
+    reminder = objectiveReminder(runs, (src) => d.remindConfigFor(src, place));
     notes = skillNotes(runs, d.remindConfigFor);
+    // RFC-095 — live like the other two, never cached, so a concept edited in the store arrives
+    // corrected on the next prompt rather than at the next TTL.
+    held = (d.conceptNotes || conceptNotes)(runs, { store: d.conceptStore, by: place });
   } catch {}
 
-  return [entry.block, notes, reminder].filter(Boolean).join("\n");
+  return [entry.block, notes, held, reminder].filter(Boolean).join("\n");
 }
 
 const _reset = () => _cache.clear();
 
-module.exports = { current, configFor, renderBlock, objectiveReminder, skillNotes, loopContextKey, _reset };
+module.exports = { current, configFor, renderBlock, objectiveReminder, skillNotes, conceptNotes, loopContextKey, MAX_HELD, HELD_BODY, HELD_WHY, _reset };

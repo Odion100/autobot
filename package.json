@@ -112,7 +112,8 @@
     "smoke:verbosity": "node --test tests/verbosity.js",
     "smoke:sign-in": "node --test tests/sign-in.js",
     "smoke:dictation": "node --test tests/dictation.js",
-    "smoke:geometry": "node tests/geometry.js"
+    "smoke:geometry": "node tests/geometry.js",
+    "smoke:held": "node tests/loop-context-concepts.js"
   },
   "repository": {
     "type": "git",

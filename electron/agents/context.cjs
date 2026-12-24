@@ -1615,10 +1615,14 @@ function toolsFor(identity = {}) {
           question: z.string().optional().describe("ask the concept bodies a question, in plain language"),
           ladder: z.boolean().optional().describe("on a project-scoped question, also compare against `system` concepts in the SAME ranking"),
           converging: z.boolean().optional().describe("which concepts have drifted close together — the pairs, with their scores, so a concept written twice is found by asking"),
+          hold: z.string().optional().describe("TAKE UP a concept for the run you are in, by address — `concept:<scope>:<id>` or `concept:<id>`. It then stands in every prompt you are handed for as long as that run is open, and clears itself when the run closes. A hold rides a worklist: with no sourced run open this is refused"),
+          drop: z.string().optional().describe("Put one down, by the same address. Dropping something you are not holding is not an error"),
+          held: z.boolean().optional().describe("What you are holding right now, per run, and how long each has been held"),
+          run: z.string().optional().describe("Which open run a hold or drop applies to, when you have more than one — defaults to the one you touched most recently"),
           findings: z.boolean().optional().describe("THE INSTRUMENT — what the concept SET looks like, as named findings rather than pairs to interpret: duplicate suspects, pairs an author declared distinct on purpose, names that collide while the definitions do not, and cross-scope convergences carrying all three ways to read them. It decides nothing; the deciding is yours"),
           limit: z.number().optional().describe("how many concepts a question returns (default 5)"),
         },
-        async ({ id, scope, ref, question, ladder = false, converging = false, findings = false, limit = 5 }) => {
+        async ({ id, scope, ref, question, ladder = false, converging = false, findings = false, hold, drop, held = false, run, limit = 5 }) => {
           try {
             const addr = (c) => conceptStore.addressOf({ id: c.id, scope: c.scope });
             // EVERY REACH GOES IN THE RECORD, and `by` comes off the session's identity — never from
@@ -1704,6 +1708,74 @@ function toolsFor(identity = {}) {
               };
             }
 
+            // ── the held set (RFC-095) ────────────────────────────────────────────────────────
+            //
+            // A hold is an ACT, so these come before the readings. The RUN is resolved here rather
+            // than asked of the agent: the door knows the session's place and the worklist knows
+            // what is open, so an agent holding a concept while following one procedure never has to
+            // name it. With several open the most recently touched wins and `run:` overrides —
+            // which run an entry rides is an execution detail RFC-095 deliberately does not claim.
+            const placeOfMe = String(identity.projectCode || "").toLowerCase() || null;
+            const openSourced = () => {
+              try {
+                const worklist = require("./worklist.cjs");
+                return (worklist.openRunsFor(`session:${placeOfMe}:ask`) || [])
+                  .filter((r) => r && conceptStore.isSourcedRun(r.source))
+                  .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+              } catch {
+                return [];
+              }
+            };
+
+            if (hold || drop) {
+              const target = conceptStore.resolveRef(String(hold || drop).trim(), scope || scopes.default);
+              if (!target)
+                return {
+                  content: [{ type: "text", text: `"${hold || drop}" is not a concept address. They look like \`concept:<id>\` (your own scope) or \`concept:<scope>:<id>\` — the same form \`docs=\` and \`to=\` take.` }],
+                  isError: true,
+                };
+              const runs = openSourced();
+              const chosen = run ? runs.find((r) => r.source === run) || null : runs[0] || null;
+
+              if (drop) {
+                const d = conceptStore.drop({ id: target.id, scope: target.scope, ...(chosen ? { run: chosen.source } : {}), by: placeOfMe });
+                return {
+                  content: [{ type: "text", text: d.dropped ? `Put down ${conceptStore.addressOf(target)}${chosen ? ` for ${chosen.source}` : ""}. It stops standing on your next prompt.` : `You were not holding ${conceptStore.addressOf(target)}, so nothing changed.` }],
+                };
+              }
+
+              if (run && !chosen) {
+                const names = runs.map((r) => r.source);
+                return {
+                  content: [{ type: "text", text: `You have no open run with source "${run}".${names.length ? ` Open right now: ${names.join(", ")}.` : " Nothing sourced is open."}` }],
+                  isError: true,
+                };
+              }
+              const h = conceptStore.hold({ id: target.id, scope: target.scope, run: chosen && chosen.source, by: placeOfMe });
+              if (!h.ok)
+                return { content: [{ type: "text", text: h.why }], isError: true };
+              const others = runs.length > 1 && !run ? `\n\nYou have ${runs.length} sourced runs open and this rode the one you touched most recently. Pass \`run:\` to aim it at another: ${runs.map((r) => r.source).join(", ")}.` : "";
+              return {
+                content: [{ type: "text", text: `${h.already ? "Already holding" : "Holding"} ${h.address} for ${chosen.source}. It stands in every prompt you are handed until you drop it or that run closes.${others}` }],
+              };
+            }
+
+            if (held) {
+              const sets = conceptStore.heldSets({ by: placeOfMe });
+              const open = new Set(openSourced().map((r) => r.source));
+              const live = (sets.runs || []).filter((r) => open.has(r.run));
+              if (!live.length)
+                return { content: [{ type: "text", text: `You are holding nothing. The set starts empty and only \`hold\` fills it — reading, searching or walking a concept never puts it in front of you.` }] };
+              const age = (ms) => {
+                const m = Math.floor((Number(ms) || 0) / 60000);
+                return m < 1 ? "just now" : m < 60 ? `${m}m` : `${Math.floor(m / 60)}h`;
+              };
+              const body = live
+                .map((r) => `${r.run} — ${r.count} held:\n` + r.concepts.map((c) => `  ${c.address}  [held ${age(c.heldMs)}]`).join("\n"))
+                .join("\n\n");
+              return { content: [{ type: "text", text: `${body}\n\nEach set clears itself when its run closes. Dial any address verbatim for the full definition.` }] };
+            }
+
             // `findings` — THE INSTRUMENT (RFC-094). The classification over the pairs below: which
             // closeness an author declared intentional, which nobody has, which names collide while
             // the definitions do not, and what a cross-scope pair might mean. It is the agent-facing
@@ -1765,7 +1837,7 @@ function toolsFor(identity = {}) {
             }
 
             return {
-              content: [{ type: "text", text: "Send one of: `id` (does this exist?), `scope` (what does this scope hold?), `ref` (the concept at an address and its edges), `question` (search the bodies), `findings: true` (what the SET looks like — duplicates, collisions, cross-scope pairs, named), or `converging: true` (the raw pairs and scores underneath that)." }],
+              content: [{ type: "text", text: "Send one of: `id` (does this exist?), `scope` (what does this scope hold?), `ref` (the concept at an address and its edges), `question` (search the bodies), `findings: true` (what the SET looks like — duplicates, collisions, cross-scope pairs, named), `converging: true` (the raw pairs and scores underneath that), `hold`/`drop` (take up a concept for the run you are in, or put it down), or `held: true` (what you are holding now)." }],
               isError: true,
             };
           } catch (e) {
