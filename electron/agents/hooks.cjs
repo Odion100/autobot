@@ -51,6 +51,20 @@ const EVENTS = [
   // mentions a deploy, point at the deploy skill" — which is the capability a subscription's fixed
   // vocabulary of three moments could never express.
   { name: "turn.started", what: "a turn is beginning — `text` is what the human just said. Fired to hooks only, never to the feed (`user.prompt` is the feed's row for the same moment)", fields: ["text"] },
+  // EMITTED SINCE RFC-013 AND DECLARED BY NOBODY UNTIL NOW — the `compaction.hold` case below,
+  // arriving a second time: a moment that fires on the feed and that `hooks.isEvent` refuses at the
+  // writing door, so nobody could hook the one event that says what standing context an agent was
+  // handed. Found while answering G-120, which adds the `loop-context` moment; adding a new moment
+  // under an undeclared kind would have been knowingly shipping half a path.
+  //
+  // `moment` NAMES A LAYER AND NEVER A SEVERITY, and keeping the three apart is the point: the
+  // subscribed-notes shelf at a boundary (`post-compaction`) or on every turn (`every-turn`), the
+  // worklist block riding that same boundary (`source: "worklist"` beside `post-compaction`), and
+  // the composed loop-context block (`loop-context`) — held concepts, skill notes, the objective
+  // reminder, domain context. `text` carries the characters VERBATIM, which is what a surface
+  // showing what an agent is running on needs; anything recomposed answers what the block would say
+  // now rather than what the agent received.
+  { name: "context.injected", what: "standing context was composed into a prompt — `moment` says which LAYER (the subscribed-notes shelf at a boundary or on every turn, or the composed loop-context block), and `text` carries the exact characters the agent was handed rather than a recomposition", fields: ["moment", "source", "chars", "text"], values: { moment: ["post-compaction", "every-turn", "loop-context"] } },
   { name: "assistant.text", what: "the agent spoke", fields: ["text", "done"], values: { done: [true, false] } },
   { name: "assistant.thinking", what: "the agent thought out loud", fields: ["text", "done"], values: { done: [true, false] } },
   { name: "tool.call", what: "the agent called a tool", fields: ["tool", "summary", "input.command", "input.file_path"] },

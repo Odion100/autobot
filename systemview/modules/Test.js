@@ -801,6 +801,57 @@ export default {
     return { ok: true, root: ledger.ROOT, removed, rows: ledger.rows().length };
   },
 
+  // (transcription) G-120 — THE LOOP BLOCK ON THE WIRE. Composes a real prompt through the production
+  // `sendContent` and hands back what each content element actually holds, so a spec can assert that
+  // the composed loop-context block survives byte-identical as its OWN element — which is the whole
+  // invariant the emit beside it rests on. It COUNTS AND HANDS BACK and rules on nothing.
+  //
+  // `shelfProbe` IS THE CONTROL, and it is the shelf's own line rather than a second copy of the loop
+  // find: `<injected-context moment="every-turn"` is what sessions.cjs tests for one line above the
+  // emit, and running it here is how a spec shows the two layers are not interchangeable. Hand it a
+  // reminder-only block — `<run-objective …>`, which is what `objectiveReminder` emits and the one
+  // part of the four that does not open `<loop-context>` — and a prefix implementation finds nothing
+  // while identity finds it. That is the regression this door exists to catch.
+  async loopBlockOnTheWire({ text = "", loopBlock = "" } = {}) {
+    const sessions = require("../../electron/agents/sessions.cjs");
+    const content = sessions.sendContent(
+      { projectCode: null, slot: "spec-loop-block" },
+      text,
+      [],
+      { fired: [], loopBlock },
+    );
+    const texts = content.filter((b) => b.type === "text").map((b) => String(b.text || ""));
+    return {
+      ok: true,
+      blocks: content.length,
+      // byte-identical and its own element — not merged into the prompt, not trimmed, not wrapped
+      verbatim: loopBlock ? texts.filter((t) => t === loopBlock).length : 0,
+      // what the shelf's own prefix test says about this same array — the control, never the subject
+      shelfProbe: texts.filter((t) => t.startsWith('<injected-context moment="every-turn"')).length,
+      opensWith: loopBlock ? loopBlock.slice(0, loopBlock.indexOf(" ") > 0 ? loopBlock.indexOf(" ") : 14) : "",
+      heads: texts.map((t) => t.slice(0, 20)),
+    };
+  },
+
+  // (transcription) G-120 — AND THE MOMENT IS DECLARED. `context.injected` was emitted since RFC-013
+  // and declared by nobody, so `hooks.isEvent` refused it at the writing door: a moment that fires on
+  // the feed and that no hook could name. Reads the vocabulary OFF the module rather than restating
+  // it, which is the rule a corpus chapter states in its own words — never copy a live vocabulary
+  // into a document, ask the verb that reads it from the code.
+  async injectionEventDeclared() {
+    const hooks = require("../../electron/agents/hooks.cjs");
+    const row = (hooks.EVENTS || []).find((e) => e.name === "context.injected") || null;
+    return {
+      ok: true,
+      // counted rather than returned as a bare boolean, because a `boolean` type assertion with no
+      // validator beside it passes on `false` — the false green this whole door exists to refuse
+      hookable: typeof hooks.isEvent === "function" && hooks.isEvent("context.injected") ? 1 : 0,
+      declared: row ? 1 : 0,
+      fields: row ? [...(row.fields || [])].sort() : [],
+      moments: row && row.values ? [...(row.values.moment || [])].sort() : [],
+    };
+  },
+
   // (transcription) G-119 — THE DURABLE COMPACTION ROW. Records real `compaction.after` events through
   // `ledger.record` and reads them back through `ledger.rows`, both the production doors, against the
   // scratch ROOT pinned at module load. It COUNTS AND HANDS BACK; it decides nothing about whether the

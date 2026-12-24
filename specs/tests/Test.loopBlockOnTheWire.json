@@ -1,0 +1,224 @@
+[
+  {
+    "title": "`c-a-window-can-read-the-standing-loop-context-from-autobot` — G-120 — THE BLOCK SURVIVES AS ITS OWN ELEMENT, AND THE SHELF'S PROBE CANNOT SEE IT: a reminder-only loop block goes through the production sendContent byte-identical, while the prefix test one line above the emit finds nothing — which is the regression a startsWith implementation would have shipped",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "loopBlockOnTheWire"
+    },
+    "Main": [
+      {
+        "title": "(the subject) compose a real prompt through sendContent with a loop block that opens <run-objective — the one of the four parts that does not open <loop-context>",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "loopBlockOnTheWire"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "what is the state of the arc",
+              "loopBlock": "<run-objective source=\"skill:context-retrieval\" progress=\"1/3\">\nYou are on: the step\n</run-objective>"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.blocks",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.verbatim",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.shelfProbe",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.opensWith",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "<run-objective"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.heads",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-a-window-can-read-the-standing-loop-context-from-autobot` — G-120 — AND THE EMIT CANNOT ANNOUNCE A BLOCK THAT WAS NOT SENT: the same block on a turn carrying no text produces no content at all, so finding it in what was sent is the only honest place to read it from",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "loopBlockOnTheWire"
+    },
+    "Main": [
+      {
+        "title": "(the subject) the same loop block, an empty prompt — sendContent refuses to send an empty text block, so nothing goes out and there is nothing to announce",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "loopBlockOnTheWire"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "",
+              "loopBlock": "<run-objective source=\"skill:context-retrieval\" progress=\"1/3\">\nYou are on: the step\n</run-objective>"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.blocks",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.verbatim",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.heads",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-a-window-can-read-the-standing-loop-context-from-autobot` — G-120 — THE MOMENT IS NAMEABLE BY A HOOK: context.injected was emitted since RFC-013 and declared by nobody, so hooks.isEvent refused it at the writing door — it now carries all three layers and the vocabulary is read off the module rather than restated here",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "injectionEventDeclared"
+    },
+    "Main": [
+      {
+        "title": "(the subject) ask hooks itself whether the event exists and which moments it declares",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "injectionEventDeclared"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.hookable",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.declared",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.moments",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.moments[1]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "loop-context"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.fields",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 4
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

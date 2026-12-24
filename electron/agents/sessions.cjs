@@ -4135,6 +4135,28 @@ function send(key, text, images = []) {
   if (!content.length) return;
   const turnInj = content.find((b) => b.text && b.text.startsWith('<injected-context moment="every-turn"'));
   if (turnInj) emit(s, { kind: "context.injected", moment: "every-turn", chars: turnInj.text.length, text: turnInj.text });
+  // G-120 — THE LOOP BLOCK IS ANNOUNCED TOO, and the line above is the twin it never had. The
+  // every-turn SHELF has been on the live stream, in `s.events`, in `history()` and through
+  // `onEvent` for as long as it has existed; the composed loop-context block sat one element away
+  // in the same array and reached nothing, so a surface rendering what an agent is actually running
+  // on (SystemView's RFC-097) was reduced to reading the CLI's own transcript for characters this
+  // process was holding.
+  //
+  // FOUND BY IDENTITY, NOT BY A PREFIX, and the reason is a case I got wrong once before writing
+  // this down. `current()` joins FOUR parts — domain, skill notes, held concepts, objective
+  // reminder — and three of them do open `<loop-context`. The fourth does not: `objectiveReminder`
+  // emits `<run-objective …>` and sits LAST in the join, so on a turn where a run reminds and
+  // nothing else contributes, the composed block opens `<run-objective` and a startsWith probe
+  // modelled on the shelf's line above finds nothing at all. `=== loopBlock` cannot misidentify
+  // whatever the parts happen to be, and it is true to what was SENT rather than to what was
+  // composed: the block only enters `content` on a turn that carries text.
+  //
+  // A MOMENT OF ITS OWN, because the gap's filer corrected exactly this mistake in the other
+  // direction — reading a NAME MATCH as an IDENTITY MATCH between these two layers. Both stand every
+  // turn and they are not the same context, so `every-turn` here would have made them
+  // indistinguishable to the one reader who needs them apart.
+  const loopInj = loopBlock && content.find((b) => b.text === loopBlock);
+  if (loopInj) emit(s, { kind: "context.injected", moment: "loop-context", chars: loopInj.text.length, text: loopInj.text });
   s.input.push({
     type: "user",
     message: { role: "user", content },

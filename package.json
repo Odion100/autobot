@@ -113,7 +113,8 @@
     "smoke:sign-in": "node --test tests/sign-in.js",
     "smoke:dictation": "node --test tests/dictation.js",
     "smoke:geometry": "node tests/geometry.js",
-    "smoke:held": "node tests/loop-context-concepts.js"
+    "smoke:held": "node tests/loop-context-concepts.js",
+    "smoke:loop-context-announced": "node tests/loop-context-announced.js"
   },
   "repository": {
     "type": "git",
