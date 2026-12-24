@@ -120,15 +120,18 @@ only itself.
 wholesale, never merged — a concept dropped from a stanza leaves the store, or it becomes the orphan
 the comment above warns about, wearing a concept's authority.
 
-<claim id="c-publishing-a-stanza-registers-its-concepts" owner="autobot" reviewers="systemview-test">When an author indexes a document carrying a stanza, its concepts are in the store afterwards, and there is no second step they could have forgotten because no separate registration door exists</claim>
+<claim id="c-publishing-a-stanza-registers-its-concepts" owner="autobot" reviewers="systemview-test">When an author indexes a document carrying a stanza, its concepts are in the store afterwards, with no second step taken</claim>
+<claim id="c-no-separate-registration-door" owner="autobot">While an agent reads the context module's exports and the list of context tools it is offered, it finds no verb that registers a concept on its own — so there is no step anybody could forget</claim>
 <claim id="c-re-indexing-costs-only-what-changed" owner="autobot">When an author re-indexes after changing one document's stanza, only that document is re-cut and re-extracted; a corpus nothing changed in costs nothing at all</claim>
 
 **Do these claims add up to the intent?** The intent is that publishing a concept is the same act as
 publishing the document defining it — no second step to forget.
-`c-publishing-a-stanza-registers-its-concepts` carries both halves on purpose: that indexing writes
-the concepts, and that there is no other door. They are one guarantee asked twice, and separating
-them would let a build satisfy the first while quietly adding a `conceptRegister` verb that
-`O-stanza-practice`'s authors would then be expected to remember.
+`c-publishing-a-stanza-registers-its-concepts` is the behaviour; `c-no-separate-registration-door` is
+the guard beside it, and they are **separate** because only the first is behaviour at all — the second
+is an absence, and an absence needs a denominator or no finite check pays it. It names two surfaces:
+the context module's exports and the list of context tools an agent is offered. Bounded that way it
+is assertable; written as *"no separate door exists"* it would have been unfalsifiable in the same way
+a universal negative was on RFC-091.
 
 `c-re-indexing-costs-only-what-changed` protects the property that makes the whole thing affordable.
 It names both the nothing-changed case and the one-file-changed case because the plausible wrong
@@ -158,7 +161,7 @@ finding**, because silently dropping an edge destroys the evidence that somethin
 
 <claim id="c-nothing-answers-from-a-retired-home" owner="autobot" reviewers="systemview-test">When a document leaves the registry, nobody searching reaches the concepts it declared afterwards</claim>
 <claim id="c-a-dropped-concept-stops-answering" owner="autobot">When an author drops a concept from a document's stanza and re-indexes, that concept stops answering too</claim>
-<claim id="c-an-orphaned-edge-is-reported-not-deleted" owner="autobot">When a concept's home retires while another concept still points at it, the agent running the checker is told about that edge rather than finding it quietly removed</claim>
+<claim id="c-an-orphaned-edge-survives-and-is-reported" owner="autobot">When a concept's home retires while another concept still points at it, an agent reading that concept afterwards still finds the edge there — and the checker names it</claim>
 
 **Do these claims add up to the intent?** The intent is that nothing answers from a home that no
 longer exists, and the three claims cover the three ways a home can go: the document retires, the
@@ -171,9 +174,12 @@ survives the merge). That is the measured failure this section exists for — a 
 vector entry outranking the fresh chapter 0.84 to 0.77 — and it is the merge-shaped build that
 reproduces it.
 
-`c-an-orphaned-edge-is-reported-not-deleted` is deliberately the opposite shape from the other two:
-everywhere else a dead reference is removed, and here it must survive as a finding, because deleting
-the edge destroys the evidence that anything ever pointed there.
+`c-an-orphaned-edge-survives-and-is-reported` is deliberately the opposite shape from the other two:
+everywhere else a dead reference is removed, and here it must survive, because deleting the edge
+destroys the evidence that anything ever pointed there. **The survival leads the sentence on purpose.**
+Written as *"the checker tells you about it rather than finding it quietly removed"* the telling came
+first and the survival was the clause a reader skips — and a checker that reported an edge it had also
+deleted would have satisfied that wording completely.
 
 ### Pointers survive prose edits, and the checker proves reach
 
@@ -224,23 +230,28 @@ rather than papers over: a `docs=` can resolve perfectly to prose two majors out
 owns the outer ring only. The inner ring is `O-geometry-instrument`'s and `doc-maintenance`'s, and a
 checker that reported on truth would be the wrong instrument claiming the right finding.
 
-<claim id="c-the-checker-names-every-unresolvable-address" owner="autobot">When an agent runs the pointer checker over a corpus, every address that leads nowhere is named — and a corpus with nothing wrong comes back empty rather than erroring</claim>
-<claim id="c-the-checker-reports-what-resolves-but-is-wrong" owner="autobot" reviewers="systemlynx">When an agent runs the checker, a heading named twice in its file and a heading that is really code-fence content are both reported, even though each of them resolves</claim>
+<claim id="c-the-checker-names-every-unresolvable-address" owner="autobot">When an agent runs the pointer checker over a corpus, every address that leads nowhere is named — none of the failure kinds goes unreported</claim>
+<claim id="c-a-clean-corpus-comes-back-empty" owner="autobot" reviewers="systemview-test">When an agent runs the checker over a corpus with nothing wrong, it gets an empty result rather than an error — so a caller cannot read a crash as nothing to report</claim>
+<claim id="c-a-duplicated-heading-is-reported" owner="autobot" reviewers="systemlynx">When an agent runs the checker over a file naming the same heading twice, that address is reported even though it resolves — because the reader cannot see which of the two sections they were handed</claim>
+<claim id="c-fence-content-is-not-a-heading" owner="autobot" reviewers="systemlynx">When an agent runs the checker over an address naming a line that only looks like a heading because it sits inside a code fence, that address is reported rather than called clean</claim>
 <claim id="c-editing-prose-leaves-the-pointer-resolving" owner="autobot">When an author edits the prose under a heading somebody's pointer names, that pointer still resolves afterwards</claim>
 
 **Do these claims add up to the intent?** The intent is that an address leading nowhere is found by
 something that runs rather than by the reader who followed it.
 
-`c-the-checker-names-every-unresolvable-address` carries the clean-corpus case in the same sentence
-because an empty result and a crash must not look alike to the maintenance pass that consumes this —
-a checker that throws on a clean corpus reads as "nothing to report" to a caller that only checks for
-output.
+`c-the-checker-names-every-unresolvable-address` is detection completeness; `c-a-clean-corpus-comes-back-empty`
+is a promise to the CONSUMER and not about pointers at all. They were one sentence and should not have
+been: a red on the first means a failure class goes unreported, a red on the second means the script
+throws on a clean corpus, and nothing connects those. The second is the more valuable half, because
+conflating an empty result with a crash is precisely how a false clean propagates to the pass that
+trusts it.
 
-`c-the-checker-reports-what-resolves-but-is-wrong` is the one worth the reviewer badge. Both of its
-cases RESOLVE, so every other instrument in the system calls them clean, and a checker built on the
-resolver rather than on the cutter reports CLEAN for the second — the false clean that G-107 records.
-It is written with both cases in one sentence because they are one property: the checker reports
-ambiguity, not merely failure.
+`c-a-duplicated-heading-is-reported` and `c-fence-content-is-not-a-heading` are the two that RESOLVE
+and are reported anyway — adjacent here because that theme is real, and **separate claims because the
+mechanisms are unrelated**. The duplicate case is `findIndex` taking the first match with nothing
+counting occurrences. The fence case is the checker having asked the resolver instead of the cutter —
+this document's own design sentence, and the false clean G-107 records. A red on either says nothing
+about the other.
 
 `c-editing-prose-leaves-the-pointer-resolving` is the promise that makes heading addresses usable at
 all; without it every improvement to a document's prose is a risk to everything pointing into it.
@@ -268,17 +279,36 @@ whose call crosses a wire. It proves the two properties that matter here at once
 to the span and not to proximity, and that two concepts in one file are delivered as two spans rather
 than as one region spanning six hundred lines between them.
 
-<claim id="c-an-unstanzad-document-is-never-refused" owner="autobot">When an author indexes a corpus whose documents carry no stanza, every one of them is indexed and the cuts are identical to what they were before</claim>
+<claim id="c-unstanzad-cuts-are-identical" owner="autobot">When an author indexes a corpus whose documents carry no stanza, every cut comes out exactly where it came out before — same heading paths, same sizes, same count</claim>
+<claim id="c-no-document-is-refused-for-lacking-a-stanza" owner="autobot">While an author indexes any corpus, no document is ever refused or skipped for carrying no stanza</claim>
 
 **Do these claims add up to the intent?** The intent is that no pipeline ever refuses a document for
-lacking a stanza, and that the world converges anyway. The claim buys the first half and the
-no-regression half in one look — `plan()` reports every cut with its heading path and size without
-embedding anything, so identical-before-and-after is readable in one command.
+lacking a stanza, and that the world converges anyway.
+
+`c-unstanzad-cuts-are-identical` is the real claim and `plan()` pays it directly — every cut with its
+heading path and size, no embedding, so identical-before-and-after is readable in one command.
+`c-no-document-is-refused-for-lacking-a-stanza` is **visibly a guard rather than a behaviour**, and it
+is split out so it reads as one: nothing today refuses an unstanza'd document, so it can only break if
+somebody adds a refusal. Merged into the sentence above, a nearly-unfalsifiable half would have been
+carrying the same weight as the half that does the work.
 
 The convergence half is deliberately unclaimed, and this is the remainder worth naming: new documents
 being born stanza'd belongs to `O-stanza-practice`, and old ones converging by touch is the cleanup
 campaign's. Nothing here can promise a quality gradient; what it can promise is that the gradient is
 never enforced by a refusal.
+
+### The door these claims are checked through
+
+**This plan's door is NOT RFC-091's.** That facilitator is `Concepts`, and its surface is concept
+lookups — id, scope, ref, question, converging. Nothing in it indexes, cuts, or checks a pointer.
+These claims are about `plan()`, the index pass's incremental scope, `replaceFrom` on retire, and a
+checker that is a script with no namespace at all — so without a wrap of their own they are answerable
+only by a command somebody runs, and the resemblance to 091's door is exactly what would hide that.
+
+So a second thin namespace, `Corpus`, carrying `plan`, `index`, `retire` and `check` as pass-throughs.
+Same rule as 091's: **it exists for the claims, not for the feature** — nothing in the cutter or the
+checker needs it, every decision stays in `docs.cjs` and `pointers.cjs`, and a later reader should not
+mistake it for surface area nobody asked for.
 
 ### Files
 
@@ -287,13 +317,16 @@ never enforced by a refusal.
 | `electron/agents/docs.cjs` | stanza-aware `chunkMarkdown`, the concept write in the same pass, `replaceFrom` on retire |
 | `electron/agents/concepts.cjs` | `replaceFrom(source, concepts)`, span-ordered delivery (RFC-091) |
 | `electron/agents/pointers.cjs` | new — the checker |
+| `electron/apps/shellService.cjs` | a `Corpus` namespace — `plan`, `index`, `retire`, `check` — the namespace these claims address |
 | `tests/chunk-by-concept.js` | the regression suite and the planted breakages |
 
 ## Slices, in order
 
-1. **The pointer checker** — first, and it needs nothing from this RFC. It runs against the planning
-   artifacts' existing `docs=` values today, so the outer ring is measurable before a single cut
-   moves, and slice 3 has an instrument pointed at it from the start.
+1. **The pointer checker, with its namespace** — first, and it needs nothing else from this RFC. It
+   runs against the planning artifacts' existing `docs=` values today, so the outer ring is
+   measurable before a single cut moves, and slice 3 has an instrument pointed at it from the start.
+   The `Corpus` wrap lands here for the same reason 091's did: every claim in this document addresses
+   it, and a contract whose door arrives last is one nothing can discharge until last.
 2. **Indexing-as-registering, with cuts unchanged** — the stanza is parsed and its concepts land in
    the store; chunking still cuts by heading. Publishing works before delivery changes, and the
    regression suite proving nothing moved is trivially true at this point.
@@ -341,7 +374,7 @@ artifacts first and the grammar second.
 
 ## Claims
 
-**Eleven, placed beneath the sections they check.** The walk, section by section — a section with
+**Fifteen, placed beneath the sections they check.** The walk, section by section — a section with
 nothing to check is a stated answer here, not a silence:
 
 | section | claims | |
@@ -349,21 +382,25 @@ nothing to check is a stated answer here, not a silence:
 | The objective | — | the aim; nothing to check |
 | The problem, as what it costs now | — | measured cost; nothing to check |
 | Cuts align to spans | 2 | `c-a-concept-delivers-its-whole-span` · `c-removing-the-stanza-reverts-the-cuts` |
-| Indexing IS registering | 2 | `c-publishing-a-stanza-registers-its-concepts` · `c-re-indexing-costs-only-what-changed` |
-| Retiring is de-registering | 3 | `c-nothing-answers-from-a-retired-home` · `c-a-dropped-concept-stops-answering` · `c-an-orphaned-edge-is-reported-not-deleted` |
-| Pointers survive prose edits, and the checker | 3 | `c-the-checker-names-every-unresolvable-address` · `c-the-checker-reports-what-resolves-but-is-wrong` · `c-editing-prose-leaves-the-pointer-resolving` |
-| No document is ever refused | 1 | `c-an-unstanzad-document-is-never-refused` |
+| Indexing IS registering | 3 | `c-publishing-a-stanza-registers-its-concepts` · `c-no-separate-registration-door` · `c-re-indexing-costs-only-what-changed` |
+| Retiring is de-registering | 3 | `c-nothing-answers-from-a-retired-home` · `c-a-dropped-concept-stops-answering` · `c-an-orphaned-edge-survives-and-is-reported` |
+| Pointers survive prose edits, and the checker | 5 | `c-the-checker-names-every-unresolvable-address` · `c-a-clean-corpus-comes-back-empty` · `c-a-duplicated-heading-is-reported` · `c-fence-content-is-not-a-heading` · `c-editing-prose-leaves-the-pointer-resolving` |
+| No document is ever refused | 2 | `c-unstanzad-cuts-are-identical` · `c-no-document-is-refused-for-lacking-a-stanza` |
+| The door these claims are checked through | — | the `Corpus` namespace every claim above addresses; claimed through them |
 | Files | — | a table of paths |
 | Slices, in order | — | landing order; the planted breakages it names belong to the checker claims above |
 | What this does NOT add | — | non-goals, by definition unclaimed |
 
-**Five of the eleven deliberately carry two assertions in one sentence**, and each merge is a single
-guarantee asked twice rather than two defects sharing a line: publishing-registers with
-no-other-door; nothing-changed with only-what-changed; names-what-leads-nowhere with
-empty-on-clean; the duplicate heading with the fence heading; never-refused with identical-cuts. The
-test applied to each was whether a red would be ambiguous between unrelated defects — the test that
-split RFC-091's alias claim — and the merges that survived it are the ones where both halves fail
-under the same build.
+**Four sentences that carried two assertions each have been split, and one merge survived.** I wrote
+five and claimed each was a single guarantee asked twice; a blind pass applying the same test
+disagreed on four of them, and was right every time — publishing-registers hid an absence claim with
+no denominator, names-what-leads-nowhere hid a promise to the consumer, the duplicate and fence
+headings share a theme and no mechanism, and never-refused hid a nearly-unfalsifiable guard behind
+the half that does the work.
+
+**`c-re-indexing-costs-only-what-changed` stayed merged**, because both its halves fail under the same
+build: the hash comparison being wrong. That is the test passing rather than the merge being lucky,
+and it is the difference between the five I asserted and the one that held.
 
 **The kinds are not declared by the author.** The statements went out bare to a blind pass, because
 every step down from contractual exempts the author from writing a spec and that makes it the one
