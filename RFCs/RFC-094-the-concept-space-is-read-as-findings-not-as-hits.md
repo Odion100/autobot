@@ -345,7 +345,7 @@ rather than left bare, because a bare claim renders `contractual?` — the quest
 chose. It also declined to classify a ninth statement at any tier at all, since as written it promised
 agent behaviour; that one became the wiring claim above.
 
-<approval ask="Is this the complete list of claims for RFC-094?">
+<approval ask="Is this the complete list of claims for RFC-094?" verdict="approved">
 Pressing this approves the set of claims as the contract — as agreed now, editable later in the open
 when the design moves. A behaviour missing from it is one we agreed not to check, so read for what
 is NOT here.

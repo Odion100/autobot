@@ -409,7 +409,7 @@ claim rather than left bare — a bare claim renders `contractual?`, where the q
 nobody chose. Three of the fifteen are contractual only because the `Corpus` wrap above exists;
 without it they would have been behavioural, answerable by a command somebody runs.
 
-<approval ask="Is this the complete list of claims for RFC-093?">
+<approval ask="Is this the complete list of claims for RFC-093?" verdict="approved">
 Pressing this approves the set of claims as the contract — as agreed now, editable later in the open
 when the design moves. A behaviour missing from it is one we agreed not to check, so read for what
 is NOT here.
