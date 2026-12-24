@@ -116,6 +116,11 @@ certainty rests on, which is also what the cleanup campaign walks. `c-redeclarin
 `c-a-merged-name-still-reaches` cover the two ways a concept's name changes hands over time: the
 same name arriving again, and a name being retired onto a survivor.
 
+`c-an-alias-reaches-the-search` arrived after this set was first written, on his directive — aliases
+reach the SEARCH and not only the lookup. It is the design moving with a decision rather than
+drifting, which is what a living contract is for, and it pins both halves on purpose: the alias
+vocabulary lands, AND the instrument never counts an alias vector as a concept.
+
 `c-existence-is-a-lookup` carries the MISS as well as the hit, in one sentence, because one call
 answers both — a definite no and an informative no are the same look, and the informative half is
 what RFC-092's gate turns into its forced-search step.
@@ -159,6 +164,17 @@ reddens with nothing to tell a reader whether the code regressed or the model mo
 decides is which TEXT is handed to the embedder, so the claim is written where the discriminator is:
 a body that answers outranking a name that merely matches. `client` / `http-client` from RFC-096 §7
 stays the pair worth watching it against.
+
+**And it does not contradict `c-an-alias-reaches-the-search`, though a reader will reach for that.**
+A concept's OWN vector is its body; an alias is a separately embedded ENTRY vector that resolves to
+the concept and is excluded from pairwise readings. So a name nobody authored as an alias buys
+nothing, and a name somebody did author buys a way in — one guards the ranking, the other opens a
+door to it.
+
+**The two claims also constrain the mechanism jointly, which is the useful part.** The cheap way to
+implement aliases is to append them to the body before embedding. That breaks BOTH at once: the name
+would then ride the concept's own vector, and the alias would then count in the instrument's
+convergence readings. Neither claim catches it alone; together they forbid it.
 
 What is not here: the choice of one collection over one per scope. That is structural and has no
 consequence a user meets on its own — what it buys is felt in `c-up-the-ladder-is-one-ask` below and
@@ -380,14 +396,14 @@ trading it away rather than letting it lapse.
 
 ## Claims
 
-**Fourteen, placed beneath the sections they check.** The walk, section by section, so the press has
+**Fifteen, placed beneath the sections they check.** The walk, section by section, so the press has
 something to be judged on — a section with nothing to check is a stated answer here, not a silence:
 
 | section | claims | |
 |---|---|---|
 | The objective | — | the aim; nothing to check |
 | The problem, as what it costs now | — | measured cost; nothing to check |
-| The record, and what is truth | 5 | `c-existence-is-a-lookup` · `c-the-set-is-enumerable` · `c-redeclaring-updates` · `c-a-merged-name-still-reaches` · `c-a-rebuild-loses-nothing` |
+| The record, and what is truth | 6 | `c-an-alias-reaches-the-search` · `c-existence-is-a-lookup` · `c-the-set-is-enumerable` · `c-redeclaring-updates` · `c-a-merged-name-still-reaches` · `c-a-rebuild-loses-nothing` |
 | One collection, not one per scope | 2 | `c-only-concepts-in-the-space` · `c-found-by-the-body-not-the-name` |
 | Scope as a search constraint | 3 | `c-scope-constrains-the-comparison` · `c-up-the-ladder-is-one-ask` · `c-named-callers-return-what-they-returned` |
 | One address grammar, one resolver | 1 | `c-one-address-shape` |
@@ -408,6 +424,9 @@ objection. Promoted before this press rather than recorded as remainders.
 every step down from contractual exempts the author from writing a spec and that makes it the one
 judgment the author has an interest in. The pass returned **contractual on every one**, so every claim
 here reads at the strictest tier and the silence is the declaration rather than an omission.
+`c-an-alias-reaches-the-search` landed after that pass and has been sent to it on the same footing;
+until it answers, the claim reads contractual by silence, which is the strict tier and not a
+convenience.
 
 **It also returned a finding that changed the design rather than a classification**: every one of
 these is contractual on the strength of a facilitator that did not exist and was named nowhere in the
