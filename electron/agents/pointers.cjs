@@ -244,8 +244,12 @@ const RUNG = (scope) => (scope === "system" ? 0 : String(scope).startsWith("proj
 function checkConceptRef(ref, fromScope, liveSources) {
   const target = concepts.resolveRef(ref, fromScope);
   if (!target) return { kind: "malformed", detail: `"${ref}" is not a concept address` };
-  const found = concepts.lookup ? concepts.lookup(target.id, target.scope) : null;
-  const row = found && (found.concept || found.row || (found.id ? found : null));
+  // ONE OBJECT, NOT TWO POSITIONAL ARGUMENTS — `lookup({ id, scope })`. Called positionally it got
+  // `scope: undefined`, failed its own scope guard, and returned `{found:false}` for every concept
+  // in the store: 44 false `target-missing` findings on a corpus whose concepts were all present,
+  // reported by me as a true count before I read the signature.
+  const found = concepts.lookup({ id: target.id, scope: target.scope });
+  const row = found && found.found ? found.concept : null;
   if (!row)
     return {
       kind: "target-missing",
