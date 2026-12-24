@@ -186,6 +186,42 @@ function projectRootOf(pc) {
   }
 }
 
+// G-107 — THE RESOLVER AND THE CHUNKER MUST AGREE ABOUT WHAT A HEADING IS, and they did not.
+// `docs.cjs` is fence-aware and says so in its own rules — "a code fence is never split, and a
+// heading inside one is text, not a heading" — while this file's section resolver tested
+// `/^#{1,6}\s/` against every line, so any hashed line inside a ``` block resolved as a section and a
+// pointer could address text that was never one. Two notions of a heading in one system is the
+// defect; the asymmetry is only where it showed. Same FENCE and HEADING rules as the chunker,
+// deliberately duplicated rather than imported because the two modules do not otherwise depend on
+// each other — if one changes, a grep for this comment finds the other.
+const FENCE_RE = /^\s*(```|~~~)/;
+const HEADING_RE = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
+
+/** The heading depth of every line, 0 where the line is not a heading — fence content included. */
+function headingDepths(lines) {
+  const out = new Array(lines.length).fill(0);
+  let fence = null;
+  for (let i = 0; i < lines.length; i++) {
+    const f = FENCE_RE.exec(lines[i]);
+    if (f) {
+      // Only the SAME marker closes, so a ``` inside a ~~~ block stays text.
+      if (!fence) fence = f[1];
+      else if (lines[i].trim().startsWith(fence)) fence = null;
+      continue;
+    }
+    if (fence) continue;
+    const h = HEADING_RE.exec(lines[i]);
+    if (h) out[i] = h[1].length;
+  }
+  return out;
+}
+
+/** A heading line's title, by the chunker's rule — which also strips a closed ATX heading's tail. */
+const headingTitle = (line) => {
+  const h = HEADING_RE.exec(String(line));
+  return h ? h[2].trim() : null;
+};
+
 function resolveWhat(what, allowedScopes) {
   const nm = /^note:(.+)@([a-zA-Z0-9._:-]+)$/.exec(String(what || ""));
   if (nm) {
@@ -256,13 +292,13 @@ function resolveWhat(what, allowedScopes) {
     try { raw = fs.readFileSync(path.join(c.root, source), "utf8"); } catch { return null; }
     // the heading's own section: from its line to the next heading of equal-or-higher depth.
     const lines = raw.split("\n");
-    const hx = lines.findIndex((l) => /^#{1,6}\s/.test(l) && l.replace(/^#{1,6}\s+/, "").trim() === heading.trim());
+    const depths = headingDepths(lines);
+    const hx = lines.findIndex((l, i) => depths[i] > 0 && headingTitle(l) === heading.trim());
     if (hx < 0) return null; // re-chunked away — the caller deletes the subscription, loudly
-    const depth = (lines[hx].match(/^#+/) || ["#"])[0].length;
+    const depth = depths[hx];
     let ex = lines.length;
     for (let i = hx + 1; i < lines.length; i++) {
-      const m2 = lines[i].match(/^(#{1,6})\s/);
-      if (m2 && m2[1].length <= depth) { ex = i; break; }
+      if (depths[i] > 0 && depths[i] <= depth) { ex = i; break; }
     }
     return { title: `${source} › ${heading}`, body: lines.slice(hx + 1, ex).join("\n").trim() };
   }

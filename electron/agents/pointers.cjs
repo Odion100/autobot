@@ -25,8 +25,12 @@ const registry = require("../markdown/registry.cjs");
 // RESOLVER. Importing docs.cjs's constant would be better still; it is not exported, and widening
 // that export is a change RFC-093 did not decide. If it is ever exported, this goes.
 const CUTTER_HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
-// The resolver's rule, as `context.cjs:231` has it: any line that looks like a heading, leading
-// hashes stripped and trimmed — fence-blind, and blind to a CLOSING run of hashes.
+// The resolver's rule. G-107 CLOSED 2026-12-24: it used to be fence-blind and blind to a closing run
+// of hashes, and this checker carried rows reporting exactly that divergence. `context.cjs` now uses
+// the cutter's own FENCE and HEADING rules, so the two views below coincide — which means
+// `heading-is-fence-content`, `heading-closing-hash` and `resolver-blind` are now DORMANT GUARDS
+// rather than live reports. They are kept deliberately: they are what fires if anybody changes one
+// module's notion of a heading and not the other's, which is the drift the gap was about.
 const RESOLVER_HEADING = /^#{1,6}\s/;
 
 const FENCE = /^\s*(```|~~~)/;
@@ -97,18 +101,24 @@ function scopeOfDocument(raw) {
 /** Both views of every heading in a file, computed once. */
 function headingsOf(raw) {
   const out = [];
-  let fence = false;
+  let fence = null;
   const lines = String(raw).split("\n");
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (FENCE.test(line)) {
-      fence = !fence;
+    const f = FENCE.exec(line);
+    if (f) {
+      // Only the SAME marker closes, so a ``` inside a ~~~ block stays text. This used to toggle on
+      // any fence line, which disagreed with the cutter about exactly the nesting case.
+      if (!fence) fence = f[1];
+      else if (line.trim().startsWith(fence)) fence = null;
       continue;
     }
-    const resolver = RESOLVER_HEADING.test(line) ? line.replace(/^#{1,6}\s+/, "").trim() : null;
     const m = CUTTER_HEADING.exec(line);
+    // G-107 CLOSED: the resolver is fence-aware now, so its view is computed the same way rather
+    // than from a second regex that modelled the old blindness.
+    const resolver = !fence && RESOLVER_HEADING.test(line) ? (m ? m[2].trim() : line.replace(/^#{1,6}\s+/, "").trim()) : null;
     const cutter = !fence && m ? m[2].trim() : null;
-    if (resolver !== null || cutter !== null) out.push({ line: i + 1, resolver, cutter, fence });
+    if (resolver !== null || cutter !== null) out.push({ line: i + 1, resolver, cutter, fence: !!fence });
   }
   return out;
 }

@@ -1,6 +1,6 @@
 # G-107 — a heading inside a code fence resolves as a heading, so a pointer can address text that was never a section
 
-<gap id="G-107" by="autobot" subscribe="autobot" arc="ARC-003-O-chunk-by-concept"/>
+<gap id="G-107" by="autobot" subscribe="autobot" arc="ARC-003-O-chunk-by-concept" accepted="2026-12-24" resolved="2026-12-24" told="autobot"/>
 
 Found designing `ARC-003-O-chunk-by-concept` (RFC-093), while answering how thorough the span
 algorithm is. The duplicate-heading edge is already ruled and rowed; this is a different one, in the
@@ -63,7 +63,7 @@ an agent's window as though it were a documentation section.
 One notion of "heading" across the system: the resolver skips fenced lines the way the chunker
 already does, so an address can only ever name something that is genuinely a section.
 
-<claim label="When an agent dials a heading address, it can only ever be handed a real section — a line that merely looks like a heading inside a code fence is not addressable, and the checker that walks those addresses agrees with the chunker about which lines are headings" id="c-one-notion-of-a-heading" kind="contractual" owner="autobot">
+<claim label="When an agent dials a heading address, it can only ever be handed a real section — a line that merely looks like a heading inside a code fence is not addressable, and the checker that walks those addresses agrees with the chunker about which lines are headings" id="c-one-notion-of-a-heading" kind="contractual" owner="autobot" state="met" by="autobot" at="1798135394725" note="MET, and the gap's own repro is the proof: the fenced shell comment at AGENTS.md:435 now answers null where it used to hand back the fence body as a section, and a real heading in the same file still resolves to 1977 characters. The fix is that context.cjs uses the CUTTER'S OWN FENCE and HEADING rules rather than a looser pair of its own, including the same-marker close so a backtick fence inside a tilde one stays text. THE SECOND HALF WAS NOT OPTIONAL AND IS THE LARGER PART: the pointer checker MODELLED the resolver as fence-blind, with three rows built to report the divergence (heading-is-fence-content, heading-closing-hash, resolver-blind). Leaving them would have made the checker lie — reporting 'it resolves and was never cut' about an address that no longer resolves. All three are now dormant guards asserted at ZERO, kept because they are what fires if the two notions ever come apart again. ONE PLANTED BREAKAGE BECAME A PLANTED PASS: the suite's twelfth address was a heading the cutter always saw and the resolver could not, and the resolver can see it now — 23 checks, and the neighbours hold (context 177, concepts 60, chunk-by-concept 75, geometry 18, context-gate 17, loop-context 11). WHAT IS NOT CLOSED: the 19 hashed lines inside fences found in the wider docs tree are still there and still harmless — none is named by a docs=, and now none could be addressed if it were." told="autobot">
 The absence today, as the measurement above: a fenced shell comment resolves and returns fence
 content as a section body, while the chunker's own rule says a heading inside a fence is text.
 </claim>

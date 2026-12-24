@@ -153,31 +153,42 @@ async function main() {
   const by = countBy(found);
 
   eq(by["file-missing"], 1, "a docs= naming a file the corpus does not hold is named: file-missing");
-  eq(by["heading-missing"], 1, "a resolving file with no such heading is named: heading-missing");
+  // G-107 CLOSED 2026-12-24 AND THIS NUMBER IS THE CLOSURE. It was 1 while the resolver was
+  // fence-blind; it is 3 because two addresses that used to RESOLVE now correctly resolve to
+  // nothing — the fenced line, and the one naming a closing run of hashes the cutter strips.
+  eq(by["heading-missing"], 3, "a file with no such heading is named: heading-missing — and a fenced line is now one of those");
   eq(by["malformed"], 1, "an address that is not an address at all is named: malformed");
   eq(by["corpus-unknown"], 1, "an address naming a corpus nobody declared is named: corpus-unknown");
   eq(by["target-missing"], 1, "an edge pointing at a concept nobody registered is named: target-missing");
   eq(by["home-retired"], 1, "an edge whose target's home is gone SURVIVES and is named: home-retired");
   eq(by["down-the-ladder"], 1, "a system document reaching down to a project concept is named: down-the-ladder");
   eq(by["from-unregistered"], 1, "a from= naming no registered document is named: from-unregistered");
-  eq(by["resolver-blind"], 1, "a heading the cutter sees and the resolver cannot is named: resolver-blind");
+  // THE THREE DIVERGENCE ROWS ARE NOW DORMANT GUARDS, and asserting ZERO is what says so. They
+  // reported the resolver and the cutter disagreeing about what a heading is; G-107's fix was to
+  // stop them disagreeing, so there is nothing left for them to report. They stay in the code
+  // because they are what fires if anybody changes one module's notion and not the other's — which
+  // is the drift the gap was actually about. A red here means the two have come apart again.
+  eq(by["resolver-blind"] || 0, 0, "the cutter and the resolver no longer disagree, so: no resolver-blind");
 
   // THE TWO THAT RESOLVE AND ARE REPORTED ANYWAY — the whole reason the checker is not just a
   // dead-link scan. Both hand back prose; what is wrong is WHICH prose.
   eq(by["heading-duplicated"], 1, "a heading named twice RESOLVES, to the first, and is reported: heading-duplicated");
   eq(
-    by["heading-is-fence-content"],
-    1,
-    "a heading inside a code fence RESOLVES, and was never cut, and is reported: heading-is-fence-content",
+    by["heading-is-fence-content"] || 0,
+    0,
+    "a heading inside a code fence NO LONGER RESOLVES, so it is not a resolves-and-must-not: no heading-is-fence-content",
   );
-  eq(by["heading-closing-hash"], 1, "and the closing-hash twin of it: heading-closing-hash");
+  eq(by["heading-closing-hash"] || 0, 0, "and the closing-hash twin is gone the same way: no heading-closing-hash");
 
   // EVERY planted address, and nothing else. The count is the claim — a checker that finds ten of
-  // twelve reads exactly like one that finds twelve.
+  // eleven reads exactly like one that finds eleven. IT WAS TWELVE UNTIL G-107 CLOSED: the fixture
+  // named `resolver-cannot-see-it` addresses a heading the cutter always saw and the resolver could
+  // not, and the resolver can see it now, so that address is no longer broken. One planted
+  // breakage became a planted PASS, which is the fix rather than a loss of coverage.
   eq(
     kindsOf(found).length,
-    12,
-    "twelve planted breakages, twelve findings — no address led nowhere quietly",
+    11,
+    "eleven planted breakages still standing, eleven findings — no address led nowhere quietly",
   );
   ok(
     found.findings.every((f) => f.from && f.line > 0 && (f.address || f.kind === "from-unregistered")),
@@ -186,8 +197,8 @@ async function main() {
   const kinds = new Set(kindsOf(found));
   eq(
     pointers.KINDS.filter((k) => !kinds.has(k)).sort(),
-    ["from-wrong-project"],
-    "every kind the checker declares is exercised here except the one a fixture may not plant",
+    ["from-wrong-project", "heading-closing-hash", "heading-is-fence-content", "resolver-blind"],
+    "every kind is exercised except the one a fixture may not plant and the three G-107 made dormant",
   );
 
   // ---- and the clean half again, after a repair ----------------------------------------------
