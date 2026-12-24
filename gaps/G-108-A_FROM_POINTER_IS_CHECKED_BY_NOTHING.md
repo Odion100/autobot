@@ -51,3 +51,36 @@ is checked by nothing and is filed here. Widening it when this closes is a one-w
 RFC-093's, so whose defect it is was never my judgment to make. It was also reached independently —
 a blind classification pass over RFC-096's claim statements, holding no conclusion of mine, found the
 same thing and said a gap was owed against RFC-093.
+
+## Built 2026-12-24 — and the repro does not reproduce, which is the more useful half
+
+**The row exists.** `electron/agents/pointers.cjs` resolves every live `from=` against the documents
+registry: `from-unregistered` when no document carries the id, `from-wrong-project` when the id is
+registered somewhere else. The project half is compared case-insensitively, because codes are written
+`buAPI` in the registry and `buapi` in prose and reporting that would be reporting a convention.
+
+Measured on the real tree: six distinct `from=` addresses in SystemLynx's ontology, **all six
+resolving**. The corpus was already clean on this axis — what changed is that the clean is now earned
+by a walk that looked, rather than reported by one that never entered the field.
+
+**THE REPRO IS STALE, AND WHAT IT POINTS AT IS WORSE THAN WHAT IT SAYS.** This gap offers
+`from="RFC-088"` as the shortest path to a false clean, on the grounds that RFC-088 was renumbered to
+RFC-096. Checked: **RFC-088 is a live, registered document** —
+`systemview-test RFCs/RFC-088-the-procedures-learn-the-concepts.md`, serving
+`ARC-003-O-retrieval-procedures`, approved, on disk. What was renumbered was systemlynx's own
+ontology PLAN, which had collided with that id; the id itself never left its original holder.
+
+So `from="RFC-088"` written by systemlynx, meaning their ontology plan, does not dangle. It
+**resolves, confidently, to somebody else's document** — which is precisely the defect systemlynx
+fixed in RFC-096 §7 three commits after filing this (`96203b6`: a pointer that resolves to a real
+document saying nothing about the subject is strictly worse than one that dangles). The same shape,
+in the same arc, reached from the provenance field instead of the docs field.
+
+**And no checker built on resolution can catch it.** `from="RFC-088"` is byte-identical whether it
+means the real RFC-088 or a renumbered plan that used to hold the id. Resolution is necessary and not
+sufficient — this document's own parent RFC says so about `docs=`, and it is equally true here. The
+row above closes the dangling half, which is the half a walk can answer. The resolves-to-the-wrong-
+document half is the inner ring and belongs to whoever is reading for truth, not to this script.
+
+Stated rather than quietly left out, because a gap whose repro has gone stale is one a future reader
+will try, see pass, and conclude the fix was never needed.
