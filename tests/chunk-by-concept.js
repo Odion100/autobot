@@ -83,6 +83,16 @@ const SPANNING = (pairs) =>
     .join("\n") +
   `\n</ontology>\n`;
 
+const SPANNING2 = (rows) =>
+  `# Spanning ontology\n\n<ontology scope="project:cbc" label="CBC">\n\n` +
+  rows
+    .map(
+      ({ id, heading, file }) =>
+        `<concept id="${id}" label="${id}" docs="corpus:${CORPUS}:${file}#${heading}">\n${prose(id)}\n</concept>\n`,
+    )
+    .join("\n") +
+  `\n</ontology>\n`;
+
 const chunksOf = (source) =>
   vectors
     .records(COLLECTION)
@@ -250,6 +260,37 @@ async function main() {
   ok(
     reverted.some((c) => c.path.endsWith("Deep")),
     "and the merged subsection is a chunk of its own again — the cuts reverted in the same pass that retired the span",
+  );
+
+  // ---- c-removing-the-stanza-reverts-the-cuts, the OTHER removal -----------------------------
+  // The document stays and its STANZA goes, which is a different event from the document vanishing —
+  // and it was the hole. stanzaOf answers {scope:null} for a document with no ontology block, so a
+  // write guarded on that answer retired nothing: the concepts stayed, their spans stayed live, the
+  // dependent file's span hash never moved, and the cuts never reverted.
+  write("api4.md", `# Top\n\n${prose("T1")}\n\n## Claimed\n\n${prose("C1")}\n\n### Within\n\n${prose("W1")}\n\n## Beyond\n\n${prose("B1")}\n`);
+  write("stanza4.md", SPANNING2([{ id: "claimer", heading: "Claimed", file: "api4.md" }]));
+  await docs.index(CORPUS);
+  const beforeStrip = chunksOf("api4.md");
+  ok(
+    beforeStrip.some((c) => c.concept === "concept:project:cbc:claimer"),
+    "with the stanza in place the claimed region carries its concept",
+  );
+  ok(!beforeStrip.some((c) => c.path.endsWith("Within")), "and the subsection is merged into it");
+
+  // The stanza removed, the file kept — prose where an ontology block used to be.
+  write("stanza4.md", `# Was an ontology\n\n${prose("NOW-PLAIN")}\n`);
+  const stripped = await docs.index(CORPUS);
+  ok(stripped.conceptsRetired >= 1, "removing a document's whole stanza retires the concepts it declared");
+  ok(
+    !concepts.read().some((r) => r.id === "claimer"),
+    "the concept leaves the store even though its document is still in the corpus",
+  );
+  eq(stripped.changedFiles >= 2, true, "and the dependent file is re-cut in the SAME pass, not left for a later one");
+  const afterStrip = chunksOf("api4.md");
+  ok(afterStrip.every((c) => !c.concept), "no chunk of the dependent file carries a concept any more");
+  ok(
+    afterStrip.some((c) => c.path.endsWith("Within")),
+    "and the merged subsection is a chunk of its own again — the cuts reverted to headings",
   );
 
   // ---- slice 3c: c-a-concept-delivers-its-whole-span ---------------------------------------

@@ -615,6 +615,11 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
   const conceptFailures = [];
   let changed = 0;
   let spanned = 0;
+  let retired = 0;
+  // Taken BEFORE phase 1 so "did this source declare anything last time" is answerable after the
+  // phase has started rewriting the store. Safe to snapshot: `replaceFrom` only ever touches rows
+  // homed to the source it was called for, so no other source's write can invalidate this question.
+  const declaredBefore = new Set(concepts.read().map((r) => r && r.home).filter(Boolean));
 
   // THREE PHASES, AND THE ORDER IS THE WHOLE POINT (RFC-093, `d-the-pass-registers-before-it-cuts`).
   // Cuts are derived from the concept store, and `docs=` is a corpus address — so the stanza that
@@ -653,6 +658,18 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
       const w = await concepts.replaceFrom(source, stanza.concepts);
       conceptsWritten += (w.wrote || []).length;
       if (w.indexed && !w.indexed.ok) conceptFailures.push({ source, why: w.indexed.why });
+    } else if (declaredBefore.has(source)) {
+      // THE WHOLE STANZA WAS REMOVED, which is not the same event as a concept being dropped FROM one
+      // and was the hole: `stanzaOf` answers `{scope:null}` for a document with no ontology block, so
+      // guarding the write on `stanza.scope` meant a de-stanza'd document retired nothing. Its
+      // concepts stayed in the store, which left their spans live, which left the dependent files'
+      // span hashes unchanged — so `c-removing-the-stanza-reverts-the-cuts` was false in all three
+      // places at once: the store, the hashes, and the cuts. Found by writing the proof for it.
+      //
+      // Only for a source that actually declared something, so an ordinary prose document does not
+      // pay a registry write on every edit.
+      const gone = await concepts.replaceFrom(source, []);
+      retired += gone.removed || 0;
     }
   }
 
@@ -668,7 +685,6 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
   // finding instead — which is why `c-an-orphaned-edge-survives-and-is-reported` is the opposite
   // shape from the two claims either side of it.
   let removed = 0;
-  let retired = 0;
   for (const [source, known] of before) {
     if (present.has(source)) continue;
     await vectors.replaceWhere(collection, { source }, []);
