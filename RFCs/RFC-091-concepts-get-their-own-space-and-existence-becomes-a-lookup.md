@@ -255,12 +255,18 @@ rows = rows.filter((r) => Object.entries(where).every(([key, val]) =>
 ```
 
 `{ scope: ["system", "project:systemlynx"] }` is then one pre-filtered comparison. A string value
-behaves exactly as before, so every existing caller — `docs.cjs:499`, `:523`, `:532`, the note
-search — is untouched by construction.
+behaves exactly as before, so every existing caller is untouched by construction.
+
+**And the denominator is smaller than it looks, which was measured rather than assumed.** Exactly two
+places in the tree pass a `where` to `search`: the corpus search (`docs.cjs:629`, `{ source }`) and
+the MCP tool search (`discovery.cjs:192`, `{ server }`). The note search (`context.cjs:784`) passes
+none at all, and `docs.cjs:499`, `:523` and `:532` — cited here in the first draft as callers — reach
+`replaceWhere`, whose own predicate this change does not touch. So the risk is two string-valued
+callers and one function that was never edited.
 
 <claim id="c-scope-constrains-the-comparison" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent narrows a concept search to one scope, the answers come back ranked against only that scope's concepts — an out-of-scope near-twin never appears and never displaces anything</claim>
 <claim id="c-up-the-ladder-is-one-ask" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent working inside a project asks the concept set a question, it gets that project's concepts and the system's in one ranked answer rather than two lists stitched together</claim>
-<claim id="c-named-callers-return-what-they-returned" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent runs the note search or a corpus search against a fixed set of notes and chunks, each returns exactly the results it returned before the list-form `where` landed</claim>
+<claim id="c-named-callers-return-what-they-returned" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent runs the note search, a corpus search or the tool search against a fixed set of records, each returns exactly the results it returned before the list-form `where` landed</claim>
 
 **Do these claims add up to the intent?** The intent is that narrowing changes what is COMPARED
 rather than what survives a comparison. `c-scope-constrains-the-comparison` states it from the
@@ -272,13 +278,31 @@ losing the property.
 standing under the riskiest decision in the plan: the approval block names the list-valued `where` as
 the piece most worth rejecting precisely because it moves a primitive every note and corpus search
 already runs through. The prose answers that objection "by construction" — a string value behaves
-exactly as before, so `docs.cjs:499`, `:523`, `:532` and the note search are untouched — and **a
-code-reading is the argument, not the evidence; replacing it is what a claim is for.**
+exactly as before — and **a code-reading is the argument, not the evidence; replacing it is what a
+claim is for.** The claim names the tool search as well as the note and corpus searches, because
+walking the tree for who actually passes a `where` found `discovery.cjs` and found that three of the
+four call sites first cited here were never on this code path at all.
 
 So it is bounded to a denominator rather than written as *"nothing changed"*: a universal negative
 over the whole system has no finite spec that pays it, and would read met on partial evidence in
 exactly the place a reader least wants false comfort. Named callers, a fixed fixture, byte-identical
 result sets.
+
+### Concepts are positional; corpora are carried — two audience mechanisms, deliberately
+
+A corpus's audience is an ASSIGNMENT — the `agents` field, `everyone` or named slots, chosen per
+corpus, and unscoped chunk search reads only what a session carries. Concept visibility is
+POSITIONAL — the scope ladder answers it from where the asker stands: an unscoped concept search
+reads `system`, the session's `project:`, and its own `agent:` slot, with nothing assigned and no
+carry list, exactly as the note store's scopes work today. Concepts do not piggyback on carriage,
+and carriage gains no concept-side twin.
+
+The two compose at one seam and the standing rule already answers it: a `docs=` pointer NAMES its
+corpus, and naming a corpus has always read it regardless of carriage — so a concept found by
+ladder delivers prose from a corpus the asker does not carry, because the address names it.
+Carriage keeps gating what it gates today: the unscoped chunk search, the fallback layer behind
+concepts. Same shape as the sibling ruling (RFC-085 `d-sibling-hop`): unasked, you see your ladder;
+asked by name — a scope-qualified concept, a named corpus — you reach anything.
 
 ### One address grammar, one resolver
 
