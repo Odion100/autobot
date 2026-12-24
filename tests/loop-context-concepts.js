@@ -155,6 +155,75 @@ async function main() {
   }
   ok(`no entry outgrows the ceiling — ${loop.HELD_BODY} body + ${loop.HELD_WHY} why, however long the body behind it runs`);
 
+  // ── THE EDGE OF THE CLIP: a cut sentence warns without informing ────────────────────────────
+  //
+  // Measured over the reference ontology by its own author 2026-12-24: 18 of 26 held entries
+  // clipped, ALL 18 mid-sentence, because the boundary was wherever the budget landed. `dispatcher`
+  // kept "the difference is silent when you get it wrong" and lost what the difference IS. The clip
+  // now takes the last sentence end inside the budget, with a FLOOR — because a body whose first
+  // sentence outruns the whole budget has no boundary to take, and the honest answer there is a
+  // fragment rather than almost nothing.
+  //
+  // THE TWO BODIES ARE PLANTED, not borrowed from somebody's real ontology. A fixture that pins
+  // another author's prose measures whether they rewrote it (tests/geometry.js learned that today,
+  // same afternoon), so these are built to sit either side of the floor on purpose.
+  const sentenceBody =
+    "A hold takes up an ADDRESS and never the words behind it. " +
+    "The record is id, scope, run, by and heldAt, which is why an entry tracks the store rather than photographing it. " +
+    "An edited concept arrives edited on the very next prompt, and one removed from the store says so instead of showing what stood when it was taken. " +
+    "This sentence is here to push the body past the ceiling so the clip has somewhere to land, and it runs on long enough to be sure of it.";
+  const runOnBody =
+    "This is one sentence with no terminal punctuation anywhere inside the budget at all, written deliberately so that the last sentence end the clip can find sits nowhere near the floor it has to clear, which is the case the measurement's own author raised as the reason a boundary clip is not simply better than a character clip, because a body whose first sentence outruns the whole budget would be reduced to almost nothing by a clip that insisted on a complete one, and the honest answer in that case is a fragment that reads as a fragment";
+  // ONE OF THEM CARRIES A LONG `why`, because the body is not the end of the entry — `conceptNotes`
+  // appends " Why: …" after it, so an assertion on the ENTRY's last characters is reading the WHY's
+  // clip and not the body's. I measured this wrong first and got 2-of-18 where the answer is 17; the
+  // segments are split here for the same reason the measurement had to split them.
+  // Sized on purpose: the first sentence runs past the why's own floor (0.6 of HELD_WHY) so a
+  // boundary is available above it, and the second pushes the whole thing over the budget. Written
+  // this way after the first attempt put its only boundary at 95 characters — under the floor — and
+  // the suite correctly reported a fragment. The fixture was wrong and the clip was right.
+  const longWhy =
+    "So an agent holding this address can tell the two verbs apart at the exact moment it reaches for one of them, which is the only moment the distinction is worth anything at all. " +
+    "Without it the wrong verb is chosen silently, and the failure mode of each is to look like it worked.";
+  for (const [id, body, why] of [["clip-sentence", sentenceBody, longWhy], ["clip-runon", runOnBody, ""]]) {
+    await concepts.save({ id, scope: "system", label: id, body, ...(why ? { why } : {}) });
+    concepts.hold({ id, scope: "system", run: RUN_B, by: PLACE });
+  }
+  const clipBlock = loop.conceptNotes([{ source: RUN_B }], { store: concepts, by: PLACE });
+  const entryFor = (id) => (clipBlock.split("\n").find((l) => l.startsWith(`- concept:system:${id} `)) || "").replace(/ \[held [^\]]*\]\s*$/, "");
+  const bodyOf = (entry) => entry.split(" Why: ")[0];
+  const whyOf = (entry) => (entry.includes(" Why: ") ? entry.split(" Why: ")[1] : "");
+  const sentenceEntry = bodyOf(entryFor("clip-sentence"));
+  const runOnEntry = bodyOf(entryFor("clip-runon"));
+  const sentenceWhy = whyOf(entryFor("clip-sentence"));
+
+  assert.ok(sentenceEntry, "the sentence-bodied concept is in the block at all");
+  assert.ok(/[.!?] …$/.test(sentenceEntry), `a clipped entry with sentences inside the budget must end on one — got ${JSON.stringify(sentenceEntry.slice(-70))}`);
+  ok(`a clipped entry ends on a COMPLETE SENTENCE rather than mid-word — …${sentenceEntry.slice(-52)}`);
+
+  assert.ok(runOnEntry, "the run-on concept is in the block at all");
+  assert.ok(runOnEntry.endsWith("…"), "a run-on body is still clipped");
+  assert.ok(!/[.!?] …$/.test(runOnEntry), `the floor did not hold — a body with no boundary near the ceiling was cut as though it had one: ${JSON.stringify(runOnEntry.slice(-70))}`);
+  ok("and a body whose first sentence outruns the budget falls to the FLOOR — an honest fragment, not almost nothing");
+
+  // THE MARK SURVIVES EITHER CUT, which is what makes the sentence clip safe: an entry ending in a
+  // full stop with nothing after it looks FINISHED, and that is the same lie one rung quieter.
+  for (const e of [sentenceEntry, runOnEntry]) {
+    assert.ok(e.endsWith("…"), `a clipped entry must say it was clipped — ${JSON.stringify(e.slice(-40))}`);
+    assert.ok(e.length <= loop.HELD_BODY + loop.HELD_WHY + 160, `the clip broke the ceiling to announce itself: ${e.length}`);
+  }
+  ok("both cuts carry the ellipsis and neither breaks the ceiling to announce itself");
+
+  // AND THE `why` IS CLIPPED THE SAME WAY, on its own smaller budget — which is what the split above
+  // exists to be able to see. A why cut mid-sentence is the same defect in the half of the entry that
+  // says why the concept is worth holding at all.
+  assert.ok(sentenceWhy, "the entry carries a Why at all — otherwise the split proves nothing");
+  assert.ok(sentenceWhy.endsWith("…"), `a long why is clipped — got ${JSON.stringify(sentenceWhy.slice(-50))}`);
+  assert.ok(/[.!?] …$/.test(sentenceWhy), `the why was cut mid-sentence — ${JSON.stringify(sentenceWhy.slice(-70))}`);
+  assert.ok(sentenceWhy.length <= loop.HELD_WHY, `the why ran to ${sentenceWhy.length} against HELD_WHY ${loop.HELD_WHY}`);
+  ok(`the why clips on its own ${loop.HELD_WHY}-char budget and ends on a sentence too — …${sentenceWhy.slice(-46)}`);
+  for (const id of ["clip-sentence", "clip-runon"]) concepts.drop({ id, scope: "system", run: RUN_B, by: PLACE });
+
   // ── c-the-overflow-names-the-ids-it-is-not-showing ──────────────────────────────────────────
   const extra = live.slice(1, loop.MAX_HELD + 3);
   for (const c of extra) concepts.hold({ id: c.id, scope: "system", run: RUN_A, by: PLACE });

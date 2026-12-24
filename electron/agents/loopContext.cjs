@@ -211,9 +211,46 @@ const HELD_BODY = 400;
 const HELD_WHY = 240;
 
 const squeeze = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+
+// CLIP AT A SENTENCE, NOT AT A CHARACTER. Measured over the reference ontology by its own author
+// 2026-12-24: 18 of 26 held entries clipped, and all 18 cut mid-sentence, because the boundary was
+// wherever the budget happened to land. The cost is not the lost words — it is that a cut sentence
+// WARNS WITHOUT INFORMING. `dispatcher` kept "the difference is silent when you get it wrong" and
+// lost what the difference IS, which spends a holder's attention on an alarm it does not answer;
+// `http-client` kept "The violation is bypassing the Cl" and lost the sentence separating a
+// legitimate custom transport from the violation. That is worse than a clean truncation, because it
+// reads as complete.
+//
+// AND A FLOOR, because the naive fix is worse in the case that author pre-refuted himself: a body
+// whose first sentence runs 450 characters has no boundary inside 400 at all, and taking the last
+// one before the limit would hand back almost nothing. Below the floor the character cut stands,
+// which is honestly a FRAGMENT — where a short clean break reads as a complete thought that happens
+// to be wrong.
+//
+// THE ELLIPSIS SURVIVES EITHER CUT, and that is the whole reason a sentence clip is safe here: an
+// entry ending in a full stop with nothing after it looks finished, which is the same lie one rung
+// quieter. The mark says clipped; the sentence says what it was going to say.
+//
+// The division of labour this settles, in that author's words and mine: he owns WHICH 400 characters
+// a holder gets — front-load the distinguishing sentence, put the authoring metadata behind it — and
+// this owns what happens at the edge.
+const CLIP_FLOOR = 0.6;
+const SENTENCE_END = /[.!?]["'’”)]?(?=\s|$)/g;
 const clipTo = (v, n) => {
   const t = squeeze(v);
-  return t.length > n ? t.slice(0, n - 1) + "…" : t;
+  if (t.length <= n) return t;
+  // THE MARK HAS TO FIT INSIDE THE BUDGET, which is why the boundary is hunted in `n - 2` and not in
+  // `n`: a sentence ending exactly at the ceiling plus " …" is n + 2 characters, and
+  // `c-no-entry-outgrows-the-ceiling` says no entry outgrows it whatever the body behind it does. A
+  // clip that breaks the ceiling to announce itself has broken the thing it was announcing.
+  const room = Math.max(0, n - 2);
+  const cut = t.slice(0, room);
+  let end = -1;
+  let hit;
+  SENTENCE_END.lastIndex = 0;
+  while ((hit = SENTENCE_END.exec(cut))) end = hit.index + hit[0].length;
+  if (end >= Math.floor(n * CLIP_FLOOR)) return t.slice(0, end) + " …";
+  return t.slice(0, n - 1) + "…";
 };
 
 const heldAge = (ms) => {
