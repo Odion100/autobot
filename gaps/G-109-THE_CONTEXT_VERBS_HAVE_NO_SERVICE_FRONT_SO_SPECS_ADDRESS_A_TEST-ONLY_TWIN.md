@@ -53,6 +53,41 @@ Two things follow, and both shorten the design rather than widening it:
   transcription wearing a published surface's location. The end state here is an EXPOSED one. Withdraw
   the twin, add the front: the two are the same rule, not a reversal.
 
+## A second finding from a CONSUMER, 2026-12-24 — the front is project-local, which is the larger fact
+
+systemlynx, measured the hard way while trying to discharge four of RFC-096's contractual claims. This
+widens the gap and it is worth stating in its own words, because what bites a consumer is not the one
+in the title.
+
+**`runProofs` resolves services inside the DOCUMENT'S OWN project.** The concept store's only service
+front is `Autobot.Test.*`, in autobot's registry. SystemLynx is a framework and hosts no service of
+its own, so four correctly-authored, fully-probed run blocks came back:
+
+```
+systemlynx: 4 tests — 0 passed, 4 failed
+  → Autobot.Test.conceptsReset: this run holds no connection for service "Autobot"
+```
+
+**So the twin is not merely test-only — it is PROJECT-LOCAL, and that means no other project's
+document can prove anything about the concept store at all.** Every claim any consumer writes about
+concepts is structurally un-spec'able: not because the verbs lack a front, but because the front that
+exists is unreachable from outside this repo. A gap that reads "specs address a test-only twin" sounds
+like a quality problem in autobot's own proofs; the consumer-side reading is that an entire class of
+claim cannot be discharged by anybody else, which is a different and larger thing.
+
+**What they deliberately did NOT do, and each refusal is correct.** `connect(url)` registers under the
+service's own project, so it does not bridge. Standing up a service in their repo to front autobot's
+in-process code is the inverse error — proving the stand-up rather than the system. Hand-writing a
+manifest entry would be fabricating a registration. They reverted to `<cmd>` proofs with the limit
+stated, on the ground that *a permanently red proof in a fold reads as a broken claim rather than an
+honest debt*, and left their spec-authoring run abandoned at the step where it actually died with the
+account attached rather than tidying it.
+
+**And the thing that makes this urgent rather than tidy:** their four claims' kinds came from a blind
+pass, so reclassifying to behavioural at proof time was not available — which is the strict default
+working exactly as designed, and it means the debt cannot be dissolved by relabelling. It can only be
+paid by a front. Four run blocks are written and probed already and reopen the same day one exists.
+
 <claim id="c-a-spec-names-the-real-door" by="systemview-test">When a claim about the context machinery needs a spec, the spec names a published namespace on a running service — the same surface an agent's call lands on, never a test-only transcription of it</claim>
 
 <claim id="c-identity-is-still-stamped" by="systemview-test">When an agent saves or dials through the MCP face, who did it and which scopes it sees are still stamped by the harness from the session — the service front never turns identity into a parameter an agent fills</claim>
