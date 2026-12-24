@@ -252,13 +252,110 @@ async function main() {
     "and the merged subsection is a chunk of its own again — the cuts reverted in the same pass that retired the span",
   );
 
+  // ---- slice 3c: c-a-concept-delivers-its-whole-span ---------------------------------------
+  // The span is stored in PARTS sized for the index and assembled at read time — that is the trade
+  // the approval block named as most worth rejecting, so this is where it has to be shown paid.
+  const long = Array.from({ length: 60 }, (_, i) => prose(`L${i}`)).join("\n\n");
+  write("api2.md", `# Root\n\n${prose("R")}\n\n## Shared\n\n${long}\n\n## Other\n\n${prose("O")}\n`);
+  write(
+    "ontology2.md",
+    `# Second ontology\n\n<ontology scope="project:cbc" label="CBC">\n\n` +
+      [
+        ["owner-thing", `corpus:${CORPUS}:api2.md#Shared`],
+        // THE SHARING CASE, and it is the one the real ontology forced: `client`, `node-client` and
+        // `browser-client` all name `#Client`. regionsOf tags the region with the FIRST claim, so this
+        // concept's prose is only reachable if delivery resolves by its own address too.
+        ["sharer-thing", `corpus:${CORPUS}:api2.md#Shared`],
+        ["pair-thing", `corpus:${CORPUS}:api2.md#Other|corpus:${CORPUS}:second.md#Gamma`],
+        ["absent-thing", `corpus:${CORPUS}:nowhere.md#Gone`],
+      ]
+        .map(([id, docs]) => `<concept id="${id}" label="${id}" docs="${docs}">\n${prose(id)}\n</concept>\n`)
+        .join("\n") +
+      `\n</ontology>\n`,
+  );
+  await docs.index(CORPUS);
+
+  const owned = docs.proseOf({ id: "owner-thing", scope: "project:cbc" });
+  ok(owned.found, "a registered concept is found by the delivery door");
+  ok(owned.parts.length > 1, "a span longer than MAX_CHARS is stored in several parts");
+  eq(owned.parts[0].part, 1, "and the parts come back in order, starting at the first");
+  eq(owned.parts[owned.parts.length - 1].of, owned.parts.length, "with the last part declaring the total");
+  ok(
+    owned.text.indexOf("Sentence L0") < owned.text.indexOf("Sentence L59"),
+    "the assembled text runs from the start of the span to its end, not in storage order",
+  );
+  ok(owned.text.includes("Sentence L30"), "and nothing in the middle is dropped on the way");
+
+  // THE WHOLE POINT OF d-delivery-resolves-by-address: the sharing concept is not the tag on any
+  // chunk, and it must still deliver the section it named.
+  const shared = docs.proseOf({ id: "sharer-thing", scope: "project:cbc" });
+  ok(shared.found, "a concept sharing another's heading is found");
+  eq(shared.text, owned.text, "and it delivers the same span, resolved by its own address rather than by the tag");
+  ok(
+    !docs.plan(CORPUS).files.some((f) => f.chunks.some((c) => c.concept === "concept:project:cbc:sharer-thing")),
+    "even though no chunk anywhere is tagged with it",
+  );
+
+  // A span across two documents reads in the order the stanza declared them.
+  const paired = docs.proseOf({ id: "pair-thing", scope: "project:cbc" });
+  eq(
+    [...new Set(paired.parts.map((x) => x.source))],
+    ["api2.md", "second.md"],
+    "a concept spanning two documents delivers both, in the order its docs= named them",
+  );
+
+  // SAID, NOT SWALLOWED — a concept pointing at prose nothing indexed must not read like a concept
+  // with no prose.
+  const absent = docs.proseOf({ id: "absent-thing", scope: "project:cbc" });
+  ok(absent.found, "a concept whose prose is missing is still found");
+  eq(absent.text, "", "it delivers nothing");
+  ok(
+    absent.unreachable && absent.unreachable.some((u) => u.source === "nowhere.md"),
+    "and it SAYS which address reached nothing, rather than answering with silence",
+  );
+
+  // ---- delivery on a corpus indexed BEFORE spans existed ------------------------------------
+  // The case the fixture could not reach until it was built deliberately, and the one real data
+  // caught: where a file was heading-cut, the subsections nested under the named heading are chunks
+  // of their own, pathed by their OWN titles. A span ends at the next heading of same-or-higher
+  // depth, so it CONTAINS them — and matching only the last path element delivered the preamble and
+  // stopped. Measured on SystemLynx's real corpus: `client` came back as 184 characters where its
+  // span is 5,914.
+  write("api3.md", `# Legacy\n\n${prose("Z")}\n\n## Owned\n\n${prose("Y")}\n\n### Nested\n\n${prose("X")}\n\n## After\n\n${prose("W")}\n`);
+  await docs.index(CORPUS); // heading cuts — nothing claims api3.md yet
+  const legacyCuts = docs.plan(CORPUS).files.find((f) => f.source === "api3.md").chunks;
+  ok(
+    legacyCuts.some((c) => c.headingPath[c.headingPath.length - 1] === "Nested"),
+    "a corpus with no span over this file cuts its subsection as a chunk of its own",
+  );
+  // Registered WITHOUT re-indexing, which is exactly the state a corpus embedded before span
+  // alignment is in: the concept exists, the chunks predate it.
+  await concepts.replaceFrom("legacy-stanza.md", [
+    {
+      id: "legacy-thing",
+      scope: "project:cbc",
+      label: "legacy",
+      body: prose("legacy"),
+      docs: [`corpus:${CORPUS}:api3.md#Owned`],
+    },
+  ]);
+  const legacy = docs.proseOf({ id: "legacy-thing", scope: "project:cbc" });
+  ok(legacy.found, "a concept registered against an already-indexed corpus is found");
+  ok(legacy.text.includes("Sentence Y"), "delivery reaches the section the concept named");
+  ok(
+    legacy.text.includes("Sentence X"),
+    "AND the subsection nested under it, because the span contains everything down to the next heading of same-or-higher depth",
+  );
+  ok(!legacy.text.includes("Sentence W"), "while the next section at the same depth is not delivered with it");
+  ok(!legacy.text.includes("Sentence Z"), "and neither is the heading above it");
+
   for (const c of [COLLECTION, concepts.COLLECTION()]) {
     try {
       vectors.drop(c);
     } catch {}
   }
   fs.rmSync(tmp, { recursive: true, force: true });
-  console.log(`\n${checks} checks held — indexing registers, and cuts align to spans (RFC-093)`);
+  console.log(`\n${checks} checks held — indexing registers, cuts align to spans, and a concept delivers its whole span (RFC-093)`);
 }
 
 // THE EMBEDDER IS A FORKED CHILD AND ITS IPC CHANNEL HOLDS THE EVENT LOOP OPEN. Without this the

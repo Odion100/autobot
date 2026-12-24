@@ -42,12 +42,14 @@ const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
  * `docs/API.md`. That is why this reads the concept STORE rather than the file being cut — and why
  * indexing-as-registering had to land first. The registry is truth; the cuts are derived from it.
  */
+const DOCS_ADDRESS = /^corpus:([a-zA-Z0-9._-]+):(.+?)#(.+)$/;
+
 function spansOf(corpusName, source, rows) {
   const out = [];
   for (const r of rows || []) {
     const headings = [];
     for (const a of r.docs || []) {
-      const m = /^corpus:([a-zA-Z0-9._-]+):(.+?)#(.+)$/.exec(String(a));
+      const m = DOCS_ADDRESS.exec(String(a));
       if (!m) continue;
       if (m[1] !== corpusName || m[2] !== source) continue;
       headings.push(m[3].trim());
@@ -850,6 +852,9 @@ async function search({ q, corpus, source, limit = 5, min = 0, as = null } = {})
         headingPath: m.headingPath || [],
         line: m.line,
         part: m.part || null,
+        // RFC-092 — the concept that owns this chunk's span (stamped by the cutter, RFC-093) rides
+        // the search result, so the answer can arrive oriented instead of as a naked excerpt.
+        ...(m.concept ? { concept: m.concept } : {}),
         indexedAt: m.indexedAt,
         stale: staleness(c, m.source, m.hash),
       });
@@ -869,6 +874,112 @@ async function search({ q, corpus, source, limit = 5, min = 0, as = null } = {})
 }
 
 // Cheap because `corpus` is a first-class field from day one — miserable to add later.
+/**
+ * RFC-093 slice 3c — SPAN-ORDERED DELIVERY. Retrieval through a concept gets the whole subject back,
+ * assembled at read time from parts sized for the index.
+ *
+ * Concept-completeness is a DELIVERY property here, not a storage one — that is the trade the
+ * approval block named as most worth rejecting, and this function is where it is paid: `MAX_CHARS`
+ * still splits inside a span, so the parts are reassembled in order rather than stored whole.
+ *
+ * TWO WAYS A CHUNK IS SELECTED, and the second is the one that matters (`d-delivery-resolves-by-address`).
+ * The fast path is `meta.concept`, written by the cutter. But `regionsOf` tags a shared region with the
+ * FIRST concept that claimed it, and several concepts naming one heading is ordinary rather than a
+ * defect: SystemLynx has `client`, `node-client` and `browser-client` all pointing at `#Client`. So the
+ * concept's own `docs=` addresses are the truth and the tag is a shortcut — otherwise a specialisation
+ * sharing its parent's section delivers nothing at all.
+ *
+ * Sync, because every read it makes is: the concept registry is a file and so is the vector store.
+ */
+function proseOf({ id, scope } = {}) {
+  const found = concepts.lookup({ id, scope });
+  // `lookup` says `why` on a malformed id or scope and `said` on a genuine miss — and `said` is the
+  // half that carries the nearest names. Reading only one of them throws away the useful answer.
+  if (!found || !found.found)
+    return {
+      found: false,
+      why: (found && (found.why || found.said)) || `no concept ${scope}:${id}`,
+      ...(found && found.near && found.near.length ? { near: found.near } : {}),
+      parts: [],
+      text: "",
+    };
+  const rec = found.concept;
+  const address = `concept:${rec.scope}:${rec.id}`;
+
+  // Grouped by the document they name, in the order the author declared them — a concept whose prose
+  // spans two files reads in the order its stanza put them, not in whatever order a store returns.
+  const wanted = new Map();
+  const malformed = [];
+  for (const a of rec.docs || []) {
+    const m = DOCS_ADDRESS.exec(String(a));
+    if (!m) {
+      malformed.push(String(a));
+      continue;
+    }
+    const key = `${m[1]}\u0000${m[2]}`;
+    if (!wanted.has(key)) wanted.set(key, new Set());
+    wanted.get(key).add(m[3].trim());
+  }
+
+  const parts = [];
+  const unreachable = [];
+  for (const [key, headings] of wanted) {
+    const [corpusName, source] = key.split("\u0000");
+    const corpus = corpusNamed(corpusName);
+    if (!corpus) {
+      unreachable.push({ corpus: corpusName, source, headings: [...headings], why: "no such corpus" });
+      continue;
+    }
+    let rows = [];
+    try {
+      rows = rowsOf(vectors.records(collectionOf(corpus)));
+    } catch {
+      rows = [];
+    }
+    const mine = rows.filter((r) => {
+      const m = (r && r.meta) || {};
+      if (m.source !== source) return false;
+      if (m.concept === address) return true;
+      // ANYWHERE IN THE PATH, NOT JUST AT THE END. A span ends at the next heading of same-or-higher
+      // DEPTH, so it CONTAINS every subsection nested under the heading it names — and in a corpus
+      // indexed before span alignment those subsections are chunks of their own, pathed by their own
+      // titles. Matching only the last element delivered the preamble and nothing else: measured on
+      // SystemLynx's real corpus, `client` came back as 184 characters where its span is ~5,900.
+      const path = Array.isArray(m.headingPath) ? m.headingPath : [];
+      return path.some((h) => headings.has(h));
+    });
+    if (!mine.length) {
+      // SAID, not swallowed. A concept pointing at a document nothing has indexed answers with silence
+      // otherwise, which reads exactly like a concept that has no prose.
+      unreachable.push({ corpus: corpusName, source, headings: [...headings], why: "no chunk carries it" });
+      continue;
+    }
+    // Document order first — `line` is the source line, which `part` alone cannot stand in for once a
+    // concept spans two sections of one file — then the part within a split.
+    mine.sort((a, b) => (a.meta.line || 0) - (b.meta.line || 0) || ((a.meta.span && a.meta.span.part) || 1) - ((b.meta.span && b.meta.span.part) || 1));
+    for (const r of mine)
+      parts.push({
+        corpus: corpusName,
+        source,
+        headingPath: r.meta.headingPath || [],
+        part: (r.meta.span && r.meta.span.part) || null,
+        of: (r.meta.span && r.meta.span.of) || null,
+        chars: String(r.text || "").length,
+        text: r.text,
+      });
+  }
+
+  return {
+    found: true,
+    concept: address,
+    label: rec.label || rec.id,
+    parts,
+    text: parts.map((p) => p.text).join("\n\n"),
+    ...(unreachable.length ? { unreachable } : {}),
+    ...(malformed.length ? { malformed } : {}),
+  };
+}
+
 async function drop(name) {
   const corpus = corpusNamed(name);
   if (!corpus) return { error: `no corpus "${name}"` };
@@ -972,6 +1083,7 @@ module.exports = {
   chunkMarkdown,
   spansOf,
   regionsOf,
+  proseOf,
   splitLong,
   corpora,
   saveCorpora,
