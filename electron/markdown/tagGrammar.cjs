@@ -58,6 +58,13 @@ const NAMES = [
   "instructions", "step", "walkthrough", "walkstep", "component", "callout", "glance", "details",
   "columns", "col", "tabs", "tab", "carousel", "slide",
   "lifecycle", "state", "edge", "lap",
+
+  // RFC-085 — the concept grammar. Four blocks: `ontology` (the scoped container), `concept` (the
+  // unit — a card with a body, a Why, provenance chips and relations), `relation` (a self-closing
+  // edge leaf: verb + to= + relationship=), `uses` (the untyped reference leaf). The `(id, scope)`
+  // key, the span rule and the address forms live in the meta-ontology corpus (docs/ontology/);
+  // autobot's store, cutter and gate build against these names.
+  "ontology", "concept", "relation", "uses",
 ];
 
 // A FENCE WIDTH FLOOR, PER KIND. A thread's is four — not "one deeper to be safe", but the width a
