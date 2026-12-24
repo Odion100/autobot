@@ -116,7 +116,7 @@
     ]
   },
   {
-    "title": "`c-the-skill-opens-its-own-run-or-rides` — an INLINE step rides the host's milestone: the host declares it, so the host's own list carries the item and no second run is opened",
+    "title": "`c-the-skill-opens-its-own-run-or-rides` — an INLINE step RIDES a host's milestone: context-retrieval declares the same build-the-context post, so the host's own list carries the item and no second run is opened",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -125,7 +125,7 @@
     "Before": [],
     "Main": [
       {
-        "title": "a host skill whose run declares no milestones accepts any list — nothing forces a second run around one step",
+        "title": "the host skill declares the SAME milestone — so the step inside its run has a post on the host's list to ride",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -135,10 +135,77 @@
           {
             "name": "arg1",
             "input": {
-              "source": "skill:rfc-execution",
+              "source": "skill:context-retrieval",
               "list": [
                 {
-                  "text": "build the context as the first step of this run",
+                  "text": "read the records",
+                  "state": "done"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.declared",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "includes",
+                "value": "build-the-context"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.refused",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.why",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "build-the-context"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(the ride) the host's list carrying the build-the-context item is accepted — one run, one post, no second run around the step",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "runMilestones"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "source": "skill:context-retrieval",
+              "list": [
+                {
+                  "text": "read the records",
+                  "state": "done"
+                },
+                {
+                  "id": "build-the-context",
+                  "text": "build the context from the run's subjects",
                   "state": "active"
                 }
               ]
@@ -159,21 +226,9 @@
               }
             ],
             "save": true
-          },
-          {
-            "namespace": "results.declaredCount",
-            "expected_type": "number",
-            "validations": [
-              {
-                "name": "numEquals",
-                "value": 0
-              }
-            ],
-            "save": true
           }
         ]
       }
-    ],
-    "After": []
+    ]
   }
 ]
