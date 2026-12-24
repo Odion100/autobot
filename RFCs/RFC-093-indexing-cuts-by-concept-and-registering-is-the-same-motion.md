@@ -422,7 +422,7 @@ nothing to check is a stated answer here, not a silence:
 | Retiring is de-registering | 3 | `c-nothing-answers-from-a-retired-home` · `c-a-dropped-concept-stops-answering` · `c-an-orphaned-edge-survives-and-is-reported` |
 | Pointers survive prose edits, and the checker | 5 | `c-the-checker-names-every-unresolvable-address` · `c-a-clean-corpus-comes-back-empty` · `c-a-duplicated-heading-is-reported` · `c-fence-content-is-not-a-heading` · `c-editing-prose-leaves-the-pointer-resolving` |
 | No document is ever refused | 2 | `c-unstanzad-cuts-are-identical` · `c-no-document-is-refused-for-lacking-a-stanza` |
-| The door these claims are checked through | — | the `Corpus` namespace every claim above addresses; claimed through them |
+| The door these claims are checked through | — | the `Autobot.Test` doors every claim above addresses; claimed through them (`d-the-corpus-door-is-test`) |
 | Files | — | a table of paths |
 | Slices, in order | — | landing order; the planted breakages it names belong to the checker claims above |
 | What this does NOT add | — | non-goals, by definition unclaimed |
@@ -442,7 +442,7 @@ and it is the difference between the five I asserted and the one that held.
 every step down from contractual exempts the author from writing a spec and that makes it the one
 judgment the author has an interest in. The pass returned **contractual on all fifteen**, written on each
 claim rather than left bare — a bare claim renders `contractual?`, where the question mark means
-nobody chose. Three of the fifteen are contractual only because the `Corpus` wrap above exists;
+nobody chose. Three of the fifteen are contractual only because the `Autobot.Test` doors above exist;
 without it they would have been behavioural, answerable by a command somebody runs.
 
 <approval ask="Is this the complete list of claims for RFC-093?" verdict="approved">
