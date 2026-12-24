@@ -983,11 +983,28 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
   writeNote(op.dir, { id, title: t, body, pointer, supersedes, by: scopes.by, concept: home });
   await indexNote(op.collection, p.scope, { id, title: t, body, pointer, concept: home });
   if (supersedes) {
-    // Supersede = replace by id, on WHICHEVER shelf holds the old record — a gated save can
-    // supersede a legacy note, so both are cleared. remove() is synchronous (vectors write is),
-    // so try/catch, not .catch().
-    try { await vectors.remove(op.collection, [supersedes]); } catch {}
-    try { await vectors.remove(p.collection, [supersedes]); } catch {}
+    // G-115 — A SUPERSEDE REPLACES A RECORD, SO THE OLD RECORD LEAVES. Two `vectors.remove` calls
+    // used to stand here under a comment saying "both are cleared": true of the two COLLECTIONS and
+    // read as true of the RECORD, which is how a superseded note's file outlived its own vector —
+    // unsearchable, still resolving by id, still counted by listNotes, still in observations[].
+    // The sentence described something the code did not do, which is why review never caught it.
+    //
+    // THE SHELF DECIDES, NEVER THE CALLER. An OBSERVATION is deleted outright, through `deleteNote`
+    // rather than by hand, because that door already removes the file, the vector and the id from
+    // the concept's observations[] — and routing through one door is what stops the next shelf
+    // somebody adds from being forgotten here. A superseded LEGACY note is KEPT: RFC-090's harvest
+    // is still holding it and it dies with the store at the drop, so deleting it would quietly take
+    // what the sunset window is there to preserve. A caller that had to pass the right flag for that
+    // is a caller that will one day pass the wrong one.
+    const sh = shelfOf(p.scope, supersedes);
+    if (sh && !sh.legacy) {
+      try { await deleteNote(p.scope, supersedes); } catch {}
+    } else {
+      // Legacy, or already gone: clear the vector so the superseded body stops ANSWERING, and leave
+      // the file where the harvest can still find it.
+      try { await vectors.remove(p.collection, [supersedes]); } catch {}
+      try { await vectors.remove(op.collection, [supersedes]); } catch {}
+    }
   }
   // The fourth observation lands UNDER the concept — one home, one addressable record.
   concepts.observe({ id: home.id, scope: home.scope, noteId: id });
