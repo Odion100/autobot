@@ -92,6 +92,28 @@ that happened to find the concept rather than by the printed address resolving.
 What is NOT claimed: the order entries stand in. Most-recently-held-first is a real nicety and a red on
 it would be ambiguous against the overflow claim, both being read off the same composed block.
 
+### The entry tracks the store, because a hold is an address
+
+**His anticipated gap, 2026-12-24, and the document had left it open:** what `hold()` takes up is the
+ADDRESS, never the words. The entry an agent is shown is resolved from the store at composition —
+every prompt's block renders the concept as it stands NOW — so a concept edited while somebody holds
+it (reworded at the gate, corrected, superseded) arrives corrected on the very next prompt, not as
+the body that stood at `heldAt`. The alternative — clipping the body once at hold time and carrying
+the string forward — would pass every other claim in this document while rebuilding the exact failure
+the RFC opens on: an agent working confidently from a dead copy, with the live correction one dial
+away and no reason to make the dial. And a held concept that stops resolving (removed from the store
+while held) is said plainly in its entry rather than rendered from memory — absence stated, never a
+stale copy shown.
+
+<claim id="c-a-held-entry-tracks-the-store" kind="contractual" owner="autobot">When a concept an agent is holding is edited in the store, the next prompt it is handed carries the edited definition — never the words that stood when it took the hold</claim>
+
+**Do these claims add up to the intent?** The intent is that what stands in front of an agent is the
+concept, not a photograph of it. One sentence, because one look answers it: edit a held concept, read
+the next composed block. The removed-while-held case is not claimed separately — it is the same
+look's empty branch, and a red on the edit case is where either fix starts. Added after the
+ten-claim pass, on his anticipated gap, classified by its own blind pass — the way a living spec
+moves, in the open.
+
 ### Nothing loads itself
 
 The held set starts **empty**. A skill's bottom-of-file ontology is the reading list — what the
@@ -344,9 +366,10 @@ block.
 
 ## Claims
 
-**Ten, placed beneath the sections they check.** The walk is section by section, so the press reads each
-sentence beside the design it is holding to rather than as a list at the end: two on the block itself
-(it stands, and an address printed in it opens), one carrying the arc's hardest limit for two sections
+**Eleven, placed beneath the sections they check.** The walk is section by section, so the press reads
+each sentence beside the design it is holding to rather than as a list at the end: three on the block
+itself (it stands, an address printed in it opens, and a held entry tracks the store rather than the
+moment of the hold), one carrying the arc's hardest limit for two sections
 at once, two on the run that bounds a hold's life, three on the budget, one on what is readable, and one
 on the hand-written section that does not change.
 
