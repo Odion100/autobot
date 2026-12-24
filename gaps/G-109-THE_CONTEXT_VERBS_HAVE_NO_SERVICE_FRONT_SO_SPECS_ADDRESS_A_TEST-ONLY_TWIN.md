@@ -34,6 +34,25 @@ stamped by the harness from the SESSION — RFC-091 proved it at the dial log ("
 no by parameter at all"). A service face takes identity as explicit input and is honest about it
 being asserted; the agent path must keep stamping. Two faces, one module — the design is the owner's.
 
+**AND THE SCOPE IS NARROWER THAN THE TITLE, measured 2026-12-24 while gating RFC-093.** "The context
+verbs have no service front" is not true of all of them. `electron/agents/shellService.cjs` already
+calls `createApp()`, mounts `Window`, `Docs` and `Automation` as modules, wraps them with
+`createMCPServer(app)` and serves an explicit `expose` list — which already includes **`Docs.search`
+and `Docs.corpora`**. Those are context verbs with a real service front, on autobot's own service,
+reachable by a spec today. So what lacks a front is the CONCEPTS half and the rest of `context`,
+not the class.
+
+Two things follow, and both shorten the design rather than widening it:
+
+- **The precedent is in the file the work lands in**, not only in `systemview/service.js`. The
+  pattern to copy is `Docs`, three lines away from where `Concepts` goes, with its own comment
+  stating the property: *"MOUNTED on the service, not standing beside it: calls arrive through this
+  service's own front door, so middleware and auth apply to the agent exactly as to the spec."*
+- **It resolves the apparent conflict with `d-the-facilitator-is-test`.** That decision withdrew a
+  `Concepts` namespace from this same file — correctly, because it was UNEXPOSED, which made it test
+  transcription wearing a published surface's location. The end state here is an EXPOSED one. Withdraw
+  the twin, add the front: the two are the same rule, not a reversal.
+
 <claim id="c-a-spec-names-the-real-door" by="systemview-test">When a claim about the context machinery needs a spec, the spec names a published namespace on a running service — the same surface an agent's call lands on, never a test-only transcription of it</claim>
 
 <claim id="c-identity-is-still-stamped" by="systemview-test">When an agent saves or dials through the MCP face, who did it and which scopes it sees are still stamped by the harness from the session — the service front never turns identity into a parameter an agent fills</claim>
