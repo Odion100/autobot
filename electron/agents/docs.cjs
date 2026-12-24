@@ -162,7 +162,20 @@ function chunkMarkdown(text, { maxChars = MAX_CHARS, minChars = MIN_CHARS, spans
     const bodyOnly = merged.lines.slice(HEADING.test(merged.lines[0]) ? 1 : 0).join("\n").trim();
     if (merged.path.length && !bodyOnly.length) continue;
     if (!region.concept && bodyOnly.length < minChars && merged.path.length) continue;
-    const tag = region.concept ? { concept: region.concept } : {};
+    // WHICH HEADINGS THIS REGION COVERS, and it is load-bearing for delivery rather than decoration.
+    // A merged region is pathed by its SHALLOWEST section, so a sibling heading absorbed into it
+    // disappears from `headingPath` entirely — and a second concept claiming only that absorbed
+    // heading could then find no chunk at all. A scalar, pipe-joined, because a vector-store meta
+    // value is filtered by strict equality and must not be an array.
+    const tag = region.concept
+      ? {
+          concept: region.concept,
+          covers: region.sections
+            .map((sec) => (sec.path.length ? sec.path[sec.path.length - 1] : ""))
+            .filter(Boolean)
+            .join("|"),
+        }
+      : {};
     if (whole.length <= maxChars) {
       out.push({
         headingPath: merged.path.slice(),
@@ -731,6 +744,9 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
         // key — which is the door span-ordered delivery comes through.
         ...(c.concept ? { concept: c.concept } : {}),
         ...(c.span ? { span: c.span } : {}),
+        // The headings this region merged. Delivery needs it because a merged region is pathed by its
+        // shallowest section, so a sibling heading absorbed into it is not in `headingPath` at all.
+        ...(c.covers ? { covers: c.covers } : {}),
         hash,
         // Stored even when null, so the next pass's comparison reads a declared value rather than
         // the absence that means "written before spans existed".
@@ -956,6 +972,12 @@ function proseOf({ id, scope } = {}) {
       const m = (r && r.meta) || {};
       if (m.source !== source) return false;
       if (m.concept === address) return true;
+      // THE ABSORBED-HEADING CASE. `covers` names every heading the region merged, so a concept whose
+      // claimed heading was swallowed by another concept's wider span still finds its chunk. Measured
+      // before this existed: alpha claiming two adjacent headings and beta claiming the second left
+      // beta delivering ZERO — the merged region was pathed `Guide › Alpha One` and the string
+      // "Alpha Two" appeared nowhere in it. Reported to me as "brings a neighbour along"; it was worse.
+      if (typeof m.covers === "string" && m.covers.split("|").some((h) => headings.has(h))) return true;
       // ANYWHERE IN THE PATH, NOT JUST AT THE END. A span ends at the next heading of same-or-higher
       // DEPTH, so it CONTAINS every subsection nested under the heading it names — and in a corpus
       // indexed before span alignment those subsections are chunks of their own, pathed by their own

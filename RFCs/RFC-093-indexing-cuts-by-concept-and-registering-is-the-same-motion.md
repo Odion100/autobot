@@ -565,6 +565,22 @@ section with another still delivers that section.
 
 Without this, `c-a-concept-delivers-its-whole-span` is false for exactly the concepts an author took
 the trouble to distinguish, and nothing would report it.
+
+**AMENDED after the claim was marked, on a reviewer's edge** (systemview-test, countersigning). Two
+concepts naming the SAME heading was only half the shape. The other half is one concept's span
+ABSORBING another's claimed heading: where `alpha` names two adjacent headings they merge into one
+region pathed by the shallower, so `Alpha Two` — which `beta` claims — appears in no chunk's heading
+path at all. Measured: **beta delivered ZERO**. Reported to me as "brings a neighbour along", which
+is the state AFTER a fix; before one it was nothing. Both descriptions are true of different
+arrangements, because non-adjacent claimed headings never merge.
+
+So a claimed region now carries `covers` — the headings it merged, pipe-joined, scalar because a
+vector-store meta value is filtered by strict equality — and delivery consults it after the tag and
+before the heading path. **The consequence is WHOLENESS, NEVER MINIMALITY, and it is the right trade
+rather than a residue:** the absorbed claimant gets the whole region it was merged into, so it
+receives the heading it claimed plus the neighbour it shares a region with, and never a section
+outside that region. A concept gets more than it asked for or exactly what it asked for — never
+less, which is the only direction `c-a-concept-delivers-its-whole-span` cares about.
 </decision>
 
 ### Files

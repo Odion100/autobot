@@ -390,6 +390,42 @@ async function main() {
   ok(!legacy.text.includes("Sentence W"), "while the next section at the same depth is not delivered with it");
   ok(!legacy.text.includes("Sentence Z"), "and neither is the heading above it");
 
+  // ---- the ABSORBED heading -------------------------------------------------------------------
+  // The shape the shared-heading test could not reach, and it was found by a reviewer pointing at the
+  // area rather than at the case: alpha claims two ADJACENT headings, so they merge into one region
+  // pathed by the shallower of them — and beta, claiming only the second, then has a claimed heading
+  // that appears NOWHERE in any chunk's heading path. Measured before the fix: beta delivered ZERO.
+  write(
+    "wide2.md",
+    `# Guide\n\n${prose("top")}\n\n## Alpha One\n\n${prose("a1")}\n\n## Alpha Two\n\n${prose("a2")}\n\n## Outside\n\n${prose("out")}\n`,
+  );
+  write(
+    "onto3.md",
+    `# Third ontology\n\n<ontology scope="project:cbc" label="CBC">\n\n` +
+      `<concept id="alpha-claim" label="alpha" docs="corpus:${CORPUS}:wide2.md#Alpha One|corpus:${CORPUS}:wide2.md#Alpha Two">\n${prose("alphaclaim")}\n</concept>\n\n` +
+      `<concept id="beta-claim" label="beta" docs="corpus:${CORPUS}:wide2.md#Alpha Two">\n${prose("betaclaim")}\n</concept>\n\n</ontology>\n`,
+  );
+  await docs.index(CORPUS);
+  const merged2 = chunksOf("wide2.md");
+  ok(
+    merged2.some((c) => c.path === "Guide › Alpha One" && c.concept === "concept:project:cbc:alpha-claim"),
+    "two adjacent claimed headings merge into one region, pathed by the shallower",
+  );
+  ok(
+    !merged2.some((c) => c.path.endsWith("Alpha Two")),
+    "so the absorbed heading appears in no chunk's heading path at all — which is what broke delivery",
+  );
+  const alphaGot = docs.proseOf({ id: "alpha-claim", scope: "project:cbc" });
+  const betaGot = docs.proseOf({ id: "beta-claim", scope: "project:cbc" });
+  ok(alphaGot.parts.length === 1, "the claiming concept delivers its merged region");
+  ok(betaGot.parts.length === 1, "AND THE ABSORBED CLAIMANT DELIVERS TOO — zero parts before `covers` existed");
+  eq(betaGot.text, alphaGot.text, "it delivers the whole region it was merged into");
+  ok(
+    betaGot.text.includes("Sentence a2") && betaGot.text.includes("Sentence a1"),
+    "which means WHOLENESS, NEVER MINIMALITY: it gets the heading it claimed and the neighbour it was merged with",
+  );
+  ok(!betaGot.text.includes("Sentence out"), "but never a section outside the region");
+
   for (const c of [COLLECTION, concepts.COLLECTION()]) {
     try {
       vectors.drop(c);
