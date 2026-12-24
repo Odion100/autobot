@@ -110,8 +110,15 @@ overflow, nothing silently absent.
 
 ### HELD and TOUCHED are distinct in the record
 
-- **HELD** — in the set, standing, until dropped. Carries `heldAt`, so hold age is queryable.
+- **HELD** — in the set, standing, until dropped **or until the run it rides closes**. Carries
+  `heldAt` and `run:`, so hold age is queryable and the entry's life is bounded by something other
+  than an agent remembering to drop it.
 - **TOUCHED** — dialed, resolved, or returned as a hit, and not held. Carries the dial, decaying.
+
+**The two are one path, not two stores:** a run closing moves its held entries into touch history, so
+HELD is where an entry lives and TOUCHED is what it becomes. That is what makes the set self-clearing
+rather than self-reporting — nobody has to notice a stale hold, because nothing outlives the run that
+justified it.
 
 TOUCHED comes from the dial log `concepts.cjs` already writes (RFC-091); HELD is the set this RFC
 composes. Only HELD renders. Collapsing them would make *"what is this agent working from"*
