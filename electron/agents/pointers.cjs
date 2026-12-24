@@ -18,6 +18,7 @@ const fs = require("fs");
 const path = require("path");
 const docs = require("./docs.cjs");
 const concepts = require("./concepts.cjs");
+const registry = require("../markdown/registry.cjs");
 
 // THE CUTTER'S OWN HEADING RULE, copied from `docs.cjs:24` deliberately rather than imported,
 // because the point of this checker is that it asks the CUTTER what a heading is and not the
@@ -33,6 +34,12 @@ const FENCE = /^\s*(```|~~~)/;
 /** Every address attribute this checker knows, and which ring each belongs to. */
 const ADDRESS_ATTRS = ["docs"];
 const CONCEPT_ATTRS = ["to", "ref"];
+// `from=` is the OTHER provenance field — a `|`-separated list of registered-document addresses
+// (`RFC-078`, `G-91`, cross-repo `<project>:RFC-nnn`). It had no failure row at all, so a `from=`
+// naming a renumbered or non-existent document left the checker reporting the corpus CLEAN: the
+// false clean reached from a direction the heading rules cannot see, which is a whole field the walk
+// never visited (G-108).
+const PROVENANCE_ATTRS = ["from"];
 
 /**
  * THE ONE RULE THAT TELLS A LIVE ATTRIBUTE FROM THE GRAMMAR'S OWN DOCUMENTATION, and it had to be
@@ -201,6 +208,35 @@ function checkAddress(address) {
   return null;
 }
 
+/**
+ * One `from=` provenance address, resolved against the DOCUMENTS registry.
+ *
+ * `<id>` or `<project>:<id>`. The project half is compared case-insensitively on purpose: project
+ * codes are written `buAPI` in the registry and `buapi` in plenty of prose, and a checker that
+ * reported every one of those as wrong-project would be reporting a convention, not a defect.
+ */
+function checkProvenance(ref) {
+  const s = String(ref || "").trim();
+  if (!s) return null;
+  const i = s.indexOf(":");
+  const project = i >= 0 ? s.slice(0, i) : null;
+  const id = i >= 0 ? s.slice(i + 1) : s;
+  if (!id) return { kind: "from-unregistered", detail: `"${s}" names no document id` };
+  let row = null;
+  try {
+    row = registry.get(id);
+  } catch {
+    return null; // the registry being unreadable is not this address's fault, and guessing is worse
+  }
+  if (!row) return { kind: "from-unregistered", detail: `no registered document with id ${id}` };
+  if (project && String(row.project || "").toLowerCase() !== project.toLowerCase())
+    return {
+      kind: "from-wrong-project",
+      detail: `${id} is registered in ${row.project || "?"}, not ${project}`,
+    };
+  return null;
+}
+
 /** Scopes, most general first — `o15`: references flow UP the ladder, never down. */
 const RUNG = (scope) => (scope === "system" ? 0 : String(scope).startsWith("project:") ? 1 : 2);
 
@@ -285,6 +321,17 @@ function check({ corpus: corpusName, scopeOf = null } = {}) {
             if (bad) findings.push({ ...bad, address, from: rel, line: i + 1 });
           }
         }
+      for (const attr of PROVENANCE_ATTRS)
+        for (const m of text.matchAll(new RegExp(`\\b${attr}="([^"]*)"`, "g"))) {
+          if (!isLive(text, m.index)) continue;
+          for (const one of m[1].split("|")) {
+            const ref = one.trim();
+            if (!ref) continue;
+            addresses += 1;
+            const bad = checkProvenance(ref);
+            if (bad) findings.push({ ...bad, address: ref, from: rel, line: i + 1 });
+          }
+        }
       for (const attr of CONCEPT_ATTRS)
         for (const m of text.matchAll(new RegExp(`\\b${attr}="([^"]*)"`, "g"))) {
           if (!isLive(text, m.index)) continue;
@@ -316,9 +363,11 @@ const KINDS = [
   "heading-is-fence-content",
   "heading-closing-hash",
   "resolver-blind",
+  "from-unregistered",
+  "from-wrong-project",
   "target-missing",
   "home-retired",
   "down-the-ladder",
 ];
 
-module.exports = { check, checkAddress, checkConceptRef, headingsOf, liveText, isLive, scopeOfDocument, KINDS };
+module.exports = { check, checkAddress, checkConceptRef, checkProvenance, headingsOf, liveText, isLive, scopeOfDocument, KINDS };
