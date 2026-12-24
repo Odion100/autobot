@@ -22,6 +22,8 @@ process.env.AUTOBOT_CONTEXT_DIR = CONCEPT_SCRATCH;
 process.env.AUTOBOT_CONCEPTS_COLLECTION = "ctx-concepts-spec";
 const concepts = require("../../electron/agents/concepts.cjs");
 const vectors = require("../../electron/apps/vectors.cjs");
+// The instrument reads the store the pins above already redirected, so it needs no pin of its own.
+const geometry = require("../../electron/agents/geometry.cjs");
 // THE GATE DOORS (RFC-092) call the real context.cjs — which resolves ITS root from the real
 // homedir on purpose (notes are files his surface edits; the module has no env door). Isolation is
 // the same split tests/context-gate.js documents: the CONCEPT half rides the scratch pins above,
@@ -440,6 +442,97 @@ export default {
   // The converging reading — the pairs and their scores.
   async conceptsConverging({ scope, scopes, min } = {}) {
     return concepts.converging({ scope, scopes, ...(min === undefined ? {} : { min }) });
+  },
+
+  // ── the geometry instrument (RFC-094) ───────────────────────────────────────────────────────
+  //
+  // Findings over the concept SET, as opposed to answers to a question. Same discipline as every
+  // door above: these call the real geometry.cjs against the scratch registry and hand back what it
+  // returned. Whether a finding is the RIGHT finding is the spec's assertion.
+
+  // (world) Register a REAL ontology document's concepts from its own markup — the stanza reader and
+  // the wholesale source write, the same motion the index pass performs. Copying the bodies into a
+  // spec would make it a stale copy of the ontology it claims to read.
+  async geometryStanzaWorld({ paths = [] } = {}) {
+    await this.conceptsReset();
+    const loaded = [];
+    const missing = [];
+    for (const abs of paths) {
+      if (!existsSync(abs)) { missing.push(abs); continue; }
+      const stanza = await concepts.stanzaOf(require("fs").readFileSync(abs, "utf8"), { home: `fixture:${path.basename(abs)}` });
+      const wrote = await concepts.replaceFrom(`fixture:${path.basename(abs)}`, stanza.concepts);
+      loaded.push({ source: path.basename(abs), scope: stanza.scope, declared: stanza.concepts.length, wrote: (wrote.wrote || []).length, indexed: wrote.indexed });
+    }
+    return { loaded, missing, total: concepts.read().length };
+  },
+
+  // The findings read itself. The module's whole answer, plus two TRANSCRIPTIONS of it that cost a
+  // spec its index gymnastics: a count per kind under a dialable key, and one readable line per
+  // finding. Counting and rendering is what a door may do; neither line here judges whether a
+  // finding is the right finding, and `findings` is handed back untouched beside them.
+  async geometryFindings({ scope, scopes, min } = {}) {
+    const res = geometry.findings({ scope, scopes, ...(min === undefined ? {} : { min }) });
+    if (!res.ok) return res;
+    const camel = (k) => k.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+    const kinds = { duplicateSuspect: 0, declaredDistinct: 0, crossScopeConvergence: 0, nameCollision: 0 };
+    for (const fnd of res.findings) kinds[camel(fnd.kind)] = (kinds[camel(fnd.kind)] || 0) + 1;
+    const lines = res.findings.map(
+      (fnd) =>
+        `${fnd.kind} [${fnd.scopes.join(" + ")}] ${fnd.concepts.map((c) => c.id).join(" ~ ")}` +
+        `${fnd.score ? ` @${fnd.score.toFixed(3)}` : ""}${fnd.head ? ` head=${fnd.head}` : ""}` +
+        `${fnd.declared ? ` declared=${fnd.declared.verb}` : ""}`,
+    );
+    return { ...res, kinds, lines, text: lines.join("\n") };
+  },
+
+  // (measuring read) THE NO-WRITE PROBE. Runs the whole instrument against a store double whose every
+  // mutating door throws, and reports which of them it reached — the list, never a verdict on the
+  // list. A RED on `ok` is unambiguous: either the instrument called a writer (and `attempted` names
+  // which) or it failed for an unrelated reason, which arrives as `threw`. The spec asserts that
+  // `attempted` is empty AND that the run produced findings, because completing while emitting
+  // nothing would satisfy the first half on its own.
+  async geometryNoWriteProbe({ scope, scopes } = {}) {
+    const WRITERS = ["save", "write", "replaceFrom", "merge", "indexOne", "reindex", "observe", "mention", "logDial", "readForWrite"];
+    const attempted = [];
+    const double = { ...concepts };
+    for (const w of WRITERS)
+      double[w] = (...args) => { attempted.push(w); throw new Error(`the instrument called ${w}(${args.length} args)`); };
+    try {
+      const res = geometry.findings({ scope, scopes, store: double });
+      return { ok: !!res.ok, count: res.count || 0, kinds: res.counts || {}, writersOffered: WRITERS.length, attempted };
+    } catch (e) {
+      return { ok: false, threw: String((e && e.message) || e), writersOffered: WRITERS.length, attempted };
+    }
+  },
+
+  // (measuring read) A digest of the registry file as it stands, so a spec can assert for itself that
+  // a sequence of reads left it byte-identical. It hashes and reports; it compares nothing.
+  async geometryRegistryDigest() {
+    const bytes = require("fs").readFileSync(concepts.FILE());
+    return {
+      store: concepts.FILE(),
+      bytes: bytes.length,
+      md5: require("crypto").createHash("md5").update(bytes).digest("hex"),
+      concepts: concepts.read().length,
+    };
+  },
+
+  // (measuring read) Scan the WHOLE serialized answer for any key that would make a finding into an
+  // instruction, and report which of a NAMED list were present. It searches for a fixed list stated
+  // here and hands back what it found; the spec asserts the found list is empty. A red here is
+  // ambiguous between nothing — it means the answer carries one of these keys.
+  async geometryVerdictScan({ scope, scopes, min } = {}) {
+    const FORBIDDEN = ["suggested", "suggestion", "recommended", "shouldMerge", "action", "verdict", "fix", "resolution"];
+    const res = geometry.findings({ scope, scopes, ...(min === undefined ? {} : { min }) });
+    const blob = JSON.stringify(res);
+    const found = FORBIDDEN.filter((k) => new RegExp(`"${k}"`, "i").test(blob));
+    return { searchedFor: FORBIDDEN, found, ok: !!res.ok, count: res.count || 0, bytes: blob.length };
+  },
+
+  // (measuring read) The declared thresholds and the reading table, as the module holds them — so a
+  // spec can assert the line that produced a finding without hard-coding a number that moved.
+  async geometryConstants() {
+    return { duplicateAt: geometry.DUPLICATE_AT, boundaryGap: geometry.BOUNDARY_GAP, readings: geometry.READING_TABLE.map((r) => r.reading) };
   },
 
   // ── the shared `where` primitive ────────────────────────────────────────────────────────────

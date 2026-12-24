@@ -1,0 +1,1031 @@
+[
+  {
+    "title": "`c-an-undeclared-close-pair-is-a-duplicate-suspect` — RFC-094 — TWO BODIES SAYING ONE THING WITH NO EDGE BETWEEN THEM ARE TOLD AS A DUPLICATE SUSPECT: the pair comes back named, scored above the declared line, and nothing else in the scope does",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "geometryFindings"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `retry-budget`",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "retry-budget",
+              "scope": "agent:spec-geometry",
+              "label": "retry budget",
+              "body": "A caller gets a fixed number of attempts against a failing door before it stops asking, so a dead service is not hammered by every client at once."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare THE SAME SENTENCE IN OTHER WORDS, with no relation between them",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "attempt-allowance",
+              "scope": "agent:spec-geometry",
+              "label": "attempt allowance",
+              "body": "A caller is allowed a fixed count of tries against a door that is failing before it gives up, so one dead service is not hammered by all its clients together."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "read the findings over the scope — exactly one duplicate suspect, named, and no declared-distinct because nobody declared anything",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryFindings"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "scope": "agent:spec-geometry"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.duplicateSuspect",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.declaredDistinct",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.nameCollision",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "^duplicate-suspect \\[agent:spec-geometry\\] (retry-budget ~ attempt-allowance|attempt-allowance ~ retry-budget) @0\\.9"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.thresholds.duplicateAt",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0.88
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-a-declared-relation-reads-declared-distinct` — RFC-094 — THE SAME CLOSENESS WITH AN AUTHOR'S EDGE ON IT IS REPORTED, NEVER FLAGGED: it converges above the same line and comes back declared-distinct carrying the verb and the author's own sentence",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "geometryFindings"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `cooldown-window`",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "cooldown-window",
+              "scope": "agent:spec-geometry",
+              "label": "cooldown window",
+              "body": "A caller waits a growing interval between attempts against a failing door, so a service recovering under load is not knocked over again by the retry storm."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare a body just as close — and an edge saying what the distinction IS",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "backoff-interval",
+              "scope": "agent:spec-geometry",
+              "label": "backoff interval",
+              "body": "A caller pauses for a lengthening period between tries against a door that is failing, so a service coming back under load is not knocked down again by the retries themselves.",
+              "relations": [
+                {
+                  "verb": "mirrors",
+                  "to": "concept:agent:spec-geometry:cooldown-window",
+                  "relationship": "the window is what the caller waits; the interval is how that wait grows — changing one is not changing the other"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "read the findings — the pair is reported as declared distinct, carrying the author's own words, and is NOT also a duplicate to fix",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryFindings"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "scope": "agent:spec-geometry"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.kinds.declaredDistinct",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.duplicateSuspect",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "^declared-distinct \\[agent:spec-geometry\\] [^\\n]+ @0\\.[89][0-9]+ declared=mirrors$"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.findings[0].declared.relationship",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "changing one is not changing the other"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.findings[0].score",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 0.88
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-a-shared-name-is-reported` — G-110 — TWO CONCEPTS SHARING A HEAD WITH GENUINELY DIFFERENT DEFINITIONS ARE TOLD AS A NAME COLLISION: the defect the convergence reading cannot see, reported once and under the kind that says which defect it is",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "geometryFindings"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `audit-log`",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "audit-log",
+              "scope": "agent:spec-geometry",
+              "label": "audit log",
+              "body": "An append-only record of who did what, kept so an action can be attributed long after the session that performed it has gone."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `usage-log` — the same head, a genuinely different job",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "usage-log",
+              "scope": "agent:spec-geometry",
+              "label": "usage log",
+              "body": "Counts of how often each stored thing was read, used to decide what has gone quiet enough to retire."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "read the findings — the names collide, the bodies did not converge, and the pair carries the head they share rather than a score",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryFindings"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "scope": "agent:spec-geometry"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.kinds.nameCollision",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.duplicateSuspect",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.declaredDistinct",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "^name-collision \\[agent:spec-geometry\\] (audit-log ~ usage-log|usage-log ~ audit-log) head=log$"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.findings[0].by",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "name"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-findings-are-named-not-ranked` — RFC-094 — READ OVER A REAL ONTOLOGY, EVERY FINDING IS NAMED: all eleven lines open with their kind and carry their scope and both addressed ends, the answer counts itself by kind and reports the line that produced it, and nothing comes back as a bare score",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "geometryFindings"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register SystemLynx's real reference ontology from its own markup — 26 concepts, read through the stanza reader rather than copied in",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryStanzaWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "paths": [
+                "/Users/odionedwards/Systemly/SystemLynx/docs/ONTOLOGY.md"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 26
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.missing",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "read the findings over SystemLynx's 26 real concepts — every one of the eleven is well formed, and the shape is asserted over ALL of them by one pattern rather than by sampling the first",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryFindings"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "scope": "project:systemlynx"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.compared",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 26
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 11
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.findings",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 11
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.lines",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 11
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "^(?:(?:duplicate-suspect|declared-distinct|cross-scope-convergence|name-collision) \\[[^\\]]+\\] [^ ]+ ~ [^ \\n]+[^\\n]*(?:\\n|$)){11}$"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.duplicateSuspect",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.declaredDistinct",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 6
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.nameCollision",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 5
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.thresholds.duplicateAt",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0.88
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "project:systemlynx"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-a-cross-scope-pair-carries-readings-not-a-verdict` — RFC-094 — A CONCEPT WRITTEN AT TWO SCOPES ARRIVES WITH ALL THREE WAYS OF READING IT AND NOTHING SAYING WHICH: both scopes named, neither claimed as THE scope, and no key anywhere in the answer that would make it an instruction",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "geometryFindings"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `dispatcher` at the project scope",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "dispatcher",
+              "scope": "project:spec-geometry",
+              "label": "Dispatcher",
+              "body": "The plain event surface the other abstractions are built on: `on`, `once`, `emit`, `$emit` and `$clearEvent`, with no wire of its own. Service, App and a loaded module each carry this surface, which is why the same two verbs work whether the listener is in the same process or across a socket."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare the SAME SUBJECT again at an agent scope — one concept defined twice",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "dispatcher",
+              "scope": "agent:spec-geometry",
+              "label": "dispatcher",
+              "body": "The plain event surface the other abstractions are built on: `on`, `once`, `emit`, `$emit` and `$clearEvent`, with no wire of its own. Service, App and a loaded module all carry this surface, which is why the same verbs work whether the listener is in this process or across a socket."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "read across both scopes — one cross-scope convergence, carrying the three readings with what each one means",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryFindings"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "scopes": [
+                "project:spec-geometry",
+                "agent:spec-geometry"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.kinds.crossScopeConvergence",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.findings[0].readings",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 3
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.findings[0].scopes",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "^cross-scope-convergence \\[(project:spec-geometry \\+ agent:spec-geometry|agent:spec-geometry \\+ project:spec-geometry)\\] dispatcher ~ dispatcher @0\\.9"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the load-bearing half, asserted as an ABSENCE: the whole serialized answer is scanned for the eight keys that would turn a finding into an instruction, and carries none of them",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryVerdictScan"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "scopes": [
+                "project:spec-geometry",
+                "agent:spec-geometry"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.searchedFor",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 8
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.found",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  }
+]

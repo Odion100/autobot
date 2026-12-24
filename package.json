@@ -111,7 +111,8 @@
     "smoke:blocks-testify": "node tests/blocks-testify.js",
     "smoke:verbosity": "node --test tests/verbosity.js",
     "smoke:sign-in": "node --test tests/sign-in.js",
-    "smoke:dictation": "node --test tests/dictation.js"
+    "smoke:dictation": "node --test tests/dictation.js",
+    "smoke:geometry": "node tests/geometry.js"
   },
   "repository": {
     "type": "git",

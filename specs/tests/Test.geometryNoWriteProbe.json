@@ -1,0 +1,169 @@
+[
+  {
+    "title": "`c-the-instrument-cannot-write` — RFC-094 — HANDED A STORE WHOSE EVERY MUTATING DOOR THROWS, THE INSTRUMENT STILL FINISHES AND REPORTS: ten writers offered, none reached, eleven findings emitted — so completing is not the whole of it",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "geometryNoWriteProbe"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register SystemLynx's real reference ontology from its own markup — 26 concepts, read through the stanza reader rather than copied in",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryStanzaWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "paths": [
+                "/Users/odionedwards/Systemly/SystemLynx/docs/ONTOLOGY.md"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 26
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.missing",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "run the whole instrument across the real ontology against a store double whose save, write, replaceFrom, merge, indexOne, reindex, observe, mention, logDial and readForWrite all throw",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryNoWriteProbe"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "scope": "project:systemlynx"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.writersOffered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 10
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.attempted",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 11
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the registry is intact afterwards — the same 26 concepts, read back from the file the double would have been asked to rewrite",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryRegistryDigest"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 26
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  }
+]

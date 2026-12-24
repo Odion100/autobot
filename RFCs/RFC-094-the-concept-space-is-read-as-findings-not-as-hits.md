@@ -152,6 +152,42 @@ each correctly two concepts, and `server-module` / `client-module` is the one th
 bodies near-identical by design, so it bounds how high `DUPLICATE_AT` can usefully sit rather than
 merely passing.
 
+<decision label="A shared name IS owed a reading — as its own finding kind, firing only where the bodies do not converge" id="d-a-shared-name-is-its-own-finding">
+G-110 was left open against the narrowing above, with *nowhere, the author is the guard* named as a
+legitimate answer. It is not the answer I am taking.
+
+**The reason is arithmetic rather than principle.** RFC-096 §7 imposes a discipline — every close pair
+carries its declared distinction — and names four pairs. **Two of the four are name-only**, so half of
+the standard's own examples have nothing behind them, and §7 says so in its own words: *a fifth close
+pair added here without its edge draws no finding from anything.* An instrument whose first stated
+purpose is that the state of the set is something a program can act on, which cannot act on half the
+cases its reference ontology was written to demonstrate, has not met the objective.
+
+**And it costs nearly nothing, which is why "the author is the guard" is not buying anything here.**
+The registry is one file and ids are kebab strings, so the comparison is a token-set intersection
+over rows already in memory: no vectors, no threshold, no second search path. Declining a reading
+that cheap leaves the hole in exchange for nothing.
+
+**What makes it a separate KIND rather than a wider duplicate-suspect: a name collision is a
+different defect from a definition collision, and conflating them would report one thing twice.** So
+`name-collision` fires only where the pair does NOT converge — where the bodies are genuinely unlike
+and the convergence reading has therefore said nothing. A pair whose bodies converge AND whose names
+collide is already `duplicate-suspect` or `declared-distinct`, and arrives once, under the kind that
+describes what is actually wrong with it.
+
+**The declared-relation downgrade reaches it too**, for the same reason it exists above: an author who
+wrote the edge has held the two apart on purpose. Without that, this reading would report every pair
+in SystemLynx's ontology sharing the stem `client` — five concepts, ten pairs — and the instrument's
+first emission would again be a false positive against the standard.
+
+**What it does NOT do is embed the name.** RFC-091 decided against that with a claim and a proof
+behind it; this reads the id as a string and never asks the space about it. The convergence reading
+is untouched.
+
+G-110's own claim — `c-a-shared-name-is-reported` — is what this decision makes answerable, and it is
+marked in the gap rather than here.
+</decision>
+
 ### Cross-scope stays a reading, never a verdict
 
 A cross-scope convergence is emitted with the three interpretations attached — homonym (leave both),
@@ -246,9 +282,30 @@ for the feature, and every decision stays in `geometry.cjs`.
 | | |
 |---|---|
 | `electron/agents/geometry.cjs` | new — the findings, read-only |
-| `electron/agents/concepts.cjs` | the `converging` reading grows the relation-aware classification (RFC-091) |
-| `electron/apps/shellService.cjs` | a read-only `Geometry` namespace — the findings read, no writing doors |
+| `electron/agents/concepts.cjs` | unchanged — `converging` already emits the pairs; the classification is the instrument's, not the store's |
+| `systemview/modules/Test.js` | the `geometry*` doors — the findings read, no writing doors |
 | `tests/geometry.js` | the no-write proof, the mirror-pair case, the planted duplicate |
+| `specs/tests/Test.geometry*.json` | one entry per claim |
+
+<decision label="The doors are Autobot.Test's, and concepts.cjs is left alone" id="d-the-geometry-door-is-test">
+Two corrections to the table above, both found by reading the tree rather than the plan.
+
+**`electron/apps/shellService.cjs` does not exist.** The same sentence was written into RFC-093 and
+withdrawn there for the same reason (`d-the-corpus-door-is-test`): RFC-091 put a namespace in that
+file, found during the build that the shell service holds only PUBLISHED surfaces, and took it out.
+This plan's own paragraph supplies the trigger in its own words — *it exists for the claims, not for
+the feature* — so the doors land where the other two namespaces' did, as `geometry*` methods on
+`Autobot.Test`. The reasoning about a read-only surface being boundary hygiene and evidence for
+nothing survives the move unchanged, because the plan already says the namespace proves nothing; the
+throwing double is what pays `c-the-instrument-cannot-write`.
+
+**And `concepts.cjs` is not touched.** The table said the `converging` reading *"grows the
+relation-aware classification"*. It does not need to: `converging()` already returns each pair with
+both ends, both scopes and a `crossScope` flag, and the relation lookup is a read over rows the
+instrument holds anyway. Putting the classification in the store would put a judgement inside the
+thing being read — the same error as a door that decides whether its own answer is good. Every
+decision stays in `geometry.cjs`, which is what the door section asks for.
+</decision>
 
 ## Slices, in order
 
@@ -282,6 +339,54 @@ others: if that pair ever returns as a convergence, the embedding is reading nam
 `DUPLICATE_AT` is measuring the wrong thing entirely. Beside these, a planted same-scope pair with no
 relation between them must come back `duplicate-suspect`, and a cross-scope homonym with distinct
 bodies must carry the reading table and no verdict.
+
+<decision label="The pair this plan calls the ceiling is not the ceiling — measured, and the threshold comes from an empty band instead" id="d-the-ceiling-pair-is-not-the-ceiling">
+Slice 2 says `DUPLICATE_AT` is set from the real set rather than guessed, so it was. All 26 of
+SystemLynx's concepts, registered from their own markup through the real stanza reader into a scratch
+store, all 325 pairs scored:
+
+| | |
+|---|---|
+| 0.4672 | the floor |
+| 0.6534 | the median |
+| **0.6947** | **`server-module` / `client-module` — rank 83 of 325** |
+| 0.7013 | `client` / `http-client` |
+| 0.7133 | `dispatcher` / `socket-dispatcher` |
+| 0.8215 | `server-manager` / `express-server` — the highest UNDECLARED pair |
+| **0.8374** | **`node-client` / `browser-client` — rank 1 of 325** |
+| 0.9430 | two deliberate paraphrases of one sentence, planted |
+
+**Two sentences of this design are wrong.** `server-module` / `client-module` is named twice above as
+the pair that *"sets the ceiling — bodies near-identical by design, so it bounds how high
+`DUPLICATE_AT` can usefully sit"*. It bounds nothing: it is rank 83, below the top quarter, because
+near-identical METHOD SURFACES are not near-identical BODIES — each concept's prose describes its own
+half of the proxying, and the space reads prose. The actual top of the ontology is
+`node-client` / `browser-client`, the pair this document calls the base case.
+
+**So the constraint is the opposite one from the one the plan expected, and it is tighter.** What
+bounds the threshold from below is not a declared pair at all — it is the highest UNDECLARED pair,
+`server-manager` / `express-server` at 0.8215, with five more between 0.805 and 0.814. Set the line
+against the declared pairs and the instrument reports six false positives over a carefully authored
+ontology on its first run, which is the failure the problem section opens with.
+
+**The line therefore goes in the empty band, not against an edge.** Nothing in the real ontology
+scores between 0.8374 and 0.9430; a planted true twin sits at 0.9430 and a planted declared twin at
+0.8980. `DUPLICATE_AT = 0.88` is 0.04 clear of the closest merely-RELATED pair and 0.06 clear of a
+real one, and at it the reference ontology yields **zero** duplicate suspects — six declared-distinct
+and five name collisions, every one of the six carrying its author's own sentence.
+
+**What this costs, said out loud: at 0.88 the reference ontology's own top pair no longer converges**,
+so the downgrade rule has no fixture in the real set and is proven on a planted declared twin instead.
+That is the honest trade — a threshold tuned to make the real pair converge is a threshold tuned to
+one pair in one ontology, and it would be 0.016 from reporting six false positives.
+
+**And a finding handed back to RFC-096's author rather than kept.** The five name collisions are real
+and two of them are not in §7's four: `mcp-server`, `express-server` and `web-socket-server` all end
+in `-server` with no declared edge between any of them, and `http-client` shares its head with both
+`node-client` and `browser-client` while §7 declares only `client` ↔ `http-client`. The instrument's
+first emission over the standard found three same-head pairs the standard's own guard did not name,
+which is what the guard being an author was always going to miss.
+</decision>
 
 ## What this does NOT add
 
