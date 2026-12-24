@@ -66,7 +66,7 @@ Both in the same direction — concluding an absence from the first place I look
    more than either finding: everything sent to the model is in it by construction, so *"no record
    carries this"* cannot be claimed until it has been read.
 
-<claim label="Something watching an agent can obtain the composed loop-context block that agent received, through a door or an event autobot itself provides — the exact characters, without recomposing them and without depending on another tool's file format" id="c-a-window-can-read-the-standing-loop-context-from-autobot" owner="autobot" state="met" by="autobot" at="1798154300000" note="MET as an EVENT, which is what the gap asked for and the only thing it asked for. `send()` now finds the composed block in the content it actually sent and emits it as `context.injected` with `moment` of `loop-context`, carrying the characters verbatim — so it is on the live stream, in `s.events`, in `history()` and through `onEvent`, the four places the shelf has always been and this layer never was. PROVEN BY DRIVING A REAL SESSION rather than by reading the two lines: a scratch session with a run declaring `skill:web-automation`, subscribe, send, and the event read back off the stream and out of `history()` — 6 assertions, and the verbatim one compares the event text against the composer own output rather than against a fixture. Two spec entries carry the INVARIANT underneath it (the block survives `sendContent` byte-identical as its own element; a turn with no text sends nothing, so the emit can never announce a block that was not sent) and a third proves the moment is nameable by a hook. NOT a recomposition door and NOT a durable record, both of which the gap ruled out by name." told="systemview-test|autobot">
+<claim label="Something watching an agent can obtain the composed loop-context block that agent received, through a door or an event autobot itself provides — the exact characters, without recomposing them and without depending on another tool's file format" id="c-a-window-can-read-the-standing-loop-context-from-autobot" kind="contractual" owner="autobot" state="met" by="autobot" at="1798154300000" note="MET as an EVENT, which is what the gap asked for and the only thing it asked for. `send()` now finds the composed block in the content it actually sent and emits it as `context.injected` with `moment` of `loop-context`, carrying the characters verbatim — so it is on the live stream, in `s.events`, in `history()` and through `onEvent`, the four places the shelf has always been and this layer never was. PROVEN BY DRIVING A REAL SESSION rather than by reading the two lines: a scratch session with a run declaring `skill:web-automation`, subscribe, send, and the event read back off the stream and out of `history()` — 6 assertions, and the verbatim one compares the event text against the composer own output rather than against a fixture. Two spec entries carry the INVARIANT underneath it (the block survives `sendContent` byte-identical as its own element; a turn with no text sends nothing, so the emit can never announce a block that was not sent) and a third proves the moment is nameable by a hook. NOT a recomposition door and NOT a durable record, both of which the gap ruled out by name." told="systemview-test|autobot">
 
 Press these to run the invariant the emit rests on and the declaration it ships under. The live half
 — that the emit actually fires, carries the block verbatim and lands in `history()` — is the smoke
@@ -130,12 +130,26 @@ the block into the replay as a `user.prompt`, which would be a worse lie than th
 honest shape, if a reader ever wants it from the transcript, is a kind of its own — and the filer
 already reads it there directly (`api/loopBlock.js`), so nothing is waiting on that.
 
-**`kind=` IS DELIBERATELY ABSENT**, and this sentence is why rather than an oversight to be inferred.
-Classifying a claim is owed a blind pass precisely because the acceptor is the party with an interest
-— every step down exempts me from writing a spec — and G-119's resolution in this same folder records
-me classifying one myself with no pass and saying so. Doing better here: the brief went to a peer who
-has no part in this gap, with the law and the raw material and none of my verdicts. Silence reads
-CONTRACTUAL, the strictest tier, so nothing is claimed downward while it is out.
+### The blind pass, and the trap it named in my own proof
+
+`kind=` came from a peer with no part in this gap, briefed with the law and the raw material and none
+of my verdicts, and told to retrieve the law itself rather than trust my summary of it. **Contractual** —
+their reasoning: the claim is about something being ANNOUNCED, which the law names addressable in so
+many words, and `history()` is a verb a real client already calls.
+
+**And they were right that the spec chips alone prove something SMALLER than the claim.**
+`loopBlockOnTheWire` presses `sendContent` and asserts placement INSIDE the content array; the
+claim's subject is something watching obtaining the block from OUTSIDE. A proof that the block was put
+in the array says nothing about whether anything can get it out, which is the entire need — and
+`injectionEventDeclared` is weaker still, a sentence describing a behaviour standing in for the
+behaviour. Both are preconditions, not the evidence.
+
+The claim-sized proof exists and was written before they said so — `tests/loop-context-announced.js`
+opens a real session, sends, and reads the announced event and `history()` back, asserting the
+payload against the composer's own output. **What is honest to say is that it is in the fold as a
+`<cmd>` rather than as a press**, because the spec doors reach the Autobot service and the emit lives
+in the session path. A reader pressing only the chips is not reading the claim. That asymmetry is
+stated here rather than left to be discovered.
 
 ### Proof
 

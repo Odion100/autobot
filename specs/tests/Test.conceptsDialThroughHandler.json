@@ -1,0 +1,286 @@
+[
+  {
+    "title": "`c-a-dial-can-be-attributed-to-the-conversation-it-happened-in` — G-121 — THE SESSION ARRIVES THROUGH THE REAL HANDLER, NOT JUST INTO THE WRITER: the production concepts tool is pressed with a session closed over in its identity the way life closes one over, and the line it leaves names that conversation — which a call to logDial could never have shown, because writing a field is not the same as it arriving",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "conceptsDialThroughHandler"
+    },
+    "Before": [
+      {
+        "title": "(world) clear the scratch concept store and its dial log — conceptsReset removes USAGE(), and the log lives for the PROCESS, so a count of dials needs a built world rather than an added-to one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare one concept at system for the handler to actually find — a dial is recorded for a HIT, so a lookup of nothing would answer and dial nothing, and the count below would mean something else entirely",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "label": "run",
+              "body": "Work in flight. A worklist written with a source opens one, and the nudge it earns is the only thing that keeps a task alive past the sentence that started it. It ends exactly two ways: every item done, or an account attached and a status declaring it abandoned."
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(the subject) press the PRODUCTION concepts handler with the session closed over in its identity, as sessions.cjs closes one over at serverFor — conversation `conv-alpha`",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDialThroughHandler"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "slot": "spec-dial",
+              "session": "conv-alpha"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.dialsMade",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.sessions",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.sessions[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "conv-alpha"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.whos",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.whos[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "spec-dial"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.keys",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 6
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-a-dial-can-be-attributed-to-the-conversation-it-happened-in` — G-121 — AND AN IDENTITY WITH NO SESSION LEAVES THE FIELD ABSENT RATHER THAN NULL: the same production handler, same slot, no conversation — so a line from before this existed reads as an unknown session instead of being folded into the agent that made it",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "conceptsDialThroughHandler"
+    },
+    "Before": [
+      {
+        "title": "(world) clear the scratch concept store and its dial log — conceptsReset removes USAGE(), and the log lives for the PROCESS, so a count of dials needs a built world rather than an added-to one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare one concept at system for the handler to actually find — a dial is recorded for a HIT, so a lookup of nothing would answer and dial nothing, and the count below would mean something else entirely",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "label": "run",
+              "body": "Work in flight. A worklist written with a source opens one, and the nudge it earns is the only thing that keeps a task alive past the sentence that started it. It ends exactly two ways: every item done, or an account attached and a status declaring it abandoned."
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(the subject) press the same production handler with an identity carrying NO session — the shape every caller had before this field existed",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDialThroughHandler"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "slot": "spec-dial"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.dialsMade",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.sessions",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.sessions[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "unknown"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.whos[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "spec-dial"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.keys",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 5
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

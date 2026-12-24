@@ -1,6 +1,6 @@
 [
   {
-    "title": "TWO SESSIONS DIALLING AT THE SAME MOMENT BOTH LAND IN THE RECORD: neither reach is lost to the other's write, and each line names the session that made it",
+    "title": "TWO AGENTS DIALLING AT THE SAME MOMENT BOTH LAND IN THE RECORD: neither reach is lost to the other's write, and each line names the AGENT that made it — said as agent rather than session on purpose, because this fixture varies `by` and the two words were not interchangeable even before a dial could carry a session (G-121)",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -54,7 +54,7 @@
     ],
     "Main": [
       {
-        "title": "(world) TWO REAL PROCESSES, each writing 200 dials at the same moment \u2014 the only thing a sequence of steps cannot express by itself",
+        "title": "(world) TWO REAL PROCESSES, each writing 200 dials at the same moment — the only thing a sequence of steps cannot express by itself",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -97,7 +97,7 @@
         ]
       },
       {
-        "title": "EVERY LINE SURVIVED: all 400 are in the record, which read-modify-write on one file could not have managed \u2014 the slower writer's increments would have been overwritten",
+        "title": "EVERY LINE SURVIVED: all 400 are in the record, which read-modify-write on one file could not have managed — the slower writer's increments would have been overwritten",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -209,7 +209,7 @@
         ]
       },
       {
-        "title": "and the kinds now present in the log are exactly the two that were written \u2014 nothing invented a third",
+        "title": "and the kinds now present in the log are exactly the two that were written — nothing invented a third",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -253,7 +253,7 @@
         ]
       },
       {
-        "title": "a dial that is not a dial is refused by name \u2014 an unknown kind of reach never enters the record as though it were one",
+        "title": "a dial that is not a dial is refused by name — an unknown kind of reach never enters the record as though it were one",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",

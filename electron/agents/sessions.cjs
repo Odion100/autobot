@@ -3913,7 +3913,17 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
   // with no definition has no slot — it gets system (and project when known) and
   // no agent scope at all, which is the honest degradation: an anonymous session
   // has no slot to inherit from or write to.
-  const contextServer = context.serverFor({ projectCode, slot: agent ? agent.id : null });
+  // The SESSION rides in beside the slot (G-121): `slot` says which agent, this says which
+  // conversation, and a dial could previously answer only the first — so an agent running two
+  // sessions at once had every per-session reading of what it absorbed rounded up to per-agent.
+  // Closed over here with the rest of the identity, never taken from a tool argument.
+  //
+  // `sessionId` AND NOT THE COMPOSITE KEY, because the point is the JOIN. Every sibling record the
+  // gap cites keys its session the same way — `ledger.cjs:73` writes `session: s.sessionId` onto the
+  // compaction row — and a dial stamped with a different identifier for the same conversation would
+  // be attributable in principle and joinable to nothing, which answers the letter of the ask and
+  // none of it.
+  const contextServer = context.serverFor({ projectCode, slot: agent ? agent.id : null, session: sessionId || null });
 
   // SYSTEMVIEW — the agent face of the hub (RFC-056): tests, probe-grade calls, logs, stats, the
   // TV, the window-driving verbs — as tools with THIS session's identity, replacing the CLI door.

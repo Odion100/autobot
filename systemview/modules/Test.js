@@ -492,13 +492,59 @@ export default {
     return bad ? { clean: false, ...bad } : { clean: true, kind: null, detail: null };
   },
 
-  // Record one dial. `by` is an argument here because this door has no session behind it — in the
-  // live path the harness stamps it from session identity and the model cannot send it.
-  async conceptsLogDial({ id, scope, how, by } = {}) {
-    return concepts.logDial({ id, scope, how, by });
+  // Record one dial. `by` and `session` are arguments HERE because this door has no session behind
+  // it — in the live path both are closed over from session identity at `context.cjs`'s `scopes` and
+  // the model cannot send either. A spec needs to be able to say which conversation it is pretending
+  // to be, which is the one thing the production path deliberately refuses the caller.
+  async conceptsLogDial({ id, scope, how, by, session } = {}) {
+    return concepts.logDial({ id, scope, how, by, session });
   },
 
-  // (world) TWO SESSIONS DIALLING AT THE SAME MOMENT. A spec's steps are sequential, so the one
+  // (transcription) G-121 — THE DIAL AS LIFE MAKES ONE. Presses the PRODUCTION `concepts` tool
+  // handler with a session CLOSED OVER in its identity, exactly the way `sessions.cjs` closes one
+  // over at `serverFor` — so the session arrives the way it arrives in life and neither the model nor
+  // this door's caller can reach past it into the dial.
+  //
+  // WHY NOT `conceptsLogDial` PLUS A READ. Because both halves of that are a facilitator calling an
+  // in-process module directly, which proves the field CAN BE WRITTEN and says nothing about whether
+  // it ARRIVES — and arriving is the whole claim. A peer's blind pass named this exact trap: the
+  // nearest existing door proves something smaller than the claim, and a stronger-looking kind bought
+  // that way is the reaching-down the law warns about. Nothing here is a judgment: it counts the
+  // dials the handler made and names the sessions and slots on them.
+  //
+  // A FRESH IDENTITY rather than the gate's. `spec-gate` and `spec-held` carry no session, and since
+  // the field is spread conditionally a dial through them records it ABSENT — a red that is ambiguous
+  // between "never plumbed" and "this facilitator passed nothing", which is the one thing a
+  // facilitator may not introduce. This door's identity is its own and says what it carries.
+  async conceptsDialThroughHandler({ id = "run", scope = "system", session = null, slot = "spec-dial" } = {}) {
+    const tools = ctx.toolsFor({ slot, projectCode: null, ...(session ? { session } : {}) });
+    const t = tools.find((x) => (x.name || (x.def && x.def.name)) === "concepts");
+    const h = t && (t.handler || t.callback || t.run || (t.def && t.def.handler));
+    if (typeof h !== "function") return { ok: false, why: "no callable handler on the concepts tool" };
+    const before = concepts.dials({ id, scope }).length;
+    let said = "";
+    try {
+      const out = await h({ id, scope }, {});
+      said = (out.content || []).map((c) => c.text).join("\n");
+    } catch (e) {
+      return { ok: false, threw: String((e && e.message) || e).slice(0, 200) };
+    }
+    const made = concepts.dials({ id, scope }).slice(before);
+    return {
+      ok: true,
+      // the handler ANSWERED — a dial recorded for a lookup that returned nothing would be a dial
+      // about a concept nobody reached, and the count below would mean something else entirely
+      answeredChars: said.length,
+      dialsMade: made.length,
+      sessions: Array.from(new Set(made.map((r) => r.session || "unknown"))).sort(),
+      whos: Array.from(new Set(made.map((r) => r.by || "null"))).sort(),
+      keys: Array.from(new Set(made.flatMap((r) => Object.keys(r)))).sort(),
+    };
+  },
+
+  // (world) TWO AGENTS DIALLING AT THE SAME MOMENT — said as AGENTS, because this door varies `by`
+  // and `by` is a slot. It read "two sessions" until G-121, which is that gap's own conflation
+  // sitting in a test's own words: a title asserting something its body does not check. A spec's steps are sequential, so the one
   // thing it cannot express by itself is simultaneity — this fires two real processes, each writing
   // its own dials through the real logDial, and returns only how many it ASKED FOR. Whether they all
   // survived is the spec's assertion against conceptsDials, never this door's answer.
@@ -531,7 +577,25 @@ export default {
     const rows = concepts.dials({ id, scope, since });
     const byWho = {};
     for (const r of rows) byWho[r.by || "null"] = (byWho[r.by || "null"] || 0) + 1;
-    return { count: rows.length, byWho, hows: Array.from(new Set(rows.map((r) => r.how))).sort(), rows: rows.slice(0, 20) };
+    // G-121 — THE SAME TALLY BY CONVERSATION, which is the reading the record could not support.
+    // `unknown` is its own bucket and never folded into a slot: a line written before the field
+    // existed is honestly an unknown session, and a reader that cannot tell that from an attributed
+    // one is back where the gap started. Counted, never judged — whether the split is right is the
+    // spec's assertion.
+    const bySession = {};
+    for (const r of rows) bySession[r.session || "unknown"] = (bySession[r.session || "unknown"] || 0) + 1;
+    return {
+      count: rows.length,
+      byWho,
+      bySession,
+      attributed: rows.filter((r) => r.session).length,
+      unattributed: rows.filter((r) => !r.session).length,
+      // the field names each line actually carries, so a spec can see an absent key as ABSENT
+      // rather than as a null that reads like a value
+      keys: Array.from(new Set(rows.flatMap((r) => Object.keys(r)))).sort(),
+      hows: Array.from(new Set(rows.map((r) => r.how))).sort(),
+      rows: rows.slice(0, 20),
+    };
   },
 
   // The converging reading — the pairs and their scores.

@@ -1221,6 +1221,12 @@ function toolsFor(identity = {}) {
     // RFC-013 — the subscriber's identity: subscriptions live in the agent's own definition,
     // so they exist only for sessions that ARE an agent. Closed over, never an argument.
     slot: identity.slot || null,
+    // G-121 — WHICH CONVERSATION. Closed over for exactly the reason `by` is: the model must not be
+    // able to say which session it is any more than it can say which agent. `slot` answers WHO and
+    // this answers WHERE — an agent running two sessions at once is one slot and two conversations,
+    // and without this a per-session reading of what it absorbed could only be rounded up to the
+    // agent. A session that is not an agent still has one, which is why it is not derived from slot.
+    session: identity.session || null,
   };
 
   return [
@@ -1808,7 +1814,7 @@ ${target.title ? `${target.title}
             // EVERY REACH GOES IN THE RECORD, and `by` comes off the session's identity — never from
             // the model, the same rule as `by:` on a note. Append-only, so two agents dialling at the
             // same moment cannot lose each other's line.
-            const dial = (c, how) => conceptStore.logDial({ id: c.id, scope: c.scope, how, by: scopes.by });
+            const dial = (c, how) => conceptStore.logDial({ id: c.id, scope: c.scope, how, by: scopes.by, session: scopes.session });
             const full = (c) =>
               [
                 `${addr(c)}${c.label && c.label !== c.id ? ` — ${c.label}` : ""}`,
@@ -1931,7 +1937,7 @@ ${target.title ? `${target.title}
                   isError: true,
                 };
               }
-              const h = conceptStore.hold({ id: target.id, scope: target.scope, run: chosen && chosen.source, by: placeOfMe });
+              const h = conceptStore.hold({ id: target.id, scope: target.scope, run: chosen && chosen.source, by: placeOfMe, session: scopes.session });
               if (!h.ok)
                 return { content: [{ type: "text", text: h.why }], isError: true };
               const others = runs.length > 1 && !run ? `\n\nYou have ${runs.length} sourced runs open and this rode the one you touched most recently. Pass \`run:\` to aim it at another: ${runs.map((r) => r.source).join(", ")}.` : "";

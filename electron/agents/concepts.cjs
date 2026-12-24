@@ -521,9 +521,19 @@ async function merge({ from, into, scope } = {}) {
 const HOW = ["lookup", "search", "traverse", "held"];
 const USAGE = () => path.join(ROOT(), "concept-usage.jsonl");
 
-function logDial({ id, scope, how, by, at = Date.now() } = {}) {
+function logDial({ id, scope, how, by, session, at = Date.now() } = {}) {
   if (!isId(id) || !isScope(scope) || !HOW.includes(how)) return { ok: false, why: `a dial is {id, scope, how} with how one of ${HOW.join(" | ")}` };
-  const line = JSON.stringify({ id, scope, ts: at, by: by || null, how }) + "\n";
+  // G-121 — WHICH CONVERSATION, not only which agent. `by` is the agent SLOT, so every reading of
+  // what an agent absorbed was rounded up to per-AGENT: an agent running two sessions at once had
+  // one conversation's rows attributed to the other, and no field anywhere would have let a surface
+  // do better. Every sibling record in this family already carries one — the compaction row, a run
+  // record, the session store keyed by it.
+  //
+  // CONDITIONALLY SPREAD, the same discipline G-119 settled two files over: the log is append-only
+  // and read by at least one surface today, so a line written before this reads as UNKNOWN session
+  // rather than as a wrong one, and a reader can tell those apart. Never a null — `Number(null)` and
+  // `"" == false` are how an absence starts passing for a value.
+  const line = JSON.stringify({ id, scope, ts: at, by: by || null, how, ...(session ? { session } : {}) }) + "\n";
   try {
     fs.mkdirSync(ROOT(), { recursive: true });
     fs.appendFileSync(USAGE(), line);
@@ -610,7 +620,7 @@ const sameHold = (a, b) => a.id === b.id && a.scope === b.scope && a.run === b.r
  * Refuses three ways and each refusal says which: a malformed address, a concept that is not there,
  * and no sourced run to ride. The third is the one carrying his words.
  */
-function hold({ id, scope, run, by, now = Date.now() } = {}) {
+function hold({ id, scope, run, by, session, now = Date.now() } = {}) {
   if (!isId(id) || !isScope(scope))
     return { ok: false, why: `a hold names a concept by id and scope — got ${JSON.stringify({ id, scope })}` };
   if (!isSourcedRun(run))
@@ -620,7 +630,12 @@ function hold({ id, scope, run, by, now = Date.now() } = {}) {
     return { ok: false, why: `there is no concept "${id}" at ${scope} to hold — ${found.said || "nothing answers to that address"}`, nearest: found.nearest || [] };
 
   const rows = readHolds();
-  const rec = { id, scope, run, by: by || null, heldAt: now };
+  // THE SESSION RIDES THE RECORD so the RELEASE can be attributed too (G-121). A release is caused by
+  // the run closing, and the run was opened by the conversation that took the hold — so the honest
+  // attribution for the released dial is the session that held it, not whichever one happened to be
+  // closing. Deliberately NOT part of `sameHold`: dedupe stays {id, scope, run, by}, because one
+  // agent's two sessions sharing a run must not be able to hold the same concept twice.
+  const rec = { id, scope, run, by: by || null, ...(session ? { session } : {}), heldAt: now };
   const already = rows.find((r) => sameHold(r, rec));
   if (already) return { ok: true, held: already, already: true, address: addressOf({ id, scope }) };
   rows.push(rec);
@@ -686,7 +701,7 @@ function releaseRun({ run, by, how = "held", now = Date.now() } = {}) {
   const recorded = [];
   const unrecorded = [];
   for (const r of going) {
-    const d = logDial({ id: r.id, scope: r.scope, how, by: r.by || by || null, at: now });
+    const d = logDial({ id: r.id, scope: r.scope, how, by: r.by || by || null, session: r.session || undefined, at: now });
     (d && d.ok ? recorded : unrecorded).push(addressOf({ id: r.id, scope: r.scope }));
   }
   return {
