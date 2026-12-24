@@ -72,6 +72,21 @@ concept-building step walks — and walking it is not holding it. `hold(address)
 are what change the set, called by the agent, which is the whole of *"if they get a default, then
 they won't build their own."*
 
+### A hold rides a run — so the set dies on its own
+
+His rule, 2026-12-24: *"loop context should be tied to the worklist… context retrieval, if it's not
+going onto a worklist, then it's not building the loop context. That way the loop context can die on
+its own, instead of sitting and running all the time."* The block was already run-scoped; this pins
+the SET to the same life:
+
+- a held entry carries the run it rides (`run:` beside `heldAt`) — by default the open sourced run
+  the step serves, which is also where the standalone concept-building case resolves: a cold start's
+  reading list is the open run's subjects, so its holds ride THAT run, not the build's own
+- the run closing drops its held set on its own — the entries survive only as touch history, never
+  as a standing set nobody is billing
+- `hold()` with no open run to ride is REFUSED, and the refusal says the rule: retrieval outside a
+  worklist builds no loop context
+
 ### The budget, taken from the measurement rather than invented
 
 Three limits, each with its reason already proven on this surface:
