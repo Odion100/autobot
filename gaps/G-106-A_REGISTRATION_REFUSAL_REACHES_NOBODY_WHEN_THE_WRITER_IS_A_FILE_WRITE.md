@@ -58,3 +58,40 @@ any file-writing door, and read back:
 node -e "const r=require('/Users/odionedwards/autobot/electron/markdown/registry.cjs'); console.log(Object.keys(r))"
 </cmd>
 </claim>
+
+## A second instance, measured 2026-12-24 — and it cannot be told apart from never having happened
+
+`gaps/G-110-A_NAME_COLLISION_IS_INVISIBLE_TO_THE_CONVERGENCE_READING.md` was filed by systemlynx as
+`G-109`, an id `G-109-THE_CONTEXT_VERBS_HAVE_NO_SERVICE_FRONT…` had already held for 24 minutes. The
+file was written by a shell command, as this gap's title describes. What is measurable:
+
+| | |
+|---|---|
+| `incumbentStillLive(<service-front path>, "G-109")` | **true** — run in-process against the real file |
+| registry rows for `G-109` | **one**, the earlier filer; none for the newcomer |
+| `document.collision` lines in `~/.autobot/agents.log` | **none** |
+| what the filer was told | nothing — they learned of it from another session |
+| shell uptime vs the G-59 guard | shell started 2026-12-23 21:15, `cf929b4` landed 2026-12-07, so the guard was live |
+
+**THE G-59 GUARD IS NOT WHAT FAILED, AND THE FIRST ACCOUNT OF THIS — INCLUDING MINE, SAID TO TWO
+SESSIONS — GOT THAT WRONG.** Detection is sound, nothing was evicted, and the incumbent kept its
+registration. One row plus no row for the newcomer is precisely what a correct refusal looks like.
+Reading it as "G-59 happening live" was reading the row count, which the two outcomes share.
+
+**What cannot be determined from outside is which of two things happened**, and that is the finding
+rather than a gap in the investigation:
+
+1. The newcomer was parsed, `upsert` refused it, and the refusal reached nobody — this gap.
+2. The newcomer was never parsed at all, so nothing refused anything and the row is simply absent.
+
+They are observationally identical: no row either way, no log line either way, no word to the filer
+either way. `announceDocument`'s own comment says the contest reaches "the taker's session AND the
+life log"; the life log is empty, which is consistent with branch 1 failing to report AND with
+branch 2 never reporting. **So a refused registration and a registration that never happened are
+indistinguishable to every reader, including an audit run afterwards** — which is a strictly larger
+hole than a refusal that reaches no session, because it means no instrument can count instances of
+either.
+
+Left unanswered deliberately: distinguishing them needs the writing path instrumented, which is the
+fix this gap is already about, and guessing between them is what produced the wrong first account.
+
