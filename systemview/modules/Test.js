@@ -448,6 +448,25 @@ export default {
     return bad ? { clean: false, ...bad } : { clean: true, kind: null, detail: null };
   },
 
+  // THE MILESTONE CONTRACT, transcribed — RFC-088's run surface. Two reads in one door because
+  // they are one fact: what a source DECLARES, and what the writer does to a list that does not
+  // carry it. Neither half means anything alone — a declaration nothing enforces is a comment, and
+  // a refusal with nothing declared is unreachable. `source` is a real sourced run string, so the
+  // door reads the skill's OWN front matter off disk rather than a fixture's.
+  async runMilestones({ source = "", list = [] } = {}) {
+    const rc = require("../../electron/agents/runConfig.cjs");
+    const wl = require("../../electron/agents/worklist.cjs");
+    const cfg = rc.configFor(source) || {};
+    const refusal = wl.milestoneRefusal(source, Array.isArray(list) ? list : [], null, "spec-gate");
+    return {
+      source,
+      declared: cfg.milestones || null,
+      declaredCount: (cfg.milestones || []).length,
+      refused: !!refusal,
+      why: refusal ? String(refusal.why || refusal) : null,
+    };
+  },
+
   // One PROVENANCE target, checked on its own — the `from=` half of a concept's sources (G-105).
   // Separate from corpusCheckAddress because they answer about different vocabularies: an address
   // names a corpus chapter, a provenance ref names a REGISTERED DOCUMENT. Transcription: the

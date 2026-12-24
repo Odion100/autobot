@@ -1,0 +1,179 @@
+[
+  {
+    "title": "`c-the-skill-opens-its-own-run-or-rides` — concept-building's own run is declared and ENFORCED: a standalone list missing its milestone is refused by name, and one carrying it is accepted",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "runMilestones"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "a standalone concept-building list that does NOT carry the milestone — read the real skill's front matter off disk and ask the writer",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "runMilestones"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "source": "skill:concept-building",
+              "list": [
+                {
+                  "text": "a step that is not the milestone",
+                  "state": "active"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.declared",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              },
+              {
+                "name": "includes",
+                "value": "build-the-context"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.refused",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.why",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "build-the-context"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(the other side) the same list carrying the milestone id is accepted — so the declaration gates the run rather than decorating it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "runMilestones"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "source": "skill:concept-building",
+              "list": [
+                {
+                  "id": "build-the-context",
+                  "text": "build the context from the reading list",
+                  "state": "active"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.refused",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-the-skill-opens-its-own-run-or-rides` — an INLINE step rides the host's milestone: the host declares it, so the host's own list carries the item and no second run is opened",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "runMilestones"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "a host skill whose run declares no milestones accepts any list — nothing forces a second run around one step",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "runMilestones"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "source": "skill:rfc-execution",
+              "list": [
+                {
+                  "text": "build the context as the first step of this run",
+                  "state": "active"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.refused",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.declaredCount",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  }
+]
