@@ -40,6 +40,15 @@ const geometry = require("../../electron/agents/geometry.cjs");
 const SUNSET_SCRATCH = path.join(mkdtempSync(path.join(tmpdir(), "spec-sunset-")), "SUNSET");
 process.env.AUTOBOT_SUNSET_STAMP = SUNSET_SCRATCH;
 
+// THE LEDGER IS PINNED BEFORE IT IS REQUIRED, same reason and same shape (G-119). `ledger.cjs` reads
+// ROOT from the environment once at module load, and a spec that records a row would otherwise append
+// to his real `~/.autobot/logs/calls-<day>.jsonl` — the durable log an audit reads. The door it offers
+// is `AUTOBOT_LEDGER_DIR`, so this exercises the production write path with the rows landing nowhere
+// near him.
+const LEDGER_SCRATCH = mkdtempSync(path.join(tmpdir(), "spec-ledger-"));
+process.env.AUTOBOT_LEDGER_DIR = LEDGER_SCRATCH;
+const ledger = require("../../electron/agents/ledger.cjs");
+
 // THE GATE DOORS (RFC-092) call the real context.cjs — which resolves ITS root from the real
 // homedir on purpose (notes are files his surface edits; the module has no env door). Isolation is
 // the same split tests/context-gate.js documents: the CONCEPT half rides the scratch pins above,
@@ -775,6 +784,49 @@ export default {
         `${fnd.declared ? ` declared=${fnd.declared.verb}` : ""}`,
     );
     return { ...res, kinds, lines, text: lines.join("\n") };
+  },
+
+  // (world) G-119 — EMPTY THE SCRATCH LEDGER. The pinned ROOT lives for the whole process, so rows
+  // accumulate across calls and across specs — which is how the first run of this spec read 3 and 5
+  // compactions instead of 2 and 2, counting a probe fired by hand half an hour earlier. A world step
+  // BUILDS a world rather than adding to one; every spec asserting a COUNT here opens with this.
+  async ledgerReset() {
+    const fs = require("fs");
+    let removed = 0;
+    try {
+      for (const f of fs.readdirSync(ledger.ROOT)) {
+        if (/^calls-\d{4}-\d{2}-\d{2}\.jsonl$/.test(f)) { fs.unlinkSync(path.join(ledger.ROOT, f)); removed += 1; }
+      }
+    } catch {}
+    return { ok: true, root: ledger.ROOT, removed, rows: ledger.rows().length };
+  },
+
+  // (transcription) G-119 — THE DURABLE COMPACTION ROW. Records real `compaction.after` events through
+  // `ledger.record` and reads them back through `ledger.rows`, both the production doors, against the
+  // scratch ROOT pinned at module load. It COUNTS AND HANDS BACK; it decides nothing about whether the
+  // numbers are right, because the moment a door judges its own subject the judgment has moved inside
+  // the thing being judged. `narration` is the control: a `usage` event must not persist at all, which
+  // is what keeps the fix from reading as "the ledger became a token store".
+  async ledgerCompactionRows({ events = [] } = {}) {
+    const who = { id: "session:autobot:spec-ledger", projectCode: "autobot" };
+    for (const e of events) ledger.record(who, { kind: e.kind || "compaction.after", ...e });
+    const rows = ledger.rows();
+    const compactions = rows.filter((r) => r.kind === "compaction");
+    return {
+      ok: true,
+      root: ledger.ROOT,
+      rows: rows.length,
+      compactions: compactions.length,
+      narration: rows.filter((r) => r.kind === "usage").length,
+      // one object per compaction row, carrying only what the row actually holds — an absent field is
+      // absent here too, which is the half that says a silent row differs from a pre-fix one
+      read: compactions.map((r) => ({
+        ...(r.trigger === undefined ? {} : { trigger: r.trigger }),
+        ...(r.preTokens === undefined ? {} : { preTokens: r.preTokens }),
+        ...(r.postTokens === undefined ? {} : { postTokens: r.postTokens }),
+        fields: Object.keys(r).filter((k) => ["trigger", "preTokens", "postTokens"].includes(k)).sort(),
+      })),
+    };
   },
 
   // (measuring read) THE NO-WRITE PROBE. Runs the whole instrument against a store double whose every

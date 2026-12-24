@@ -104,7 +104,30 @@ function record(s, event) {
         });
         return;
       case "compaction.after":
-        append({ ts: event.ts || Date.now(), ...who, kind: "compaction", name: "after", ok: true });
+        // THE TWO SCALARS RIDE ALONG, for the same reason `origin` does ten lines up: without them
+        // the log can say THAT an agent compacted and never what it cost — and a compaction's cost
+        // is the whole question anybody asks of this row. G-119, filed by a consumer who had three
+        // agents independently report the absence while building a loaded-context surface that
+        // reads RECORDS rather than a live stream, because it renders sessions that closed hours ago.
+        //
+        // THIS IS NOT THE LEDGER BECOMING A TOKEN STORE, and the distinction is the gap's own: the
+        // `usage` family stays narration (see the default case — deltas are the highest-frequency
+        // events in the system and persisting them would be a time series). These two numbers are
+        // already in hand at the one path that writes a durable compaction row, and discarding a
+        // value you are holding is different from declining to collect one.
+        //
+        // Conditionally spread, like `origin`: an event that arrives without them writes no nulls,
+        // so a reader can tell "this compaction cost nothing recorded" from "this row predates the fix".
+        append({
+          ts: event.ts || Date.now(),
+          ...who,
+          kind: "compaction",
+          name: "after",
+          ok: true,
+          ...(event.trigger ? { trigger: event.trigger } : {}),
+          ...(Number.isFinite(event.preTokens) ? { preTokens: event.preTokens } : {}),
+          ...(Number.isFinite(event.postTokens) ? { postTokens: event.postTokens } : {}),
+        });
         return;
       default:
         return; // everything else is narration — deltas especially, which are the highest-frequency events in the system

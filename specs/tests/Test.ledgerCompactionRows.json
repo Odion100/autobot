@@ -1,0 +1,238 @@
+[
+  {
+    "title": "`c-a-compaction-cost-is-readable-from-the-record` \u2014 G-119 \u2014 THE DURABLE ROW CARRIES WHAT THE COMPACTION COST: two real compaction.after events recorded and read back through the production doors, each row holding its trigger and both token counts, so a reader of autobot's own records can say 164231 became 18044 without opening a transcript",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "ledgerCompactionRows"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the scratch ledger \u2014 rows accumulate across calls in one process, so a count assertion needs a built world rather than an added-to one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "ledgerReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rows",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(the subject) record the events through ledger.record and read them back through ledger.rows \u2014 both production doors, scratch ROOT",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "ledgerCompactionRows"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "events": [
+                {
+                  "trigger": "auto",
+                  "preTokens": 164231,
+                  "postTokens": 18044
+                },
+                {
+                  "trigger": "manual",
+                  "preTokens": 90000,
+                  "postTokens": 12000
+                }
+              ]
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.compactions",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.read",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.read[0].preTokens",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 164231
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.read[0].postTokens",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 18044
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.read[0].trigger",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "auto"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.read[1].postTokens",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 12000
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-a-compaction-cost-is-readable-from-the-record` \u2014 G-119 \u2014 AND THE TWO THINGS THAT KEEP IT HONEST: an event carrying nothing writes NO null fields, so a silent row is distinguishable from one written before the fix \u2014 and a usage event still does not persist at all, which is what stops this being the ledger becoming a token store",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "ledgerCompactionRows"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the scratch ledger \u2014 rows accumulate across calls in one process, so a count assertion needs a built world rather than an added-to one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "ledgerReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rows",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(the subject) record the events through ledger.record and read them back through ledger.rows \u2014 both production doors, scratch ROOT",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "ledgerCompactionRows"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "events": [
+                {
+                  "trigger": "auto",
+                  "preTokens": 500,
+                  "postTokens": 100
+                },
+                {},
+                {
+                  "kind": "usage",
+                  "pct": 71
+                }
+              ]
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.compactions",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.narration",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.read[0].fields",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.read[1].fields",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]
