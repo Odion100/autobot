@@ -127,6 +127,13 @@ exists (`context.cjs:221` — the heading's own section, to the next heading of 
 Prose edited under a heading changes the chunk and leaves the address resolving, because the address
 names the heading and never an offset.
 
+**And resolution is FIRST MATCH — stated here rather than left accidental.** The resolver takes the
+first line whose text equals the asked heading (`context.cjs:230`, a `findIndex` — measured), so a
+file carrying the same heading twice resolves silently to the earlier one. The rule stands as the
+code has it; what cannot stand is the silence, so the ambiguity is the checker's sixth row — the one
+failure in the table that RESOLVES, and is reported anyway, because a pointer that silently picked
+between two candidates reads clean to every other instrument.
+
 **The pointer checker** — `electron/agents/pointers.cjs`, a script with no intelligence — walks a
 corpus and reports every address that fails to resolve:
 
@@ -137,6 +144,7 @@ corpus and reports every address that fails to resolve:
 | target missing | a `to=` or `ref=` naming a concept that does not exist at that `(id, scope)` |
 | home retired | the target concept exists in no live source — its document left the registry |
 | down the ladder | a `system` concept referencing a `project:`/`agent:` concept — `o15`: references flow up, never down |
+| heading duplicated | a `docs=` heading that appears more than once in its file — it resolves (first match) and is reported anyway, since the reader cannot see which section they were handed |
 
 Runnable by hand and from `context-maintenance`. A clean corpus returns an empty list, never an
 error — an empty result and a crash must not look alike to the pass that consumes it.
@@ -187,9 +195,10 @@ than as one region spanning six hundred lines between them.
 4. **Retiring as de-registering** — last, because there have to be registered concepts before
    removing them means anything.
 
-**Proven against a planted unresolvable of each kind** — a missing file, a resolving file with a
-missing heading, a missing concept target, an edge whose target's home retired, and a down-the-ladder
-reference — with a clean corpus returning empty.
+**Proven against a planted breakage of each kind** — a missing file, a resolving file with a
+missing heading, a missing concept target, an edge whose target's home retired, a down-the-ladder
+reference, and a duplicated heading named by a `docs=` (the one that resolves and is still
+reported) — with a clean corpus returning empty.
 
 ## What this does NOT add
 
