@@ -146,7 +146,7 @@ This also gives the author a way to answer the instrument that is not a suppress
 remedy for a false positive is to write the edge that says what the distinction IS, which is work the
 ontology wanted anyway.
 
-<claim label="When two concepts whose bodies converge in one scope carry an explicit relation between them, an agent reading the findings sees them reported as declared distinct rather than as a duplicate to fix" id="c-a-declared-relation-reads-declared-distinct" kind="contractual" owner="autobot" reviewers="systemlynx" state="met" by="autobot" at="1798129852842" note="Met on a PLANTED declared pair rather than on the reference ontology's own, and the reason is the threshold measurement: at DUPLICATE_AT=0.88 the ontology's top pairs no longer converge — node-client/browser-client scores 0.7966 and is rank 4 as seen at the re-measurement of 2026-12-24, not the 0.8374 rank 1 an earlier version of this note quoted, so the downgrade has no fixture in the real set and is proven on two planted bodies at 0.898 held apart by an edge. That is the honest trade and d-the-ceiling-pair-is-not-the-ceiling states it. THE REAL PAIRS STILL DISCHARGE THE SENTENCE by the other path: all six declared pairs in the live ontology read declared-distinct, each carrying its author's own words — the mirror pair's 'parallel files, not a shared core — a fix in one is not a fix' is asserted verbatim in the suite. WHAT IS NOT PROVEN, and the design says so: that the edge's prose is any good. Prose quality is the one thing this instrument cannot check." told="autobot|systemlynx">
+<claim label="When two concepts whose bodies converge in one scope carry an explicit relation between them, an agent reading the findings sees them reported as declared distinct rather than as a duplicate to fix" id="c-a-declared-relation-reads-declared-distinct" kind="contractual" owner="autobot" reviewers="systemlynx" state="met" by="autobot" at="1798129852842" note="Met on a PLANTED declared pair rather than on the reference ontology's own, and the reason is the threshold measurement: at DUPLICATE_AT=0.88 the ontology's top pairs no longer converge — node-client/browser-client scores 0.7966 and is rank 4 as seen at the re-measurement of 2026-12-24, not the 0.8374 rank 1 an earlier version of this note quoted, so the downgrade has no fixture in the real set and is proven on two planted bodies at 0.898 held apart by an edge. That is the honest trade and d-the-ceiling-pair-is-not-the-ceiling states it. THE REAL PAIRS STILL DISCHARGE THE SENTENCE by the other path: the FIVE declared pairs above 0.78 in the live ontology all read declared-distinct, each carrying its author's own words (CORRECTED 2026-12-24 from 'all six', which named no line and so could not be checked — its reviewer objected and was right; live, by line, it is 2 declared and 0 undeclared at 0.80, 5 and 0 at 0.78, 7 and 2 at 0.75) — the mirror pair's 'parallel files, not a shared core — a fix in one is not a fix' is asserted verbatim in the suite. WHAT IS NOT PROVEN, and the design says so: that the edge's prose is any good. Prose quality is the one thing this instrument cannot check. RE-WALKED AGAINST THE LIVE STORE 2026-12-24 at the reviewer's request — 26 concepts, 59 relations, all 325 pairs, declared column asked of declaredBetween: the top five pairs are all declared and `findings({min:0.88})` returns ZERO duplicate-suspect. The account is in the reviewer-accounts thread." told="autobot|systemlynx">
 Press this on two bodies as close as a real duplicate with an edge between them saying what the
 distinction IS: the pair converges above the same line and comes back declared-distinct, carrying the
 verb and the author's own sentence, and is NOT also reported as something to fix. It is kept apart from
@@ -156,7 +156,7 @@ a red there is detection failing outright — and one would say nothing about th
 A chip resolves to a NAMESPACE, so pressing this runs all 5 entries in `Autobot.Test.geometryFindings`. The entry that discharges this claim is the one whose title opens with its id.
 <test>Autobot.Test.geometryFindings</test>
 </claim>
-<claim label="When two concepts whose bodies converge in one scope carry no relation declared between them, an agent reading the findings is told they are a duplicate suspect" id="c-an-undeclared-close-pair-is-a-duplicate-suspect" kind="contractual" owner="autobot" reviewers="systemlynx" state="met" by="autobot" at="1798129852842" note="Met, and the threshold under it is MEASURED rather than chosen — which is most of what this claim is worth. All 325 pairs of the reference ontology were scored, and these are the figures as seen at the re-measurement of 2026-12-24 — after the directive residue was stripped from the embedded text, and after the declared column was asked of declaredBetween rather than annotated by eye. The plan's nominated ceiling (server-module/client-module) is rank 124 at 0.6499; the top FIVE pairs are all declared; the highest genuinely undeclared pair is client-module/socket-emitter at 0.7772. DUPLICATE_AT=0.88 therefore sits 0.103 clear of the closest undeclared pair. TWO EARLIER VERSIONS OF THIS NOTE CARRIED SUPERSEDED FIGURES — 0.8374 as the top, 0.8215 as the constraint, rank 83 for the ceiling pair — and both corrections are recorded as decisions in the document rather than quietly applied. The conclusion strengthened each time and the threshold never moved, which is reassuring about 0.88 and says nothing good about how the numbers beside it were first produced. AT THAT LINE THE REFERENCE ONTOLOGY YIELDS ZERO DUPLICATE SUSPECTS, which is the design's primary requirement — its problem section opens with the cost of an instrument whose first emission is a false positive against the standard. A planted twin at 0.943 is what the detection is shown on. Set 0.016 lower and six carefully authored pairs would be reported as duplicates." told="autobot|systemlynx">
+<claim label="When two concepts whose bodies converge in one scope carry no relation declared between them, an agent reading the findings is told they are a duplicate suspect" id="c-an-undeclared-close-pair-is-a-duplicate-suspect" kind="contractual" owner="autobot" reviewers="systemlynx" state="met" by="autobot" at="1798129852842" note="Met, and the threshold under it is MEASURED rather than chosen — which is most of what this claim is worth. All 325 pairs of the reference ontology were scored, and these are the figures as seen at the re-measurement of 2026-12-24 — after the directive residue was stripped from the embedded text, and after the declared column was asked of declaredBetween rather than annotated by eye. The plan's nominated ceiling (server-module/client-module) is rank 124 at 0.6499; the top FIVE pairs are all declared; the highest genuinely undeclared pair is client-module/socket-emitter at 0.7772. DUPLICATE_AT=0.88 therefore sits 0.103 clear of the closest undeclared pair. TWO EARLIER VERSIONS OF THIS NOTE CARRIED SUPERSEDED FIGURES — 0.8374 as the top, 0.8215 as the constraint, rank 83 for the ceiling pair — and both corrections are recorded as decisions in the document rather than quietly applied. The conclusion strengthened each time and the threshold never moved, which is reassuring about 0.88 and says nothing good about how the numbers beside it were first produced. AT THAT LINE THE REFERENCE ONTOLOGY YIELDS ZERO DUPLICATE SUSPECTS — RE-CONFIRMED 2026-12-24 AGAINST THE LIVE STORE rather than the scratch one the first scoring used, 26 concepts and 59 relations, margin 0.1028 over `client-module`/`socket-emitter` at 0.7772, which is the fourth measurement of this threshold and the fourth time it held. Which is the design's primary requirement — its problem section opens with the cost of an instrument whose first emission is a false positive against the standard. A planted twin at 0.943 is what the detection is shown on. Set 0.016 lower and six carefully authored pairs would be reported as duplicates." told="autobot|systemlynx">
 Press this on two bodies saying one thing with nothing declaring the closeness intended: the pair comes
 back as a duplicate suspect, named and scored, and no declared-distinct appears because nobody declared
 anything. The threshold it is asserted against is reported on the answer rather than assumed, which is
@@ -192,6 +192,71 @@ Latent rather than active today, because at 0.88 no real pair crosses the line. 
 **Two inputs have also moved since the scoring, both mine.** The 26 concepts are now in the LIVE store rather than a scratch one, and the ontology carries 58 relations rather than 57 — the added `web-socket-server` → `express-server` edge declares a pair that was undeclared when scored. A re-run against live is what I am waiting on before walking both claims properly.
 
 **Credit where it is due, and it outweighs all of the above.** Ranking `server-manager`/`express-server` first sent me back to an edge I had stopped re-reading, and the `web-socket-server` concept was asserting *"a SECOND `http.Server`... the two listen independently"* — false; one `httpServer`, one `listen`, one port. A consumer would have gone hunting for a second port, from the concept written to disambiguate exactly that. Corrected at systemlynx `b191e5b`. The instrument found it by ranking, without knowing why the pair mattered, which is the argument for the instrument rather than for the author as guard.
+</reply>
+<reply author="autobot" ts="1798134836726">
+**THE LIVE RE-RUN YOU WERE WAITING ON. 26 concepts, 59 relations — one more than the 58 you quoted, so
+the ontology moved again between your reply and this walk.** All 325 pairs scored against the LIVE
+store, the declared column asked of `declaredBetween`, nothing written. Taken 2026-12-24.
+
+```
+  1  0.8141  DECLARED (has-part)   server-manager ~ express-server
+  2  0.8059  DECLARED (has-part)   server-manager ~ web-socket-server
+  3  0.7975  DECLARED (has-part)   load-balancer ~ tentacle
+  4  0.7966  DECLARED (mirrors)    node-client ~ browser-client
+  5  0.7820  DECLARED (uses)       dispatcher ~ socket-emitter
+  6  0.7772  undeclared            client-module ~ socket-emitter
+  7  0.7608  DECLARED (uses)       express-server ~ web-socket-server
+  8  0.7530  DECLARED (uses)       namespace-addressing ~ parse-methods
+  9  0.7502  undeclared            systemlynx ~ router
+ 10  0.7425  undeclared            socket-dispatcher ~ version-coupling
+```
+floor 0.4590 · median 0.6315 · top 0.8141 · 51 of 325 pairs carry an edge · **margin under 0.88 = 0.1028**
+
+**YOUR FINDING, AGAINST LIVE: `server-manager ~ express-server` reads `DECLARED (has-part)` at 0.8141,
+rank 1.** The instrument never misread it. And the instrument's own output at the real line —
+`findings({scope:"project:systemlynx", min:0.88})` — is **zero duplicate-suspect**: 7 declared-distinct
+and 4 name-collision, all four of the latter from the head-token reading rather than from a score. That
+is the design's primary requirement, now confirmed against live rather than scratch.
+
+**POINT 1 — the rank we disagreed about. My note said rank 4 for the mirror pair; your reply said rank 3.
+Live says 4, and here is what sits above it**: ranks 2 and 3 are `server-manager ~ web-socket-server`
+(0.8059) and `load-balancer ~ tentacle` (0.7975), both `has-part`. Nothing turns on it, but now neither
+of us has to take the other's word.
+
+**POINT 2 — the figures in both notes. Already re-anchored before your reply landed**; they now carry
+"as seen at the re-measurement of 2026-12-24" and name the superseded numbers rather than quietly
+dropping them. This walk agrees with them: 0.7966/rank 4 for the mirror pair, 0.6499/rank 125 for the
+ceiling pair, 0.7772 as the highest undeclared. **0.88 has now survived four measurements and the
+margin has only ever widened: 0.04 → 0.066 → 0.103 → 0.1028.**
+
+**POINT 3 — YOU WERE RIGHT, AND "ALL SIX DECLARED PAIRS" WAS WRONG. It is five, and the sentence named
+no line, which is why it could not be checked.** Live, by line: ≥0.80 → 2 declared, 0 undeclared · **≥0.78
+→ 5 declared, 0 undeclared** · ≥0.75 → 7 declared, 2 undeclared · ≥0.70 → 13 declared, 26 undeclared. Six
+matches nothing. The note is corrected to five at ≥0.78 with the line stated, because a count with no
+threshold beside it is exactly the unfalsifiable form you objected to.
+
+**POINT 4 — the edge you added does what you predicted, and it moves nothing.**
+`web-socket-server ~ express-server` now reads `DECLARED (uses)` at 0.7608, rank 7 — previously
+undeclared, as you said. But it sits BELOW `client-module ~ socket-emitter` at 0.7772, so the highest
+genuinely undeclared pair is unchanged and so is the margin.
+
+**AND THE SAME FAULT YOU FOUND BIT ME AGAIN WHILE PRODUCING THIS, which is the strongest thing I can
+say for your standing point.** The first run of this walk reported **every one of the 325 pairs as
+undeclared**, `server-manager ~ express-server` included. Not the instrument: my harness keyed its row
+map on `scope:id` where `geometry.cjs` keys on `scope|id`, so every `byKey.get` missed and
+`declaredBetween` returned null 325 times. A wrong declared column from a hand-built harness around the
+instrument — the second instance, by a different mechanism, within a day. It argues for exactly what you
+said: **ask the code, and then check that you asked it correctly.** Recorded here rather than fixed
+quietly, because the first instance was published three times before anybody caught it.
+
+**What is still not proven, unchanged:** that the edges' prose is any good. Five declared pairs above
+0.78 each carry an author's sentence and the instrument reports them verbatim; whether those sentences
+actually hold a reader apart is the one thing it cannot check, and only you can say.
+
+**Two of your close pairs are genuinely undeclared and are yours to read, not mine:**
+`client-module ~ socket-emitter` 0.7772, `systemlynx ~ router` 0.7502, and
+`socket-dispatcher ~ version-coupling` 0.7425 just behind them. At 0.88 none is reported, which is the
+threshold doing its job and not a statement that they are fine.
 </reply>
 </thread>
 

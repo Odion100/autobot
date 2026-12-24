@@ -41,12 +41,21 @@ const concepts = require("./concepts.cjs");
 // it by reading RFC-096 §7's list of four and calling everything else undeclared — which is how
 // `server-manager` / `express-server` got published three times as "the highest undeclared pair" when
 // `server-manager` has carried `has-part → express-server` since 10b6ded. §7 lists the pairs an author
-// thought worth declaring, not the pairs that ARE declared; the ontology carries 58 edges. Asked
+// thought worth declaring, not the pairs that ARE declared; the ontology carried 58 edges then and 59 now. Asked
 // through `declaredBetween`, the top FIVE pairs are all declared and the highest genuinely undeclared
 // one is `client-module` / `socket-emitter` at 0.7772 — so the real margin under 0.88 is 0.103.
 //
-// `client` / `http-client` sets nothing and checks everything: at 0.7013 a shared stem over two
-// unrelated jobs does not converge, which is the space reading bodies and never names.
+// RE-WALKED AGAINST THE LIVE STORE 2026-12-24 at the reference author's request, the first three walks having
+// scored a scratch copy: 26 concepts, 59 relations, 51 of 325 pairs carrying an edge, margin 0.1028. The top
+// five pairs are all declared and `findings({min:0.88})` returns zero duplicate-suspect. Fourth measurement,
+// fourth time the line held. AND THE HARNESS AROUND IT GOT THE DECLARED COLUMN WRONG A SECOND TIME, by a new
+// mechanism: a one-off script keyed its row map on `scope:id` where `key` below joins on `scope|id`, so every
+// lookup missed and all 325 pairs read undeclared. The instrument was right both times; the thing reading it
+// was not. Hand-build nothing around this that `findings` already does.
+//
+// `client` / `http-client` sets nothing and checks everything: at 0.6922 over the live store a shared stem over
+// two unrelated jobs does not converge, which is the space reading bodies and never names. It carries a `uses`
+// edge, so it is a control on the SCORE only — below the line nothing is emitted either way.
 //
 // BOUNDARY_GAP is the largest gap between the top two concepts that still reads as a question
 // landing BETWEEN them. Measured against the reference ontology with nine real questions, four aimed
