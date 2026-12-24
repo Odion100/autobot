@@ -3,7 +3,7 @@
 // are plain in-process functions (the nudge arithmetic, the loop-context composition, the
 // front-matter reader) — no wire of their own, so a door is the honest rung for them.
 import { createRequire } from "module";
-import { writeFileSync, mkdtempSync, mkdirSync, rmSync, readdirSync } from "fs";
+import { writeFileSync, mkdtempSync, mkdirSync, rmSync, readdirSync, copyFileSync, existsSync } from "fs";
 import { tmpdir } from "os";
 import path from "path";
 
@@ -229,6 +229,48 @@ export default {
     return { root: FIXTURE_ROOT, written: written.sort(), count: written.length };
   },
 
+  // THE SEED WORLD, one line of a spec: load RFC-089's real seed documents through the REAL index
+  // pass into the scratch registry. Composition, not judgment — every line is an existing door
+  // (corpusReset, conceptsReset, corpusImport, corpusDeclare, then docsMod.index, the same loader
+  // the live store was seeded by), and the return is the loader's own report plus two raw registry
+  // counts; nothing in here decides whether the load was good. The assertions live in the spec,
+  // and the probes that gather its evidence (conceptsAt, conceptsExists, gateRemember's echo) are
+  // separate real steps. It exists as one door so the spec file has a namespace of its own —
+  // entries here must not ride Test.corpusIndex's file, whose entries belong to RFC-093.
+  async gateSeedLoad({ paths = [] } = {}) {
+    await this.corpusReset();
+    await this.conceptsReset();
+    const imported = await this.corpusImport({ paths });
+    await this.corpusDeclare({});
+    const r = await docsMod.index(FIXTURE_CORPUS);
+    const rows = concepts.read();
+    return {
+      imported,
+      report: r,
+      systemCount: rows.filter((c) => c.scope === "system").length,
+      agentCount: rows.filter((c) => c.scope === "agent:systemview-test").length,
+      total: rows.length,
+    };
+  },
+
+  // Copy REAL repo documents into the fixture root by absolute path — the world step for specs
+  // whose subject is a document that exists (RFC-089's seed), where pasting its whole text into
+  // `sources` would make the spec a stale copy of the thing it checks. Transcription only: it
+  // copies and reports what it copied; refusing a path that is not there is the one judgment,
+  // and it is named so a red here cannot be read as the loader failing.
+  async corpusImport({ paths = [] } = {}) {
+    mkdirSync(FIXTURE_ROOT, { recursive: true });
+    const copied = [];
+    const missing = [];
+    for (const abs of paths) {
+      if (!existsSync(abs)) { missing.push(abs); continue; }
+      const rel = path.basename(abs);
+      copyFileSync(abs, path.join(FIXTURE_ROOT, rel));
+      copied.push(rel);
+    }
+    return { root: FIXTURE_ROOT, copied: copied.sort(), count: copied.length, missing };
+  },
+
   // Register the fixture corpus over what corpusWrite put down. Separate from the write so a spec
   // can change the files under a registered corpus and re-index, which is the retire case.
   async corpusDeclare({ glob = "**/*.md", exclude } = {}) {
@@ -449,8 +491,15 @@ export default {
   },
 
   // remember() through the module — the verb's raw return, decided by nothing here.
-  async gateRemember({ text, title, concept, coin, supersedes } = {}) {
-    return ctx.remember(GATE_SCOPES, { text, title, concept, coin, supersedes, scope: GATE_SCOPE });
+  // `reach` widens the scopes the save may SEE (the echo and the ladder search across
+  // scopes.allowed) without moving where it FILES — the save still lands in the gate scope. It is
+  // how a spec exercises "collisions echo against the seeded store": the seed registers at
+  // `system`, and a gate save that cannot see `system` cannot collide with it by construction.
+  async gateRemember({ text, title, concept, coin, supersedes, reach } = {}) {
+    const scopes = reach
+      ? { ...GATE_SCOPES, allowed: [GATE_SCOPE, ...(Array.isArray(reach) ? reach : [reach])] }
+      : GATE_SCOPES;
+    return ctx.remember(scopes, { text, title, concept, coin, supersedes, scope: GATE_SCOPE });
   },
 
   // The MCP doors — the registered tool handlers, their text handed back whole. What the claim

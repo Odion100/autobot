@@ -1,0 +1,591 @@
+[
+  {
+    "title": "`c-the-seed-loads-without-rework` — the real index pass lands all nineteen as written: 14 at system, 5 at the agent scope, bodies verbatim, relations parsed",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateSeedLoad"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "(world + subject) load RFC-089's two real seed documents through the real index pass into the scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedLoad"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "paths": [
+                "/Users/odionedwards/Systemly/systemview/docs/ontology/system.md",
+                "/Users/odionedwards/Systemly/systemview/agents/ontology.md"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.report.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 19
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.systemCount",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 14
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.agentCount",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 5
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.imported.missing",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(measuring read) `system:claim` arrived with its authored body — the distinctive sentence is stored, and its docs= rides along",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "claim",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.body",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "a mark with an empty fold reads unproved"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.why",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "weakest evidence in this system"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.docs",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) `system:rfc` carries its three authored relations, parsed into structure rather than left as text",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "rfc",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.out",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-the-seed-loads-without-rework` — a collision echoes against the seeded store from day one: a save twinning `system:claim`'s body is named back, cross-scope, above the floor",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateSeedLoad"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "(world + subject) load the seed fresh so the echo below can only be answered by it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedLoad"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "paths": [
+                "/Users/odionedwards/Systemly/systemview/docs/ontology/system.md",
+                "/Users/odionedwards/Systemly/systemview/agents/ontology.md"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 19
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(the probe) a gate save whose body twins the claim concept's body — reach widened to system so the seeded scope is visible — comes back echoing `system:claim` first",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "A checkable statement written where the work lives, carrying its proof inside itself — met is derived from the mark and the evidence in its body, and unmet is the valuable outcome rather than the embarrassing one.",
+              "concept": "seed-echo-probe",
+              "coin": true,
+              "reach": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.coined",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts[0].id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "claim"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.concepts[0].scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "system"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.concepts[0].score",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 0.62
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-the-seed-exists-thin` — run, claim, gap and arc each answer at system with a usable body and a dialable docs=, and the scope holds exactly 14",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateSeedLoad"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "(world + subject) load the seed fresh — the count assertions below are the thinness half",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedLoad"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "paths": [
+                "/Users/odionedwards/Systemly/systemview/docs/ontology/system.md",
+                "/Users/odionedwards/Systemly/systemview/agents/ontology.md"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.systemCount",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 14
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(measuring read) look up `run` at system — a usable body and a dialable docs=",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.body",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 100
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.docs",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) look up `claim` at system — a usable body and a dialable docs=",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "claim",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.body",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 100
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.docs",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) look up `gap` at system — a usable body and a dialable docs=",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "gap",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.body",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 100
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.docs",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) look up `arc` at system — a usable body and a dialable docs=",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "arc",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.body",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 100
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.docs",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]
