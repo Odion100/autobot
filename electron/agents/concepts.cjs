@@ -572,8 +572,142 @@ function converging({ scope, scopes, min = CONVERGING } = {}) {
   return { ok: true, compared: rows.length, threshold: min, scope: scope || null, scopes: scopes || null, count: pairs.length, pairs };
 }
 
+// ---------------------------------------------------------------------------------------------
+// THE STANZA READER AND THE SOURCE-SCOPED WRITE (RFC-093)
+//
+// `stanzaOf` turns a document's own markup into concept records; `replaceFrom` puts a source's
+// whole set into the store in one motion. Together they are what makes INDEXING BE REGISTERING:
+// the stanza is to the concept store what the leaf is to the documents registry, and there is no
+// second verb an author could forget to call.
+// ---------------------------------------------------------------------------------------------
+
+const WHY = /^\*\*Why:\*\*\s*/m;
+
+/** `a|b|c` → ["a","b","c"]; absent → []. The one list shape every stanza attribute uses. */
+const listAttr = (v) =>
+  String(v == null ? "" : v)
+    .split("|")
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+/**
+ * Read a document's stanza into concept records.
+ *
+ * A stanza is an `ontology` container declaring the SCOPE once, holding `concept` containers, each
+ * holding `relation` and `uses` leaves. No ontology block means the document has no stanza — which
+ * is not an error and never a refusal (`c-no-document-is-refused-for-lacking-a-stanza`); it returns
+ * an empty list and the caller cuts by headings exactly as before.
+ *
+ * Nesting is resolved by LINE RANGE rather than by walking a tree, because `parse()` returns a flat
+ * list with each block's own `line` and `end`. A relation belongs to the concept whose range
+ * contains it.
+ */
+async function stanzaOf(text, { home = null } = {}) {
+  const parse = require("../markdown/parse.cjs");
+  let blocks = [];
+  try {
+    blocks = (await parse.parse(String(text == null ? "" : text))) || [];
+  } catch {
+    return { scope: null, concepts: [] }; // an unparseable document is the cutter's problem, not the store's
+  }
+  const ontology = blocks.find((b) => b.name === "ontology");
+  if (!ontology || !isScope(String(ontology.attrs && ontology.attrs.scope))) return { scope: null, concepts: [] };
+  const scope = String(ontology.attrs.scope);
+
+  const inRange = (b, c) => b.line > c.line && b.end <= c.end;
+  const out = [];
+  for (const c of blocks.filter((b) => b.name === "concept")) {
+    const id = String((c.attrs && c.attrs.id) || "").trim();
+    if (!isId(id)) continue; // a concept with no usable id is not a record; the checker reports the document
+    const body = String(c.src || "");
+    const m = WHY.exec(body);
+    out.push({
+      id,
+      scope,
+      label: c.label || id,
+      body: (m ? body.slice(0, m.index) : body).trim(),
+      why: m ? body.slice(m.index).replace(WHY, "").trim() : null,
+      docs: listAttr(c.attrs && c.attrs.docs),
+      from: listAttr(c.attrs && c.attrs.from),
+      aliases: listAttr(c.attrs && c.attrs.aliases),
+      relations: blocks
+        .filter((b) => b.name === "relation" && inRange(b, c))
+        .map((b) => ({
+          verb: String((b.attrs && b.attrs.verb) || "").trim(),
+          to: String((b.attrs && b.attrs.to) || "").trim(),
+          relationship: (b.attrs && b.attrs.relationship) || null,
+          why: (b.attrs && b.attrs.why) || null,
+        })),
+      uses: blocks
+        .filter((b) => b.name === "uses" && inRange(b, c))
+        .map((b) => ({
+          ref: String((b.attrs && b.attrs.ref) || "").trim(),
+          relationship: (b.attrs && b.attrs.relationship) || null,
+        })),
+      ...(home ? { home } : {}),
+      at: Date.now(),
+      line: c.line,
+    });
+  }
+  return { scope, concepts: out };
+}
+
+/**
+ * Replace everything one SOURCE declared — wholesale, never merged.
+ *
+ * This mirrors `vectors.replaceWhere(collection, { source }, docs)` on purpose, and the
+ * wholesale-not-merge part is the whole point: a concept DROPPED from a stanza has to leave the
+ * store, or it survives as an orphan wearing a concept's authority. The measured failure behind
+ * that rule is a hand-deleted note's vector entry outranking the fresh chapter 0.84 to 0.77 — a
+ * merging write satisfies "a retired document stops answering" while failing "a dropped concept
+ * stops answering", which is why RFC-093 keeps those as two claims.
+ *
+ * Returns `{ ok, source, wrote, removed, indexed }`. The registry write comes FIRST and the derived
+ * vectors after, the same order `save` uses: a failure in the derived half must never cost the
+ * record.
+ */
+async function replaceFrom(source, incoming = []) {
+  const home = String(source == null ? "" : source);
+  if (!home) return { ok: false, why: "replaceFrom needs a source" };
+  const now = Date.now();
+  const rows = readForWrite();
+  const keep = rows.filter((r) => String(r.home || "") !== home);
+  const removed = rows.length - keep.length;
+  const wrote = [];
+  const recs = [];
+  for (const c of incoming || []) {
+    if (!isId(c.id) || !isScope(c.scope)) continue;
+    // NORMALIZED, exactly as `save` writes — one record shape in the file or none. Hand-building a
+    // row here would have put stanza-shaped records (carrying `line`, missing `home`'s null default)
+    // beside save's, and the two would read the same until something walked them.
+    const rec = normalize({ ...c, home }, now);
+    keep.push(rec);
+    recs.push(rec);
+    wrote.push(`${rec.scope}:${rec.id}`);
+  }
+  write(keep);
+
+  // The derived half, after the record. Vectors for concepts this source no longer declares are
+  // dropped by id, and every current one is re-indexed — the registry is truth and the space is
+  // derived, so a rebuild losing nothing is the property being preserved here.
+  const indexed = { ok: true, why: null };
+  try {
+    const live = new Set(wrote);
+    for (const r of rows)
+      if (String(r.home || "") === home && !live.has(`${r.scope}:${r.id}`))
+        await vectors.replaceWhere(COLLECTION(), { concept: r.id, scope: r.scope }, []);
+    for (const rec of recs) await indexOne(rec);
+  } catch (e) {
+    indexed.ok = false;
+    indexed.why = e && e.message ? e.message : String(e);
+  }
+  return { ok: true, source: home, wrote: wrote.sort(), removed, indexed };
+}
+
 module.exports = {
   ROOT,
+  stanzaOf,
+  replaceFrom,
   FILE,
   read,
   readRaw,
