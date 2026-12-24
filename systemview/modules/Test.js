@@ -88,6 +88,17 @@ export default {
     return concepts.lookup({ id, scope });
   },
 
+  // (measuring read) The refusal, SERIALIZED, so a spec can assert what is ABSENT from it. The claim
+  // says a miss is never a ranked list with a score, and an evaluation cannot assert a missing field —
+  // so the measurement is taken here and the judgement stays in the spec. `scoreShaped` is a pattern
+  // match and nothing more: a red on it means a score key or a decimal fraction appeared in a refusal,
+  // which is unambiguous, and the serialized payload rides along so a reader can see it for themselves.
+  async conceptsExistsRaw({ id, scope } = {}) {
+    const answer = concepts.lookup({ id, scope });
+    const serialized = JSON.stringify(answer);
+    return { found: !!answer.found, serialized, scoreShaped: /"score"|0\.\d/.test(serialized) };
+  },
+
   // Everything in one scope, complete.
   async conceptsInScope({ scope } = {}) {
     return concepts.enumerate({ scope });

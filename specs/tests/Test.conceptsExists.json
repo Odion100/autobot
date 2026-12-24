@@ -436,6 +436,61 @@
             "save": true
           }
         ]
+      },
+      {
+        "title": "AND THE REFUSAL CARRIES NO SCORE ANYWHERE IN IT \u2014 serialized whole and matched against a score key or any decimal fraction, because that absence is the whole of what separates this door from a search",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExistsRaw"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "cleint",
+              "scope": "project:systemlynx"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.scoreShaped",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.serialized",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "\"near\""
+              }
+            ],
+            "save": true
+          }
+        ]
       }
     ],
     "After": [

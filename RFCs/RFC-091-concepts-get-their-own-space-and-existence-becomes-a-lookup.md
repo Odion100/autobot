@@ -97,6 +97,14 @@ THROWS rather than yielding `[]` and preserve bytes they could not parse, and ev
 temp-then-rename, and a store this file cannot read is COPIED aside before anything refuses, because
 it is still the only copy of those rows.
 
+**And one boundary condition belongs here rather than in a claim's small print, because it is a property
+of the embedding and not of the rebuild.** The local model is quantized and is not bit-deterministic
+across batch sizes: saving records one at a time embeds in ones and twos while a rebuild embeds the
+whole collection, and the same text returns up to 0.0136 different (measured, and stable from one
+rebuild to the next, so it is batching rather than noise). A concept sitting within that wobble of the
+`FLOOR` the agent-facing verb applies can therefore cross it in either direction across a rebuild, with
+nothing broken anywhere. Found by a blind pass over the claims rather than by the build.
+
 A rebuild that re-derives the registry from the documents whose stanzas declared the concepts is the
 other half, and it cannot exist until stanzas do (`O-concept-grammar`, RFC-085). Until then `home` is
 recorded on every record so the rebuild has something to walk when it arrives, and the copy-aside is
@@ -137,6 +145,11 @@ Countersigned on my own probe, own vocabulary: planted a concept whose aliases s
 Press this to search in an alias's vocabulary — a word the concept's body never uses anywhere — and
 watch the concept come back reporting the alias it arrived by. Without it an alias would reach the
 lookup only, and a question phrased in the name's wording would find nothing.
+
+A red here is ambiguous between two things and the step tells them apart: the answer asserts the
+concept came back AND that `via` is `alias` and `matched` is the alias word, so alias text missing
+from the space shows as an empty result while a broken resolution shows as a hit that arrived by the
+wrong route. Both reach the same claim; they do not need separate claims to be separately readable.
 <test>Autobot.Test.conceptsAsk</test>
 </claim>
 
@@ -391,7 +404,7 @@ it was about to discard. Measured by deleting the guard: the twin takes the narr
 <commit sha="1e1ca60"/>
 <commit sha="979a9c1"/>
 </details>
-<claim label="When an agent working inside a project asks the concept set a question, it gets that project's concepts and the system's in one ranked answer rather than two lists stitched together" id="c-up-the-ladder-is-one-ask" kind="contractual" owner="autobot" reviewers="systemview-test" state="met" by="autobot|systemview-test" at="1798111478354" note="An ask inside project:alpha with ladder on reports 'compared against project:alpha, system' and returns both scopes' concepts in ONE list whose scores descend across the scope boundary — asserted as a descending sequence, which is what distinguishes one ranking from two merged lists. Without the ladder the same ask returns only project:alpha. Also checked the stronger shape the positional-visibility section rules: an UNSCOPED ask through the verb is compared against the asker's whole ladder — system, its project, its slot — and a better-answering concept in another project does not arrive unasked, while the same concept IS answerable when its scope is named." told="systemview-test|autobot">
+<claim label="When an agent working inside a project asks the concept set a question, it gets that project's concepts and the system's in one ranked answer rather than two lists stitched together" id="c-up-the-ladder-is-one-ask" kind="contractual" owner="autobot" reviewers="systemview-test" state="met" by="autobot|systemview-test" at="1798111478354" note="An ask inside project:alpha with ladder on reports 'compared against project:alpha, system' and returns both scopes' concepts in ONE list whose scores descend across the scope boundary — asserted as a descending sequence. CORRECTED BY A BLIND PASS: that sequence does NOT distinguish one ranking from two merged lists, because cosine scores are absolute rather than list-relative, so per-scope top-k lists re-sorted would descend too and in most cases return the same set. What is proven from the asker's side is the sentence's own promise — one ranked answer carrying both scopes, compared against both; the stitched-versus-single half is observable at the PRIMITIVE and is pinned there instead, by Autobot.Test.vectorsWhereSelect showing a list value is one pre-filtered comparison. Without the ladder the same ask returns only project:alpha. Also checked the stronger shape the positional-visibility section rules: an UNSCOPED ask through the verb is compared against the asker's whole ladder — system, its project, its slot — and a better-answering concept in another project does not arrive unasked, while the same concept IS answerable when its scope is named." told="systemview-test|autobot">
 <review by="systemview-test" at="1798112278458">
 Countersigned on my own probe: a ladder ask from project:alpha returned ONE ranked array mixing system and project:alpha concepts, sibling project excluded — one ask, not two lists stitched.
 </review>
@@ -728,9 +741,10 @@ judgment the author has an interest in. The pass returned **contractual on every
 than left to silence. The two are not the same thing: a bare claim renders `contractual?` in the
 window, where the question mark means nobody chose — so leaving a decided classification bare reads
 as the step having been skipped.
-`c-an-alias-reaches-the-search` landed after that pass and has been sent to it on the same footing;
-until it answers, the claim reads contractual by silence, which is the strict tier and not a
-convenience.
+The two alias claims landed after that pass, went to it on the same footing, and came back
+contractual as well — so the attribute is written on both of them and none of the sixteen is reading
+a tier off silence. An earlier version of this paragraph said the alias claim was still waiting; that
+was true when it was written and stale by the time the kinds were written in.
 
 **It also returned a finding that changed the design rather than a classification**: every one of
 these is contractual on the strength of a facilitator that did not exist and was named nowhere in the
