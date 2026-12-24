@@ -1,0 +1,276 @@
+[
+  {
+    "title": "`c-nothing-answers-from-a-retired-home` — RFC-093 — A DOCUMENT LEAVING THE CORPUS TAKES ITS CONCEPTS WITH IT: the ontology document is removed and the concepts it declared stop answering, in the same pass that drops its chunks",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusRetire"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) an ontology document and a plain one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "onto.md": "# Fixture ontology\n\n<ontology scope=\"project:spec\" label=\"Spec\">\n\n<concept id=\"alpha-thing\" label=\"alpha-thing\">\nSentence alpha-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because alpha-thing earns its name.\n</concept>\n<concept id=\"beta-thing\" label=\"beta-thing\">\nSentence beta-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because beta-thing earns its name.\n</concept>\n\n</ontology>\n",
+                "plain.md": "# Alpha\n\nSentence A of a body written long enough to clear the forty character floor.\n\n## Beta\n\nSentence B of a body written long enough to clear the forty character floor.\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over those files",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) index — two concepts registered from onto.md",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the document is removed from the corpus and the pass runs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusRetire"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "source": "onto.md"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.report.conceptsRetired",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.report.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "nothing answers from the retired home",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "alpha-thing",
+              "scope": "project:spec"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the plain document beside it is untouched — still cut, still counted",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusPlan"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.totals.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.files[0].source",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "plain.md"
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[0].chunks",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "indexed": true,
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

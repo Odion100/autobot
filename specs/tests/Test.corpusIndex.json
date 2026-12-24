@@ -1,0 +1,986 @@
+[
+  {
+    "title": "`c-publishing-a-stanza-registers-its-concepts` — RFC-093 — INDEXING IS REGISTERING: the author indexes a corpus and the stanza's concepts are in the store afterwards, with no second step taken anywhere in the sequence",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusIndex"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a stanza'd document and a plain one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "onto.md": "# Fixture ontology\n\n<ontology scope=\"project:spec\" label=\"Spec\">\n\n<concept id=\"alpha-thing\" label=\"alpha-thing\">\nSentence alpha-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because alpha-thing earns its name.\n</concept>\n<concept id=\"beta-thing\" label=\"beta-thing\">\nSentence beta-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because beta-thing earns its name.\n</concept>\n\n</ontology>\n",
+                "plain.md": "# Alpha\n\nSentence A of a body written long enough to clear the forty character floor.\n\n## Beta\n\nSentence B of a body written long enough to clear the forty character floor.\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over those files",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "one call — the only call — and it both cuts and registers",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.report.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.report.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the first concept is in the store at the scope its ontology declared",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "alpha-thing",
+              "scope": "project:spec"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and so is the second",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "beta-thing",
+              "scope": "project:spec"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-re-indexing-costs-only-what-changed` — RFC-093 — A CORPUS NOTHING CHANGED IN COSTS NOTHING: the second pass over an untouched corpus writes no chunk and re-extracts no stanza, and reports every file as skipped rather than silently ignoring it",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusIndex"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a stanza'd document and a plain one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "onto.md": "# Fixture ontology\n\n<ontology scope=\"project:spec\" label=\"Spec\">\n\n<concept id=\"alpha-thing\" label=\"alpha-thing\">\nSentence alpha-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because alpha-thing earns its name.\n</concept>\n<concept id=\"beta-thing\" label=\"beta-thing\">\nSentence beta-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because beta-thing earns its name.\n</concept>\n\n</ontology>\n",
+                "plain.md": "# Alpha\n\nSentence A of a body written long enough to clear the forty character floor.\n\n## Beta\n\nSentence B of a body written long enough to clear the forty character floor.\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over those files",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) the first pass, which does the work",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.report.indexed",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the second pass over a corpus nothing changed in",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.report.indexed",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.report.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.report.skipped",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.report.changedFiles",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "now change exactly one document's stanza",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "onto.md": "# Fixture ontology\n\n<ontology scope=\"project:spec\" label=\"Spec\">\n\n<concept id=\"alpha-thing\" label=\"alpha-thing\">\nSentence alpha-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because alpha-thing earns its name.\n</concept>\n<concept id=\"beta-thing\" label=\"beta-thing\">\nSentence beta-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because beta-thing earns its name.\n</concept>\n<concept id=\"gamma-thing\" label=\"gamma-thing\">\nSentence gamma-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because gamma-thing earns its name.\n</concept>\n\n</ontology>\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and exactly that document is re-cut and re-extracted",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.report.changedFiles",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.report.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-no-document-is-refused-for-lacking-a-stanza` — RFC-093 — NO DOCUMENT IS EVER REFUSED: a corpus in which not one document declares a concept is indexed whole — every file counted, chunks written, and no concept failure reported",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusIndex"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) two documents, neither carrying a stanza",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "plain.md": "# Alpha\n\nSentence A of a body written long enough to clear the forty character floor.\n\n## Beta\n\nSentence B of a body written long enough to clear the forty character floor.\n",
+                "second.md": "# Gamma\n\nSentence G of a body written long enough to clear the forty character floor.\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over those files",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the pass takes both of them",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.report.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.report.indexed",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.report.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-a-dropped-concept-stops-answering` — RFC-093 — A CONCEPT DROPPED FROM A STANZA LEAVES THE STORE: the author removes one concept from an ontology that still has others, and that concept stops answering while its siblings keep answering",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusIndex"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) an ontology declaring two concepts",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "onto.md": "# Fixture ontology\n\n<ontology scope=\"project:spec\" label=\"Spec\">\n\n<concept id=\"alpha-thing\" label=\"alpha-thing\">\nSentence alpha-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because alpha-thing earns its name.\n</concept>\n<concept id=\"beta-thing\" label=\"beta-thing\">\nSentence beta-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because beta-thing earns its name.\n</concept>\n\n</ontology>\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over those files",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) index it — both are in the store",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the author drops one concept from the stanza and keeps the other",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "onto.md": "# Fixture ontology\n\n<ontology scope=\"project:spec\" label=\"Spec\">\n\n<concept id=\"alpha-thing\" label=\"alpha-thing\">\nSentence alpha-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because alpha-thing earns its name.\n</concept>\n\n</ontology>\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the pass replaces what that document declared, wholesale",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.report.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the dropped concept no longer answers",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "beta-thing",
+              "scope": "project:spec"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the one that stayed still does",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "alpha-thing",
+              "scope": "project:spec"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "its vector left the derived space with it — only one concept is embedded",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsSpace"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.concept",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -3,7 +3,7 @@
 // are plain in-process functions (the nudge arithmetic, the loop-context composition, the
 // front-matter reader) — no wire of their own, so a door is the honest rung for them.
 import { createRequire } from "module";
-import { writeFileSync, mkdtempSync, mkdirSync, rmSync } from "fs";
+import { writeFileSync, mkdtempSync, mkdirSync, rmSync, readdirSync } from "fs";
 import { tmpdir } from "os";
 import path from "path";
 
@@ -22,6 +22,25 @@ process.env.AUTOBOT_CONTEXT_DIR = CONCEPT_SCRATCH;
 process.env.AUTOBOT_CONCEPTS_COLLECTION = "ctx-concepts-spec";
 const concepts = require("../../electron/agents/concepts.cjs");
 const vectors = require("../../electron/apps/vectors.cjs");
+// THE GATE DOORS (RFC-092) call the real context.cjs — which resolves ITS root from the real
+// homedir on purpose (notes are files his surface edits; the module has no env door). Isolation is
+// the same split tests/context-gate.js documents: the CONCEPT half rides the scratch pins above,
+// and the NOTE half rides a THROWAWAY SCOPE (agent:spec-gate) that gateReset purges — collections
+// and disk both. His scopes are never written.
+const ctx = require("../../electron/agents/context.cjs");
+const GATE_SCOPE = "agent:spec-gate";
+const GATE_SCOPES = { allowed: [GATE_SCOPE], default: GATE_SCOPE, by: "spec-gate", slot: "spec-gate" };
+const gateTool = (name) => {
+  const tools = ctx.toolsFor({ slot: "spec-gate", projectCode: null });
+  return tools.find((t) => (t.name || (t.def && t.def.name)) === name);
+};
+const gateSay = async (name, args) => {
+  const t = gateTool(name);
+  const h = t && (t.handler || t.callback || t.run || (t.def && t.def.handler));
+  if (typeof h !== "function") return { error: `no callable handler on tool ${name}` };
+  const out = await h(args, {});
+  return { text: (out.content || []).map((c) => c.text).join("\n"), isError: !!out.isError };
+};
 
 // THE CORPUS DOORS RIDE A DISPOSABLE CORPORA FILE, pinned before docs.cjs is required — `CONFIG` is
 // read once at module load, so a pin set afterwards is a pin that does nothing. Same discipline as
@@ -228,12 +247,20 @@ export default {
         // `line` and `part` — so the door reported null for the one thing
         // `c-unstanzad-cuts-are-identical` checks, while looking like it was reporting it. A
         // transcription door that renames its subject's fields is deciding something.
+        // The span fields ride through for the same reason: a door that drops `concept` reports a
+        // span-aligned corpus as though nothing had aligned, which is the one thing slice 3's claims
+        // are about. Null where no concept claimed the chunk, never absent — a spec cannot assert on
+        // a field it was never handed.
         chunks: (f.chunks || []).map((c) => ({
           headingPath: c.headingPath || null,
           line: c.line ?? null,
           part: c.part ?? null,
           chars: c.chars,
+          concept: c.concept || null,
+          span: c.span || null,
         })),
+        spanHash: f.spanHash || null,
+        spans: f.spans || 0,
       })),
       totals: { files: (r.files || []).length, chunks: (r.files || []).reduce((n, f) => n + (f.chunks || []).length, 0) },
     };
@@ -274,6 +301,42 @@ export default {
     const kinds = {};
     for (const f of r.findings || []) kinds[f.kind] = (kinds[f.kind] || 0) + 1;
     return { ...r, kinds, kindsPresent: Object.keys(kinds).sort(), serialized: JSON.stringify(r.findings || []) };
+  },
+
+  // THE ABSENCE CLAIM'S ADDRESS. `c-no-separate-registration-door` is about what an agent is OFFERED,
+  // so the door hands back the offered tool names and the module exports and COUNTS the ones whose
+  // name would register a concept on its own. Counting is transcription — the rule is stated here and
+  // the spec does the judging, which is why `registrars` is a list rather than a verdict.
+  //
+  // The rule: a tool name containing register/declare/define/addConcept. `concepts` itself is in the
+  // list of tools and is a READ — asking the store, never writing to it.
+  async contextSurface() {
+    const ctx = require("../../electron/agents/context.cjs");
+    const tools = [...(ctx.TOOL_NAMES || [])].sort();
+    const REGISTERS = /(register|declare|define|addconcept|saveconcept)/i;
+    return {
+      tools,
+      toolCount: tools.length,
+      registrars: tools.filter((t) => REGISTERS.test(t)),
+      contextExports: Object.keys(ctx).sort(),
+      exportRegistrars: Object.keys(ctx).filter((k) => REGISTERS.test(k)),
+      rule: "a tool or export whose name contains register/declare/define/addConcept/saveConcept",
+    };
+  },
+
+  // SPAN-ORDERED DELIVERY, straight through. The assembled text is returned whole AND measured, so a
+  // spec can assert the subject arrived entire without pinning the prose itself — and `unreachable`
+  // rides along, because an address that reached no chunk must not read like a concept with no prose.
+  async corpusProse({ id, scope } = {}) {
+    const r = docsMod.proseOf({ id, scope });
+    return {
+      ...r,
+      chars: String(r.text || "").length,
+      sources: [...new Set((r.parts || []).map((p) => p.source))],
+      partsOrder: (r.parts || []).map((p) => p.part),
+      headings: (r.parts || []).map((p) => (p.headingPath || []).join(" › ")),
+      unreachableSources: (r.unreachable || []).map((u) => u.source),
+    };
   },
 
   // One address, checked on its own — the narrow door, for the kinds whose fixture is a single
@@ -362,5 +425,54 @@ export default {
   async vectorsWhereSelect({ where, query = "a document", k = 50 } = {}) {
     const hits = await vectors.search("ctx-where-spec", query, { k, min: 0, ...(where === undefined ? {} : { where }) });
     return { where: where === undefined ? null : where, selected: hits.map((h) => h.id).sort(), count: hits.length };
+  },
+
+  // ── THE GATE DOORS — RFC-092's claims walk. Transcription only: each calls the real verb with
+  // the caller's inputs against the spec-gate throwaway scope and hands back what it saw. ──────
+
+  // (world) empty the gate's whole world: the throwaway scope's notes on both shelves, its
+  // observation collection, and the scratch concept registry the pins above already isolate.
+  async gateReset() {
+    try { await ctx.purgeAgent("spec-gate"); } catch {}
+    const op = ctx.obsPlace(GATE_SCOPE);
+    try { if (op) rmSync(op.dir, { recursive: true, force: true }); } catch {}
+    try { vectors.drop("obs-agent-spec-gate"); } catch {}
+    try { vectors.drop("ctx-agent-spec-gate"); } catch {}
+    const r = await this.conceptsReset();
+    return { concepts: r.concepts, scope: GATE_SCOPE };
+  },
+
+  // remember() through the module — the verb's raw return, decided by nothing here.
+  async gateRemember({ text, title, concept, coin, supersedes } = {}) {
+    return ctx.remember(GATE_SCOPES, { text, title, concept, coin, supersedes, scope: GATE_SCOPE });
+  },
+
+  // The MCP doors — the registered tool handlers, their text handed back whole. What the claim
+  // calls "the door relays the whole result" is about THESE, not the module.
+  async gateDoorRemember(args = {}) {
+    return gateSay("remember", { ...args, scope: GATE_SCOPE, subscribe: args.subscribe || "no" });
+  },
+  async gateDoorContext(args = {}) {
+    return gateSay("context", args);
+  },
+  async gateDoorList(args = {}) {
+    return gateSay("list", { scope: GATE_SCOPE, limit: 50, ...args });
+  },
+
+  // deleteNote through the module, with the registry's view of the concept handed back beside it —
+  // a measuring read, so the spec can assert the reference left with the file.
+  async gateDeleteNote({ id, concept } = {}) {
+    await ctx.deleteNote(GATE_SCOPE, id);
+    const after = concept ? concepts.lookup({ id: concept, scope: GATE_SCOPE }) : null;
+    return { deleted: id, observations: after && after.found ? after.concept.observations : null };
+  },
+
+  // (measuring read) both shelves' file counts for the throwaway scope — read-only means
+  // structural, and this is how a spec asserts the legacy dir took nothing new.
+  async gateNoteShelves() {
+    const p = ctx.place(GATE_SCOPE);
+    const op = ctx.obsPlace(GATE_SCOPE);
+    const count = (dir) => { try { return readdirSync(dir).filter((f) => f.endsWith(".md")).length; } catch { return 0; } };
+    return { legacy: count(p.dir), observations: count(op.dir) };
   },
 };

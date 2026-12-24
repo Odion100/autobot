@@ -1,0 +1,1587 @@
+[
+  {
+    "title": "`c-a-clean-corpus-comes-back-empty` — RFC-093 — A CORPUS WHOSE ADDRESSES ALL RESOLVE ANSWERS WITH NOTHING: the checker reports zero findings and still says how many files and addresses it walked, so empty is readable as checked rather than as skipped",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusCheck"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a document and an ontology whose docs= names a heading really in it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "real.md": "# Real\n\nSentence R of a body written long enough to clear the forty character floor.\n\n## Good Heading\n\nSentence G of a body written long enough to clear the forty character floor.\n\n### Under It\n\nSentence U of a body written long enough to clear the forty character floor.\n",
+                "onto.md": "# Fixture ontology\n\n<ontology scope=\"project:spec\" label=\"Spec\">\n\n<concept id=\"good-thing\" label=\"good-thing\" docs=\"corpus:spec-corpus:real.md#Good Heading\">\nSentence good-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because good-thing earns its name.\n</concept>\n\n</ontology>\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over those files",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) index so the concepts are registered",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the checker walks it and finds nothing",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheck"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.findings",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kindsPresent",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.checked.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.checked.addresses",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-editing-prose-leaves-the-pointer-resolving` — RFC-093 — AN ADDRESS SURVIVES A REWRITE OF THE PROSE IT NAMES: the body under a named heading is replaced wholesale, the heading is untouched, and every pointer into it still resolves",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusCheck"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a document and a pointer into one of its headings",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "real.md": "# Real\n\nSentence R of a body written long enough to clear the forty character floor.\n\n## Good Heading\n\nSentence G of a body written long enough to clear the forty character floor.\n\n### Under It\n\nSentence U of a body written long enough to clear the forty character floor.\n",
+                "onto.md": "# Fixture ontology\n\n<ontology scope=\"project:spec\" label=\"Spec\">\n\n<concept id=\"good-thing\" label=\"good-thing\" docs=\"corpus:spec-corpus:real.md#Good Heading\">\nSentence good-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because good-thing earns its name.\n</concept>\n\n</ontology>\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over those files",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) index, and confirm the corpus starts clean",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) clean before the edit",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheck"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.findings",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "rewrite the prose under that heading — new sentences, a new paragraph, same heading",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "real.md": "# Real\n\nSentence R2 of a body written long enough to clear the forty character floor.\n\n## Good Heading\n\nSentence REWRITTEN of a body written long enough to clear the forty character floor. Sentence AGAIN of a body written long enough to clear the forty character floor.\n\nA whole new paragraph that was not here before.\n\n### Under It\n\nSentence U2 of a body written long enough to clear the forty character floor.\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the pointer still resolves — nothing is reported",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheck"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.findings",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.checked.addresses",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the address checked on its own agrees",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheckAddress"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "corpus:spec-corpus:real.md#Good Heading"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.clean",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kind",
+            "expected_type": "null",
+            "validations": [],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-a-duplicated-heading-is-reported` — RFC-093 — A HEADING NAMED TWICE RESOLVES AND IS REPORTED ANYWAY: the address hands back the FIRST of two sections with nothing to tell the reader a second exists, so it is a finding even though it resolves",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusCheck"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a document carrying the same heading twice, and a pointer at it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "dupe.md": "# D\n\nSentence D of a body written long enough to clear the forty character floor.\n\n## Twice\n\nSentence T1 of a body written long enough to clear the forty character floor.\n\n## Twice\n\nSentence T2 of a body written long enough to clear the forty character floor.\n",
+                "onto.md": "# Fixture ontology\n\n<ontology scope=\"project:spec\" label=\"Spec\">\n\n<concept id=\"ambiguous-thing\" label=\"ambiguous-thing\" docs=\"corpus:spec-corpus:dupe.md#Twice\">\nSentence ambiguous-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because ambiguous-thing earns its name.\n</concept>\n\n</ontology>\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over those files",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) index so the pointer's owner is registered",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "it is reported, by name",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheck"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.findings",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.heading-duplicated",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.findings[0].kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "heading-duplicated"
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.findings[0].from",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "onto.md"
+              }
+            ],
+            "indexed": true,
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the address on its own says which lines it is torn between",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheckAddress"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "corpus:spec-corpus:dupe.md#Twice"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.clean",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "heading-duplicated"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.detail",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "^\"Twice\" appears 2 times in dupe.md"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-fence-content-is-not-a-heading` — RFC-093 — A HEADING INSIDE A CODE FENCE RESOLVES AND WAS NEVER CUT: the address machinery finds the line, the cutter never made a chunk there, and the checker says so rather than letting it pass as a resolving pointer",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusCheck"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a document whose only match for the address is inside a fenced code block",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "fenced.md": "# F\n\nSentence F of a body written long enough to clear the forty character floor.\n\n```md\n## Inside A Fence\n\nSentence IF of a body written long enough to clear the forty character floor.\n```\n",
+                "onto.md": "# Fixture ontology\n\n<ontology scope=\"project:spec\" label=\"Spec\">\n\n<concept id=\"fenced-thing\" label=\"fenced-thing\" docs=\"corpus:spec-corpus:fenced.md#Inside A Fence\">\nSentence fenced-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because fenced-thing earns its name.\n</concept>\n\n</ontology>\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over those files",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) index so the pointer's owner is registered",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "it is reported as fence content, not as a missing heading",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheck"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.findings",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.heading-is-fence-content",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.findings[0].kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "heading-is-fence-content"
+              }
+            ],
+            "indexed": true,
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the detail says it resolves and was never cut",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheckAddress"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "corpus:spec-corpus:fenced.md#Inside A Fence"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.clean",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "heading-is-fence-content"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.detail",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "is inside a code fence"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-an-orphaned-edge-survives-and-is-reported` — RFC-093 — AN EDGE WHOSE TARGET'S HOME RETIRED IS KEPT AND NAMED: deleting it would destroy the evidence that anything ever pointed there, so it stays in the store and becomes a finding instead",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusCheck"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a concept whose declaring document is NOT a live source — an orphan already",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "orphan-thing",
+              "scope": "project:spec",
+              "label": "orphan",
+              "body": "Sentence orphan of a body written long enough to clear the forty character floor.",
+              "home": "vanished.md"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a live ontology with an edge pointing at that orphan",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "real.md": "# Real\n\nSentence R of a body written long enough to clear the forty character floor.\n\n## Good Heading\n\nSentence G of a body written long enough to clear the forty character floor.\n\n### Under It\n\nSentence U of a body written long enough to clear the forty character floor.\n",
+                "edges.md": "# Fixture ontology\n\n<ontology scope=\"project:spec\" label=\"Spec\">\n\n<concept id=\"pointer-thing\" label=\"pointer\">\nSentence pointer of a body written long enough to clear the forty character floor.\n\n<relation verb=\"refines\" to=\"concept:project:spec:orphan-thing\" relationship=\"refines\"/>\n</concept>\n\n</ontology>\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over those files",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) index — the pointing concept registers beside the orphan",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the edge is reported rather than deleted",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheck"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.kinds.home-retired",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.findings[0].kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "home-retired"
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.findings[0].address",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:project:spec:orphan-thing"
+              }
+            ],
+            "indexed": true,
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "AND THE ORPHAN IS STILL IN THE STORE — the evidence survived the report",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "orphan-thing",
+              "scope": "project:spec"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-the-checker-names-every-unresolvable-address` — RFC-093 — EVERY ADDRESS THAT LEADS NOWHERE IS NAMED: one breakage of each kind is planted in a single corpus and every one of them comes back, each with the document and line it was read from",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusCheck"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) the documents the resolving addresses need",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "real.md": "# Real\n\nSentence R of a body written long enough to clear the forty character floor.\n\n## Good Heading\n\nSentence G of a body written long enough to clear the forty character floor.\n\n### Under It\n\nSentence U of a body written long enough to clear the forty character floor.\n",
+                "dupe.md": "# D\n\nSentence D of a body written long enough to clear the forty character floor.\n\n## Twice\n\nSentence T1 of a body written long enough to clear the forty character floor.\n\n## Twice\n\nSentence T2 of a body written long enough to clear the forty character floor.\n",
+                "fenced.md": "# F\n\nSentence F of a body written long enough to clear the forty character floor.\n\n```md\n## Inside A Fence\n\nSentence IF of a body written long enough to clear the forty character floor.\n```\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) one ontology carrying a breakage of each kind",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "broken.md": "# Fixture ontology\n\n<ontology scope=\"project:spec\" label=\"Spec\">\n\n<concept id=\"missing-file\" label=\"missing-file\" docs=\"corpus:spec-corpus:gone.md#Anything\">\nSentence missing-file of a body written long enough to clear the forty character floor.\n\n**Why:** because missing-file earns its name.\n</concept>\n<concept id=\"missing-heading\" label=\"missing-heading\" docs=\"corpus:spec-corpus:real.md#No Such Heading\">\nSentence missing-heading of a body written long enough to clear the forty character floor.\n\n**Why:** because missing-heading earns its name.\n</concept>\n<concept id=\"duplicated\" label=\"duplicated\" docs=\"corpus:spec-corpus:dupe.md#Twice\">\nSentence duplicated of a body written long enough to clear the forty character floor.\n\n**Why:** because duplicated earns its name.\n</concept>\n<concept id=\"fence-content\" label=\"fence-content\" docs=\"corpus:spec-corpus:fenced.md#Inside A Fence\">\nSentence fence-content of a body written long enough to clear the forty character floor.\n\n**Why:** because fence-content earns its name.\n</concept>\n<concept id=\"bad-address\" label=\"bad-address\" docs=\"this is not an address\">\nSentence bad-address of a body written long enough to clear the forty character floor.\n\n**Why:** because bad-address earns its name.\n</concept>\n<concept id=\"unknown-corpus\" label=\"unknown-corpus\" docs=\"corpus:no-such-corpus-anywhere:a.md#B\">\nSentence unknown-corpus of a body written long enough to clear the forty character floor.\n\n**Why:** because unknown-corpus earns its name.\n</concept>\n<concept id=\"points-at-nothing\" label=\"points\">\nSentence points of a body written long enough to clear the forty character floor.\n\n<uses ref=\"concept:project:spec:never-registered\" relationship=\"leans on\"/>\n</concept>\n\n</ontology>\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over those files",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 4
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) index so every pointing concept is registered",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.report.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 7
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "every planted breakage comes back, and nothing led nowhere quietly",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheck"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.findings",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 7
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.file-missing",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.heading-missing",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.heading-duplicated",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.heading-is-fence-content",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.malformed",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.corpus-unknown",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.target-missing",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kindsPresent",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 7
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "remove the broken document and the corpus goes quiet again",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusRetire"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "source": "broken.md"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.report.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "which is what makes the empty answer mean something",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheck"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.findings",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

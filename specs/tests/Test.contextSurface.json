@@ -1,0 +1,68 @@
+[
+  {
+    "title": "`c-no-separate-registration-door` — RFC-093 — THERE IS NO STEP ANYBODY COULD FORGET: an agent reading the context tools it is offered and the module's own exports finds no verb that registers a concept on its own, so registering cannot be skipped because there is nothing to skip",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "contextSurface"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "the surface an agent actually meets",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "contextSurface"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.toolCount",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 21
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.registrars",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.exportRegistrars",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.rule",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "a tool or export whose name contains register/declare/define/addConcept/saveConcept"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

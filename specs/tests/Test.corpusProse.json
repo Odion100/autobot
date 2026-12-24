@@ -1,0 +1,369 @@
+[
+  {
+    "title": "`c-a-concept-delivers-its-whole-span` — RFC-093 — THE SUBJECT DOES NOT END MID-SENTENCE: a span longer than MAX_CHARS is STORED in several parts and retrieval through the concept hands back every one of them, in order, joined — and a concept sharing another's heading delivers the same span rather than nothing",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusProse"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a document with a section far longer than MAX_CHARS, and two concepts naming it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "wide.md": "# Root\n\nSentence R of a body written long enough to clear the forty character floor.\n\n## Wide\n\nSentence L0 of a body written long enough to clear the forty character floor.\n\nSentence L1 of a body written long enough to clear the forty character floor.\n\nSentence L2 of a body written long enough to clear the forty character floor.\n\nSentence L3 of a body written long enough to clear the forty character floor.\n\nSentence L4 of a body written long enough to clear the forty character floor.\n\nSentence L5 of a body written long enough to clear the forty character floor.\n\nSentence L6 of a body written long enough to clear the forty character floor.\n\nSentence L7 of a body written long enough to clear the forty character floor.\n\nSentence L8 of a body written long enough to clear the forty character floor.\n\nSentence L9 of a body written long enough to clear the forty character floor.\n\nSentence L10 of a body written long enough to clear the forty character floor.\n\nSentence L11 of a body written long enough to clear the forty character floor.\n\nSentence L12 of a body written long enough to clear the forty character floor.\n\nSentence L13 of a body written long enough to clear the forty character floor.\n\nSentence L14 of a body written long enough to clear the forty character floor.\n\nSentence L15 of a body written long enough to clear the forty character floor.\n\nSentence L16 of a body written long enough to clear the forty character floor.\n\nSentence L17 of a body written long enough to clear the forty character floor.\n\nSentence L18 of a body written long enough to clear the forty character floor.\n\nSentence L19 of a body written long enough to clear the forty character floor.\n\nSentence L20 of a body written long enough to clear the forty character floor.\n\nSentence L21 of a body written long enough to clear the forty character floor.\n\nSentence L22 of a body written long enough to clear the forty character floor.\n\nSentence L23 of a body written long enough to clear the forty character floor.\n\nSentence L24 of a body written long enough to clear the forty character floor.\n\nSentence L25 of a body written long enough to clear the forty character floor.\n\nSentence L26 of a body written long enough to clear the forty character floor.\n\nSentence L27 of a body written long enough to clear the forty character floor.\n\nSentence L28 of a body written long enough to clear the forty character floor.\n\nSentence L29 of a body written long enough to clear the forty character floor.\n\nSentence L30 of a body written long enough to clear the forty character floor.\n\nSentence L31 of a body written long enough to clear the forty character floor.\n\nSentence L32 of a body written long enough to clear the forty character floor.\n\nSentence L33 of a body written long enough to clear the forty character floor.\n\nSentence L34 of a body written long enough to clear the forty character floor.\n\nSentence L35 of a body written long enough to clear the forty character floor.\n\nSentence L36 of a body written long enough to clear the forty character floor.\n\nSentence L37 of a body written long enough to clear the forty character floor.\n\nSentence L38 of a body written long enough to clear the forty character floor.\n\nSentence L39 of a body written long enough to clear the forty character floor.\n\n## After\n\nSentence Af of a body written long enough to clear the forty character floor.\n",
+                "onto.md": "# Fixture ontology\n\n<ontology scope=\"project:spec\" label=\"Spec\">\n\n<concept id=\"wide-thing\" label=\"wide-thing\" docs=\"corpus:spec-corpus:wide.md#Wide\">\nSentence wide-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because wide-thing earns its name.\n</concept>\n<concept id=\"sharer-thing\" label=\"sharer-thing\" docs=\"corpus:spec-corpus:wide.md#Wide\">\nSentence sharer-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because sharer-thing earns its name.\n</concept>\n\n</ontology>\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over those files",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) index — the span is cut into parts, not stored whole",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.report.spanned",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "retrieval through the concept returns the WHOLE span, assembled from its parts",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusProse"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "wide-thing",
+              "scope": "project:spec"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.parts",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.partsOrder",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.partsOrder[0]",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.partsOrder[1]",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.parts[1].of",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3197
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.sources",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.unreachableSources",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the concept that SHARES that heading delivers the same span — resolved by its own address, not by the tag the cutter wrote",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusProse"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "sharer-thing",
+              "scope": "project:spec"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3197
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.parts",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a concept pointing at prose nothing indexed SAYS SO rather than reading as a concept with none",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusProse"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "wide-thing",
+              "scope": "project:nobody"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

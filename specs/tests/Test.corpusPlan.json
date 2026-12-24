@@ -1,0 +1,780 @@
+[
+  {
+    "title": "`c-unstanzad-cuts-are-identical` — RFC-093 — A DOCUMENT NOBODY POINTS AT IS CUT EXACTLY AS IT ALWAYS WAS: two plain documents are planned, a stanza'd document is added beside them, and every cut of the first two is unchanged — same count, same heading paths, same sizes",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusPlan"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) two documents with no stanza anywhere",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "plain.md": "# Alpha\n\nSentence A of a body written long enough to clear the forty character floor.\n\n## Beta\n\nSentence B of a body written long enough to clear the forty character floor.\n",
+                "second.md": "# Gamma\n\nSentence G of a body written long enough to clear the forty character floor.\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over those files",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the cuts BEFORE any stanza exists in the corpus",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusPlan"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.totals.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.totals.chunks",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.files[0].source",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "plain.md"
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[0].chunks",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[0].chunks[0].headingPath",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[0].chunks[0].chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 85
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[0].chunks[1].chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 85
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[1].source",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "second.md"
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[1].chunks",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[1].chunks[0].chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 85
+              }
+            ],
+            "indexed": true,
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "add a document that DOES carry a stanza, beside them",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "onto.md": "# Fixture ontology\n\n<ontology scope=\"project:spec\" label=\"Spec\">\n\n<concept id=\"alpha-thing\" label=\"alpha-thing\">\nSentence alpha-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because alpha-thing earns its name.\n</concept>\n<concept id=\"beta-thing\" label=\"beta-thing\">\nSentence beta-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because beta-thing earns its name.\n</concept>\n\n</ontology>\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the cuts AFTER — the two plain documents are untouched",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusPlan"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.totals.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.files[1].source",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "plain.md"
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[1].chunks",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[1].chunks[0].chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 85
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[1].chunks[1].chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 85
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[1].chunks[0].concept",
+            "expected_type": "null",
+            "validations": [],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[2].source",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "second.md"
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[2].chunks",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[2].chunks[0].chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 85
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[2].spans",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "indexed": true,
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-removing-the-stanza-reverts-the-cuts` — RFC-093 — THE CUTTER CAN GO BACK: with a stanza naming a heading the span is cut as one region, and when the author deletes the stanza the next pass retires the concept and cuts that file by headings again — in the SAME pass",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusPlan"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a document with a subsection, and a stanza naming its middle heading",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "api.md": "# Service\n\nSentence S of a body written long enough to clear the forty character floor.\n\n## Client\n\nSentence Cl of a body written long enough to clear the forty character floor.\n\n### Deep\n\nSentence D of a body written long enough to clear the forty character floor.\n\n## Elsewhere\n\nSentence E of a body written long enough to clear the forty character floor.\n",
+                "onto.md": "# Fixture ontology\n\n<ontology scope=\"project:spec\" label=\"Spec\">\n\n<concept id=\"client-thing\" label=\"client-thing\" docs=\"corpus:spec-corpus:api.md#Client\">\nSentence client-thing of a body written long enough to clear the forty character floor.\n\n**Why:** because client-thing earns its name.\n</concept>\n\n</ontology>\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over those files",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) index it, which registers the stanza and aligns the cuts",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.report.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.report.spanned",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "with the stanza in place the span is ONE region and carries its concept",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusPlan"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files[0].source",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "api.md"
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[0].chunks",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 3
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[0].chunks[1].concept",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:project:spec:client-thing"
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[0].chunks[1].chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 176
+              }
+            ],
+            "indexed": true,
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the author deletes the stanza — the document stays, the ontology block goes",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "onto.md": "# Was an ontology\n\nSentence NOW-PLAIN of a body written long enough to clear the forty character floor.\n"
+              }
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the next pass retires the concept AND re-cuts the file that depended on it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.report.conceptsRetired",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.report.spanned",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the cuts are back to headings — the subsection is a chunk of its own again",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusPlan"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files[0].source",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "api.md"
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[0].chunks",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 4
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[0].chunks[1].concept",
+            "expected_type": "null",
+            "validations": [],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[0].chunks[2].headingPath",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 3
+              }
+            ],
+            "indexed": true,
+            "save": true
+          },
+          {
+            "namespace": "results.files[0].spans",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "indexed": true,
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]
