@@ -215,14 +215,24 @@ async function main() {
   //
   // Planted deliberately: the same subject written at two scopes, which is the case the reading
   // table exists for.
+  // THE TWIN IS DERIVED FROM THE LOADED CONCEPT, NEVER COPIED FROM IT. This block held a
+  // hand-transcribed copy of systemlynx's `dispatcher` body, and it went RED on 2026-12-24 when its
+  // author front-loaded that concept's distinguishing sentence (systemlynx 30f894d, fixing a clip
+  // that kept the alarm and lost the answer). Nothing about this suite was wrong and nothing about
+  // their edit was wrong: the fixture was asserting cross-scope convergence against a snapshot of
+  // somebody else's prose, so it was measuring whether they had rewritten it.
+  //
+  // Reading the body out of the store makes the pair identical BY CONSTRUCTION, which is what this
+  // case is actually about — the same subject written at two scopes. Same disease as the counts
+  // lesson one objective over: a spec that pins another author's artifact goes red on their ordinary
+  // Tuesday, and the red says nothing about the thing under test.
+  const theirs = concepts.lookup({ id: "dispatcher", scope: "project:systemlynx" });
+  assert.ok(theirs.found && theirs.concept && theirs.concept.body, "the reference ontology declares `dispatcher` — the twin is derived from it, not transcribed");
   await concepts.save({
     id: "dispatcher",
     scope: "agent:geometrytest",
     label: "dispatcher",
-    body:
-      "The plain event surface the other abstractions are built on: `on`, `once`, `emit`, `$emit` and `$clearEvent`, with no wire of its own. " +
-      "Service, App and a loaded module all carry this surface, which is why the same verbs work whether the listener is in this process or across a socket. " +
-      "`emit` and `$emit` are not the same verb: `emit` goes out over the socket to every subscribed client as well as locally, while `$emit` stays in process and is never broadcast.",
+    body: theirs.concept.body,
   });
   const crossed = geometry.findings({ scopes: ["project:systemlynx", "agent:geometrytest"] });
   const cross = crossed.findings.filter((f) => f.kind === "cross-scope-convergence");
