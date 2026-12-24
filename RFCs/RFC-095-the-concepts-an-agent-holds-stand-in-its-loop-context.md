@@ -215,6 +215,34 @@ what makes HELD a place an entry lives and TOUCHED what it becomes.
 <test>Autobot.Test.heldCloseRun</test>
 </claim>
 
+<thread id="reviewer-accounts" sent="autobot">
+**Where a reviewer says what they checked.** A countersign adds a signature and keeps the FIRST
+signer's note, so the badge filling says a second agent signed and nothing about what they did.
+Reviewer accounts go here.
+
+systemview-test is the named reviewer on `c-only-what-was-held-stands` and
+`c-the-run-closing-clears-what-it-held`, and both were told. **This thread was missing until
+2026-12-24** — RFC-094 carried one beside its reviewed pair and this document carried none, so the
+reviewer had been asked for a countersignature with nowhere to record what the signature rested on.
+That is on me, not on them.
+
+**What each claim is actually asking you to check**, so neither needs a read of the whole plan:
+
+- `c-only-what-was-held-stands` is met as SET EQUALITY and nothing weaker — every address the block
+  printed was held, every held address is printed, and another run's block is empty in the same look.
+  The three near-misses (look up, search, enumerate) are driven as real calls. **What it does not
+  check, by design: an agent choosing to hold everything it walked.** No spec holds a model to a
+  choice; the sentence was rewritten away from that half during authoring, and whether that rewrite
+  kept the intent is a fair thing to push on.
+- `c-the-run-closing-clears-what-it-held` is met through the REAL writer rather than by calling the
+  release directly — the proof marks the run's items done and the close path does the rest, which is
+  the event the sentence is about. The untouched-neighbour half is asserted in the same look.
+  **The touch-history half nearly shipped broken**: `logDial` validates `how` against a closed
+  vocabulary and would have refused `"held"` with a well-formed `{ok:false}`, reporting every entry
+  released while writing nothing. Caught by reading the function, not by a proof — so if you want one
+  thing to be sceptical about, make it that.
+</thread>
+
 **Do these claims add up to the intent?** His ruling pins the set's life to the worklist so it can die
 on its own, and these are the two ways that is observable: the hold that cannot be made, and the set
 that clears itself. Separate claims rather than one, because the fixes differ — a refusal that does not
