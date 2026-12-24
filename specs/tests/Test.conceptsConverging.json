@@ -1,6 +1,6 @@
 [
   {
-    "title": "A CONCEPT WRITTEN TWICE IS FOUND BY ASKING: the pairs come back with their scores \u2014 and an alias sitting on another concept's body is never counted as a concept",
+    "title": "`c-a-duplicate-is-found-by-asking` \u2014 RFC-091 \u2014 A CONCEPT WRITTEN TWICE IS FOUND BY ASKING: the pair comes back with its score, an empty scope says it compared nothing, and a lower threshold widens the reading rather than changing it",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -258,74 +258,6 @@
         ]
       },
       {
-        "title": "AND THE ALIAS IS NOT A CONCEPT TO THE INSTRUMENT: across both scopes only the four BODIES are compared, so the alias vector that sits on top of `lane`'s body is not among them",
-        "namespace": {
-          "serviceId": "Autobot",
-          "moduleName": "Test",
-          "methodName": "conceptsConverging"
-        },
-        "args": [
-          {
-            "name": "arg1",
-            "input": {
-              "scopes": [
-                "project:alpha",
-                "system"
-              ]
-            },
-            "input_type": "object",
-            "data_type": "",
-            "targetValues": []
-          }
-        ],
-        "savedEvaluations": [
-          {
-            "namespace": "results.ok",
-            "expected_type": "boolean",
-            "validations": [
-              {
-                "name": "boolEquals",
-                "value": true
-              }
-            ],
-            "save": true
-          },
-          {
-            "namespace": "results.compared",
-            "expected_type": "number",
-            "validations": [
-              {
-                "name": "numEquals",
-                "value": 4
-              }
-            ],
-            "save": true
-          },
-          {
-            "namespace": "results.count",
-            "expected_type": "number",
-            "validations": [
-              {
-                "name": "numEquals",
-                "value": 1
-              }
-            ],
-            "save": true
-          },
-          {
-            "namespace": "results.pairs",
-            "expected_type": "array",
-            "validations": [
-              {
-                "name": "lengthEquals",
-                "value": 1
-              }
-            ],
-            "save": true
-          }
-        ]
-      },
-      {
         "title": "a scope with nothing in it reports that it compared nothing and found nothing, rather than coming back indistinguishable from a scope whose concepts all agree",
         "namespace": {
           "serviceId": "Autobot",
@@ -444,7 +376,491 @@
             "save": true
           }
         ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-an-alias-is-never-a-concept-to-the-instrument` \u2014 RFC-091 \u2014 AN ALIAS IS NOT A CONCEPT TO THE INSTRUMENT: with one concept's whole body planted as another's alias, only the bodies are compared",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "conceptsConverging"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
       },
+      {
+        "title": "(world) declare `lane`",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "lane",
+              "scope": "project:alpha",
+              "body": "A lane is a branch a subagent works on, brought back in by whoever sent it out."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare THE SAME THING IN DIFFERENT WORDS under another id \u2014 the duplicate this reading exists to find",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "worktree-branch",
+              "scope": "project:alpha",
+              "body": "A lane is a branch that a subagent works on, and it is brought back in by whoever sent it out."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare something unrelated in the same scope, so a pair means proximity rather than there being only one pair available",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "divider",
+              "scope": "project:alpha",
+              "body": "The gutter between two tab rails, measured at six pixels."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare a system concept whose ALIAS IS ANOTHER CONCEPT'S ENTIRE BODY \u2014 the hard case, where a reading that counted aliases would report one concept and a name as two",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "unrelated",
+              "scope": "system",
+              "body": "Something else entirely: the order in which bundles are swapped.",
+              "aliases": [
+                "A lane is a branch a subagent works on, brought back in by whoever sent it out."
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.aliases",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "AND THE ALIAS IS NOT A CONCEPT TO THE INSTRUMENT: across both scopes only the four BODIES are compared, so the alias vector that sits on top of `lane`'s body is not among them",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsConverging"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "scopes": [
+                "project:alpha",
+                "system"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.compared",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 4
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.pairs",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "RFC-091 \u2014 BEYOND THE CLAIMS, and deliberately carrying no claim id: a scope that is not a scope is refused rather than read as every scope at once",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "conceptsConverging"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `lane`",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "lane",
+              "scope": "project:alpha",
+              "body": "A lane is a branch a subagent works on, brought back in by whoever sent it out."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare THE SAME THING IN DIFFERENT WORDS under another id \u2014 the duplicate this reading exists to find",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "worktree-branch",
+              "scope": "project:alpha",
+              "body": "A lane is a branch that a subagent works on, and it is brought back in by whoever sent it out."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare something unrelated in the same scope, so a pair means proximity rather than there being only one pair available",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "divider",
+              "scope": "project:alpha",
+              "body": "The gutter between two tab rails, measured at six pixels."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare a system concept whose ALIAS IS ANOTHER CONCEPT'S ENTIRE BODY \u2014 the hard case, where a reading that counted aliases would report one concept and a name as two",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "unrelated",
+              "scope": "system",
+              "body": "Something else entirely: the order in which bundles are swapped.",
+              "aliases": [
+                "A lane is a branch a subagent works on, brought back in by whoever sent it out."
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.aliases",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
       {
         "title": "a scope that is not a scope is refused rather than read as every scope at once",
         "namespace": {
