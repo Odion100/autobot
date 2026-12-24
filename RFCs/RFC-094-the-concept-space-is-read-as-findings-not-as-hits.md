@@ -118,13 +118,25 @@ This also gives the author a way to answer the instrument that is not a suppress
 remedy for a false positive is to write the edge that says what the distinction IS, which is work the
 ontology wanted anyway.
 
-<claim id="c-a-declared-relation-reads-declared-distinct" kind="contractual" owner="autobot" reviewers="systemlynx">When two concepts sitting close together in one scope carry an explicit relation between them, an agent reading the findings sees them reported as declared distinct rather than as a duplicate to fix</claim>
-<claim id="c-an-undeclared-close-pair-is-a-duplicate-suspect" kind="contractual" owner="autobot" reviewers="systemlynx">When two concepts sit close together in one scope with no relation declared between them, an agent reading the findings is told they are a duplicate suspect</claim>
+<claim id="c-a-declared-relation-reads-declared-distinct" kind="contractual" owner="autobot" reviewers="systemlynx">When two concepts whose bodies converge in one scope carry an explicit relation between them, an agent reading the findings sees them reported as declared distinct rather than as a duplicate to fix</claim>
+<claim id="c-an-undeclared-close-pair-is-a-duplicate-suspect" kind="contractual" owner="autobot" reviewers="systemlynx">When two concepts whose bodies converge in one scope carry no relation declared between them, an agent reading the findings is told they are a duplicate suspect</claim>
 
 **Do these claims add up to the intent?** These two are the section, and they are deliberately a
 PAIR rather than one claim about classification: a red on the first means the downgrade is not
 being applied, a red on the second means detection is failing outright. Opposite failures, different
 code — the downgrade rule versus the threshold — so one red would say nothing about the other.
+
+**THE CLOSENESS THESE TWO MEASURE IS IN THE BODIES, AND THAT IS THE HALF THEY DO NOT PROMISE.** Both
+sentences said "sitting close together", which reads as covering two concepts whose NAMES collide.
+They never did. Embedding runs on the body and never the name, so `client` / `http-client` is this
+document's negative control — if that pair ever returns as a convergence the threshold is measuring
+the wrong thing — and the same property means a shared stem over two genuinely unlike bodies draws no
+finding from anything here. That is correct for the convergence reading and it leaves a real hole
+beside it: RFC-096 §7 names four deliberately-close pairs and TWO of them are name-only, so the
+discipline that section asks for has no instrument behind it. The claims above are narrowed to say
+bodies, which is what they always meant; whether a name-collision reading is owed at all is
+**G-110**, filed against this objective, and it is deliberately not answered here — *nowhere, the
+author is the guard* is a legitimate answer to it.
 
 **And the pair is where this design's named weakness lives, which is why it is stated here and not
 only in the approval block.** The rule makes a finding's severity depend on AUTHORING. A legitimate
