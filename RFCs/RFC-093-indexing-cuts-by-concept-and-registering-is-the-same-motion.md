@@ -76,8 +76,8 @@ the chunks are POINTED AT, so their individual rank quality is not what this pat
 Removing the stanza reverts the file to heading cuts, because the cutter has nothing to align to —
 and the hash changes, so the file re-cuts on the next pass.
 
-<claim id="c-a-concept-delivers-its-whole-span" owner="autobot" reviewers="systemview-test">When an agent retrieves through a concept, it gets the whole span back — the subject does not end mid-sentence, even where that span was stored in several parts</claim>
-<claim id="c-removing-the-stanza-reverts-the-cuts" owner="autobot">When an author removes a document's stanza, the next index pass cuts that file by headings again</claim>
+<claim id="c-a-concept-delivers-its-whole-span" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent retrieves through a concept, it gets the whole span back — the subject does not end mid-sentence, even where that span was stored in several parts</claim>
+<claim id="c-removing-the-stanza-reverts-the-cuts" kind="contractual" owner="autobot">When an author removes a document's stanza, the next index pass cuts that file by headings again</claim>
 
 **Do these claims add up to the intent?** The intent is that prose retrieved through a concept
 arrives as the whole subject rather than a slice of one.
@@ -120,9 +120,9 @@ only itself.
 wholesale, never merged — a concept dropped from a stanza leaves the store, or it becomes the orphan
 the comment above warns about, wearing a concept's authority.
 
-<claim id="c-publishing-a-stanza-registers-its-concepts" owner="autobot" reviewers="systemview-test">When an author indexes a document carrying a stanza, its concepts are in the store afterwards, with no second step taken</claim>
-<claim id="c-no-separate-registration-door" owner="autobot">While an agent reads the context module's exports and the list of context tools it is offered, it finds no verb that registers a concept on its own — so there is no step anybody could forget</claim>
-<claim id="c-re-indexing-costs-only-what-changed" owner="autobot">When an author re-indexes after changing one document's stanza, only that document is re-cut and re-extracted; a corpus nothing changed in costs nothing at all</claim>
+<claim id="c-publishing-a-stanza-registers-its-concepts" kind="contractual" owner="autobot" reviewers="systemview-test">When an author indexes a document carrying a stanza, its concepts are in the store afterwards, with no second step taken</claim>
+<claim id="c-no-separate-registration-door" kind="contractual" owner="autobot">While an agent reads the context module's exports and the list of context tools it is offered, it finds no verb that registers a concept on its own — so there is no step anybody could forget</claim>
+<claim id="c-re-indexing-costs-only-what-changed" kind="contractual" owner="autobot">When an author re-indexes after changing one document's stanza, only that document is re-cut and re-extracted; a corpus nothing changed in costs nothing at all</claim>
 
 **Do these claims add up to the intent?** The intent is that publishing a concept is the same act as
 publishing the document defining it — no second step to forget.
@@ -159,9 +159,9 @@ concept half joins it: `concepts.replaceFrom(source, [])`. One motion out, match
 An edge whose target concept's home has retired is not deleted — it becomes a **pointer-checker
 finding**, because silently dropping an edge destroys the evidence that something pointed there.
 
-<claim id="c-nothing-answers-from-a-retired-home" owner="autobot" reviewers="systemview-test">When a document leaves the registry, nobody searching reaches the concepts it declared afterwards</claim>
-<claim id="c-a-dropped-concept-stops-answering" owner="autobot">When an author drops a concept from a document's stanza and re-indexes, that concept stops answering too</claim>
-<claim id="c-an-orphaned-edge-survives-and-is-reported" owner="autobot">When a concept's home retires while another concept still points at it, an agent reading that concept afterwards still finds the edge there — and the checker names it</claim>
+<claim id="c-nothing-answers-from-a-retired-home" kind="contractual" owner="autobot" reviewers="systemview-test">When a document leaves the registry, nobody searching reaches the concepts it declared afterwards</claim>
+<claim id="c-a-dropped-concept-stops-answering" kind="contractual" owner="autobot">When an author drops a concept from a document's stanza and re-indexes, that concept stops answering too</claim>
+<claim id="c-an-orphaned-edge-survives-and-is-reported" kind="contractual" owner="autobot">When a concept's home retires while another concept still points at it, an agent reading that concept afterwards still finds the edge there — and the checker names it</claim>
 
 **Do these claims add up to the intent?** The intent is that nothing answers from a home that no
 longer exists, and the three claims cover the three ways a home can go: the document retires, the
@@ -230,11 +230,11 @@ rather than papers over: a `docs=` can resolve perfectly to prose two majors out
 owns the outer ring only. The inner ring is `O-geometry-instrument`'s and `doc-maintenance`'s, and a
 checker that reported on truth would be the wrong instrument claiming the right finding.
 
-<claim id="c-the-checker-names-every-unresolvable-address" owner="autobot">When an agent runs the pointer checker over a corpus, every address that leads nowhere is named — none of the failure kinds goes unreported</claim>
-<claim id="c-a-clean-corpus-comes-back-empty" owner="autobot" reviewers="systemview-test">When an agent runs the checker over a corpus with nothing wrong, it gets an empty result rather than an error — so a caller cannot read a crash as nothing to report</claim>
-<claim id="c-a-duplicated-heading-is-reported" owner="autobot" reviewers="systemlynx">When an agent runs the checker over a file naming the same heading twice, that address is reported even though it resolves — because the reader cannot see which of the two sections they were handed</claim>
-<claim id="c-fence-content-is-not-a-heading" owner="autobot" reviewers="systemlynx">When an agent runs the checker over an address naming a line that only looks like a heading because it sits inside a code fence, that address is reported rather than called clean</claim>
-<claim id="c-editing-prose-leaves-the-pointer-resolving" owner="autobot">When an author edits the prose under a heading somebody's pointer names, that pointer still resolves afterwards</claim>
+<claim id="c-the-checker-names-every-unresolvable-address" kind="contractual" owner="autobot">When an agent runs the pointer checker over a corpus, every address that leads nowhere is named — none of the failure kinds goes unreported</claim>
+<claim id="c-a-clean-corpus-comes-back-empty" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent runs the checker over a corpus with nothing wrong, it gets an empty result rather than an error — so a caller cannot read a crash as nothing to report</claim>
+<claim id="c-a-duplicated-heading-is-reported" kind="contractual" owner="autobot" reviewers="systemlynx">When an agent runs the checker over a file naming the same heading twice, that address is reported even though it resolves — because the reader cannot see which of the two sections they were handed</claim>
+<claim id="c-fence-content-is-not-a-heading" kind="contractual" owner="autobot" reviewers="systemlynx">When an agent runs the checker over an address naming a line that only looks like a heading because it sits inside a code fence, that address is reported rather than called clean</claim>
+<claim id="c-editing-prose-leaves-the-pointer-resolving" kind="contractual" owner="autobot">When an author edits the prose under a heading somebody's pointer names, that pointer still resolves afterwards</claim>
 
 **Do these claims add up to the intent?** The intent is that an address leading nowhere is found by
 something that runs rather than by the reader who followed it.
@@ -279,8 +279,8 @@ whose call crosses a wire. It proves the two properties that matter here at once
 to the span and not to proximity, and that two concepts in one file are delivered as two spans rather
 than as one region spanning six hundred lines between them.
 
-<claim id="c-unstanzad-cuts-are-identical" owner="autobot">When an author indexes a corpus whose documents carry no stanza, every cut comes out exactly where it came out before — same heading paths, same sizes, same count</claim>
-<claim id="c-no-document-is-refused-for-lacking-a-stanza" owner="autobot">While an author indexes any corpus, no document is ever refused or skipped for carrying no stanza</claim>
+<claim id="c-unstanzad-cuts-are-identical" kind="contractual" owner="autobot">When an author indexes a corpus whose documents carry no stanza, every cut comes out exactly where it came out before — same heading paths, same sizes, same count</claim>
+<claim id="c-no-document-is-refused-for-lacking-a-stanza" kind="contractual" owner="autobot">While an author indexes any corpus, no document is ever refused or skipped for carrying no stanza</claim>
 
 **Do these claims add up to the intent?** The intent is that no pipeline ever refuses a document for
 lacking a stanza, and that the world converges anyway.
@@ -404,10 +404,10 @@ and it is the difference between the five I asserted and the one that held.
 
 **The kinds are not declared by the author.** The statements went out bare to a blind pass, because
 every step down from contractual exempts the author from writing a spec and that makes it the one
-judgment the author has an interest in. The pass returned **contractual on all fifteen**, so every
-claim here sits at the strictest tier and the silence is the declaration rather than an omission —
-three of them only because the `Corpus` wrap above exists; without it they would have been
-behavioural, answerable by a command somebody runs.
+judgment the author has an interest in. The pass returned **contractual on all fifteen**, written on each
+claim rather than left bare — a bare claim renders `contractual?`, where the question mark means
+nobody chose. Three of the fifteen are contractual only because the `Corpus` wrap above exists;
+without it they would have been behavioural, answerable by a command somebody runs.
 
 <approval ask="Is this the complete list of claims for RFC-093?">
 Pressing this approves the set of claims as the contract — as agreed now, editable later in the open

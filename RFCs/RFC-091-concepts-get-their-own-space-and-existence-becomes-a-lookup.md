@@ -101,14 +101,14 @@ to the concept, and the instrument's pairwise readings EXCLUDE alias vectors —
 name's vocabulary lands even where the body never uses that wording, while the geometry (`o14`)
 stays a measurement of bodies against bodies.
 
-<claim id="c-an-alias-reaches-the-search" owner="autobot" reviewers="systemview-test">When an agent searches in an alias's vocabulary — words the concept's body never uses anywhere — the concept still comes back</claim>
-<claim id="c-an-alias-is-never-a-concept-to-the-instrument" owner="autobot" reviewers="systemview-test">While the instrument reads the concept space, an alias vector is never counted as a concept — not even an alias written to sit on top of another concept's body</claim>
+<claim id="c-an-alias-reaches-the-search" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent searches in an alias's vocabulary — words the concept's body never uses anywhere — the concept still comes back</claim>
+<claim id="c-an-alias-is-never-a-concept-to-the-instrument" kind="contractual" owner="autobot" reviewers="systemview-test">While the instrument reads the concept space, an alias vector is never counted as a concept — not even an alias written to sit on top of another concept's body</claim>
 
-<claim id="c-existence-is-a-lookup" owner="autobot" reviewers="systemview-test">Upon an agent asking whether a concept exists by id and scope, it gets that concept back, or a no that names what nearly matched and in which scopes — never a ranked list with a score and never a bare empty answer</claim>
-<claim id="c-the-set-is-enumerable" owner="autobot">When an agent asks what one scope holds, it gets that scope's concepts complete — not a sample and not a ranked subset</claim>
-<claim id="c-redeclaring-updates" owner="autobot">When an agent saves a concept whose id and scope already exist, that concept is updated and no second one appears beside it</claim>
-<claim id="c-a-merged-name-still-reaches" owner="autobot">When an agent merges one concept into another, somebody searching the retired name still reaches the survivor</claim>
-<claim id="c-a-rebuild-loses-nothing" owner="autobot" reviewers="systemview-test">When the concept vector space is dropped and rebuilt from the registry, every concept an agent could FIND BY SEARCHING before is findable by searching afterwards</claim>
+<claim id="c-existence-is-a-lookup" kind="contractual" owner="autobot" reviewers="systemview-test">Upon an agent asking whether a concept exists by id and scope, it gets that concept back, or a no that names what nearly matched and in which scopes — never a ranked list with a score and never a bare empty answer</claim>
+<claim id="c-the-set-is-enumerable" kind="contractual" owner="autobot">When an agent asks what one scope holds, it gets that scope's concepts complete — not a sample and not a ranked subset</claim>
+<claim id="c-redeclaring-updates" kind="contractual" owner="autobot">When an agent saves a concept whose id and scope already exist, that concept is updated and no second one appears beside it</claim>
+<claim id="c-a-merged-name-still-reaches" kind="contractual" owner="autobot">When an agent merges one concept into another, somebody searching the retired name still reaches the survivor</claim>
+<claim id="c-a-rebuild-loses-nothing" kind="contractual" owner="autobot" reviewers="systemview-test">When the concept vector space is dropped and rebuilt from the registry, every concept an agent could FIND BY SEARCHING before is findable by searching afterwards</claim>
 
 **Do these claims add up to the intent?** The intent of this section is that filing has one cheap,
 certain first step and that the set can be walked. `c-existence-is-a-lookup` buys the certainty — a
@@ -169,8 +169,8 @@ vector is a way in; it is never a thing the geometry compares. Stated here becau
 passage adds something to this space, and a reader meeting only this section would otherwise conclude
 nothing but bodies are in it.
 
-<claim id="c-only-concepts-in-the-space" owner="autobot">While the concept space is searched, an agent never gets a documentation chunk back from it — only authored concept bodies, each carrying its age</claim>
-<claim id="c-found-by-the-body-not-the-name" owner="autobot" reviewers="systemlynx">When an agent searches the concept space, a concept whose BODY answers the question outranks one whose NAME merely contains the words of it</claim>
+<claim id="c-only-concepts-in-the-space" kind="contractual" owner="autobot">While the concept space is searched, an agent never gets a documentation chunk back from it — only authored concept bodies, each carrying its age</claim>
+<claim id="c-found-by-the-body-not-the-name" kind="contractual" owner="autobot" reviewers="systemlynx">When an agent searches the concept space, a concept whose BODY answers the question outranks one whose NAME merely contains the words of it</claim>
 
 **Do these claims add up to the intent?** The intent is that concepts are compared against concepts,
 so that a measurement taken over the set means something. `c-only-concepts-in-the-space` buys the
@@ -230,9 +230,9 @@ rows = rows.filter((r) => Object.entries(where).every(([key, val]) =>
 behaves exactly as before, so every existing caller — `docs.cjs:499`, `:523`, `:532`, the note
 search — is untouched by construction.
 
-<claim id="c-scope-constrains-the-comparison" owner="autobot" reviewers="systemview-test">When an agent narrows a concept search to one scope, the answers come back ranked against only that scope's concepts — an out-of-scope near-twin never appears and never displaces anything</claim>
-<claim id="c-up-the-ladder-is-one-ask" owner="autobot" reviewers="systemview-test">When an agent working inside a project asks the concept set a question, it gets that project's concepts and the system's in one ranked answer rather than two lists stitched together</claim>
-<claim id="c-named-callers-return-what-they-returned" owner="autobot" reviewers="systemview-test">When an agent runs the note search or a corpus search against a fixed set of notes and chunks, each returns exactly the results it returned before the list-form `where` landed</claim>
+<claim id="c-scope-constrains-the-comparison" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent narrows a concept search to one scope, the answers come back ranked against only that scope's concepts — an out-of-scope near-twin never appears and never displaces anything</claim>
+<claim id="c-up-the-ladder-is-one-ask" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent working inside a project asks the concept set a question, it gets that project's concepts and the system's in one ranked answer rather than two lists stitched together</claim>
+<claim id="c-named-callers-return-what-they-returned" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent runs the note search or a corpus search against a fixed set of notes and chunks, each returns exactly the results it returned before the list-form `where` landed</claim>
 
 **Do these claims add up to the intent?** The intent is that narrowing changes what is COMPARED
 rather than what survives a comparison. `c-scope-constrains-the-comparison` states it from the
@@ -259,7 +259,7 @@ relation and `ref=` on a `<uses>` take the same shape (RFC-085, ruled 2026-12-24
 `resolveRef(ref, fromScope)` → `{ id, scope } | null`, used by traversal, by the write gate's
 edge-building, and by the pointer checker.
 
-<claim id="c-one-address-shape" owner="autobot">Upon an agent handing a concept address to the store — plain inside its own scope, or scope-qualified across the ladder — it resolves the same way whether it came from a relation or from a reference</claim>
+<claim id="c-one-address-shape" kind="contractual" owner="autobot">Upon an agent handing a concept address to the store — plain inside its own scope, or scope-qualified across the ladder — it resolves the same way whether it came from a relation or from a reference</claim>
 
 **Do these claims add up to the intent?** One claim, because one look answers the whole section: the
 same two spellings resolving identically from both slots is all this section decides. Which verbs the
@@ -273,7 +273,7 @@ scanning the registry — affordable precisely because the registry is one enume
 correct because there is no second copy to drift. A cross-scope edge is stored once, on the source,
 and answers from the target's side through the same scan.
 
-<claim id="c-an-edge-reads-from-both-ends" owner="autobot">When an agent writes an edge from one concept to another, somebody standing at the far concept can read it too, and nobody wrote it twice</claim>
+<claim id="c-an-edge-reads-from-both-ends" kind="contractual" owner="autobot">When an agent writes an edge from one concept to another, somebody standing at the far concept can read it too, and nobody wrote it twice</claim>
 
 **Do these claims add up to the intent?** The section promises an edge stored once and traversable
 from either end, and both halves are one look — read it from the far side, then check there is no
@@ -299,7 +299,7 @@ sinks exactly the wrong ones.
 The log is raw material. `HELD` versus `TOUCHED` is `O-loop-context-concepts`; the monitor surface is
 room 1's. Neither is here, and the store knows nothing about rendering.
 
-<claim id="c-every-reach-is-in-the-record" owner="autobot">When two agents reach for concepts at the same moment, both reaches are in the record afterwards and each names the session that made it — neither is lost to the other's write</claim>
+<claim id="c-every-reach-is-in-the-record" kind="contractual" owner="autobot">When two agents reach for concepts at the same moment, both reaches are in the record afterwards and each names the session that made it — neither is lost to the other's write</claim>
 
 **Do these claims add up to the intent?** The intent is that who reached for what is recoverable, and
 the claim carries the concurrency case rather than the quiet one — a single dial being logged is
@@ -336,7 +336,7 @@ is what the write gate turns into its forced-search step.
 scope-tagged structured findings with their three cross-scope interpretations is
 `O-geometry-instrument`, and the instrument has no write path to the set.
 
-<claim id="c-a-duplicate-is-found-by-asking" owner="autobot">When an agent asks which concepts in a scope have drifted close together, it gets those pairs with their scores — so a concept written twice is found by asking rather than by somebody happening to notice</claim>
+<claim id="c-a-duplicate-is-found-by-asking" kind="contractual" owner="autobot">When an agent asks which concepts in a scope have drifted close together, it gets those pairs with their scores — so a concept written twice is found by asking rather than by somebody happening to notice</claim>
 
 **Do these claims add up to the intent?** `c-a-duplicate-is-found-by-asking` claims the reading this
 store emits, as distinct from the classified findings RFC-094 builds on top of it. It is written as
@@ -443,8 +443,10 @@ objection. Promoted before this press rather than recorded as remainders.
 
 **The kinds were not declared by the author.** The statements went out bare to a blind pass, because
 every step down from contractual exempts the author from writing a spec and that makes it the one
-judgment the author has an interest in. The pass returned **contractual on every one**, so every claim
-here reads at the strictest tier and the silence is the declaration rather than an omission.
+judgment the author has an interest in. The pass returned **contractual on every one**, and that decision is WRITTEN ON each claim rather
+than left to silence. The two are not the same thing: a bare claim renders `contractual?` in the
+window, where the question mark means nobody chose — so leaving a decided classification bare reads
+as the step having been skipped.
 `c-an-alias-reaches-the-search` landed after that pass and has been sent to it on the same footing;
 until it answers, the claim reads contractual by silence, which is the strict tier and not a
 convenience.

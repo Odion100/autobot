@@ -74,9 +74,9 @@ say where it lives cannot be read at all.
 `DUPLICATE_AT` and `BOUNDARY_GAP` are declared constants, set from the set's real shape in slice 2 and
 not guessed at here.
 
-<claim id="c-findings-are-named-not-ranked" owner="autobot">When an agent asks the instrument about a scope, it gets back named findings — each saying which kind it is, which concepts it concerns and which scope it came from — rather than a list of hits with scores to interpret</claim>
-<claim id="c-a-soft-boundary-is-named" owner="autobot">When an agent's question lands between two concepts with closing scores, it is told the boundary there is badly drawn rather than simply getting both back</claim>
-<claim id="c-prose-no-concept-claims-is-reported" owner="autobot">When an agent gets prose back for a question no concept claims, it is told that nothing covers that subject rather than only receiving the prose</claim>
+<claim id="c-findings-are-named-not-ranked" kind="contractual" owner="autobot">When an agent asks the instrument about a scope, it gets back named findings — each saying which kind it is, which concepts it concerns and which scope it came from — rather than a list of hits with scores to interpret</claim>
+<claim id="c-a-soft-boundary-is-named" kind="contractual" owner="autobot">When an agent's question lands between two concepts with closing scores, it is told the boundary there is badly drawn rather than simply getting both back</claim>
+<claim id="c-prose-no-concept-claims-is-reported" kind="contractual" owner="autobot">When an agent gets prose back for a question no concept claims, it is told that nothing covers that subject rather than only receiving the prose</claim>
 
 **Do these claims add up to the intent?** The intent is that the state of the set is something a
 program can act on rather than something a person notices.
@@ -118,8 +118,8 @@ This also gives the author a way to answer the instrument that is not a suppress
 remedy for a false positive is to write the edge that says what the distinction IS, which is work the
 ontology wanted anyway.
 
-<claim id="c-a-declared-relation-reads-declared-distinct" owner="autobot" reviewers="systemlynx">When two concepts sitting close together in one scope carry an explicit relation between them, an agent reading the findings sees them reported as declared distinct rather than as a duplicate to fix</claim>
-<claim id="c-an-undeclared-close-pair-is-a-duplicate-suspect" owner="autobot" reviewers="systemlynx">When two concepts sit close together in one scope with no relation declared between them, an agent reading the findings is told they are a duplicate suspect</claim>
+<claim id="c-a-declared-relation-reads-declared-distinct" kind="contractual" owner="autobot" reviewers="systemlynx">When two concepts sitting close together in one scope carry an explicit relation between them, an agent reading the findings sees them reported as declared distinct rather than as a duplicate to fix</claim>
+<claim id="c-an-undeclared-close-pair-is-a-duplicate-suspect" kind="contractual" owner="autobot" reviewers="systemlynx">When two concepts sit close together in one scope with no relation declared between them, an agent reading the findings is told they are a duplicate suspect</claim>
 
 **Do these claims add up to the intent?** These two are the section, and they are deliberately a
 PAIR rather than one claim about classification: a red on the first means the downgrade is not
@@ -152,7 +152,7 @@ separate in the space even where their names collide. A scope whose concepts kee
 other scopes' is a scope whose definitions are not earning their names, and that is a reading about
 the scope rather than about either concept.
 
-<claim id="c-a-cross-scope-pair-carries-readings-not-a-verdict" owner="autobot">When an agent reads a cross-scope convergence, it gets the three ways of reading it and nothing telling it which — no finding ever instructs a merge</claim>
+<claim id="c-a-cross-scope-pair-carries-readings-not-a-verdict" kind="contractual" owner="autobot">When an agent reads a cross-scope convergence, it gets the three ways of reading it and nothing telling it which — no finding ever instructs a merge</claim>
 
 **Do these claims add up to the intent?** One claim, because one look answers the section: read a
 cross-scope finding and see whether a verdict is in it. The negative half is the load-bearing one —
@@ -170,7 +170,7 @@ constructs a store double whose every mutating method throws, runs the whole ins
 populated fixture, and asserts it completes and emits findings. A write path cannot hide from that,
 and no future edit can quietly add one without turning the suite red.
 
-<claim id="c-the-instrument-cannot-write" owner="autobot" reviewers="systemview-test">While the instrument runs, it never changes the concept set</claim>
+<claim id="c-the-instrument-cannot-write" kind="contractual" owner="autobot" reviewers="systemview-test">While the instrument runs, it never changes the concept set</claim>
 
 **Do these claims add up to the intent?** The intent is that finding is free and deciding stays owned,
 and the claim states the INVARIANT rather than the way it is shown. An earlier wording named the
@@ -192,7 +192,7 @@ reconcile candidates, `cross-scope-convergence` becomes the reading table it wal
 becomes the coverage question it currently has no way to ask. The pass keeps the deciding; it stops
 doing the measuring.
 
-<claim id="c-the-pass-points-at-the-instrument" owner="autobot" reviewers="systemview-test">When an agent opens the maintenance pass looking for duplicates, the pass points it at the instrument rather than at a similarity read of its own</claim>
+<claim id="c-the-pass-points-at-the-instrument" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent opens the maintenance pass looking for duplicates, the pass points it at the instrument rather than at a similarity read of its own</claim>
 
 **Do these claims add up to the intent?** The intent is that curation emerges from use rather than
 from a scheduled librarian's pass, and this is the claim that cashes it: the pass stops doing the
@@ -340,9 +340,10 @@ where it matters, rather than discovering it from a false negative.
 
 **The kinds are not declared by the author.** The statements went out bare to a blind pass, since
 every step down from contractual exempts the author from a spec and that makes it the one judgment
-the author has an interest in. The pass returned **contractual on all eight** — and declined to
-classify a ninth statement at any tier at all, because as written it promised agent behaviour; that
-one became the wiring claim above. Silence is therefore the declaration rather than an omission.
+the author has an interest in. The pass returned **contractual on all eight**, written on each claim
+rather than left bare, because a bare claim renders `contractual?` — the question mark meaning nobody
+chose. It also declined to classify a ninth statement at any tier at all, since as written it promised
+agent behaviour; that one became the wiring claim above.
 
 <approval ask="Is this the complete list of claims for RFC-094?">
 Pressing this approves the set of claims as the contract — as agreed now, editable later in the open
