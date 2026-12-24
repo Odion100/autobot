@@ -41,7 +41,8 @@ const concepts = require("./concepts.cjs");
 // it by reading RFC-096 §7's list of four and calling everything else undeclared — which is how
 // `server-manager` / `express-server` got published three times as "the highest undeclared pair" when
 // `server-manager` has carried `has-part → express-server` since 10b6ded. §7 lists the pairs an author
-// thought worth declaring, not the pairs that ARE declared; the ontology carried 58 edges then and 59 now. Asked
+// thought worth declaring, not the pairs that ARE declared; the ontology carried 58 edges at that walk and 60 an hour later — every count here is a DATED
+// OBSERVATION and never an invariant, which is why nothing asserts one. Asked
 // through `declaredBetween`, the top FIVE pairs are all declared and the highest genuinely undeclared
 // one is `client-module` / `socket-emitter` at 0.7772 — so the real margin under 0.88 is 0.103.
 //
@@ -51,7 +52,10 @@ const concepts = require("./concepts.cjs");
 // fourth time the line held. AND THE HARNESS AROUND IT GOT THE DECLARED COLUMN WRONG A SECOND TIME, by a new
 // mechanism: a one-off script keyed its row map on `scope:id` where `key` below joins on `scope|id`, so every
 // lookup missed and all 325 pairs read undeclared. The instrument was right both times; the thing reading it
-// was not. Hand-build nothing around this that `findings` already does.
+// was not. Hand-build nothing around this that `findings` already does — widened by the reference
+// author into the rule worth keeping: a harness that re-derives a join the instrument already
+// performs is a second implementation of the thing under test, and it is the implementation with
+// no tests.
 //
 // `client` / `http-client` sets nothing and checks everything: at 0.6922 over the live store a shared stem over
 // two unrelated jobs does not converge, which is the space reading bodies and never names. It carries a `uses`
