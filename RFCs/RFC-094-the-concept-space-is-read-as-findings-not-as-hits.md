@@ -74,6 +74,34 @@ say where it lives cannot be read at all.
 `DUPLICATE_AT` and `BOUNDARY_GAP` are declared constants, set from the set's real shape in slice 2 and
 not guessed at here.
 
+<claim id="c-findings-are-named-not-ranked" owner="autobot">When an agent asks the instrument about a scope, it gets back named findings — each saying which kind it is, which concepts it concerns and which scope it came from — rather than a list of hits with scores to interpret</claim>
+<claim id="c-a-soft-boundary-is-named" owner="autobot">When an agent's question lands between two concepts with closing scores, it is told the boundary there is badly drawn rather than simply getting both back</claim>
+<claim id="c-prose-no-concept-claims-is-reported" owner="autobot">When an agent gets prose back for a question no concept claims, it is told that nothing covers that subject rather than only receiving the prose</claim>
+
+**Do these claims add up to the intent?** The intent is that the state of the set is something a
+program can act on rather than something a person notices.
+`c-findings-are-named-not-ranked` is the whole of that. Its right-hand half — *not a list of hits with
+scores* — reads as a second assertion and is not one: given findings that carry kind, concepts and
+scope, it is true by construction. It stays because it names what a build would do wrong, which is
+rename a search result and call it a finding.
+
+**The scope tag is IN that claim rather than beside it, and the reason is an axis worth naming:** kind,
+concepts and scope are all field invariants of one finding, so splitting scope out privileged it
+without a stated reason. It was going to be its own claim because the reading table is scope-relative
+and an unscoped finding cannot be read at all — but a kind-less finding cannot be read either, and
+that argument applies to all three equally. One claim about the finding's shape, or three; not one and
+a half.
+
+`c-a-soft-boundary-is-named` and `c-prose-no-concept-claims-is-reported` are the other two finding
+kinds, and both are claimed from the ASKER's side rather than as rows in a table — what an agent is
+told, not what the instrument emits. `c-prose-no-concept-claims-is-reported` is the coverage finding
+the design calls free: it costs nothing because the miss is already known at the moment the chunk
+answers, and claiming it is what stops it being dropped as an extra.
+
+What is not here: the thresholds. `DUPLICATE_AT` and `BOUNDARY_GAP` existing as declared constants is
+below the level this speaks at, and whether they are set WELL is bought by the two claims below
+landing on opposite sides of a real pair rather than by a claim about a number.
+
 ### An explicit relation is the author's statement that a convergence is intentional
 
 This is the answer to the mirror-pair problem, and it uses data already in the store rather than new
@@ -90,6 +118,28 @@ This also gives the author a way to answer the instrument that is not a suppress
 remedy for a false positive is to write the edge that says what the distinction IS, which is work the
 ontology wanted anyway.
 
+<claim id="c-a-declared-relation-reads-declared-distinct" owner="autobot" reviewers="systemlynx">When two concepts sitting close together in one scope carry an explicit relation between them, an agent reading the findings sees them reported as declared distinct rather than as a duplicate to fix</claim>
+<claim id="c-an-undeclared-close-pair-is-a-duplicate-suspect" owner="autobot" reviewers="systemlynx">When two concepts sit close together in one scope with no relation declared between them, an agent reading the findings is told they are a duplicate suspect</claim>
+
+**Do these claims add up to the intent?** These two are the section, and they are deliberately a
+PAIR rather than one claim about classification: a red on the first means the downgrade is not
+being applied, a red on the second means detection is failing outright. Opposite failures, different
+code — the downgrade rule versus the threshold — so one red would say nothing about the other.
+
+**And the pair is where this design's named weakness lives, which is why it is stated here and not
+only in the approval block.** The rule makes a finding's severity depend on AUTHORING. A legitimate
+near-twin pair whose author never wrote the edge is reported as a duplicate suspect indefinitely,
+and an author who learns that writing any relation quiets the instrument has learned something true
+and unhelpful. What makes it survivable is that the edge carries its substance — *"a fix in one is not
+a fix"* is a sentence a duplicate could not produce — but **that is a judgement about prose quality,
+and prose quality is the one thing this instrument cannot check.** A reader walking these two claims
+should know the hole is there rather than discover it from a false negative.
+
+The fixtures are real and not planted: RFC-096 §7 declares four same-scope converging pairs that are
+each correctly two concepts, and `server-module` / `client-module` is the one that sets the ceiling —
+bodies near-identical by design, so it bounds how high `DUPLICATE_AT` can usefully sit rather than
+merely passing.
+
 ### Cross-scope stays a reading, never a verdict
 
 A cross-scope convergence is emitted with the three interpretations attached — homonym (leave both),
@@ -102,12 +152,38 @@ separate in the space even where their names collide. A scope whose concepts kee
 other scopes' is a scope whose definitions are not earning their names, and that is a reading about
 the scope rather than about either concept.
 
+<claim id="c-a-cross-scope-pair-carries-readings-not-a-verdict" owner="autobot">When an agent reads a cross-scope convergence, it gets the three ways of reading it and nothing telling it which — no finding ever instructs a merge</claim>
+
+**Do these claims add up to the intent?** One claim, because one look answers the section: read a
+cross-scope finding and see whether a verdict is in it. The negative half is the load-bearing one —
+*nothing telling it which* — because a build that attaches the three readings AND a suggested action
+satisfies every positive reading of this section while being exactly the tool that gets ignored after
+its first wrong merge.
+
+What is not here: which of the three readings is correct in any given case. That is a judgement the
+instrument is built not to make, and claiming it would be claiming the opposite of the section.
+
 ### No write path, proven by execution
 
 `geometry.cjs` imports the store's read surface and nothing else. The proof is not a grep: the test
 constructs a store double whose every mutating method throws, runs the whole instrument across a
 populated fixture, and asserts it completes and emits findings. A write path cannot hide from that,
 and no future edit can quietly add one without turning the suite red.
+
+<claim id="c-the-instrument-cannot-write" owner="autobot" reviewers="systemview-test">While the instrument runs, it never changes the concept set</claim>
+
+**Do these claims add up to the intent?** The intent is that finding is free and deciding stays owned,
+and the claim states the INVARIANT rather than the way it is shown. An earlier wording named the
+mechanism — *handed a store whose every writing door refuses, it still finishes and reports* — which
+made one construction the only thing that could satisfy the sentence, so a different valid proof
+(asserting the registry is byte-identical after a full run) would have failed a claim it actually
+establishes. The mechanism belongs in the fold as evidence; the sentence is the promise.
+
+**And the evidence is the double, not the namespace.** A read-only `Geometry` surface is good boundary
+hygiene and nothing more: an agent can call a read door and a writing door in the same breath, so the
+absence of writing doors on one namespace establishes nothing about whether the instrument writes.
+What pays this claim is a store whose every mutating method throws, which cannot be satisfied by an
+instrument that writes and which no later edit can get around quietly.
 
 ### `context-maintenance` consumes it rather than re-deriving it
 
@@ -116,12 +192,50 @@ reconcile candidates, `cross-scope-convergence` becomes the reading table it wal
 becomes the coverage question it currently has no way to ask. The pass keeps the deciding; it stops
 doing the measuring.
 
+<claim id="c-the-pass-points-at-the-instrument" owner="autobot" reviewers="systemview-test">When an agent opens the maintenance pass looking for duplicates, the pass points it at the instrument rather than at a similarity read of its own</claim>
+
+**Do these claims add up to the intent?** The intent is that curation emerges from use rather than
+from a scheduled librarian's pass, and this is the claim that cashes it: the pass stops doing the
+measuring and keeps the deciding.
+
+**This is a WIRING claim and the document should say so rather than let it read as a behavioural
+one.** An earlier wording promised that an agent *gets findings rather than having to read notes and
+judge similarity itself* — a statement about how an agent works, which no spec reaches. Its two
+checkable residues were each something else: the door returning duplicate findings is already
+`c-an-undeclared-close-pair-is-a-duplicate-suspect`, and the skill naming the door is a grep. A claim
+whose only honest proof is weaker than its sentence reads met and means something smaller than every
+reader takes it for.
+
+So the sentence now claims the wiring, which is what a grep actually pays: the pass points at the
+instrument. **What it does NOT claim is that anybody follows the pointer.** It earns its place by
+naming the consumer — an instrument with no consumer is a feature nobody asked for, and three
+consecutive maintenance passes finding not one status note to prune is the measured evidence that the
+pass has no numerator today.
+
+### The door these claims are checked through — and why it is a THIRD one
+
+Neither of this arc's existing facilitators reaches here. `Concepts` (RFC-091) is concept lookups;
+`Corpus` (RFC-093) is indexing, cutting and pointer checking. `geometry.cjs` is a module behind
+neither, so without a wrap these claims are answerable only by a command somebody runs.
+
+So a third thin namespace, `Geometry`, carrying the findings read and nothing else. Findings are
+deliberately not hung off `Concepts`, which would have been the smaller change — a read surface kept
+read-only by construction is better boundary hygiene, and it keeps the two kinds of door honestly
+apart.
+
+**It is not evidence for anything, and the plan should not pretend otherwise.** An agent can call a
+read door and a writing door in the same breath, so a namespace carrying no writing methods says
+nothing about whether `geometry.cjs` writes. `c-the-instrument-cannot-write` is paid by the throwing
+store double and by nothing else. Same rule as the other two namespaces: it exists for the claims, not
+for the feature, and every decision stays in `geometry.cjs`.
+
 ### Files
 
 | | |
 |---|---|
 | `electron/agents/geometry.cjs` | new — the findings, read-only |
 | `electron/agents/concepts.cjs` | the `converging` reading grows the relation-aware classification (RFC-091) |
+| `electron/apps/shellService.cjs` | a read-only `Geometry` namespace — the findings read, no writing doors |
 | `tests/geometry.js` | the no-write proof, the mirror-pair case, the planted duplicate |
 
 ## Slices, in order
@@ -167,7 +281,7 @@ prose is still TRUE — that is `doc-maintenance`'s, and an instrument reading t
 content age. No merging, no auto-scoping, no write of any kind. No rewrite of `context-maintenance`
 beyond consuming findings.
 
-<approval ask="Approve RFC-094 — the concept space is read as findings, not as hits?">
+<approval ask="Approve RFC-094 — the concept space is read as findings, not as hits?" verdict="approved">
 Approving commits to the design above — enough to reduce it to claims and build from it.
 
 The piece most worth rejecting is **§An explicit relation is the author's statement**. It makes a
@@ -190,9 +304,53 @@ it.
 
 ## Claims
 
+**Eight, placed beneath the sections they check.** The walk, section by section — a section with
+nothing to check is a stated answer, not a silence:
+
+| section | claims | |
+|---|---|---|
+| The objective | — | the aim; nothing to check |
+| The problem, as what it costs now | — | measured cost; nothing to check |
+| Findings, not hits | 3 | `c-findings-are-named-not-ranked` · `c-a-soft-boundary-is-named` · `c-prose-no-concept-claims-is-reported` |
+| An explicit relation is the author's statement | 2 | `c-a-declared-relation-reads-declared-distinct` · `c-an-undeclared-close-pair-is-a-duplicate-suspect` |
+| Cross-scope stays a reading, never a verdict | 1 | `c-a-cross-scope-pair-carries-readings-not-a-verdict` |
+| No write path, proven by execution | 1 | `c-the-instrument-cannot-write` |
+| `context-maintenance` consumes it | 1 | `c-the-pass-points-at-the-instrument` |
+| The door these claims are checked through | — | the `Geometry` namespace; boundary hygiene, and evidence for nothing |
+| Files | — | a table of paths |
+| Slices, in order | — | landing order; its fixtures belong to the relation claims above |
+| What this does NOT add | — | non-goals, by definition unclaimed |
+
+**Two things were applied before the blind pass rather than after it**, because the same two findings
+came back on both previous plans in this arc. The door: `geometry.cjs` sits behind neither `Concepts`
+nor `Corpus`, so a third namespace lands with the plan instead of being discovered missing. And the
+ambiguity test on every merged sentence — which is why the relation rule is **two** claims rather than
+one about classification.
+
+**Three things changed after the blind pass, and none was a classification.** The no-write claim
+stated its mechanism, so only one construction could satisfy a sentence that several proofs
+establish — the invariant is the claim, the throwing double is the evidence. The scope tag was its own
+claim while `kind` and `concepts` sat in another, privileging one field invariant over two identical
+ones with no reason given. And the maintenance claim promised agent behaviour, which no spec reaches;
+it now claims the wiring and says that is what it claims.
+
+**The named weakness is stated in the claims, not only in the approval.** An author's edge downgrades
+a finding, so severity depends on authoring; a reader walking those two claims meets the hole there,
+where it matters, rather than discovering it from a false negative.
+
+**The kinds are not declared by the author.** The statements went out bare to a blind pass, since
+every step down from contractual exempts the author from a spec and that makes it the one judgment
+the author has an interest in. A claim reading no `kind=` sits at the strictest tier, which is what
+silence means.
+
 <approval ask="Is this the complete list of claims for RFC-094?">
 Pressing this approves the set of claims as the contract — as agreed now, editable later in the open
 when the design moves. A behaviour missing from it is one we agreed not to check, so read for what
 is NOT here.
+
+What no single group buys, deliberately: nothing claims that the findings are CORRECT in the sense of
+matching a human's judgement about which concepts are really duplicates. The instrument reports what
+the geometry says; whether a reported pair should be merged is the deciding this design keeps owned,
+and a claim about it would be claiming the opposite of §Cross-scope.
 </approval>
 
