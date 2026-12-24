@@ -158,6 +158,13 @@ document without one simply answers worse.
 proven through `plan()`, which reports every cut with its heading path and size without embedding
 anything.
 
+**And the span fixture is real.** SystemLynx's `API.md` carries `server-module` and `client-module` as
+two concepts with **their own H2 each** (lines 229 and 814, RFC-096 §7) — two spans, far apart, in one
+document, whose bodies are near-identical by design because a client module is the local stand-in
+whose call crosses a wire. It proves the two properties that matter here at once: that a cut aligns
+to the span and not to proximity, and that two concepts in one file are delivered as two spans rather
+than as one region spanning six hundred lines between them.
+
 ### Files
 
 | | |

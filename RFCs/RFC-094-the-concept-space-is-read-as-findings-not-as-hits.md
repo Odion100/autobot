@@ -131,16 +131,31 @@ doing the measuring.
    the instrument is the classification.
 2. **The thresholds, set from the real set** — once the system tier of the reference ontology exists
    (RFC-096 slice 1, ~7 concepts), `DUPLICATE_AT` and `BOUNDARY_GAP` are set from what the space
-   actually looks like, with the mirror pair and a planted duplicate on opposite sides of the line.
+   actually looks like, with the four declared pairs below and a planted duplicate on opposite sides
+   of the line. `server-module` / `client-module` is what sets the ceiling: bodies that converge
+   almost perfectly and are correctly distinct put a hard upper bound on how high `DUPLICATE_AT` can
+   usefully sit.
 3. **`converging-boundary` and `coverage-miss`** — both need a query stream to read, so they come
    after the read path answers concept-first (RFC-092 slice 4).
 4. **`context-maintenance` consumes the output** — last, because a pass rewritten to read findings
    before findings exist is a pass that reads nothing.
 
-**The proof fixtures are real, not planted:** `concept:node-client` / `concept:browser-client` from
-RFC-096 §6 must come back `declared-distinct` and never `duplicate-suspect`; a planted same-scope
-pair with no relation between them must come back `duplicate-suspect`; a cross-scope homonym with
-distinct bodies must carry the reading table and no verdict.
+**The proof fixtures are real, not planted — FOUR declared pairs, from RFC-096 §7.** The reference
+ontology's own pass turned up four same-scope converging pairs that are each correctly two concepts,
+and between them they exercise more of this instrument than a planted set would:
+
+| pair | declared edge | what it proves |
+|---|---|---|
+| `node-client` / `browser-client` | `mirrors` | the base case — `declared-distinct`, never `duplicate-suspect` |
+| `server-module` / `client-module` | `proxied-by` | the hardest case: near-identical method names BY DESIGN, so the bodies converge almost perfectly and the distinction lives in one clause |
+| `client` / `http-client` | `uses` | that embedding runs on the BODY and not the name — a shared stem over two unrelated jobs must NOT converge at all |
+| `dispatcher` / `socket-dispatcher` | `has-part` | a shared stem across two layers, both real files |
+
+`client` / `http-client` is the sharpest of the four and it tests the opposite direction from the
+others: if that pair ever returns as a convergence, the embedding is reading names, and
+`DUPLICATE_AT` is measuring the wrong thing entirely. Beside these, a planted same-scope pair with no
+relation between them must come back `duplicate-suspect`, and a cross-scope homonym with distinct
+bodies must carry the reading table and no verdict.
 
 ## What this does NOT add
 
