@@ -91,9 +91,13 @@ the SET to the same life:
 
 Three limits, each with its reason already proven on this surface:
 
-- **`MAX_HELD = 5`** render in full, declared beside `MAX_CONTAINERS = 6` and `MAX_AFFORDANCES = 12`
-  (`loopContext.cjs:94`). Lower than containers because a concept body is denser than a container
-  label and this block is additive to blocks already standing.
+- **`MAX_HELD = 5`, PER RUN** — his ruling: the budget is per skill, five is right, and runs stack —
+  *"usually one, sometimes two, rarely three"* running at once, so the realistic worst case is
+  fifteen clipped blocks, bounded without any cross-run arbitration. No global cap and no priority
+  machinery between concurrent runs is DELIBERATE: the agents load them, so the agent is the
+  arbiter — *"it's up to the agents anyway."* Declared beside `MAX_CONTAINERS = 6` and
+  `MAX_AFFORDANCES = 12` (`loopContext.cjs:94`). Lower than containers because a concept body is
+  denser than a container label and this block is additive to blocks already standing.
 - **Per-entry clipping**, the existing `clip()`: no single concept can blow the budget however long
   its body, because one record carrying 900 characters is a measured event and not a hypothetical.
   The full body is one dial away, which the dialable-verbatim rule guarantees.
