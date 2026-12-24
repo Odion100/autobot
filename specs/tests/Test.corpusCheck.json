@@ -1142,12 +1142,23 @@
         ],
         "savedEvaluations": [
           {
-            "namespace": "results.concepts",
+            "namespace": "results.report.concepts",
             "expected_type": "number",
             "validations": [
               {
                 "name": "numEquals",
                 "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
               }
             ],
             "save": true

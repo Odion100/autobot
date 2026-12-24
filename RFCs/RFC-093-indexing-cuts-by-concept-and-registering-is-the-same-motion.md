@@ -76,8 +76,28 @@ the chunks are POINTED AT, so their individual rank quality is not what this pat
 Removing the stanza reverts the file to heading cuts, because the cutter has nothing to align to —
 and the hash changes, so the file re-cuts on the next pass.
 
-<claim id="c-a-concept-delivers-its-whole-span" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent retrieves through a concept, it gets the whole span back — the subject does not end mid-sentence, even where that span was stored in several parts</claim>
-<claim id="c-removing-the-stanza-reverts-the-cuts" kind="contractual" owner="autobot">When an author removes a document's stanza, the next index pass cuts that file by headings again</claim>
+<claim label="When an agent retrieves through a concept, it gets the whole span back — the subject does not end mid-sentence, even where that span was stored in several parts" id="c-a-concept-delivers-its-whole-span" kind="contractual" owner="autobot" reviewers="systemview-test">
+Press this to ask for a concept whose span is far longer than `MAX_CHARS`, so it is genuinely stored
+in parts: the assembled answer comes back as both parts, in order, at its exact full length — which
+can only be right if every part is present and joined. The second step asks through a concept that
+SHARES that heading with another and gets the same span, which is the half `d-delivery-resolves-by-address`
+exists for: the cutter tags a shared region with the first claim, so a specialisation would deliver
+nothing at all if the tag were the truth. Without this the design's trade — completeness at delivery
+rather than in storage — is asserted and unpaid.
+<test>Autobot.Test.corpusProse</test>
+</claim>
+<claim label="When an author removes a document's stanza, the next index pass cuts that file by headings again" id="c-removing-the-stanza-reverts-the-cuts" kind="contractual" owner="autobot">
+Press this to watch a span cut as one region, then watch the author delete the stanza and the next
+pass put the cuts back: the concept leaves the store, the dependent file is re-cut in the SAME pass,
+and the subsection that had been merged is a chunk of its own again. It asserts the concept TAG and
+the subsection's heading path rather than the chunk count, and that is not fussiness — the count
+alone passes against the broken build. This claim is what caught the real defect: a document whose
+whole stanza was deleted retired nothing, because `stanzaOf` answers with no scope for a document
+with no ontology block and the registry write was guarded on that answer.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 2 entries in `Autobot.Test.corpusPlan`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.corpusPlan</test>
+</claim>
 
 **Do these claims add up to the intent?** The intent is that prose retrieved through a concept
 arrives as the whole subject rather than a slice of one.
@@ -120,9 +140,31 @@ only itself.
 wholesale, never merged — a concept dropped from a stanza leaves the store, or it becomes the orphan
 the comment above warns about, wearing a concept's authority.
 
-<claim id="c-publishing-a-stanza-registers-its-concepts" kind="contractual" owner="autobot" reviewers="systemview-test">When an author indexes a document carrying a stanza, its concepts are in the store afterwards, with no second step taken</claim>
-<claim id="c-no-separate-registration-door" kind="contractual" owner="autobot">While an agent reads the context module's exports and the list of context tools it is offered, it finds no verb that registers a concept on its own — so there is no step anybody could forget</claim>
-<claim id="c-re-indexing-costs-only-what-changed" kind="contractual" owner="autobot">When an author re-indexes after changing one document's stanza, only that document is re-cut and re-extracted; a corpus nothing changed in costs nothing at all</claim>
+<claim label="When an author indexes a document carrying a stanza, its concepts are in the store afterwards, with no second step taken" id="c-publishing-a-stanza-registers-its-concepts" kind="contractual" owner="autobot" reviewers="systemview-test">
+Press this to index a corpus once — the only call in the sequence — and find both of the stanza's
+concepts in the store afterwards, each looked up by id and scope rather than counted. The guarantee
+is the absence of a second step, so the proof is the shape of the sequence as much as its
+assertions.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 4 entries in `Autobot.Test.corpusIndex`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.corpusIndex</test>
+</claim>
+<claim label="While an agent reads the context module's exports and the list of context tools it is offered, it finds no verb that registers a concept on its own — so there is no step anybody could forget" id="c-no-separate-registration-door" kind="contractual" owner="autobot">
+Press this to read the surface an agent actually meets: the twenty-one context tool names it is
+offered and the context module's own exports, with the ones whose name would register a concept
+counted out. Both counts are zero. The door states the rule and the spec does the judging, because a
+door that decided whether the answer was good would be the thing being judged.
+<test>Autobot.Test.contextSurface</test>
+</claim>
+<claim label="When an author re-indexes after changing one document's stanza, only that document is re-cut and re-extracted; a corpus nothing changed in costs nothing at all" id="c-re-indexing-costs-only-what-changed" kind="contractual" owner="autobot">
+Press this to run a second pass over a corpus nothing changed in: no chunk written, no stanza
+re-extracted, and every file reported skipped rather than silently ignored. Then one document's
+stanza changes and exactly that document is re-cut. Both halves fail under the same build — the hash
+comparison being wrong — which is why they are one claim rather than two.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 4 entries in `Autobot.Test.corpusIndex`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.corpusIndex</test>
+</claim>
 
 **Do these claims add up to the intent?** The intent is that publishing a concept is the same act as
 publishing the document defining it — no second step to forget.
@@ -159,9 +201,31 @@ concept half joins it: `concepts.replaceFrom(source, [])`. One motion out, match
 An edge whose target concept's home has retired is not deleted — it becomes a **pointer-checker
 finding**, because silently dropping an edge destroys the evidence that something pointed there.
 
-<claim id="c-nothing-answers-from-a-retired-home" kind="contractual" owner="autobot" reviewers="systemview-test">When a document leaves the registry, nobody searching reaches the concepts it declared afterwards</claim>
-<claim id="c-a-dropped-concept-stops-answering" kind="contractual" owner="autobot">When an author drops a concept from a document's stanza and re-indexes, that concept stops answering too</claim>
-<claim id="c-an-orphaned-edge-survives-and-is-reported" kind="contractual" owner="autobot">When a concept's home retires while another concept still points at it, an agent reading that concept afterwards still finds the edge there — and the checker names it</claim>
+<claim label="When a document leaves the registry, nobody searching reaches the concepts it declared afterwards" id="c-nothing-answers-from-a-retired-home" kind="contractual" owner="autobot" reviewers="systemview-test">
+Press this to remove the ontology document from the corpus and watch its concepts stop answering in
+the same pass that drops its chunks, while the plain document beside it is left exactly as it was —
+still cut, still counted. The last part matters: a retirement that took a neighbour with it would
+satisfy the sentence and be a worse bug than the one it fixed.
+<test>Autobot.Test.corpusRetire</test>
+</claim>
+<claim label="When an author drops a concept from a document's stanza and re-indexes, that concept stops answering too" id="c-a-dropped-concept-stops-answering" kind="contractual" owner="autobot">
+Press this to drop ONE concept from an ontology that still has others: the dropped one stops
+answering, the one that stayed still answers, and the dropped one's vector has left the derived space
+with it. A merging write passes every other claim in this document and fails here, which is why this
+is kept apart from the retired-home claim it reads like.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 4 entries in `Autobot.Test.corpusIndex`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.corpusIndex</test>
+</claim>
+<claim label="When a concept's home retires while another concept still points at it, an agent reading that concept afterwards still finds the edge there — and the checker names it" id="c-an-orphaned-edge-survives-and-is-reported" kind="contractual" owner="autobot">
+Press this to point a live concept at one whose declaring document is gone. The edge is REPORTED —
+and the last step asserts the orphan is still in the store afterwards, which is the half that makes
+this the opposite shape from the two claims either side of it. Deleting the edge would satisfy a
+tidier-sounding sentence and destroy the only evidence that anything ever pointed there.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 6 entries in `Autobot.Test.corpusCheck`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.corpusCheck</test>
+</claim>
 
 **Do these claims add up to the intent?** The intent is that nothing answers from a home that no
 longer exists, and the three claims cover the three ways a home can go: the document retires, the
@@ -230,11 +294,49 @@ rather than papers over: a `docs=` can resolve perfectly to prose two majors out
 owns the outer ring only. The inner ring is `O-geometry-instrument`'s and `doc-maintenance`'s, and a
 checker that reported on truth would be the wrong instrument claiming the right finding.
 
-<claim id="c-the-checker-names-every-unresolvable-address" kind="contractual" owner="autobot">When an agent runs the pointer checker over a corpus, every address that leads nowhere is named — none of the failure kinds goes unreported</claim>
-<claim id="c-a-clean-corpus-comes-back-empty" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent runs the checker over a corpus with nothing wrong, it gets an empty result rather than an error — so a caller cannot read a crash as nothing to report</claim>
-<claim id="c-a-duplicated-heading-is-reported" kind="contractual" owner="autobot" reviewers="systemlynx">When an agent runs the checker over a file naming the same heading twice, that address is reported even though it resolves — because the reader cannot see which of the two sections they were handed</claim>
-<claim id="c-fence-content-is-not-a-heading" kind="contractual" owner="autobot" reviewers="systemlynx">When an agent runs the checker over an address naming a line that only looks like a heading because it sits inside a code fence, that address is reported rather than called clean</claim>
-<claim id="c-editing-prose-leaves-the-pointer-resolving" kind="contractual" owner="autobot">When an author edits the prose under a heading somebody's pointer names, that pointer still resolves afterwards</claim>
+<claim label="When an agent runs the pointer checker over a corpus, every address that leads nowhere is named — none of the failure kinds goes unreported" id="c-the-checker-names-every-unresolvable-address" kind="contractual" owner="autobot">
+Press this to plant one breakage of each kind in a single corpus and watch every one of them come
+back, each carrying the document and line it was read from — then remove the broken document and
+watch the corpus go quiet again. The count is itself the assertion: a checker that finds five of
+seven reads exactly like one that finds seven.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 6 entries in `Autobot.Test.corpusCheck`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.corpusCheck</test>
+</claim>
+<claim label="When an agent runs the checker over a corpus with nothing wrong, it gets an empty result rather than an error — so a caller cannot read a crash as nothing to report" id="c-a-clean-corpus-comes-back-empty" kind="contractual" owner="autobot" reviewers="systemview-test">
+Press this to walk a corpus whose addresses all resolve: zero findings, and the files and addresses
+it walked reported beside them, so empty is readable as CHECKED rather than as skipped. Without that
+second half a checker that silently walked nothing would discharge this claim.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 6 entries in `Autobot.Test.corpusCheck`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.corpusCheck</test>
+</claim>
+<claim label="When an agent runs the checker over a file naming the same heading twice, that address is reported even though it resolves — because the reader cannot see which of the two sections they were handed" id="c-a-duplicated-heading-is-reported" kind="contractual" owner="autobot" reviewers="systemlynx">
+Press this on a file naming the same heading twice. The address RESOLVES — to the first of them —
+and is reported anyway, with the lines it is torn between, because what is wrong is not that the
+pointer leads nowhere but that the reader cannot see which of two sections they were handed.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 6 entries in `Autobot.Test.corpusCheck`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.corpusCheck</test>
+</claim>
+<claim label="When an agent runs the checker over an address naming a line that only looks like a heading because it sits inside a code fence, that address is reported rather than called clean" id="c-fence-content-is-not-a-heading" kind="contractual" owner="autobot" reviewers="systemlynx">
+Press this on an address whose only match in the document is inside a fenced code block. It resolves,
+the cutter never made a chunk there, and the checker says so by name rather than letting it pass as a
+resolving pointer. The checker works AROUND the resolver's blindness here by asking the cutter
+instead; G-107 is the resolver itself and this does not close it.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 6 entries in `Autobot.Test.corpusCheck`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.corpusCheck</test>
+</claim>
+<claim label="When an author edits the prose under a heading somebody's pointer names, that pointer still resolves afterwards" id="c-editing-prose-leaves-the-pointer-resolving" kind="contractual" owner="autobot">
+Press this to rewrite the prose under a named heading wholesale — new sentences, a new paragraph,
+the heading untouched — and find every pointer into it still resolving, checked both through the
+corpus walk and through the single address on its own. An address that had quietly become a line
+number would break here and nowhere else.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 6 entries in `Autobot.Test.corpusCheck`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.corpusCheck</test>
+</claim>
 
 **Do these claims add up to the intent?** The intent is that an address leading nowhere is found by
 something that runs rather than by the reader who followed it.
@@ -279,8 +381,24 @@ whose call crosses a wire. It proves the two properties that matter here at once
 to the span and not to proximity, and that two concepts in one file are delivered as two spans rather
 than as one region spanning six hundred lines between them.
 
-<claim id="c-unstanzad-cuts-are-identical" kind="contractual" owner="autobot">When an author indexes a corpus whose documents carry no stanza, every cut comes out exactly where it came out before — same heading paths, same sizes, same count</claim>
-<claim id="c-no-document-is-refused-for-lacking-a-stanza" kind="contractual" owner="autobot">While an author indexes any corpus, no document is ever refused or skipped for carrying no stanza</claim>
+<claim label="When an author indexes a corpus whose documents carry no stanza, every cut comes out exactly where it came out before — same heading paths, same sizes, same count" id="c-unstanzad-cuts-are-identical" kind="contractual" owner="autobot">
+Press this to plan two documents nobody points at, add a stanza'd document beside them, and plan
+again: same chunk count, same heading paths, same sizes, no concept on any chunk. It is asserted
+through the dry run rather than the index because identical-before-and-after is then readable off one
+call. The unstanza'd path is identical by CONSTRUCTION — `regionsOf` with no spans returns one region
+per section — so this is the test that would catch the construction being broken.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 2 entries in `Autobot.Test.corpusPlan`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.corpusPlan</test>
+</claim>
+<claim label="While an author indexes any corpus, no document is ever refused or skipped for carrying no stanza" id="c-no-document-is-refused-for-lacking-a-stanza" kind="contractual" owner="autobot">
+Press this to index a corpus in which not one document declares a concept: every file counted,
+chunks written, no concept registered and no concept failure reported. It is a guard, so it is
+asserted as one — the files the pass SAW, not the files it liked.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 4 entries in `Autobot.Test.corpusIndex`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.corpusIndex</test>
+</claim>
 
 **Do these claims add up to the intent?** The intent is that no pipeline ever refuses a document for
 lacking a stanza, and that the world converges anyway.
