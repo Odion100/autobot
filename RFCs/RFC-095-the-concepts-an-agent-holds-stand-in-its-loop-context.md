@@ -65,12 +65,37 @@ You are holding these concepts for this run. Dial any address here verbatim for 
 No new hook type, no slot machinery, no change to how loop context is assembled or when. The block
 is run-scoped, exactly as the skill note is, and it disappears when the run closes.
 
+<claim id="c-held-concepts-stand-in-the-loop" owner="autobot">While an agent is holding concepts for an open run, it meets them on every turn it takes, and can reach the whole of any one of them by asking for it by name</claim>
+
+**Do these claims add up to the intent?** One claim, because one look answers the section: take up a
+concept, take a turn, and read what came with it. The objective this serves is that the concepts an
+agent took up are in front of it for as long as it is doing the work it took them up for, and that is
+observable only from the agent's side — so the sentence is written there rather than at the composer.
+
+The reachability half rides in the same sentence on purpose. A block that stands but whose entries
+cannot be opened is a summary, and the clipping below is only honest because the full body is one ask
+away; splitting them would let a clipped block pass a standing-block check while the thing it clipped
+was unreachable.
+
+What is NOT claimed here: the order entries stand in. Most-recently-held-first is in the design and is
+a real nicety, but a red on it would be ambiguous against the overflow claim below — both are read off
+the same composed block — and at this grain it is below what a contract should speak at.
+
 ### Nothing loads itself
 
 The held set starts **empty**. A skill's bottom-of-file ontology is the reading list — what the
 concept-building step walks — and walking it is not holding it. `hold(address)` and `drop(address)`
 are what change the set, called by the agent, which is the whole of *"if they get a default, then
 they won't build their own."*
+
+<claim id="c-nothing-is-held-until-the-agent-says-so" owner="autobot">When an agent begins a run, it is holding nothing — and reading a skill's own list of concepts does not put any of them in front of it</claim>
+
+**Do these claims add up to the intent?** The intent is the arc's hardest limit: nothing arrives
+unasked. The claim carries the empty start AND the reading list in one sentence because they are one
+look — begin a run against a skill that HAS an ontology and read the composed turn — and because the
+second half is the one that can actually fail. An empty set with no reading list present proves
+nothing; the failure mode worth checking is a reading list quietly becoming a default, which is
+exactly what *"if they get a default, then they won't build their own"* is about.
 
 ### A hold rides a run — so the set dies on its own
 
@@ -86,6 +111,27 @@ the SET to the same life:
   as a standing set nobody is billing
 - `hold()` with no open run to ride is REFUSED, and the refusal says the rule: retrieval outside a
   worklist builds no loop context
+
+<claim id="c-a-hold-needs-a-run-to-ride" owner="autobot">If an agent tries to hold a concept while no run of its own is open, it is refused and told that work outside a worklist builds nothing standing</claim>
+<claim id="c-the-run-closing-clears-what-it-held" owner="autobot" reviewers="systemview-test">When the run an agent held concepts for closes, those concepts stop standing in front of it without anybody dropping them, and what is left is only the record that it once reached for them</claim>
+
+**Do these claims add up to the intent?** His ruling pins the set's life to the worklist so it can die
+on its own, and these are the two ways that is observable: the hold that cannot be made, and the set
+that clears itself.
+
+They are separate claims rather than one because a red on each means something different and needs a
+different fix — a refusal that does not fire is a missing guard, while a set that outlives its run is
+a leak. Nobody would check one by checking the other.
+
+`c-the-run-closing-clears-what-it-held` carries the touch-history half in the same sentence, because
+*cleared* and *forgotten* are not the same outcome and a claim that only said the set empties would be
+satisfied by an implementation that threw the history away. The reviewer badge is earned rather than
+routine: systemview-test's own claims rest on held meaning present-in-the-composed-context while the
+run is open, so this sentence is already in their domain and reading it costs them no new world.
+
+What is not claimed: that a hold defaults to the open sourced run the step serves. That is which run
+an entry rides rather than whether the life is bounded, it is settled by the design, and a sentence
+about it would read as a second lifetime rule.
 
 ### The budget, taken from the measurement rather than invented
 
@@ -112,6 +158,33 @@ Ordering is by most recently held, so the thing just taken up for the step in ha
 **Proven by holding `MAX_HELD + 3` and reading the composed block** — five in full, three named in the
 overflow, nothing silently absent.
 
+<claim id="c-each-run-is-budgeted-on-its-own" owner="autobot">While an agent has more than one run open, what it holds under one never costs it room under another</claim>
+<claim id="c-the-overflow-names-what-it-is-not-showing" owner="autobot">When an agent holds more concepts than it is being shown, it is told which ones are missing by name rather than how many</claim>
+<claim id="c-a-long-concept-costs-no-more-than-a-short-one" owner="autobot">While an agent holds a concept whose definition runs long, that one concept never takes more of the agent's turn than any other it holds, and the whole of it is still there to ask for</claim>
+
+**Do these claims add up to the intent?** The intent is that the standing cost is bounded and declared
+and that what does not fit is visibly absent rather than quietly gone. The three sentences are the
+three ways that is observable, and each is a separate look.
+
+`c-each-run-is-budgeted-on-its-own` is the per-run ruling stated from the only side it can be seen
+from. It is written as *never costs it room* rather than as a number, because the number is the thing
+the approval block says has no measurement behind it yet — so a claim naming five would freeze an
+argument the design deliberately left open to slice 2, and the guarantee an agent actually depends on
+is that its runs do not compete. It is also what says there is no cross-run arbitration, without
+claiming the absence of machinery, which nothing finite could pay.
+
+`c-the-overflow-names-what-it-is-not-showing` is the one claim this RFC's author would most like to be
+held to, because the approval block names silent overflow as the piece most worth rejecting. It states
+the mitigation as a guarantee so that if the design later moves to refusing a hold past the cap, this
+claim is what has to be visibly rewritten rather than quietly satisfied.
+
+`c-a-long-concept-costs-no-more-than-a-short-one` is clipping written as what it buys the agent rather
+than as a function being called. The 900-character record and the 50KB turn are the measurements
+behind it; the claim is the promise they bought.
+
+What is not claimed: the value of the cap, and that the realistic worst case across stacked runs is
+fifteen blocks. The first is slice 2's to meet; the second is arithmetic over a claim already made.
+
 ### HELD and TOUCHED are distinct in the record
 
 - **HELD** — in the set, standing, until dropped **or until the run it rides closes**. Carries
@@ -133,10 +206,34 @@ Both are readable state — `concepts({ held: true })` answers with the set and 
 age. What renders that is room 1's monitor surface and the fuller slot design is room 1's slice; this
 RFC exposes the state and draws nothing.
 
+<claim id="c-only-what-was-chosen-stands" owner="autobot" reviewers="systemview-test">While an agent has only searched for a concept, it never finds that concept standing in front of it — what stands is what it chose to hold</claim>
+<claim id="c-what-is-held-is-askable" owner="autobot">When an agent asks what it is holding, it is told the set and how long it has held each one</claim>
+
+**Do these claims add up to the intent?** The intent is that what is held, and for how long, is
+readable state — and that the distinction between holding and having touched survives, because
+collapsing them makes *what is this agent working from* unanswerable.
+
+`c-only-what-was-chosen-stands` states the distinction where it bites: not as two stores existing, but
+as a search never putting anything in front of anybody. A claim that said the records are distinct
+could be satisfied by two fields on one row while every brushed concept still rendered.
+
+`c-what-is-held-is-askable` buys the readability half and nothing more — it stops at being answerable,
+because what renders the answer is room 1's surface and this RFC draws nothing.
+
+What is not claimed: anything about how touch history decays, or what a monitor shows. Both are named
+in the design as somebody else's, and a claim here would be writing their contract for them.
+
 ### Hand-written loop context still works
 
 `cfg.loopNote` is untouched. A skill with a `## Loop context` section and no ontology behaves exactly
 as it does today, and the two blocks coexist on the same turn.
+
+<claim id="c-a-hand-written-section-still-stands" owner="autobot">While a skill carries its own written loop-context section, an agent meets it exactly as it does today — and meets it alongside its held concepts on a turn when it holds any</claim>
+
+**Do these claims add up to the intent?** One claim, and it exists because this section's whole content
+is that nothing changed. The coexistence half is in the same sentence rather than beside it: a check
+that only proved the old block still stands would pass against an implementation where the new block
+replaced it on any turn concepts were held, which is the regression actually worth fearing.
 
 ### Files
 
@@ -188,6 +285,34 @@ block.
 </approval>
 
 ## Claims
+
+**Ten, placed beneath the sections they check.** The walk is section by section, so the press reads
+each sentence beside the design it is holding to rather than as a list at the end: one on the block
+itself, one on the empty start, two on the run that bounds a hold's life, three on the budget, two on
+the distinction between holding and having touched, and one on the hand-written section that does not
+change.
+
+**The granularity rule applied here was the unit of CHECKING, not the unit of design.** Every section
+of this design is something somebody could go and check, so indexing on the design has no stopping
+condition; indexing on the look does. Several sentences deliberately carry two halves because one look
+answers both — a block that stands and whose entries open, a set that clears and a history that
+survives, an old block that still stands and still stands BESIDE the new one. In each of those the
+second half is the one that can actually fail, and a claim carrying only the first would pass against
+the implementation worth fearing.
+
+**The classification is not the author's and is not written yet.** `kind=` is off all ten on purpose:
+every step down from contractual exempts the author from writing a spec, which makes the tier the one
+judgment the author has an interest in, so it has gone to a blind pass that was told nothing about
+what any of them is. A bare claim renders `contractual?` in the window — the question mark meaning
+nobody chose — so these ten are visibly undeclared rather than quietly defaulted, and the answer gets
+written ON each one when it comes back.
+
+**Two reviewer badges, earned rather than routine.** `c-the-run-closing-clears-what-it-held` and
+`c-only-what-was-chosen-stands` name systemview-test, whose own claims rest on held meaning
+present-in-the-composed-context while the run is open — so both sentences are already in their domain
+and reading them costs them no world that is not theirs. Nothing else here holds a second party's
+stake, and a badge drafted in where none is earned is a signature from somebody who had to rebuild the
+context to give it.
 
 <approval ask="Is this the complete list of claims for RFC-095?">
 Pressing this approves the set of claims as the contract — as agreed now, editable later in the open
