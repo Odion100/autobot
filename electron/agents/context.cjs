@@ -30,6 +30,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 const vectors = require("../apps/vectors.cjs");
+const conceptStore = require("./concepts.cjs");
 const docs = require("./docs.cjs");
 const hooks = require("./hooks.cjs");
 // THE SDK IS ESM AND THIS MODULE IS NOT — so the require is DEFERRED into the functions that
@@ -53,7 +54,7 @@ const SERVER = "context";
 // separation at all. So `context` answers with both halves, labelled, and takes `kind` to narrow.
 // What remains here is MANAGEMENT — listing, planning cuts, indexing, dropping — which is not
 // retrieval and has no context-store equivalent to merge with.
-const TOOL_NAMES = ["remember", "context", "list", "forget", "subscribe", "unsubscribe", "subscriptions", "docsList", "docsPlan", "docsIndex", "docsDrop", "hooksList", "hooksWrite", "hooksDrop", "hooksCarry", "jobsList", "jobsLoad", "jobsWrite", "chores", "roster"]
+const TOOL_NAMES = ["remember", "context", "list", "concepts", "forget", "subscribe", "unsubscribe", "subscriptions", "docsList", "docsPlan", "docsIndex", "docsDrop", "hooksList", "hooksWrite", "hooksDrop", "hooksCarry", "jobsList", "jobsLoad", "jobsWrite", "chores", "roster"]
   .map((t) => `mcp__${SERVER}__${t}`);
 const ROOT = path.join(os.homedir(), ".autobot", "context");
 
@@ -1249,6 +1250,134 @@ function toolsFor(identity = {}) {
           }
         },
         { alwaysLoad: true }
+      ),
+      // THE NAVIGATING DOOR, beside `context()`'s asking door — never a second way to ask a question.
+      // Exact in, structure out: one of four shapes, decided by which argument arrived.
+      //
+      // VISIBILITY IS POSITIONAL HERE AND CARRIAGE HAS NOTHING TO DO WITH IT. An unscoped ask reads
+      // the asker's own ladder — system, its project, its slot — because the scope ladder IS the
+      // audience mechanism for concepts. A scope-qualified ask reaches ANYWHERE, which is why the
+      // `allowed` guard that `list` applies is deliberately absent: asked by name you reach anything,
+      // unasked you see your ladder (RFC-085 d-sibling-hop, and the positional-vs-carried section).
+      tool(
+        "concepts",
+        "NAVIGATE the concept set — what the system formally knows a thing IS. This is the door " +
+          "beside `context()`, not a second way to ask a question: ask it by `id` and it answers " +
+          "whether that concept EXISTS, with certainty, rather than with a score. Four shapes, " +
+          "whichever argument you send: `id` (+`scope`) → that concept, or a refusal naming the " +
+          "nearest existing concepts and the scopes they sit in — which is the answer to \"has this " +
+          "been defined already\" and the first cheap step before defining anything. `scope` alone " +
+          "→ every concept in that scope, complete, with its edge counts. `ref` → the concept at an " +
+          "address plus every relation into AND out of it. `question` → semantic search over " +
+          "concept bodies, where an unscoped ask reads your own ladder and `ladder` widens a " +
+          "project ask to take in the system's concepts in the same ranking.",
+        {
+          id: z.string().optional().describe("a concept id — answers whether it exists, definitely"),
+          scope: z.string().optional().describe(`"system", "project:<code>" or "agent:<slot>" — alone it lists that scope; beside id or question it narrows`),
+          ref: z.string().optional().describe("a concept address — `concept:<id>` in a scope, or `concept:<scope>:<id>` across the ladder"),
+          question: z.string().optional().describe("ask the concept bodies a question, in plain language"),
+          ladder: z.boolean().optional().describe("on a project-scoped question, also compare against `system` concepts in the SAME ranking"),
+          limit: z.number().optional().describe("how many concepts a question returns (default 5)"),
+        },
+        async ({ id, scope, ref, question, ladder = false, limit = 5 }) => {
+          try {
+            const addr = (c) => conceptStore.addressOf({ id: c.id, scope: c.scope });
+            const full = (c) =>
+              [
+                `${addr(c)}${c.label && c.label !== c.id ? ` — ${c.label}` : ""}`,
+                "",
+                c.body,
+                c.why ? `\nWHY: ${c.why}` : "",
+                c.aliases.length ? `\nalso known as: ${c.aliases.join(", ")}` : "",
+                c.docs.length ? `\ndocumented by: ${c.docs.join(" · ")}` : "",
+                c.from.length ? `\ndecided in: ${c.from.join(" · ")}` : "",
+              ]
+                .filter((x) => x !== "")
+                .join("\n");
+
+            // `ref` — the address shape, with both directions of every edge.
+            if (ref) {
+              const at = conceptStore.resolveRef(ref, scope || scopes.default);
+              if (!at) return { content: [{ type: "text", text: `"${ref}" is not a concept address. Write \`concept:<id>\` inside a scope, or \`concept:<scope>:<id>\` across the ladder.` }] };
+              const rel = conceptStore.relations(at);
+              if (!rel.ok) return { content: [{ type: "text", text: rel.said || rel.why || `no concept at ${ref}` }] };
+              const hit = conceptStore.lookup(at);
+              const lines = [full(hit.concept), ""];
+              lines.push(
+                rel.out.length
+                  ? "OUT:\n" + rel.out.map((e) => `  ${e.verb} → ${e.to ? conceptStore.addressOf(e.to) : e.ref + " (unresolvable)"}${e.relationship ? ` — ${e.relationship}` : ""}`).join("\n")
+                  : "OUT: nothing",
+              );
+              lines.push(
+                rel.in.length
+                  ? "IN:\n" + rel.in.map((e) => `  ${conceptStore.addressOf(e.from)} ${e.verb} → here${e.relationship ? ` — ${e.relationship}` : ""}`).join("\n")
+                  : "IN: nothing",
+              );
+              return { content: [{ type: "text", text: lines.join("\n") }] };
+            }
+
+            // `id` — does this exist? A definite yes, or a definite no that says what nearly matched.
+            if (id) {
+              const want = scope || scopes.default;
+              const hit = conceptStore.lookup({ id, scope: want });
+              if (hit.found)
+                return {
+                  content: [{ type: "text", text: `EXISTS${hit.via === "alias" ? ` — "${id}" is an alias of ${hit.concept.id}` : ""}\n\n${full(hit.concept)}` }],
+                };
+              if (hit.why) return { content: [{ type: "text", text: hit.why }], isError: true };
+              const near = hit.near.length
+                ? "\n\nNearest existing concepts:\n" + hit.near.map((nx) => `  ${conceptStore.addressOf(nx)}${nx.matched === "alias" ? " (by an alias)" : ""} — ${nx.label}`).join("\n")
+                : "";
+              return { content: [{ type: "text", text: `DOES NOT EXIST — nothing is filed as "${id}" in ${want}.${near}\n\nThis is a definite answer, not an empty search result.` }] };
+            }
+
+            // `question` — the search. Unscoped reads the asker's own ladder, positionally.
+            if (question) {
+              // THE SAME FLOOR THE NOTE SEARCH USES, and for the same reason: without one this door
+              // returns whatever is in scope however little it matches, so it can never say "nothing
+              // here answers that" — which is the confident-wrong-answer failure the model was chosen
+              // for its score spread to avoid. The ask() primitive keeps min 0 because the geometry
+              // instrument needs every pair; the AGENT-FACING door is where the floor belongs.
+              const res = scope
+                ? await conceptStore.ask({ question, scope, ladder, k: limit, min: FLOOR })
+                : await conceptStore.ask({ question, scopes: scopes.allowed, k: limit, min: FLOOR });
+              if (!res.ok) return { content: [{ type: "text", text: res.why }], isError: true };
+              if (!res.results.length)
+                return {
+                  content: [{ type: "text", text: `No concept in ${[].concat(res.comparedAgainst).join(", ")} scores above ${FLOOR} on that. Nothing is filed on it yet — which is a finding, not a failed search.` }],
+                };
+              const body = res.results
+                .map((r) => {
+                  const days = r.at ? Math.max(0, Math.floor((Date.now() - r.at) / 86400000)) : null;
+                  const old = days === null ? "age unknown" : days === 0 ? "today" : days === 1 ? "1d old" : days < 60 ? `${days}d old` : `${Math.floor(days / 30)}mo old`;
+                  return `• ${conceptStore.addressOf(r)} — ${r.label}  [${r.score.toFixed(2)}, ${old}${r.via === "alias" ? `, matched its alias "${r.matched}"` : ""}]${r.text ? `\n  ${r.text.replace(/\n+/g, " ").slice(0, 300)}` : ""}`;
+                })
+                .join("\n");
+              return {
+                content: [{ type: "text", text: `${res.results.length} concept(s), compared against ${[].concat(res.comparedAgainst).join(", ")}:\n\n${body}` }],
+              };
+            }
+
+            // `scope` alone — the whole scope, complete.
+            if (scope) {
+              const all = conceptStore.enumerate({ scope });
+              if (!all.ok) return { content: [{ type: "text", text: all.why }], isError: true };
+              if (!all.count) return { content: [{ type: "text", text: `${scope} holds no concepts yet.` }] };
+              const body = all.concepts
+                .map((c) => `  ${c.id}${c.label !== c.id ? ` — ${c.label}` : ""}  [${c.out} out, ${c.in} in${c.aliases.length ? `, aka ${c.aliases.join("/")}` : ""}]`)
+                .join("\n");
+              return { content: [{ type: "text", text: `${all.count} concept(s) in ${scope} — the complete set, not a sample:\n\n${body}` }] };
+            }
+
+            return {
+              content: [{ type: "text", text: "Send one of: `id` (does this exist?), `scope` (what does this scope hold?), `ref` (the concept at an address and its edges), or `question` (search the bodies)." }],
+              isError: true,
+            };
+          } catch (e) {
+            return { content: [{ type: "text", text: e.message }], isError: true };
+          }
+        },
+        { alwaysLoad: true },
       ),
       tool(
         "subscribe",

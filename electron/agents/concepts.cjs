@@ -268,12 +268,24 @@ const ladderFor = (scope) => (scope === "system" ? ["system"] : [scope, "system"
  * Ask the concept space a question. Narrowing changes what the answers are COMPARED AGAINST, not
  * merely what survives the comparison, because vectors.search filters ahead of scoring.
  */
-async function ask({ question, scope, ladder = false, k = 5, min = 0 } = {}) {
+async function ask({ question, scope, scopes, ladder = false, k = 5, min = 0 } = {}) {
   if (typeof question !== "string" || !question.trim()) return { ok: false, why: "a question is required" };
   if (scope !== undefined && !isScope(scope))
     return { ok: false, why: `scope must be system, project:<code> or agent:<slot> — got ${JSON.stringify(scope)}` };
+  if (scopes !== undefined && (!Array.isArray(scopes) || !scopes.length || !scopes.every(isScope)))
+    return { ok: false, why: `scopes must be a non-empty list of real scopes — got ${JSON.stringify(scopes)}` };
 
-  const where = scope === undefined ? undefined : { scope: ladder ? ladderFor(scope) : scope };
+  // THREE WAYS TO SAY WHAT IS COMPARED, and no-scope means EVERY scope here on purpose. This is the
+  // primitive: the geometry instrument has to score a project concept against another project's to
+  // read a convergence at all, so it needs the whole set. What an AGENT gets is narrower — the verb
+  // above supplies the asker's own ladder (system, its project, its slot) for an unscoped ask, which
+  // is the positional-visibility rule. A door that read every scope by default would hand one
+  // project's agent another project's concepts unasked.
+  const where = scopes
+    ? { scope: scopes }
+    : scope === undefined
+    ? undefined
+    : { scope: ladder ? ladderFor(scope) : scope };
   // Asked for k CONCEPTS, not k vectors — an alias and its own body both matching must not spend two
   // of the asker's slots on one concept.
   const hits = await vectors.search(COLLECTION(), question, { k: Math.max(1, k) * 4, min, where });

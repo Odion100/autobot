@@ -46,6 +46,7 @@ const liveSnapshot = () => {
 
 const concepts = require("../electron/agents/concepts.cjs");
 const vectors = require("../electron/apps/vectors.cjs");
+const ctx = require("../electron/agents/context.cjs");
 
 // EVERY SCRATCH COLLECTION, CLEARED BEFORE THE SNAPSHOT, not after. An aborted run leaves one on
 // disk, and a `before` taken with it still there can never match an `after` taken once it is gone —
@@ -554,6 +555,102 @@ console.log("the named callers return what they returned — the list-valued whe
   ok("the filter runs ahead of the ranking — k is spent on the narrowed set, never consumed by excluded records");
 
   vectors.drop(FIX);
+}
+
+console.log("the concepts verb — exercised through the REAL MCP handler, not the module");
+{
+  // THROUGH THE DOOR. The refusal wording, the ladder, and what an unscoped ask is compared against
+  // all live in the handler — a test calling the module directly would pass on the day any of them
+  // broke. Identity: slot `smoketest`, project `alpha`, so the ladder is system + alpha + smoketest.
+  const tools = ctx.serverFor({ slot: "smoketest", projectCode: "alpha" }).instance._registeredTools;
+  const concepts_ = (args) => tools.concepts.handler(args, {});
+  const said = (r) => (r.content || []).map((c) => c.text).join("");
+
+  fs.writeFileSync(concepts.FILE(), JSON.stringify({ concepts: [] }));
+  for (const c of SCRATCH) vectors.drop(c);
+
+  const fixture = [
+    { id: "run", scope: "system", label: "Run", body: "Work in flight, held by a worklist until every item is done or it is abandoned with an account.", why: "so a task outlives the sentence that started it", from: ["RFC-073"] },
+    { id: "lane", scope: "project:alpha", label: "Lane", body: "A branch a subagent works on, brought back in by whoever sent it out.", aliases: ["worktree"], relations: [{ verb: "held-by", to: "concept:system:run", relationship: "a lane's work is a run" }] },
+    { id: "hunch", scope: "agent:smoketest", body: "A thing this slot believes and has not checked." },
+    // IN ANOTHER PROJECT — off this session's ladder entirely, and deliberately the BEST answer to
+    // the question below. Unasked it must not appear; asked by name it must.
+    { id: "lane", scope: "project:beta", body: "A branch a subagent works on, which is brought back in by whoever sent it out, and is the unit of isolated parallel work." },
+  ];
+  for (const rec of fixture) assert.ok((await concepts.save(rec)).ok);
+
+  // `id` — a definite yes.
+  const yes = said(await concepts_({ id: "run", scope: "system" }));
+  assert.ok(/^EXISTS/.test(yes), yes);
+  assert.ok(/concept:system:run/.test(yes) && /WHY: so a task outlives/.test(yes) && /decided in: RFC-073/.test(yes));
+  ok("asked by id, the verb answers EXISTS and hands back the whole record");
+
+  // `id` — a definite NO that says what nearly matched, in words, with no score.
+  const no = said(await concepts_({ id: "runs", scope: "system" }));
+  assert.ok(/DOES NOT EXIST/.test(no), no);
+  assert.ok(/Nearest existing concepts/.test(no) && /concept:system:run/.test(no));
+  assert.ok(/definite answer, not an empty search result/.test(no));
+  assert.ok(!/0\.\d/.test(no), "a refusal shows no score: " + no);
+  ok("asked by an id that does not exist, the verb REFUSES by name and says what nearly matched");
+
+  // An alias reaches the lookup and the verb says so.
+  const viaAlias = said(await concepts_({ id: "worktree", scope: "project:alpha" }));
+  assert.ok(/EXISTS — "worktree" is an alias of lane/.test(viaAlias), viaAlias);
+  ok("an alias answers the existence question and the verb names which concept it is an alias of");
+
+  // `scope` alone — the complete set with edge counts.
+  const listed = said(await concepts_({ scope: "project:alpha" }));
+  assert.ok(/1 concept\(s\) in project:alpha — the complete set, not a sample/.test(listed), listed);
+  assert.ok(/lane — Lane {2}\[1 out, 0 in, aka worktree\]/.test(listed), listed);
+  assert.ok(/holds no concepts yet/.test(said(await concepts_({ scope: "project:nobody" }))));
+  ok("asked for a scope, the verb lists it complete — and an empty scope says so rather than erroring");
+
+  // `ref` — the address, with BOTH directions.
+  const at = said(await concepts_({ ref: "concept:system:run" }));
+  assert.ok(/IN:\n {2}concept:project:alpha:lane held-by → here — a lane's work is a run/.test(at), at);
+  assert.ok(/OUT: nothing/.test(at), at);
+  const far = said(await concepts_({ ref: "concept:lane", scope: "project:alpha" }));
+  assert.ok(/OUT:\n {2}held-by → concept:system:run/.test(far), far);
+  ok("asked by address, the verb reads every relation into and out of the concept");
+
+  assert.ok(/is not a concept address/.test(said(await concepts_({ ref: "lane" }))));
+  ok("a malformed address is refused in words, with the two spellings named");
+
+  // THE LADDER IS POSITIONAL. An unscoped question reads system + this project + this slot, and the
+  // better-answering concept in ANOTHER project is not in the comparison at all.
+  const q = "a branch a subagent works on, brought back in by whoever sent it out";
+  const unscoped = said(await concepts_({ question: q, limit: 10 }));
+  assert.ok(/compared against system, project:alpha, agent:smoketest/.test(unscoped), unscoped);
+  assert.ok(/concept:project:alpha:lane/.test(unscoped));
+  assert.ok(!/project:beta/.test(unscoped), "another project's concept must not arrive unasked: " + unscoped);
+  ok("an unscoped question is compared against the asker's own ladder — system, its project, its slot");
+
+  // ASKED BY NAME, YOU REACH ANYTHING. project:beta is off the ladder and is still answerable, which
+  // is the sibling-hop rule — and it is why the `allowed` guard list() applies is absent here.
+  const sibling = said(await concepts_({ question: q, scope: "project:beta", limit: 5 }));
+  assert.ok(/concept:project:beta:lane/.test(sibling), sibling);
+  assert.ok(/compared against project:beta/.test(sibling));
+  ok("a scope-qualified question reaches a scope off this session's ladder — unasked you see yours, asked by name you reach anything");
+
+  // `ladder` widens a project ask to take the system in, in ONE ranking.
+  const widened = said(await concepts_({ question: "how is work in flight held", scope: "project:alpha", ladder: true, limit: 5 }));
+  assert.ok(/compared against project:alpha, system/.test(widened), widened);
+  assert.ok(/concept:system:run/.test(widened) && /concept:project:alpha:lane/.test(widened), widened);
+  ok("ladder widens a project question to the system's concepts in the same ranking");
+
+  // Each answer carries its age, and an unanswerable question says so as a finding.
+  assert.ok(/\[0\.\d\d, today\]/.test(unscoped), "each answer carries a score and an age: " + unscoped);
+  const nothing = said(await concepts_({ question: "the thermal expansion coefficient of borosilicate glass", scope: "agent:smoketest" }));
+  assert.ok(/Nothing is filed on it yet — which is a finding, not a failed search/.test(nothing), nothing);
+  ok("every answer carries its age, and a question nothing answers is reported as a finding");
+
+  const empty = await concepts_({});
+  assert.ok(empty.isError && /Send one of: `id`/.test(said(empty)));
+  ok("called with nothing, the verb says which four shapes it takes");
+
+  // AND IT IS ON THE TOOL LIST — a door nothing advertises reaches nobody.
+  assert.ok(ctx.TOOL_NAMES.includes("mcp__context__concepts"), "the verb must be on TOOL_NAMES or no session is given it");
+  ok("the verb is named on TOOL_NAMES, so a session is actually handed it");
 }
 
 // The scratch collection is itself a write into ~/.autobot/vectors, so it goes before the hash —
