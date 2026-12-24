@@ -101,7 +101,8 @@ to the concept, and the instrument's pairwise readings EXCLUDE alias vectors —
 name's vocabulary lands even where the body never uses that wording, while the geometry (`o14`)
 stays a measurement of bodies against bodies.
 
-<claim id="c-an-alias-reaches-the-search" owner="autobot" reviewers="systemview-test">When an agent searches in an alias's vocabulary — words the concept's body never uses — the concept still comes back, and the instrument's convergence readings never count an alias vector as a concept</claim>
+<claim id="c-an-alias-reaches-the-search" owner="autobot" reviewers="systemview-test">When an agent searches in an alias's vocabulary — words the concept's body never uses anywhere — the concept still comes back</claim>
+<claim id="c-an-alias-is-never-a-concept-to-the-instrument" owner="autobot" reviewers="systemview-test">While the instrument reads the concept space, an alias vector is never counted as a concept — not even an alias written to sit on top of another concept's body</claim>
 
 <claim id="c-existence-is-a-lookup" owner="autobot" reviewers="systemview-test">Upon an agent asking whether a concept exists by id and scope, it gets that concept back, or a no that names what nearly matched and in which scopes — never a ranked list with a score and never a bare empty answer</claim>
 <claim id="c-the-set-is-enumerable" owner="autobot">When an agent asks what one scope holds, it gets that scope's concepts complete — not a sample and not a ranked subset</claim>
@@ -118,8 +119,18 @@ same name arriving again, and a name being retired onto a survivor.
 
 `c-an-alias-reaches-the-search` arrived after this set was first written, on his directive — aliases
 reach the SEARCH and not only the lookup. It is the design moving with a decision rather than
-drifting, which is what a living contract is for, and it pins both halves on purpose: the alias
-vocabulary lands, AND the instrument never counts an alias vector as a concept.
+drifting, which is what a living contract is for.
+
+**It arrived as one sentence carrying two halves and has been split, because a red on it was ambiguous
+between two unrelated defects.** `c-an-alias-reaches-the-search` fails when alias text is not in the
+space at all; `c-an-alias-is-never-a-concept-to-the-instrument` fails when it IS in the space and the
+geometry counts it. Opposite conditions, opposite fixes — one red would have told a reader nothing
+about which they were looking at. Split, the first is a capability and the second is its blast radius.
+
+**And splitting is what exposed a contradiction the single sentence hid.** The first half cannot be
+satisfied unless alias text is embedded — words a body never uses can only match if something carrying
+them is in the space — while §One collection said embedding runs on body and why. Those two sentences
+disagreed and nothing reconciled them; §One collection now names both kinds of vector explicitly.
 
 `c-existence-is-a-lookup` carries the MISS as well as the hit, in one sentence, because one call
 answers both — a definite no and an informative no are the same look, and the informative half is
@@ -147,8 +158,16 @@ convergence at all, and collections are separate files searched one at a time (`
 `vectors.cjs:140`). Per-scope collections would make the cross-scope half of the reading a merge of
 separately-ranked lists, which is a different measurement wearing the same name.
 
-Embedding runs on `body` + `why`, never on `label` or `id` — so homonyms with well-written bodies
-separate in the space even where their names collide.
+**Two kinds of vector live in this collection, and the distinction is the whole of it.** A concept's
+OWN vector is its `body` + `why`, never its `label` or `id` — so homonyms with well-written bodies
+separate in the space even where their names collide. Beside those sit ALIAS ENTRY VECTORS, added by
+his directive above: they carry alias text, resolve to a concept id, and are EXCLUDED from every
+pairwise reading.
+
+So "bodies only" is about what the instrument MEASURES, not about what the collection holds. An alias
+vector is a way in; it is never a thing the geometry compares. Stated here because §The record's alias
+passage adds something to this space, and a reader meeting only this section would otherwise conclude
+nothing but bodies are in it.
 
 <claim id="c-only-concepts-in-the-space" owner="autobot">While the concept space is searched, an agent never gets a documentation chunk back from it — only authored concept bodies, each carrying its age</claim>
 <claim id="c-found-by-the-body-not-the-name" owner="autobot" reviewers="systemlynx">When an agent searches the concept space, a concept whose BODY answers the question outranks one whose NAME merely contains the words of it</claim>
@@ -165,16 +184,16 @@ decides is which TEXT is handed to the embedder, so the claim is written where t
 a body that answers outranking a name that merely matches. `client` / `http-client` from RFC-096 §7
 stays the pair worth watching it against.
 
-**And it does not contradict `c-an-alias-reaches-the-search`, though a reader will reach for that.**
-A concept's OWN vector is its body; an alias is a separately embedded ENTRY vector that resolves to
-the concept and is excluded from pairwise readings. So a name nobody authored as an alias buys
-nothing, and a name somebody did author buys a way in — one guards the ranking, the other opens a
-door to it.
+**And it does not contradict the two alias claims, though a reader will reach for that.** A concept's
+OWN vector is its body; an alias is a separately embedded ENTRY vector that resolves to the concept
+and is excluded from pairwise readings — which the section above now states rather than leaving to be
+inferred. So a name nobody authored as an alias buys nothing, and a name somebody did author buys a
+way in: one guards the ranking, the other opens a door to it.
 
-**The two claims also constrain the mechanism jointly, which is the useful part.** The cheap way to
-implement aliases is to append them to the body before embedding. That breaks BOTH at once: the name
-would then ride the concept's own vector, and the alias would then count in the instrument's
-convergence readings. Neither claim catches it alone; together they forbid it.
+**The claims also constrain the mechanism jointly, which is the useful part.** The cheap way to
+implement aliases is to append them to the body before embedding. That breaks all three at once: the
+name would then ride the concept's own vector, and the alias would then count in the instrument's
+convergence readings. No one of them catches it; together they forbid it.
 
 What is not here: the choice of one collection over one per scope. That is structural and has no
 consequence a user meets on its own — what it buys is felt in `c-up-the-ladder-is-one-ask` below and
@@ -365,7 +384,9 @@ Every harness file is `.cjs`; the test reaches in through `createRequire`.
    without embedding anything. First because `O-write-gate` needs the exact existence check and
    nothing else from this objective: shipping one slice unblocks a whole objective. The facilitator
    lands in this slice rather than last, because every claim in this document addresses it and a
-   contract whose door arrives at the end is a contract nothing can discharge until the end.
+   contract whose door arrives at the end is a contract nothing can discharge until the end. **It
+   exists for the claims, not for the feature** — nothing in the store needs it, and a later reader
+   should not mistake it for surface area nobody asked for.
 2. **The vector space and the scope constraint** — `ctx-concepts`, the list-valued `where`, body-only
    embedding. Proven by a planted out-of-scope near-twin that a global search ranks and a narrowed
    search never does, with the narrowed scores read off a comparison the twin was absent from.
@@ -396,14 +417,14 @@ trading it away rather than letting it lapse.
 
 ## Claims
 
-**Fifteen, placed beneath the sections they check.** The walk, section by section, so the press has
+**Sixteen, placed beneath the sections they check.** The walk, section by section, so the press has
 something to be judged on — a section with nothing to check is a stated answer here, not a silence:
 
 | section | claims | |
 |---|---|---|
 | The objective | — | the aim; nothing to check |
 | The problem, as what it costs now | — | measured cost; nothing to check |
-| The record, and what is truth | 6 | `c-an-alias-reaches-the-search` · `c-existence-is-a-lookup` · `c-the-set-is-enumerable` · `c-redeclaring-updates` · `c-a-merged-name-still-reaches` · `c-a-rebuild-loses-nothing` |
+| The record, and what is truth | 7 | `c-an-alias-reaches-the-search` · `c-an-alias-is-never-a-concept-to-the-instrument` · `c-existence-is-a-lookup` · `c-the-set-is-enumerable` · `c-redeclaring-updates` · `c-a-merged-name-still-reaches` · `c-a-rebuild-loses-nothing` |
 | One collection, not one per scope | 2 | `c-only-concepts-in-the-space` · `c-found-by-the-body-not-the-name` |
 | Scope as a search constraint | 3 | `c-scope-constrains-the-comparison` · `c-up-the-ladder-is-one-ask` · `c-named-callers-return-what-they-returned` |
 | One address grammar, one resolver | 1 | `c-one-address-shape` |
