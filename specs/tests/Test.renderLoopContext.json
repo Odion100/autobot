@@ -1,6 +1,6 @@
 [
   {
-    "title": "domain context composes into the standing loop block; off the page there is nothing",
+    "title": "domain context composes into the standing loop block \u2014 and off the page the block still stands, saying the mode is on rather than going silent",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -91,7 +91,7 @@
         ]
       },
       {
-        "title": "off the page, absence \u2014 no block, never a stale one",
+        "title": "OFF THE PAGE THE MODE STILL SPEAKS: with no page attached the block stands and says the mode is ON, so an agent never reads an empty page as the mode being off \u2014 absence of the WHOLE block is the only off",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -120,7 +120,29 @@
             "validations": [
               {
                 "name": "boolEquals",
-                "value": false
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "^<loop-context type=\"domain\" state=\"on\">"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "No page is attached yet"
               }
             ],
             "save": true
