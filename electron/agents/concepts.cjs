@@ -19,6 +19,13 @@ const path = require("path");
 const ROOT = () => process.env.AUTOBOT_CONTEXT_DIR || path.join(os.homedir(), ".autobot", "context");
 const FILE = () => path.join(ROOT(), "concepts.json");
 
+// THE COLLECTION IS PINNABLE FOR THE SAME REASON THE ROOT IS. The vector store lives under
+// ~/.autobot/vectors with no override of its own, so a suite embeds into his real space unless it
+// can name a scratch collection — the shape tests/context.js already uses with its `smoketest-*`
+// names. Real embedding, real cosine, a thrown-away collection.
+const vectors = require("../apps/vectors.cjs");
+const COLLECTION = () => process.env.AUTOBOT_CONCEPTS_COLLECTION || "ctx-concepts";
+
 const SCOPE = /^(system|project:[A-Za-z0-9_.-]+|agent:[A-Za-z0-9_.-]+)$/;
 const ID = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 
@@ -175,7 +182,7 @@ function validate(input) {
  * Save a concept. A re-declared (id, scope) is an UPDATE — the record is replaced in place and no
  * second one appears beside it.
  */
-function save(input, { now = Date.now() } = {}) {
+async function save(input, { now = Date.now() } = {}) {
   const bad = validate(input);
   if (bad) return { ok: false, why: bad };
 
@@ -192,7 +199,112 @@ function save(input, { now = Date.now() } = {}) {
   } else rows.push(rec);
 
   write(rows);
-  return { ok: true, updated, concept: rec, address: addressOf(rec) };
+
+  // THE REGISTRY IS TRUTH AND THE SPACE IS DERIVED, so the order is not arbitrary: the record lands
+  // first and the vectors follow. A space that cannot be written — no model on disk, a dead embedder
+  // — must never cost the record, so the save still succeeded and says what did not happen. reindex()
+  // is what puts it right, and it needs nothing but the one file.
+  let indexed = { ok: false, why: "not attempted" };
+  try {
+    if (!vectors.modelReady()) indexed = { ok: false, why: "the local embedding model is not on disk — reindex() when it is" };
+    else { await indexOne(rec); indexed = { ok: true }; }
+  } catch (err) {
+    indexed = { ok: false, why: String((err && err.message) || err).slice(0, 200) };
+  }
+
+  return { ok: true, updated, concept: rec, address: addressOf(rec), indexed };
+}
+
+// ── the derived space ──────────────────────────────────────────────────────────────────────────
+//
+// TWO KINDS OF VECTOR AND THE DISTINCTION IS THE WHOLE OF IT. A concept's OWN vector is its body and
+// its why — never its label or its id, so homonyms with well-written bodies separate in the space
+// even where their names collide. Beside those sit ALIAS ENTRY VECTORS carrying alias text, which
+// resolve to a concept and are EXCLUDED from every pairwise reading. So "bodies only" is about what
+// the instrument MEASURES, not about what the collection holds.
+//
+// ONE COLLECTION, not one per scope: a cross-scope convergence can only be called by scoring a
+// project concept against a system concept INSIDE ONE RANKING, and collections are separate files
+// searched one at a time.
+
+const bodyText = (rec) => [rec.body, rec.why].filter(Boolean).join("\n\n");
+const vecId = (rec, kind, i) => (kind === "alias" ? `${rec.scope}|${rec.id}|alias|${i}` : `${rec.scope}|${rec.id}`);
+
+function docsFor(rec) {
+  const base = { concept: rec.id, scope: rec.scope, label: rec.label, at: rec.at, home: rec.home || null };
+  const out = [{ id: vecId(rec, "body"), text: bodyText(rec), meta: { ...base, kind: "concept" } }];
+  rec.aliases.forEach((a, i) => out.push({ id: vecId(rec, "alias", i), text: a, meta: { ...base, kind: "alias", alias: a } }));
+  return out;
+}
+
+/**
+ * Put one concept's vectors in the space, replacing whatever it had there before — so a re-declared
+ * body does not leave its old one answering, and a dropped alias stops being a way in.
+ */
+async function indexOne(rec) {
+  return vectors.replaceWhere(COLLECTION(), { concept: rec.id, scope: rec.scope }, docsFor(rec));
+}
+
+/**
+ * Rebuild the whole space from the registry. The registry is truth and this is derived, so dropping
+ * the collection costs nothing a walk of the one file cannot put back.
+ */
+async function reindex() {
+  const rows = read();
+  const docs = [];
+  for (const r of rows) if (r && r.id && r.scope) docs.push(...docsFor(normalize(r, r.at || Date.now())));
+  vectors.drop(COLLECTION());
+  if (!docs.length) return { collection: COLLECTION(), concepts: 0, vectors: 0 };
+  const res = await vectors.index(COLLECTION(), docs);
+  return { collection: COLLECTION(), concepts: rows.length, vectors: res.count };
+}
+
+// The ladder, as o15 rules it: a reference flows UP, so an ask inside a project sees the system's
+// concepts in the SAME ranking. Only the one step is ruled — an agent slot's relationship to a
+// project scope is not, so it is not invented here.
+const ladderFor = (scope) => (scope === "system" ? ["system"] : [scope, "system"]);
+
+/**
+ * Ask the concept space a question. Narrowing changes what the answers are COMPARED AGAINST, not
+ * merely what survives the comparison, because vectors.search filters ahead of scoring.
+ */
+async function ask({ question, scope, ladder = false, k = 5, min = 0 } = {}) {
+  if (typeof question !== "string" || !question.trim()) return { ok: false, why: "a question is required" };
+  if (scope !== undefined && !isScope(scope))
+    return { ok: false, why: `scope must be system, project:<code> or agent:<slot> — got ${JSON.stringify(scope)}` };
+
+  const where = scope === undefined ? undefined : { scope: ladder ? ladderFor(scope) : scope };
+  // Asked for k CONCEPTS, not k vectors — an alias and its own body both matching must not spend two
+  // of the asker's slots on one concept.
+  const hits = await vectors.search(COLLECTION(), question, { k: Math.max(1, k) * 4, min, where });
+
+  const best = new Map();
+  for (const h of hits) {
+    const m = h.meta || {};
+    if (!m.concept || !m.scope) continue;
+    const key = `${m.scope}|${m.concept}`;
+    const prev = best.get(key);
+    const row = {
+      id: m.concept,
+      scope: m.scope,
+      label: m.label || m.concept,
+      at: m.at || null,
+      via: m.kind === "alias" ? "alias" : "body",
+      matched: m.kind === "alias" ? m.alias : null,
+      score: h.score,
+      text: m.kind === "alias" ? null : h.text,
+    };
+    // THE BEST-SCORING VECTOR IS WHAT `via` REPORTS, and nothing overrides that. A first pass
+    // preferred the body wherever both landed, on the reasoning that a body is the honest account of
+    // why a concept came back — and it was measured wrong: on the query "telemetry" the alias scores
+    // 0.93 against the body's 0.49, so preferring the body reported the concept arriving by a route
+    // that had almost nothing to do with it. An agent asking why something matched is owed the
+    // vector that actually matched.
+    if (!prev || row.score > prev.score) best.set(key, row);
+  }
+
+  const results = [...best.values()].sort((a, b) => b.score - a.score).slice(0, k);
+  return { ok: true, question, scope: scope || null, ladder: !!ladder, comparedAgainst: where ? where.scope : "every scope", count: results.length, results };
 }
 
 // ── lookup ─────────────────────────────────────────────────────────────────────────────────────
@@ -332,7 +444,7 @@ function relations({ id, scope } = {}) {
  * Retire one concept into another. The retired name lands on the survivor's alias list rather than
  * dying, so somebody reaching for it still arrives.
  */
-function merge({ from, into, scope } = {}) {
+async function merge({ from, into, scope } = {}) {
   const a = typeof from === "string" && from.startsWith("concept:") ? resolveRef(from, scope) : isId(from) && isScope(scope) ? { id: from, scope } : null;
   const b = typeof into === "string" && into.startsWith("concept:") ? resolveRef(into, scope) : isId(into) && isScope(scope) ? { id: into, scope } : null;
   if (!a) return { ok: false, why: `cannot resolve the concept being retired — got ${JSON.stringify(from)}` };
@@ -351,7 +463,22 @@ function merge({ from, into, scope } = {}) {
   survivor.aliases = Array.from(new Set(list(survivor.aliases).concat(names))).filter((n) => n !== survivor.id);
   rows.splice(ai, 1);
   write(rows);
-  return { ok: true, survivor, retired: { id: retired.id, scope: retired.scope }, aliases: survivor.aliases };
+
+  // The retired concept leaves the space entirely and the survivor is re-indexed, so the retired NAME
+  // keeps reaching — as an alias entry vector on the survivor, never as a body of its own.
+  let indexed = { ok: false, why: "not attempted" };
+  try {
+    if (!vectors.modelReady()) indexed = { ok: false, why: "the local embedding model is not on disk — reindex() when it is" };
+    else {
+      await vectors.replaceWhere(COLLECTION(), { concept: retired.id, scope: retired.scope }, []);
+      await indexOne(survivor);
+      indexed = { ok: true };
+    }
+  } catch (err) {
+    indexed = { ok: false, why: String((err && err.message) || err).slice(0, 200) };
+  }
+
+  return { ok: true, updated: true, survivor, retired: { id: retired.id, scope: retired.scope }, aliases: survivor.aliases, indexed };
 }
 
 module.exports = {
@@ -368,6 +495,11 @@ module.exports = {
   merge,
   resolveRef,
   addressOf,
+  COLLECTION,
+  ask,
+  indexOne,
+  reindex,
+  ladderFor,
   isScope,
   isId,
 };

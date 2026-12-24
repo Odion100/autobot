@@ -251,8 +251,17 @@ async function search(collection, query, { k = 5, min = 0, where } = {}) {
   if (!data.records.length) return [];
   const [qv] = await embed([query], { query: true });
   let rows = data.records;
+  // THE FILTER RUNS AHEAD OF map/sort/slice, so a record `where` excludes never occupies a rank
+  // slot. That is what makes narrowing a constraint on the COMPARISON rather than a post-filter on
+  // its results — and it is why a list value had to land here rather than in a caller (RFC-091): an
+  // up-the-ladder ask merged from two searches ranks 2k candidates after the fact, which is a
+  // post-filter wearing a pre-filter's name. A STRING VALUE BEHAVES EXACTLY AS BEFORE.
   if (where && typeof where === "object")
-    rows = rows.filter((r) => Object.entries(where).every(([key, val]) => r.meta && r.meta[key] === val));
+    rows = rows.filter((r) =>
+      Object.entries(where).every(([key, val]) =>
+        r.meta && (Array.isArray(val) ? val.includes(r.meta[key]) : r.meta[key] === val),
+      ),
+    );
   return rows
     .map((r) => ({ id: r.id, score: cos(qv, r.vec), text: r.text, meta: r.meta }))
     .filter((r) => r.score >= min)
