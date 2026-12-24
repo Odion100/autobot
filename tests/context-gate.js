@@ -287,6 +287,42 @@ test("a chunk from a stanza'd document arrives under the concept that owns its s
   assert.match(again.content[0].text, /mentions → concept:/, "the oriented chunk carries the owner's edges");
 });
 
+// ── a full address handed in verbatim is a DIAL, not a question ───────────────────────────────
+
+test("a complete address handed to context() verbatim returns the content it names, and a stale one is a pointer fault rather than an empty search", async () => {
+  // The grammar PUBLISHES this ("every address the grammar writes is dialable verbatim") and it was
+  // false until 2026-12-24 — the address went to the embedder and semantic-searched, which answers
+  // plausibly and is not resolution. These four cases are the law, pinned.
+  const FILES = path.join(TMP, "dial-files");
+  fs.mkdirSync(FILES, { recursive: true });
+  fs.writeFileSync(
+    path.join(FILES, "dialed.md"),
+    "# Dial fixture\n\n## The Dialed Section\n\nThe sentence that only this section contains, long enough to be a real chunk under the floor.\n"
+  );
+  fs.writeFileSync(process.env.AUTOBOT_CORPORA, JSON.stringify([{ name: GATE_CORPUS, root: FILES, glob: "**/*.md", kind: "working", agents: [] }]));
+  const t = toolNamed("context");
+
+  const hit = await callTool(t, { question: `corpus:${GATE_CORPUS}:dialed.md#The Dialed Section` });
+  assert.ok(!hit.isError, "a live corpus address dials cleanly");
+  assert.match(hit.content[0].text, /^DIALED /, "the answer says it dialed rather than searched");
+  assert.match(hit.content[0].text, /only this section contains/, "the content it NAMES comes back, verbatim");
+
+  const stale = await callTool(t, { question: `corpus:${GATE_CORPUS}:dialed.md#A Heading Nobody Wrote` });
+  assert.ok(stale.isError, "a stale address is an error, never a quiet zero");
+  assert.match(stale.content[0].text, /POINTER FAULT/, "and it is named a pointer fault, so a dead pointer cannot pass as 'nothing found'");
+
+  const onConcept = await callTool(t, { question: `concept:${SCOPE}:gate-smoke-thing` });
+  assert.ok(!onConcept.isError, "a concept address dials too");
+  assert.match(onConcept.content[0].text, /^DIALED concept:/, "the navigating address returns the authored block");
+
+  const missing = await callTool(t, { question: `concept:${SCOPE}:nothing-is-registered-here` });
+  assert.ok(missing.isError, "an unregistered concept address is a pointer fault as well");
+
+  // AND AN ORDINARY QUESTION IS UNTOUCHED — the branch is narrow or it has eaten the door.
+  const asked = await callTool(t, { question: "how does the gate smoke thing behave when asked about" });
+  assert.ok(!/^DIALED /.test(asked.content[0].text), "a question in words still searches");
+});
+
 // ── both shelves, by id ──────────────────────────────────────────────────────────────────────
 
 test("deleting an observation removes it from its shelf AND from its concept's observations[]", async () => {

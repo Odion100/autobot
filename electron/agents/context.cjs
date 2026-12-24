@@ -1321,6 +1321,64 @@ function toolsFor(identity = {}) {
         async ({ question, scope, kind, corpus, source, limit }) => {
           try {
             const k = Math.min(Math.max(limit || 5, 1), 12);
+            // A FULL ADDRESS HANDED IN VERBATIM IS A DIAL, NOT A QUESTION — the law the grammar
+            // publishes ("every address the grammar writes is dialable verbatim: a docs= or to=
+            // value handed to context() exactly as it appears returns the content it names") was
+            // FALSE here until 2026-12-24, measured by systemlynx against their own ontology's
+            // provenance and confirmed: the address went into the embedder and semantic-searched,
+            // which answers plausibly and is not resolution. The resolver already existed one
+            // function away — `resolveWhat` is what a SUBSCRIPTION points with — so the dial is a
+            // branch, not a mechanism: same grammar, same resolution, one door earlier.
+            //
+            // Narrow on purpose: only a COMPLETE `corpus:<name>:<source>#<heading>` or
+            // `concept:<scope>:<id>` takes this path, because those cannot be sentences. Anything
+            // else is a question and falls through untouched. A dial that MISSES says so and does
+            // not silently become a search — an address that resolves to nothing is a pointer
+            // fault, and reporting it as "no results" is how a stale pointer survives.
+            const dialed = String(question || "").trim();
+            const isFullCorpusAddress = /^corpus:[a-zA-Z0-9._-]+:[^#]+#.+$/.test(dialed);
+            const isFullConceptAddress = /^concept:(system|project:[a-zA-Z0-9._-]+|agent:[a-zA-Z0-9._-]+):[a-z0-9-]+$/.test(dialed);
+            if (isFullCorpusAddress || isFullConceptAddress) {
+              const allowed = (scopes && scopes.allowed) || [];
+              if (isFullConceptAddress) {
+                const at = conceptStore.resolveRef(dialed, scopes.default);
+                const hit = at ? conceptStore.lookup(at) : null;
+                if (hit && hit.found) {
+                  const rec = hit.concept;
+                  const rel = conceptStore.relations(at);
+                  const edges = ((rel && rel.out) || []).map((e) => `  ${e.verb} → ${e.ref}${e.relationship ? ` — ${e.relationship}` : ""}`);
+                  return {
+                    content: [{ type: "text", text:
+                      `DIALED ${conceptStore.addressOf(rec)} — the authored concept block, verbatim.
+
+` +
+                      `◆ ${rec.label || rec.id}
+${rec.body || ""}` +
+                      `${rec.why ? `
+
+Why: ${rec.why}` : ""}` +
+                      `${(rec.docs || []).length ? `
+
+docs=${(rec.docs || []).join(" ")}` : ""}` +
+                      `${(rec.from || []).length ? `
+from=${(rec.from || []).join(" ")}` : ""}` +
+                      `${edges.length ? `
+
+Edges:
+${edges.join("\n")}` : ""}` }],
+                  };
+                }
+                return { content: [{ type: "text", text: `DIAL MISSED — nothing is registered at ${dialed}. That is a POINTER FAULT, not an empty search: an address is either live or it is stale, and this one resolved to nothing. Ask the subject in words to search instead.` }], isError: true };
+              }
+              const target = resolveWhat(dialed, allowed);
+              if (target && target.body)
+                return { content: [{ type: "text", text: `DIALED ${dialed} — the section it names, verbatim.
+
+${target.title ? `${target.title}
+
+` : ""}${target.body}` }] };
+              return { content: [{ type: "text", text: `DIAL MISSED — ${dialed} names no section that exists. That is a POINTER FAULT, not an empty search: either the corpus is not registered here, the file is not in it, or the heading was renamed or re-cut away. Ask the subject in words to search instead.` }], isError: true };
+            }
             // ONE DOOR, TWO HALVES — and they are fetched SEPARATELY on purpose.
             //
             // Measured on myself: the word an agent reaches for is "context", every time. I built
