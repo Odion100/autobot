@@ -420,10 +420,14 @@ function deriveState(blocks, kind, source) {
   // to tidy: a task PROGRESSES written → reviewed → done, so its review is a state; an objective's
   // review is ORTHOGONAL to open/done — he reads an objective and it holds while the work is still
   // open, so `reviewed=<date>` rides beside `state=open` and both are true at once.
-  // AND IT IS DERIVED SO THAT LOSING IT MOVES A COUNT. Measured 2026-12-24: a writer replaying a
-  // stale copy of ARC-003 ate these stamps three times in one night — ten, then ten, then eleven —
-  // and each loss was found only because a peer happened to read a diff. Nothing counted them, so
-  // nothing could notice. A walk he made is a fact a surface should show.
+  // HIS PEN ALONE. `reviewed=` is Odion's own tracking instrument, in his words "it only means
+  // something to me, on the objectives" — so AGENTS NEVER WRITE IT, and the count exists to SHOW
+  // his walk rather than to gate anything. Nothing should branch on this number.
+  // AND THE STAMPS MOVING IS NORMAL, not a defect: he clears them between review rounds (round one
+  // walked the objectives and ended in the arc's approval; round two walks each objective's PLAN)
+  // and re-stamps as he goes. 2026-12-24, three agents including this one read a disappearing-stamp
+  // pattern as a writer replaying a stale copy and "restored" them three times, stomping his
+  // instrument. The count is here so his walk is VISIBLE — never so a drop can be read as damage.
   const objReviewed = objectives.filter((b) => String((b.attrs || {}).reviewed || "").trim()).length;
   // THE LEAF OF THIS DERIVATION'S OWN KIND — a document can carry several leaves now, and a row's
   // state must read its own: the spec row reads the report leaf's retain=, the mock RFC row reads

@@ -188,8 +188,8 @@ console.log("\narc state — the objectives are the progress bar's numbers");
   assert.strictEqual(reg.get("ARC-010").state.done, false, "a reviewed objective is not a done one");
   ok("a reviewed objective is counted while still open — and losing the stamp moves the count");
 
-  // THE LOSS IS NOW VISIBLE: the same arc with the stamp stripped, which is exactly what a writer
-  // replaying a stale copy produced three times on 2026-12-24.
+  // A CLEARED STAMP IS VISIBLE TOO — and clearing is a normal thing for him to do between review
+  // rounds, not damage. The count tracks his walk; it never says anybody lost anything.
   fs.writeFileSync(file, "::arc{id=ARC-010 owner=systemview}\n\n:::objective{id=O1 owner=systemview state=done}\na\n:::\n\n:::objective{id=O2 owner=systemview state=open}\nb\n:::\n");
   await reg.register(file);
   assert.strictEqual(reg.get("ARC-010").state.objectives.reviewed, 0, "a stripped stamp drops the count");
