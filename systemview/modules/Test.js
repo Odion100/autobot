@@ -3,7 +3,7 @@
 // are plain in-process functions (the nudge arithmetic, the loop-context composition, the
 // front-matter reader) — no wire of their own, so a door is the honest rung for them.
 import { createRequire } from "module";
-import { writeFileSync, mkdtempSync } from "fs";
+import { writeFileSync, mkdtempSync, mkdirSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import path from "path";
 
@@ -22,6 +22,25 @@ process.env.AUTOBOT_CONTEXT_DIR = CONCEPT_SCRATCH;
 process.env.AUTOBOT_CONCEPTS_COLLECTION = "ctx-concepts-spec";
 const concepts = require("../../electron/agents/concepts.cjs");
 const vectors = require("../../electron/apps/vectors.cjs");
+
+// THE CORPUS DOORS RIDE A DISPOSABLE CORPORA FILE, pinned before docs.cjs is required — `CONFIG` is
+// read once at module load, so a pin set afterwards is a pin that does nothing. Same discipline as
+// the concept scratch above and for the same reason: these call the real chunker, the real index
+// pass and the real checker, doing real embedding, and without the pin a spec run would register
+// fixtures into his live corpora.json and index them into a live collection.
+//
+// The vector side is isolated by NAME rather than by root, because vectors.cjs resolves its root
+// from the home directory as a const with no env door. A corpus's collection is `docs-<name>`
+// (docs.cjs:234), so a scratch corpus name IS a scratch collection, and `corpusReset` drops it.
+const CORPUS_SCRATCH = mkdtempSync(path.join(tmpdir(), "spec-corpus-"));
+process.env.AUTOBOT_CORPORA = path.join(CORPUS_SCRATCH, "corpora.json");
+const docsMod = require("../../electron/agents/docs.cjs");
+const pointers = require("../../electron/agents/pointers.cjs");
+
+// Every fixture corpus this module may create, so a reset can drop their collections without
+// guessing at names. One place, because a name written twice is a collection leaked once.
+const FIXTURE_CORPUS = "spec-corpus";
+const FIXTURE_ROOT = path.join(CORPUS_SCRATCH, "files");
 
 export default {
   // The nudge decision, with the caller's runs and clocks — pickNudge is pure on its inputs.
@@ -144,6 +163,117 @@ export default {
     const kinds = {};
     for (const r of inv.records) kinds[(r.meta && r.meta.kind) || "none"] = (kinds[(r.meta && r.meta.kind) || "none"] || 0) + 1;
     return { collection: inv.collection, total: inv.count, kinds, kindsPresent: Object.keys(kinds).sort() };
+  },
+
+  // ---- RFC-093, the corpus doors. TRANSCRIPTION: each calls the real function and hands back what
+  // it saw. None of them decides whether an answer is good — the assertions live in the specs.
+
+  // Empty the fixture corpus and its derived collection, so a run starts from a known world.
+  async corpusReset() {
+    try {
+      vectors.drop(docsMod.collectionOf(FIXTURE_CORPUS));
+    } catch {}
+    try {
+      rmSync(FIXTURE_ROOT, { recursive: true, force: true });
+    } catch {}
+    try {
+      docsMod.saveCorpora((docsMod.corpora() || []).filter((c) => c.name !== FIXTURE_CORPUS));
+    } catch {}
+    return { corpus: FIXTURE_CORPUS, collection: docsMod.collectionOf(FIXTURE_CORPUS), reset: true };
+  },
+
+  // Write the caller's markdown into the fixture root. `files` is { "<rel path>": "<text>" } — the
+  // world a spec needs, built from the spec's own text so the fixture is readable where it is used.
+  async corpusWrite({ files = {} } = {}) {
+    mkdirSync(FIXTURE_ROOT, { recursive: true });
+    const written = [];
+    for (const [rel, text] of Object.entries(files)) {
+      const abs = path.join(FIXTURE_ROOT, rel);
+      mkdirSync(path.dirname(abs), { recursive: true });
+      writeFileSync(abs, String(text));
+      written.push(rel);
+    }
+    return { root: FIXTURE_ROOT, written: written.sort(), count: written.length };
+  },
+
+  // Register the fixture corpus over what corpusWrite put down. Separate from the write so a spec
+  // can change the files under a registered corpus and re-index, which is the retire case.
+  async corpusDeclare({ glob = "**/*.md", exclude } = {}) {
+    const rows = (docsMod.corpora() || []).filter((c) => c.name !== FIXTURE_CORPUS);
+    rows.push({ name: FIXTURE_CORPUS, root: FIXTURE_ROOT, glob, ...(exclude ? { exclude } : {}), kind: "working", agents: [] });
+    docsMod.saveCorpora(rows);
+    const c = docsMod.corpusNamed(FIXTURE_CORPUS);
+    return { corpus: FIXTURE_CORPUS, root: c && c.root, glob: c && c.glob, files: (docsMod.filesOf(c) || []).length };
+  },
+
+  // THE DRY RUN — every cut with its heading path and size, nothing embedded. This is what pays
+  // `c-unstanzad-cuts-are-identical`: identical-before-and-after is readable off one call.
+  async corpusPlan({ corpus = FIXTURE_CORPUS, maxChars } = {}) {
+    const r = docsMod.plan(corpus, maxChars ? { maxChars } : {});
+    return {
+      corpus: r.corpus,
+      files: (r.files || []).map((f) => ({
+        source: f.source,
+        hash: f.hash,
+        // THE CUTTER'S OWN FIELD NAMES, PASSED THROUGH. The first version mapped `c.heading` and
+        // `c.path`, neither of which chunkMarkdown returns — it returns `headingPath` (an array),
+        // `line` and `part` — so the door reported null for the one thing
+        // `c-unstanzad-cuts-are-identical` checks, while looking like it was reporting it. A
+        // transcription door that renames its subject's fields is deciding something.
+        chunks: (f.chunks || []).map((c) => ({
+          headingPath: c.headingPath || null,
+          line: c.line ?? null,
+          part: c.part ?? null,
+          chars: c.chars,
+        })),
+      })),
+      totals: { files: (r.files || []).length, chunks: (r.files || []).reduce((n, f) => n + (f.chunks || []).length, 0) },
+    };
+  },
+
+  // The real index pass, embedding and all. Returns its own report unedited plus the store counts,
+  // so a spec can assert what landed rather than trusting the report.
+  async corpusIndex({ corpus = FIXTURE_CORPUS, maxChars } = {}) {
+    const r = await docsMod.index(corpus, maxChars ? { maxChars } : {});
+    let records = 0;
+    try {
+      records = vectors.records(docsMod.collectionOf(corpus)).count;
+    } catch {}
+    return { report: r, collection: docsMod.collectionOf(corpus), records, concepts: concepts.read().length };
+  },
+
+  // Retiring: drop a source from the fixture root and re-index. The source leaving `present` is
+  // what the pass reads, so this is the real motion rather than a simulated one.
+  async corpusRetire({ corpus = FIXTURE_CORPUS, source } = {}) {
+    if (source) {
+      try {
+        rmSync(path.join(FIXTURE_ROOT, source), { force: true });
+      } catch {}
+    }
+    const r = await docsMod.index(corpus);
+    let records = 0;
+    try {
+      records = vectors.records(docsMod.collectionOf(corpus)).count;
+    } catch {}
+    return { removed: source || null, report: r, records, concepts: concepts.read().length };
+  },
+
+  // The pointer checker, straight through. `findings` is returned whole and in order; `kinds` is a
+  // tally so a spec can assert a kind was reported without indexing into an array whose order is
+  // the walk's business.
+  async corpusCheck({ corpus = FIXTURE_CORPUS, scope } = {}) {
+    const r = pointers.check({ corpus, ...(scope ? { scopeOf: () => scope } : {}) });
+    const kinds = {};
+    for (const f of r.findings || []) kinds[f.kind] = (kinds[f.kind] || 0) + 1;
+    return { ...r, kinds, kindsPresent: Object.keys(kinds).sort(), serialized: JSON.stringify(r.findings || []) };
+  },
+
+  // One address, checked on its own — the narrow door, for the kinds whose fixture is a single
+  // pointer rather than a corpus. It reports `clean: true` rather than null, because a spec cannot
+  // assert on the absence of a field it was never handed.
+  async corpusCheckAddress({ address = "" } = {}) {
+    const bad = pointers.checkAddress(String(address));
+    return bad ? { clean: false, ...bad } : { clean: true, kind: null, detail: null };
   },
 
   // Record one dial. `by` is an argument here because this door has no session behind it — in the
