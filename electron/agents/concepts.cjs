@@ -1,0 +1,373 @@
+"use strict";
+
+// The concept store — RFC-091. The registry is truth; the vector space is derived from it.
+//
+// Slice 1 is everything the record makes possible with no embedding at all: the durable registry,
+// exact lookup with an informative refusal, enumeration of a scope, re-declaration as update, merge,
+// the one address resolver, and reverse-edge traversal. Search is slice 2, the verb slice 3, the dial
+// log slice 4.
+
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+
+// THE ROOT IS ENV-PINNABLE AND context.cjs's IS NOT (RFC-091, d-concept-root-pin). A suite that
+// requires a module writing under ~/.autobot with no pin writes HIS LIVE STORE — measured: three junk
+// rows into documents.json and RFC-073's row overwritten by a fixture. Resolved per CALL rather than
+// at load, so setting the variable after requiring still works; the load-time shape is what forces
+// HOME-before-require on jobs, definitions and hooks.
+const ROOT = () => process.env.AUTOBOT_CONTEXT_DIR || path.join(os.homedir(), ".autobot", "context");
+const FILE = () => path.join(ROOT(), "concepts.json");
+
+const SCOPE = /^(system|project:[A-Za-z0-9_.-]+|agent:[A-Za-z0-9_.-]+)$/;
+const ID = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+
+const isScope = (s) => typeof s === "string" && SCOPE.test(s);
+const isId = (s) => typeof s === "string" && ID.test(s);
+const list = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim()) : []);
+
+// ── the file ───────────────────────────────────────────────────────────────────────────────────
+//
+// A STORE THAT ANSWERS EMPTY ON READ FAILURE ERASES ITSELF, and read-modify-write is the amplifier:
+// documents.json lost 114 rows that way. Three parts, all of them needed. A READER may treat a broken
+// store as empty — a short list is a bad answer, not a destroyed one. A WRITER may never: it throws,
+// and it copies the bytes aside first, because a file this code cannot parse is still the only copy
+// of those records.
+
+const MISREAD = "the concept registry exists but could not be read as records — refusing to write over it";
+
+function readRaw() {
+  let text;
+  try {
+    text = fs.readFileSync(FILE(), "utf8");
+  } catch (e) {
+    // Genuinely absent is genuinely empty — a first run has no file and that is not a fault.
+    if (e && e.code === "ENOENT") return { ok: true, rows: [] };
+    return { ok: false, why: `${MISREAD} (${(e && e.code) || "unreadable"})` };
+  }
+  if (!text.trim()) return { ok: true, rows: [] };
+  try {
+    const doc = JSON.parse(text);
+    const rows = doc && doc.concepts;
+    if (!Array.isArray(rows)) return { ok: false, why: `${MISREAD} (no concepts array)` };
+    return { ok: true, rows };
+  } catch {
+    return { ok: false, why: `${MISREAD} (unparseable JSON)` };
+  }
+}
+
+/** Every record, for READING. A broken store answers empty rather than throwing at the surface. */
+function read() {
+  const r = readRaw();
+  if (r.ok) return r.rows;
+  console.warn(`[concepts] ${r.why} — reads answer empty; writes are refused until it is repaired`);
+  return [];
+}
+
+/** Every record, for MUTATING. Throws rather than let a write proceed on an assumed-empty registry. */
+function readForWrite() {
+  const r = readRaw();
+  if (!r.ok) {
+    try {
+      const broken = `${FILE()}.unreadable-${Date.now()}`;
+      if (fs.existsSync(FILE()) && !fs.existsSync(broken)) fs.copyFileSync(FILE(), broken);
+    } catch {}
+    throw new Error(r.why);
+  }
+  return r.rows;
+}
+
+// Temp then rename. writeFileSync straight at the real path leaves a half-written file behind a
+// crash, a kill or a full disk — and a half-written registry is exactly the input read-as-empty
+// destroys. Rename is atomic within a filesystem, so the real path only ever holds a whole document.
+function write(rows) {
+  const file = FILE();
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.tmp-${process.pid}`;
+  fs.writeFileSync(tmp, JSON.stringify({ concepts: rows }, null, 2) + "\n");
+  fs.renameSync(tmp, file);
+}
+
+// ── the address grammar ────────────────────────────────────────────────────────────────────────
+//
+// One resolver for both slots: `to=` on a relation and `ref=` on a use take the same shape, so a
+// relation and a reference resolve identically (RFC-085). `concept:<id>` is the asking scope;
+// `concept:<scope>:<id>` crosses the ladder.
+
+function resolveRef(ref, fromScope) {
+  if (typeof ref !== "string") return null;
+  const s = ref.trim();
+  if (!s.startsWith("concept:")) return null;
+  const rest = s.slice("concept:".length);
+  if (!rest) return null;
+
+  let m = /^system:(.+)$/.exec(rest);
+  if (m) return isId(m[1]) ? { id: m[1], scope: "system" } : null;
+
+  m = /^(project|agent):([A-Za-z0-9_.-]+):(.+)$/.exec(rest);
+  if (m) return isId(m[3]) ? { id: m[3], scope: `${m[1]}:${m[2]}` } : null;
+
+  // A colon left here is a scope that named no concept — malformed, not a plain id.
+  if (rest.includes(":")) return null;
+  if (!isScope(fromScope)) return null;
+  return isId(rest) ? { id: rest, scope: fromScope } : null;
+}
+
+const addressOf = ({ id, scope }) => (scope === "system" ? `concept:system:${id}` : `concept:${scope}:${id}`);
+
+// ── records ────────────────────────────────────────────────────────────────────────────────────
+
+function normalize(input, at) {
+  const rec = {
+    id: String(input.id).trim(),
+    scope: String(input.scope).trim(),
+    label: typeof input.label === "string" && input.label.trim() ? input.label.trim() : String(input.id).trim(),
+    body: String(input.body).trim(),
+    why: typeof input.why === "string" && input.why.trim() ? input.why.trim() : null,
+    docs: list(input.docs),
+    from: list(input.from),
+    aliases: list(input.aliases),
+    relations: [],
+    uses: [],
+    at: Number.isFinite(input.at) ? input.at : at,
+    home: typeof input.home === "string" && input.home.trim() ? input.home.trim() : null,
+  };
+
+  // A relation lives on the SOURCE record and nowhere else. The reverse direction is derived by
+  // scanning, which is affordable because the registry is one enumerable file and correct because
+  // there is no second copy to drift.
+  if (Array.isArray(input.relations))
+    for (const r of input.relations) {
+      if (!r || typeof r.verb !== "string" || typeof r.to !== "string") continue;
+      rec.relations.push({
+        verb: r.verb.trim(),
+        to: r.to.trim(),
+        relationship: typeof r.relationship === "string" ? r.relationship.trim() : null,
+        why: typeof r.why === "string" && r.why.trim() ? r.why.trim() : null,
+      });
+    }
+
+  if (Array.isArray(input.uses))
+    for (const u of input.uses) {
+      if (!u || typeof u.ref !== "string") continue;
+      rec.uses.push({
+        ref: u.ref.trim(),
+        relationship: typeof u.relationship === "string" ? u.relationship.trim() : null,
+      });
+    }
+
+  // An id must never also sit on its own alias list — the lookup tries id first, so a self-alias is
+  // a row that can never be reached through the alias path and reads as one that can.
+  rec.aliases = rec.aliases.filter((a) => a !== rec.id);
+  return rec;
+}
+
+function validate(input) {
+  if (!input || typeof input !== "object") return "a concept record is required";
+  if (!isId(input.id)) return `id must be a plain identifier — got ${JSON.stringify(input && input.id)}`;
+  if (!isScope(input.scope))
+    return `scope must be system, project:<code> or agent:<slot> — got ${JSON.stringify(input && input.scope)}`;
+  if (typeof input.body !== "string" || !input.body.trim()) return "a concept with no body states nothing — body is required";
+  return null;
+}
+
+/**
+ * Save a concept. A re-declared (id, scope) is an UPDATE — the record is replaced in place and no
+ * second one appears beside it.
+ */
+function save(input, { now = Date.now() } = {}) {
+  const bad = validate(input);
+  if (bad) return { ok: false, why: bad };
+
+  const rec = normalize(input, now);
+  const rows = readForWrite();
+  const i = rows.findIndex((r) => r && r.id === rec.id && r.scope === rec.scope);
+  const updated = i >= 0;
+  // Aliases earned by a past merge are history, not input: a plain re-declaration that forgets to
+  // repeat them would retire a name somebody can still search for.
+  if (updated) {
+    const kept = list(rows[i].aliases).filter((a) => a !== rec.id && !rec.aliases.includes(a));
+    rec.aliases = rec.aliases.concat(kept);
+    rows[i] = rec;
+  } else rows.push(rec);
+
+  write(rows);
+  return { ok: true, updated, concept: rec, address: addressOf(rec) };
+}
+
+// ── lookup ─────────────────────────────────────────────────────────────────────────────────────
+
+function distance(a, b) {
+  if (a === b) return 0;
+  const m = a.length;
+  const n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++)
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+
+const tokens = (s) => String(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+// What NEARLY matched, for the refusal. The claim says the miss names what nearly matched and in
+// which scopes, and NEVER a ranked list with a score — so proximity orders this list and no number
+// from it leaves the function.
+function nearest(rows, id, scope, cap = 5) {
+  const asked = String(id).toLowerCase();
+  const askedTokens = new Set(tokens(id));
+  const scored = [];
+  for (const r of rows) {
+    if (!r || !r.id) continue;
+    if (r.id === id && r.scope === scope) continue;
+    const names = [r.id].concat(list(r.aliases));
+    let best = Infinity;
+    let how = null;
+    for (const name of names) {
+      const n = name.toLowerCase();
+      const d = n === asked ? 0 : distance(asked, n);
+      const shares = tokens(name).some((t) => askedTokens.has(t));
+      const near = Math.min(d, shares ? Math.max(1, Math.abs(n.length - asked.length)) : Infinity);
+      if (near < best) {
+        best = near;
+        how = name === r.id ? "id" : "alias";
+      }
+    }
+    // Close enough to be worth saying, scaled to the length of what was asked for.
+    const ceiling = Math.max(2, Math.ceil(asked.length / 2));
+    if (best <= ceiling) scored.push({ d: best, id: r.id, scope: r.scope, label: r.label || r.id, matched: how });
+  }
+  // The SAME id in another scope is the most informative thing a miss can say, so it sorts first
+  // whatever its distance — asking the wrong scope is the common mistake, not a typo.
+  scored.sort((a, b) => {
+    const ea = a.id === id ? 0 : 1;
+    const eb = b.id === id ? 0 : 1;
+    return ea - eb || a.d - b.d || a.id.localeCompare(b.id);
+  });
+  return scored.slice(0, cap).map(({ id: nid, scope: nscope, label, matched }) => ({ id: nid, scope: nscope, label, matched }));
+}
+
+/**
+ * Does this concept exist? A definite answer or a definite no — never a ranked list with a score,
+ * and never a bare empty answer.
+ */
+function lookup({ id, scope } = {}) {
+  if (!isId(id)) return { found: false, why: `id must be a plain identifier — got ${JSON.stringify(id)}`, near: [], scopes: [] };
+  if (!isScope(scope))
+    return { found: false, why: `scope must be system, project:<code> or agent:<slot> — got ${JSON.stringify(scope)}`, near: [], scopes: [] };
+
+  const rows = read();
+  const exact = rows.find((r) => r && r.id === id && r.scope === scope);
+  if (exact) return { found: true, via: "id", concept: exact, address: addressOf(exact) };
+
+  const byAlias = rows.find((r) => r && r.scope === scope && list(r.aliases).includes(id));
+  if (byAlias) return { found: true, via: "alias", asked: id, concept: byAlias, address: addressOf(byAlias) };
+
+  const near = nearest(rows, id, scope);
+  const scopes = Array.from(new Set(near.map((n) => n.scope)));
+  const said = near.length
+    ? `no concept "${id}" in ${scope}. Nearest: ${near.map((n) => `${n.id} (${n.scope})`).join(", ")}`
+    : `no concept "${id}" in ${scope}, and nothing in the set is near that name — ${rows.length} concept(s) across ${
+        new Set(rows.map((r) => r && r.scope).filter(Boolean)).size
+      } scope(s) were compared`;
+  return { found: false, asked: { id, scope }, near, scopes, said };
+}
+
+/** Every concept in one scope — complete, never a sample and never a ranked subset. */
+function enumerate({ scope } = {}) {
+  if (!isScope(scope)) return { ok: false, why: `scope must be system, project:<code> or agent:<slot> — got ${JSON.stringify(scope)}` };
+  const rows = read();
+  const mine = rows.filter((r) => r && r.scope === scope);
+  const concepts = mine
+    .map((r) => ({
+      id: r.id,
+      label: r.label || r.id,
+      out: list2(r.relations).length + list2(r.uses).length,
+      in: incoming(rows, { id: r.id, scope: r.scope }).length,
+      aliases: list(r.aliases),
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  return { ok: true, scope, count: concepts.length, concepts };
+}
+
+const list2 = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
+
+// ── edges, stored once and read from both ends ─────────────────────────────────────────────────
+
+function incoming(rows, target) {
+  const hits = [];
+  for (const r of rows) {
+    if (!r || !r.scope) continue;
+    for (const rel of list2(r.relations)) {
+      const t = resolveRef(rel.to, r.scope);
+      if (t && t.id === target.id && t.scope === target.scope)
+        hits.push({ verb: rel.verb, relationship: rel.relationship, why: rel.why, from: { id: r.id, scope: r.scope } });
+    }
+    for (const u of list2(r.uses)) {
+      const t = resolveRef(u.ref, r.scope);
+      if (t && t.id === target.id && t.scope === target.scope)
+        hits.push({ verb: "uses", relationship: u.relationship, why: null, from: { id: r.id, scope: r.scope } });
+    }
+  }
+  return hits;
+}
+
+/** Every relation into and out of one concept. Written once, on the source, read from either end. */
+function relations({ id, scope } = {}) {
+  const hit = lookup({ id, scope });
+  if (!hit.found) return { ok: false, ...hit };
+  const r = hit.concept;
+  const out = list2(r.relations)
+    .map((rel) => ({ verb: rel.verb, relationship: rel.relationship, why: rel.why, to: resolveRef(rel.to, r.scope), ref: rel.to }))
+    .concat(list2(r.uses).map((u) => ({ verb: "uses", relationship: u.relationship, why: null, to: resolveRef(u.ref, r.scope), ref: u.ref })));
+  return { ok: true, concept: { id: r.id, scope: r.scope, label: r.label }, out, in: incoming(read(), { id: r.id, scope: r.scope }) };
+}
+
+/**
+ * Retire one concept into another. The retired name lands on the survivor's alias list rather than
+ * dying, so somebody reaching for it still arrives.
+ */
+function merge({ from, into, scope } = {}) {
+  const a = typeof from === "string" && from.startsWith("concept:") ? resolveRef(from, scope) : isId(from) && isScope(scope) ? { id: from, scope } : null;
+  const b = typeof into === "string" && into.startsWith("concept:") ? resolveRef(into, scope) : isId(into) && isScope(scope) ? { id: into, scope } : null;
+  if (!a) return { ok: false, why: `cannot resolve the concept being retired — got ${JSON.stringify(from)}` };
+  if (!b) return { ok: false, why: `cannot resolve the surviving concept — got ${JSON.stringify(into)}` };
+  if (a.id === b.id && a.scope === b.scope) return { ok: false, why: "a concept cannot be merged into itself" };
+
+  const rows = readForWrite();
+  const ai = rows.findIndex((r) => r && r.id === a.id && r.scope === a.scope);
+  const bi = rows.findIndex((r) => r && r.id === b.id && r.scope === b.scope);
+  if (ai < 0) return { ok: false, why: `no concept ${addressOf(a)} to retire` };
+  if (bi < 0) return { ok: false, why: `no concept ${addressOf(b)} to merge into` };
+
+  const retired = rows[ai];
+  const survivor = rows[bi];
+  const names = [retired.id].concat(list(retired.aliases));
+  survivor.aliases = Array.from(new Set(list(survivor.aliases).concat(names))).filter((n) => n !== survivor.id);
+  rows.splice(ai, 1);
+  write(rows);
+  return { ok: true, survivor, retired: { id: retired.id, scope: retired.scope }, aliases: survivor.aliases };
+}
+
+module.exports = {
+  ROOT,
+  FILE,
+  read,
+  readRaw,
+  readForWrite,
+  write,
+  save,
+  lookup,
+  enumerate,
+  relations,
+  merge,
+  resolveRef,
+  addressOf,
+  isScope,
+  isId,
+};

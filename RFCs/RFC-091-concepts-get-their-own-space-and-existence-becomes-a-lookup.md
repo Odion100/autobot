@@ -88,6 +88,34 @@ reverse edge derivable without a second copy.
 (`context.cjs:650`): a store rebuild loses nothing. `home` is the document whose stanza declared the
 concept, and it is what makes retirement reach the store (`O-chunk-by-concept`).
 
+**The one file survives being written, or none of this is truth.** `documents.json` lost 114 rows —
+every arc in the system and 53 RFCs — to exactly this shape: a read that degraded to `[]` on any
+error, read-modify-write on top of it, and `writeFileSync` straight at the real path creating the
+unparseable file that started it. `electron/markdown/registry.cjs` carries the cure and
+`concepts.json` takes the same three parts: reads may degrade to empty, WRITES go through a read that
+THROWS rather than yielding `[]` and preserve bytes they could not parse, and every write is
+temp-then-rename, and a store this file cannot read is COPIED aside before anything refuses, because
+it is still the only copy of those rows.
+
+A rebuild that re-derives the registry from the documents whose stanzas declared the concepts is the
+other half, and it cannot exist until stanzas do (`O-concept-grammar`, RFC-085). Until then `home` is
+recorded on every record so the rebuild has something to walk when it arrives, and the copy-aside is
+what stands between a corrupt file and a permanent loss.
+
+Neither derivation is in tension with the other: a dropped collection is re-embedded from the
+registry, and a dropped registry is re-derived from the documents. One direction, two stages.
+
+<decision label="The concept root is env-pinnable, so a suite cannot write his live store" id="d-concept-root-pin">
+`concepts.cjs` resolves its directory as `process.env.AUTOBOT_CONTEXT_DIR || ~/.autobot/context`.
+
+`context.cjs:58` hardcodes that path with no override, and a test requiring a module that writes under
+`~/.autobot` writes the real store — measured: a suite put three junk rows into `documents.json` and
+overwrote RFC-073's row with a fixture. The precedent is already there in `AUTOBOT_CORPORA`,
+`AUTOBOT_PROJECTS_FILE` and `AUTOBOT_WORKLISTS_DIR`.
+
+`context.cjs`'s own ROOT is not touched — that is a second change hiding inside this one.
+</decision>
+
 A re-declared `(id, scope)` is an UPDATE: the record is replaced and re-embedded, never appended
 beside. `aliases` is how a merge keeps its history — the retired concept's name lands on the
 survivor's list rather than dying, and lookup tries `id` first, then any record whose `aliases`
@@ -372,7 +400,7 @@ It carries no logic. Every refusal, every threshold and every ordering decision 
 | `electron/agents/concepts.cjs` | new — the record, the registry, lookup, search, traversal, the dial log |
 | `electron/apps/vectors.cjs` | list-valued `where` |
 | `electron/agents/context.cjs` | `TOOL_NAMES` + the `concepts` door in `toolsFor` |
-| `electron/apps/shellService.cjs` | a `Concepts` namespace wrapping the store's read and write surface — the namespace the claims address |
+| `electron/agents/shellService.cjs` | a `Concepts` namespace wrapping the store's read and write surface — the namespace the claims address |
 | `tests/concepts.js` | the proofs, through the MCP handler as well as the module |
 
 Every harness file is `.cjs`; the test reaches in through `createRequire`.
