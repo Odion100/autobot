@@ -38,8 +38,14 @@ const gateSay = async (name, args) => {
   const t = gateTool(name);
   const h = t && (t.handler || t.callback || t.run || (t.def && t.def.handler));
   if (typeof h !== "function") return { error: `no callable handler on tool ${name}` };
-  const out = await h(args, {});
-  return { text: (out.content || []).map((c) => c.text).join("\n"), isError: !!out.isError };
+  // A THROW IS TRANSCRIBED, not propagated: context()'s dead-store guard throws BY DESIGN, and a
+  // spec must be able to assert that as a fact rather than meet it as an opaque wire error.
+  try {
+    const out = await h(args, {});
+    return { text: (out.content || []).map((c) => c.text).join("\n"), isError: !!out.isError };
+  } catch (e) {
+    return { text: "", isError: true, threw: String(e && e.message) };
+  }
 };
 
 // THE CORPUS DOORS RIDE A DISPOSABLE CORPORA FILE, pinned before docs.cjs is required — `CONFIG` is
@@ -462,9 +468,27 @@ export default {
   // deleteNote through the module, with the registry's view of the concept handed back beside it —
   // a measuring read, so the spec can assert the reference left with the file.
   async gateDeleteNote({ id, concept } = {}) {
-    await ctx.deleteNote(GATE_SCOPE, id);
+    // The id a spec can store is the deterministic PREFIX (the slug of its chosen title); the
+    // random suffix is the one thing a saved spec cannot know. Resolving it is a measuring read
+    // off the shelf — exactly one match proceeds; anything else goes to the real verb unresolved,
+    // so its own refusal stands.
+    let target = id;
+    try {
+      const op = ctx.obsPlace(GATE_SCOPE);
+      const matches = readdirSync(op.dir).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3))
+        .filter((n) => n === id || n.startsWith(id + "-"));
+      if (matches.length === 1) target = matches[0];
+    } catch {}
+    await ctx.deleteNote(GATE_SCOPE, target);
     const after = concept ? concepts.lookup({ id: concept, scope: GATE_SCOPE }) : null;
-    return { deleted: id, observations: after && after.found ? after.concept.observations : null };
+    return { deleted: target, observations: after && after.found ? after.concept.observations : null };
+  },
+
+  // (measuring read) the registry's record for one gate-scope concept, whole — observations,
+  // relations, body — so a spec can assert filing and edges without reaching around the store.
+  async gateConceptRead({ id } = {}) {
+    const r = concepts.lookup({ id, scope: GATE_SCOPE });
+    return { found: !!r.found, concept: r.found ? r.concept : null };
   },
 
   // (measuring read) both shelves' file counts for the throwaway scope — read-only means

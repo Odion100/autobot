@@ -1,0 +1,762 @@
+[
+  {
+    "title": "`c-concepts-answer-first` — the authored block answers whole, naming its layer, carrying its age, its Why and its onward leads; the notes and chunks layers each name themselves beneath it (the concept-before-prose ORDER is pinned by smoke:context-gate)",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorContext"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare the fixture concept with a Why and an onward lead",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "gate-fixture",
+              "scope": "agent:spec-gate",
+              "label": "gate fixture",
+              "body": "The gate fixture is the concept this walk asks about, authored with provenance.",
+              "why": "so the answer carries the reason beside the fact",
+              "docs": [
+                "corpus:meta-ontology:the-concept-grammar.md#What a concept is"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "an observation beneath it, so the notes layer answers too and still does not lead",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "an observation on the gate fixture subject",
+              "concept": "gate-fixture"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.id",
+            "expected_type": "string",
+            "validations": [],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the ask answers with the authored block whole — layer named, address, age, Why, onward leads — notes beneath it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorContext"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "what is the gate fixture concept",
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "LAYER: CONCEPT — the set knows what this IS"
+              },
+              {
+                "name": "isLike",
+                "value": "\\[concept:agent:spec-gate:gate-fixture\\]"
+              },
+              {
+                "name": "isLike",
+                "value": "today"
+              },
+              {
+                "name": "isLike",
+                "value": "Why: so the answer carries the reason beside the fact"
+              },
+              {
+                "name": "isLike",
+                "value": "onward: corpus:meta-ontology"
+              },
+              {
+                "name": "isLike",
+                "value": "LAYER: NOTES"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-the-empty-answer-says-which` — prose no concept claims answers as a COVERAGE FINDING; nothing anywhere answers TRUE MISS, by name (the unavailable-store THROW is code-pinned at context.cjs's dead-layer guard — not reachable through a live service without killing its embedder)",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorContext"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) drop the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "(world) a document with NO stanza — prose no concept claims",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "plain.md": "# Plain\n\n## Unclaimed Prose\n\nAn unclaimed prose section about the fixture corpus weather, long enough to clear the floor.\n"
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare the fixture corpus",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "glob": "**/*.md"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "(world) index it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "corpus": "spec-corpus"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.records",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "prose a concept never claimed answers as a coverage finding, fired for free",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorContext"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "unclaimed prose about the fixture corpus weather",
+              "kind": "docs",
+              "corpus": "spec-corpus"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "no concept covers this — a coverage finding"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "a question nothing anywhere answers says TRUE MISS, by name — never a bare empty",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorContext"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "quarterly payroll depreciation schedule for a regional office",
+              "kind": "notes",
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "TRUE MISS"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) drop the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-a-chunk-arrives-oriented` — a chunk from a stanza'd document arrives UNDER the concept owning its span, with that concept's Why; an unclaimed section still answers (its no-orientation half is pinned by smoke:context-gate)",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorContext"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) drop the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "(world) a spanned document and the stanza that owns one of its sections",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "api.md": "# Fixture API\n\n## The Gate Door\n\nThe gate door fixture section explains how the smoke gate answers a caller, at length.\n\n## Plain Weather\n\nA plain weather section no stanza claims, written long enough to clear the forty character floor.\n",
+                "onto.md": "# Fixture ontology\n\n<ontology scope=\"agent:spec-gate\" label=\"Gate\">\n\n<concept id=\"gate-door\" label=\"gate door\" docs=\"corpus:spec-corpus:api.md#The Gate Door\">\nThe gate door is the fixture concept owning the api section for the orientation proof.\n\n**Why:** because orientation needs an owner.\n</concept>\n\n</ontology>\n"
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare the fixture corpus",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "glob": "**/*.md"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "(world) index — registration rides the pass, one concept from the stanza",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "corpus": "spec-corpus"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the unclaimed section still answers as it always did",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorContext"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "plain weather that nobody's stanza claims",
+              "kind": "docs",
+              "corpus": "spec-corpus"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "#Plain Weather\\]"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the owned chunk arrives UNDER its concept with the concept's Why riding it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorContext"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "how does the gate door answer a caller",
+              "kind": "docs",
+              "corpus": "spec-corpus"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "under ◆ gate door \\[concept:agent:spec-gate:gate-door\\]"
+              },
+              {
+                "name": "isLike",
+                "value": "Why: because orientation needs an owner"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) drop the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": []
+      },
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

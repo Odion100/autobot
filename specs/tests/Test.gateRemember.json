@@ -1,0 +1,1784 @@
+[
+  {
+    "title": "`c-a-nameless-save-is-refused` — a save naming no concept, or one that resolves to nothing, is refused whole: nearest-with-scopes, the doctrine's address, the coining path — and no drawer is minted",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorRemember"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `gate-fixture` in the throwaway scope",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "gate-fixture",
+              "scope": "agent:spec-gate",
+              "label": "gate-fixture",
+              "body": "The fixture concept the gate files observations under for this walk, long enough to embed."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a nameless save is refused with the doctrine's address and the coining path — never an error",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "a fact with no home"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.refused",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.doctrine",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "meta-ontology"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.coin",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "coin"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.nearest",
+            "expected_type": "array",
+            "validations": [],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a typo'd name is refused with the REAL neighbour named in nearest, carrying its scope",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "a save against a typo",
+              "concept": "gate-fixtur"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.refused",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.nearest",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.nearest[0].id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "gate-fixture"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.nearest[0].scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent:spec-gate"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) no drawer was minted by the refusal",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExistsRaw"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "gate-fixtur",
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE DOOR relays the refusal whole — NOT saved, the doctrine's address, the coining path — as a teaching answer, never an error",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "a doorway save with no concept"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "NOT saved"
+              },
+              {
+                "name": "isLike",
+                "value": "meta-ontology"
+              },
+              {
+                "name": "isLike",
+                "value": "coin"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-coining-is-declared` — the same name refuses without coin:true, mints WITH it, and the observation stands as the coined concept's first — coining and naming are separate acts in the record",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateConceptRead"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "naming a concept that resolves to nothing, WITHOUT coin, refuses — never silently coins",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "body against nothing",
+              "concept": "minted-thing"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.refused",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the same name WITH coin:true mints, and the return says COINED — a distinct act",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "The minted thing is a deliberate fixture standing as its own first body.",
+              "title": "minted thing",
+              "concept": "minted-thing",
+              "coin": true
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.coined",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.via",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "coined"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.id",
+            "expected_type": "string",
+            "validations": [],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "naming the NOW-EXISTING concept is not a coin — the record distinguishes the acts",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "a second observation on the minted thing",
+              "concept": "minted-thing"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.coined",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(measuring read) the registry holds the minted concept with both observations under it, the coined body standing first",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateConceptRead"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "minted-thing"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.observations",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.body",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "deliberate fixture"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-one-home-is-structural` — a list-shaped concept is refused by SHAPE, before any lookup: an observation cannot have two homes by construction",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateRemember"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `gate-fixture` in the throwaway scope",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "gate-fixture",
+              "scope": "agent:spec-gate",
+              "label": "gate-fixture",
+              "body": "The fixture concept the gate files observations under for this walk, long enough to embed."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `second-home` in the throwaway scope",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "second-home",
+              "scope": "agent:spec-gate",
+              "label": "second-home",
+              "body": "A second fixture concept that a two-homed save would also name."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "a list-shaped concept is refused by SHAPE, the refusal saying one home",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "one observation reaching for two homes",
+              "concept": [
+                "gate-fixture",
+                "second-home"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.refused",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.why",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "one home"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-every-save-echoes` — a near-twin save LANDS (never blocked) and echoes the concept it landed next to, above the declared floor; a clean save echoes nothing and reads as it always read",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateRemember"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `gate-fixture` in the throwaway scope",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "gate-fixture",
+              "scope": "agent:spec-gate",
+              "label": "gate-fixture",
+              "body": "The fixture concept the gate files observations under for this walk, long enough to embed."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `echo-twin` in the throwaway scope",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "echo-twin",
+              "scope": "agent:spec-gate",
+              "label": "echo-twin",
+              "body": "The zylphium reactor coupling is calibrated by torquing the flange bolts in a star pattern."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a save whose text twins an existing concept's body STILL LANDS, and the echo names that concept above the floor — the writer's to undo, never blocked",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "Calibrate the zylphium reactor coupling by torquing its flange bolts in a star pattern.",
+              "title": "twin save",
+              "concept": "gate-fixture"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.id",
+            "expected_type": "string",
+            "validations": [],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts[0].id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "echo-twin"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts[0].score",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 0.62
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "a clean save below the floor lands with an EMPTY echo — it reads exactly as it always read",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "An unrelated quarterly accounting metric for a regional office, echoing nothing.",
+              "title": "clean save",
+              "concept": "gate-fixture"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.id",
+            "expected_type": "string",
+            "validations": [],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-the-fourth-observation-lands-under` — observations file UNDER the concept, grouped when anyone lists or asks, each keeping its own id so deleting still addresses it and the reference leaves with the file",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDeleteNote"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `gate-fixture` in the throwaway scope",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "gate-fixture",
+              "scope": "agent:spec-gate",
+              "label": "gate-fixture",
+              "body": "The fixture concept the gate files observations under for this walk, long enough to embed."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "first observation lands under the concept",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "first observation on the fixture subject",
+              "concept": "gate-fixture"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.id",
+            "expected_type": "string",
+            "validations": [],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "gate-fixture"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "second observation lands under the same concept",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "second observation on the fixture subject",
+              "concept": "gate-fixture"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.id",
+            "expected_type": "string",
+            "validations": [],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a third, titled deterministically so the delete below can address it by its own id",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "an observation written to be deleted",
+              "title": "obs to delete",
+              "concept": "gate-fixture"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.id",
+            "expected_type": "string",
+            "validations": [],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) the registry holds all three under the concept",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateConceptRead"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "gate-fixture"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concept.observations",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "LISTING groups the observations under their concept's own heading",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorList"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "under agent:spec-gate:gate-fixture"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "ASKING says each observation's home on the hit",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorContext"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "observation on the fixture subject",
+              "kind": "notes",
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "under agent:spec-gate:gate-fixture"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "deleting one observation by its own id removes it from the concept's observations[] — the reference leaves with the file",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDeleteNote"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "obs-to-delete",
+              "concept": "gate-fixture"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.observations",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-mentions-read-as-edges` — a body naming another concept in passing (punctuation attached, nothing extra passed) reads afterwards as a mentions edge from the saved-under concept",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateConceptRead"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `gate-fixture` in the throwaway scope",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "gate-fixture",
+              "scope": "agent:spec-gate",
+              "label": "gate-fixture",
+              "body": "The fixture concept the gate files observations under for this walk, long enough to embed."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `neighbour-thing` in the throwaway scope",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "neighbour-thing",
+              "scope": "agent:spec-gate",
+              "label": "neighbour-thing",
+              "body": "A second fixture concept, a distinct subject the save's body will name in passing."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the save names the neighbour at a sentence's end — boundary-matched, not space-delimited",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "in passing, this names neighbour-thing.",
+              "concept": "gate-fixture"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.id",
+            "expected_type": "string",
+            "validations": [],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(measuring read) the mention reads as an edge from the saved-under concept — verb mentions, addressed to the neighbour",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateConceptRead"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "gate-fixture"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concept.relations",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.relations[0].verb",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "mentions"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.relations[0].to",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:agent:spec-gate:neighbour-thing"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-the-behavioural-line` — a save under a behavioural concept (itself, or one is-a hop) carries ONE line naming the review standards with their dialable pointer; the plain-save silence is pinned by smoke:context-gate",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateRemember"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `behavioural` in the throwaway scope",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "behavioural",
+              "scope": "agent:spec-gate",
+              "label": "behavioural",
+              "body": "The behavioural class fixture — material about how to work."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `gate-habit` in the throwaway scope",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "gate-habit",
+              "scope": "agent:spec-gate",
+              "label": "gate-habit",
+              "body": "A habit-shaped fixture one is-a hop from the behavioural class.",
+              "relations": [
+                {
+                  "verb": "is-a",
+                  "to": "concept:behavioural"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a save under the is-a child carries the line with its pointer",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "how one should act in the fixture world",
+              "concept": "gate-habit"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.behavioural",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "corpus:"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "a save under the behavioural class ITSELF carries the same single line",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "an observation on the class itself",
+              "concept": "behavioural"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.behavioural",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "corpus:"
+              },
+              {
+                "name": "isLike",
+                "value": "reviewed"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]
