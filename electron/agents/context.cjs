@@ -1442,15 +1442,47 @@ function toolsFor(identity = {}) {
                   indent(c.body || "") + (c.why ? `\n  Why: ${c.why}` : "") +
                   (rel ? `\n${rel}` : "") + (leads ? `\n  onward: ${leads}` : "");
               });
-              parts.push(`LAYER: CONCEPT — the set knows what this IS:\n\n` + cLines.join("\n\n"));
+              // RFC-094 — A QUESTION LANDING BETWEEN TWO CONCEPTS IS TOLD SO, rather than the asker
+              // getting both back and being left to notice. The gap is the finding, not the score:
+              // two concepts a hundredth apart have not divided a subject between them, they have
+              // failed to. Read off the ranking already in hand, so it costs nothing.
+              let boundary = "";
+              if (conceptHits.length >= 2) {
+                const geometry = require("./geometry.cjs");
+                const delta = (conceptHits[0].score || 0) - (conceptHits[1].score || 0);
+                // AND ONLY WHERE THE TOP CONCEPT ACTUALLY ANSWERED. Two concepts failing equally is
+                // not a boundary — it is the coverage finding below, and reporting it as a boundary
+                // sends the reader to redraw a line that was never the problem.
+                if (delta < geometry.BOUNDARY_GAP && (conceptHits[0].score || 0) >= geometry.ANSWERING_AT)
+                  boundary =
+                    `\n\n⟂ CONVERGING BOUNDARY — this question landed BETWEEN ` +
+                    `[concept:${conceptHits[0].scope}:${conceptHits[0].id}] and [concept:${conceptHits[1].scope}:${conceptHits[1].id}], ` +
+                    `${(conceptHits[0].score || 0).toFixed(3)} against ${(conceptHits[1].score || 0).toFixed(3)} — a gap of ${delta.toFixed(3)}, ` +
+                    `under the ${geometry.BOUNDARY_GAP} line. The boundary between those two is badly drawn; both answering is the symptom.`;
+              }
+              parts.push(`LAYER: CONCEPT — the set knows what this IS:\n\n` + cLines.join("\n\n") + boundary);
             }
             if (hits.length)
               parts.push(`LAYER: NOTES — ${hits.length === 1 ? "one note matches" : hits.length + " notes match"} — learned, and editable with remember(id=) / forget():\n\n` + lines.join("\n\n"));
             if (sections.length) {
               // RFC-092 — the chunk layer names itself, and when nothing in the concept set covered
               // the subject while prose did, that is a COVERAGE FINDING, fired for free.
-              const coverage = !conceptHits.length ? " (no concept covers this — a coverage finding; prose exists that the model does not claim)" : "";
-              parts.push(`LAYER: CHUNKS — ${sections.length} documentation section(s)${coverage} — derived from files; to change one, fix the file and re-index:\n\n` + docLines.join("\n\n"));
+              // RFC-094 — THE COVERAGE FINDING IS PER SECTION, not only for the case where nothing
+              // in the concept set matched at all. The coarse form fired when `conceptHits` was
+              // empty, so a question answered by one concept and five sections nobody claims drew
+              // no finding — and that is the commoner shape of the same miss. `coverageOf` reads
+              // the stamp the cutter put on each chunk (RFC-093); no stamp is the finding.
+              const cover = require("./geometry.cjs").coverageOf(sections, { question });
+              const coverage = !conceptHits.length
+                ? " (no concept covers this — a coverage finding; prose exists that the model does not claim)"
+                : cover.count
+                ? ` (${cover.count} of ${cover.answered} claimed by no concept — a coverage finding)`
+                : "";
+              const uncovered = cover.count && conceptHits.length
+                ? "\n\n  ○ no concept claims: " +
+                  cover.findings.map((fnd) => `${fnd.corpus}:${fnd.source}${fnd.heading ? `#${fnd.heading}` : ""}`).join(" · ")
+                : "";
+              parts.push(`LAYER: CHUNKS — ${sections.length} documentation section(s)${coverage} — derived from files; to change one, fix the file and re-index:\n\n` + docLines.join("\n\n") + uncovered);
             }
             // RFC-078 §2.6 — HOW TO READ WHAT JUST ANSWERED. One line per contributing corpus, at
             // the bottom of the results — instructions where the hits are, not metadata in a
@@ -1583,9 +1615,10 @@ function toolsFor(identity = {}) {
           question: z.string().optional().describe("ask the concept bodies a question, in plain language"),
           ladder: z.boolean().optional().describe("on a project-scoped question, also compare against `system` concepts in the SAME ranking"),
           converging: z.boolean().optional().describe("which concepts have drifted close together — the pairs, with their scores, so a concept written twice is found by asking"),
+          findings: z.boolean().optional().describe("THE INSTRUMENT — what the concept SET looks like, as named findings rather than pairs to interpret: duplicate suspects, pairs an author declared distinct on purpose, names that collide while the definitions do not, and cross-scope convergences carrying all three ways to read them. It decides nothing; the deciding is yours"),
           limit: z.number().optional().describe("how many concepts a question returns (default 5)"),
         },
-        async ({ id, scope, ref, question, ladder = false, converging = false, limit = 5 }) => {
+        async ({ id, scope, ref, question, ladder = false, converging = false, findings = false, limit = 5 }) => {
           try {
             const addr = (c) => conceptStore.addressOf({ id: c.id, scope: c.scope });
             // EVERY REACH GOES IN THE RECORD, and `by` comes off the session's identity — never from
@@ -1671,8 +1704,43 @@ function toolsFor(identity = {}) {
               };
             }
 
-            // `converging` — the READING. Scope-tagged structured findings with their cross-scope
-            // interpretations are O-geometry-instrument's; this hands over the pairs and the scores.
+            // `findings` — THE INSTRUMENT (RFC-094). The classification over the pairs below: which
+            // closeness an author declared intentional, which nobody has, which names collide while
+            // the definitions do not, and what a cross-scope pair might mean. It is the agent-facing
+            // door the plan needed and did not name — without one, pointing `context-maintenance` at
+            // an instrument points it at something nobody can call (`d-the-verb-carries-the-reading`).
+            if (findings) {
+              const geometry = require("./geometry.cjs");
+              const read = scope ? geometry.findings({ scope }) : geometry.findings({ scopes: scopes.allowed });
+              if (!read.ok) return { content: [{ type: "text", text: read.why }], isError: true };
+              const head = `${read.compared} concept bodies compared${scope ? ` in ${scope}` : ` across ${scopes.allowed.join(", ")}`}, duplicates at ${read.thresholds.duplicateAt}`;
+              if (!read.count)
+                return { content: [{ type: "text", text: `${head} — nothing to report. No pair has drifted together, no two names collide, and nothing crosses a scope. Empty here means CHECKED, not skipped.` }] };
+              const KIND = {
+                "duplicate-suspect": "DUPLICATE SUSPECT — close bodies, and nobody has said the closeness is intended",
+                "declared-distinct": "declared distinct — an author wrote the edge saying what the difference IS",
+                "name-collision": "NAMES COLLIDE — the definitions genuinely differ, so the convergence reading cannot see this",
+                "cross-scope-convergence": "ACROSS SCOPES — three ways to read it, and this does not decide which",
+              };
+              const body = read.findings
+                .map((fnd) => {
+                  const ends = fnd.concepts.map((c) => conceptStore.addressOf(c)).join(" ≈ ");
+                  const detail = [
+                    fnd.score ? `${fnd.score.toFixed(3)}` : null,
+                    fnd.head ? `shared name "${fnd.head}"` : null,
+                    fnd.declared ? `${fnd.declared.verb} — ${fnd.declared.relationship || "no sentence on the edge"}` : null,
+                  ].filter(Boolean).join("  ·  ");
+                  const readings = fnd.readings ? "\n" + fnd.readings.map((r) => `      ${r.reading}: ${r.says}`).join("\n") : "";
+                  return `• ${KIND[fnd.kind] || fnd.kind}\n    ${ends}${detail ? `\n    ${detail}` : ""}${readings}`;
+                })
+                .join("\n\n");
+              const tally = Object.entries(read.counts).map(([k, v]) => `${v} ${k}`).join(", ");
+              return {
+                content: [{ type: "text", text: `${head} — ${read.count} finding(s): ${tally}\n\n${body}\n\nNothing here is an instruction. A duplicate suspect is a pair worth reading, and the remedy for one that is correctly two concepts is to write the edge saying what the distinction is — which is work the ontology wanted anyway.` }],
+              };
+            }
+
+            // `converging` — the pairs and the scores underneath that classification.
             if (converging) {
               const read = scope ? conceptStore.converging({ scope }) : conceptStore.converging({ scopes: scopes.allowed });
               if (!read.ok) return { content: [{ type: "text", text: read.why }], isError: true };
@@ -1697,7 +1765,7 @@ function toolsFor(identity = {}) {
             }
 
             return {
-              content: [{ type: "text", text: "Send one of: `id` (does this exist?), `scope` (what does this scope hold?), `ref` (the concept at an address and its edges), `question` (search the bodies), or `converging: true` (which concepts have drifted together)." }],
+              content: [{ type: "text", text: "Send one of: `id` (does this exist?), `scope` (what does this scope hold?), `ref` (the concept at an address and its edges), `question` (search the bodies), `findings: true` (what the SET looks like — duplicates, collisions, cross-scope pairs, named), or `converging: true` (the raw pairs and scores underneath that)." }],
               isError: true,
             };
           } catch (e) {

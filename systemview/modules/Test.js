@@ -517,6 +517,42 @@ export default {
     };
   },
 
+  // THE ASKER'S SIDE (RFC-094 slice 3). Both of this slice's claims are written from the asker's
+  // point of view — what an agent is TOLD, not what the instrument can emit — so they are pressed
+  // through the real read path and not through the instrument's own doors. It is `gateDoorContext`'s
+  // call with a namespace of its own, for the reason gateSeedLoad has one: entries here must not ride
+  // a spec file whose claims belong to RFC-092.
+  async geometryAsked(args = {}) {
+    return gateSay("context", args);
+  },
+
+  // (measuring read) THE WIRING, read off disk. Does the maintenance pass name the instrument, and
+  // in how many places? It reads the skill and reports the lines that matched a NAMED phrase; it does
+  // not judge whether the pointer is good. A red is ambiguous between nothing: either the phrase is
+  // absent or the file is.
+  async geometrySkillPointer({ phrase = "findings: true" } = {}) {
+    const file = path.join(process.env.HOME || "", ".claude", "skills", "context-maintenance", "SKILL.md");
+    if (!existsSync(file)) return { file, present: false, matches: 0, lines: [] };
+    const text = require("fs").readFileSync(file, "utf8");
+    const lines = text.split("\n").map((l, i) => [i + 1, l]).filter(([, l]) => l.includes(phrase));
+    return { file, present: true, phrase, matches: lines.length, lines: lines.map(([n, l]) => `${n}: ${l.trim().slice(0, 140)}`) };
+  },
+
+  // (measuring read) And that the pointer resolves to something an agent can actually call — the
+  // `concepts` verb's own answer, through the real tool surface the agent meets.
+  async geometryVerb(args = {}) {
+    return gateSay("concepts", args);
+  },
+
+  // (measuring read) The two slice-3 readings called directly, for the halves a text answer cannot
+  // show: the gap in figures, and the claimed-versus-unclaimed counts over hits handed in.
+  async geometryBoundary({ question, scope, scopes, gap, floor } = {}) {
+    return geometry.boundaryFor({ question, scope, scopes, ...(gap === undefined ? {} : { gap }), ...(floor === undefined ? {} : { floor }) });
+  },
+  async geometryCoverage({ sections = [], question = null } = {}) {
+    return geometry.coverageOf(sections, { question });
+  },
+
   // (measuring read) Scan the WHOLE serialized answer for any key that would make a finding into an
   // instruction, and report which of a NAMED list were present. It searches for a fixed list stated
   // here and hands back what it found; the spec asserts the found list is empty. A red here is

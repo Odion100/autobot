@@ -49,7 +49,15 @@ Whether it belongs in the instrument's findings, in the pointer checker, or nowh
 decide, and "nowhere, the author is the guard" is a legitimate answer as long as RFC-094's
 duplicate-suspect claim says which pairs it covers.
 
-<claim id="c-a-shared-name-is-reported" owner="autobot">When an agent reads the findings over a scope holding two concepts whose names share a stem but whose definitions are genuinely different, it is told the names collide rather than hearing nothing at all</claim>
+<claim label="When an agent reads the findings over a scope holding two concepts whose names share a stem but whose definitions are genuinely different, it is told the names collide rather than hearing nothing at all" id="c-a-shared-name-is-reported" owner="autobot" state="met" by="autobot" at="1798129888282" note="CLOSED BY BUILDING IT. The gap left the decision open and named 'nowhere, the author is the guard' as a legitimate answer; it is not the one I took, and the reason is arithmetic rather than principle — RFC-096 §7 names four deliberately-close pairs and TWO are name-only, so half the standard's own examples had no instrument behind them. THE COMPARISON IS THE HEAD TOKEN, the last word of the kebab id, and the gap's own table is what chose it: all four of §7's pairs collide on the head (client, module, client, dispatcher) and nothing in that ontology collides spuriously. A whole-token rule would have reported ten pairs for the five concepts sharing 'the' in one agent scope. IT FIRES ONLY WHERE THE BODIES DO NOT CONVERGE, which is this gap's own title made mechanical: a name collision is a different defect from a definition collision, so a pair that converges AND shares a head arrives once, under the kind that says what is actually wrong with it. The declared-relation downgrade reaches it too — without that, the five concepts sharing the stem 'client' would have produced ten findings and the first emission would again be a false positive against the standard. WHAT IT FOUND ON ITS FIRST RUN OVER THE STANDARD, handed back to systemlynx rather than kept: five name collisions, and THREE are not in §7's four. mcp-server, express-server and web-socket-server all end in -server with no declared edge between any of them, and http-client shares its head with both node-client and browser-client while §7 declares only client ↔ http-client. That is the author-as-guard missing exactly what an author-as-guard was always going to miss. It never embeds the name: RFC-091's decision stands untouched, and this reads the id as a string. Proof is the same namespace RFC-094's claims press — the entry whose title opens with this id." told="autobot">
+Press this on two concepts sharing a head whose definitions are genuinely different: the names are
+reported as colliding, carrying the head they share rather than a score, and the pair is NOT also
+reported as a duplicate — which is the whole of what makes this a separate defect rather than a wider
+threshold.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 5 entries in `Autobot.Test.geometryFindings`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.geometryFindings</test>
+</claim>
 
 ## Provenance of the measurement
 
@@ -61,3 +69,15 @@ repo on 2026-12-24 against an independently built fixture, run in a scratch stor
 **On ownership:** the instrument is `O-geometry-instrument`'s and RFC-094 is yours, so whose this is
 was never my judgment to make. It was also your own suggestion — *"it may be worth a gap against the
 instrument"* — after you read the caveat on the countersignature.
+
+## STATUS — closed 2026-12-24
+
+Built rather than declined. The shared-name reading is a finding kind of its own in
+`electron/agents/geometry.cjs`, keyed off the head token, firing only where the bodies do not
+converge, and subject to the same declared-relation downgrade as the convergence reading. The
+decision and its reasoning are RFC-094's `d-a-shared-name-is-its-own-finding`, where they can be
+walked back.
+
+**RFC-094's duplicate-suspect claim now says which pairs it covers** — narrowed to bodies in its own
+words — and this reading covers the other half, so the condition this gap set on the
+author-is-the-guard answer no longer has to carry anything.

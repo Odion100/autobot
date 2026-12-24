@@ -36,9 +36,22 @@ const concepts = require("./concepts.cjs");
 // `client` / `http-client` sets nothing and checks everything: at 0.7013 a shared stem over two
 // unrelated jobs does not converge, which is the space reading bodies and never names.
 //
-// BOUNDARY_GAP is slice 3's and is declared here with the other one so both live in one place.
+// BOUNDARY_GAP is the largest gap between the top two concepts that still reads as a question
+// landing BETWEEN them. Measured against the reference ontology with nine real questions, four aimed
+// at a single concept and five at a seam: at 0.05 it flags four of the five seams and one of the
+// four sharp ones — and that one is arguable rather than wrong, since `namespace-addressing`
+// outranked `parse-methods` on a question naming parseMethods, which is a boundary problem.
+//
+// ANSWERING_AT IS THE FLOOR UNDER THE WHOLE BOUNDARY READING, and it was found by measuring rather
+// than designed in. Without it the reading fires on any question NEITHER concept answers: measured
+// live, "how does the harness decide which terminal a command runs in" reported a badly-drawn
+// boundary between `lane` and `correction` at 0.532 against 0.517, when the truth about that
+// question is that nothing covers it — which is the coverage reading's job and not this one's. Two
+// concepts failing equally is not a boundary. The bar is the note store's own ECHO_FLOOR, borrowed
+// for the reason `converging` borrows its threshold: it is the same judgement about the same model.
 const DUPLICATE_AT = 0.88;
 const BOUNDARY_GAP = 0.05;
+const ANSWERING_AT = 0.62;
 
 // The three ways to read a cross-scope convergence. Attached to the finding; never ranked, never
 // reduced to one. A `suggested` field is deliberately absent — a merge instruction is what turns an
@@ -120,6 +133,69 @@ const pair = (a, b) => [
   { id: a.id, scope: a.scope, label: a.label || a.id },
   { id: b.id, scope: b.scope, label: b.label || b.id },
 ];
+
+// ── the two readings that need a question (slice 3) ────────────────────────────────────────────
+//
+// The three kinds above read the SET and need nothing from an asker. These two read a QUERY, which
+// is why the plan puts them after the read path answers concept-first: there is no query stream to
+// read until somebody is asking.
+
+/**
+ * A question landing BETWEEN two concepts — a boundary badly drawn.
+ *
+ * The gap, not the score, is the finding: two concepts at 0.91 and 0.90 have not answered a question
+ * between them, they have failed to divide a subject. A single concept well clear of the next is a
+ * boundary that works, however middling its absolute score.
+ */
+async function boundaryFor({ question, scope, scopes, ladder = false, gap = BOUNDARY_GAP, floor = ANSWERING_AT, store = concepts } = {}) {
+  const asked = await store.ask({ question, scope, scopes, ladder, k: 5 });
+  if (!asked.ok) return asked;
+  const top = asked.results || [];
+  const out = [];
+  if (top.length >= 2 && (top[0].score || 0) >= floor) {
+    const [a, b] = top;
+    const delta = a.score - b.score;
+    if (delta < gap)
+      out.push({
+        kind: "converging-boundary",
+        ...findingScope(a, b),
+        concepts: pair(a, b),
+        question,
+        scores: [a.score, b.score],
+        delta,
+        gap,
+      });
+  }
+  return { ok: true, question, gap, floor, ranked: top.length, topScore: top.length ? top[0].score : null, count: out.length, findings: out };
+}
+
+/**
+ * Prose that answered while no concept claims its span.
+ *
+ * PURE CLASSIFICATION OVER HITS THE CALLER ALREADY HOLDS — it takes search results rather than
+ * searching, which is what makes this reading free in the sense the design means: the miss is already
+ * known at the moment the chunk answers, and the only thing missing was somebody saying so. Taking a
+ * corpus search of its own would also have given the instrument a second way to reach the vector
+ * store, which is a write path's worth of surface for a reading that needs none.
+ *
+ * The cutter stamps `concept` on a chunk whose region a span claimed (RFC-093). No stamp is the
+ * finding; a chunk from a document nobody points at is exactly the case.
+ */
+function coverageOf(sections, { question = null } = {}) {
+  const hits = Array.isArray(sections) ? sections.filter(Boolean) : [];
+  const unclaimed = hits.filter((h) => !h.concept);
+  const out = unclaimed.map((h) => ({
+    kind: "coverage-miss",
+    scope: null,
+    scopes: [],
+    question,
+    corpus: h.corpus || null,
+    source: h.source || null,
+    heading: Array.isArray(h.headingPath) && h.headingPath.length ? String(h.headingPath[h.headingPath.length - 1]) : null,
+    score: typeof h.score === "number" ? h.score : null,
+  }));
+  return { ok: true, question, answered: hits.length, claimed: hits.length - unclaimed.length, count: out.length, findings: out };
+}
 
 /**
  * Read a scope (or several) and report what the set looks like.
@@ -206,8 +282,11 @@ function findings({ scope, scopes, min = DUPLICATE_AT, store = concepts } = {}) 
 
 module.exports = {
   findings,
+  boundaryFor,
+  coverageOf,
   DUPLICATE_AT,
   BOUNDARY_GAP,
+  ANSWERING_AT,
   READING_TABLE,
   headOf,
   declaredBetween,

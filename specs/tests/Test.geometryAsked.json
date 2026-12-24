@@ -1,0 +1,722 @@
+[
+  {
+    "title": "`c-a-soft-boundary-is-named` — RFC-094 — A QUESTION LANDING BETWEEN TWO CONCEPTS IS TOLD THE BOUNDARY IS BADLY DRAWN: the asker gets a named converging-boundary notice carrying both addresses and the gap, rather than simply getting both concepts back to compare",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "geometryAsked"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `cooldown-window`",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "cooldown-window",
+              "scope": "agent:spec-gate",
+              "label": "cooldown window",
+              "body": "A caller waits a growing interval between attempts against a failing door, so a service recovering under load is not knocked over again by the retry storm."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `backoff-interval` — the other half of one badly divided subject",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "backoff-interval",
+              "scope": "agent:spec-gate",
+              "label": "backoff interval",
+              "body": "A caller pauses for a lengthening period between tries against a door that is failing, so a service coming back under load is not knocked down again by the retries themselves."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "ask the read path a question that falls between the two — the answer names the boundary, both concepts, and the gap it measured",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryAsked"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "how long should a caller wait before trying a failing service again",
+              "limit": 3
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "CONVERGING BOUNDARY"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "concept:agent:spec-gate:cooldown-window"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "concept:agent:spec-gate:backoff-interval"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "badly drawn"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the gap in figures, from the reading itself — under the declared line, with the top concept above the answering floor that keeps two equal failures from reading as a boundary",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryBoundary"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "how long should a caller wait before trying a failing service again",
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.gap",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0.05
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.floor",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0.62
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.findings[0].kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "converging-boundary"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.findings[0].concepts",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      },
+      {
+        "title": "THE OTHER SIDE OF THE FLOOR: a question neither concept answers reports no boundary at all — two concepts failing equally is the coverage reading's business, not this one's",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryBoundary"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "what colour is the divider in the gutter between two tab rails",
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.findings",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-prose-no-concept-claims-is-reported` — RFC-094 — PROSE THAT ANSWERS WHILE NO CONCEPT CLAIMS IT IS REPORTED AS A COVERAGE FINDING: the asker is told which sections nothing covers, by corpus, document and heading, instead of only receiving the prose",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "geometryAsked"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the fixture corpus and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) write three documents — one a concept will point into, one nobody points at, and the ontology that does the pointing",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "waiting.md": "# The waiting rules\n\n## How long a caller waits\n\nA caller that meets a failing door waits before it tries again, and the wait grows each time so that a service coming back under load is not knocked over by the retries themselves. The budget is finite: after a fixed count the caller stops asking altogether.\n",
+                "divider.md": "# The divider\n\n## Where the divider sits\n\nThe divider sits in the gutter between the two tab areas, six pixels wide, and the two tab rails are reserved in the geometry above each area. Dragging it moves the split and both areas keep their page while the pointer is down.\n",
+                "ontology.md": "# Fixture ontology\n\n<ontology scope=\"agent:spec-gate\" label=\"Fixture\">\n\n<concept id=\"waiting-rule\" label=\"the waiting rule\" docs=\"corpus:spec-corpus:waiting.md#How long a caller waits\">\nA caller that meets a failing door waits a growing interval before trying again, and stops asking altogether after a fixed count of attempts.\n\n**Why:** so a service recovering under load is not knocked over again by the clients that were waiting for it.\n</concept>\n\n</ontology>\n"
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over those files",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) index it — the pass registers the stanza's concept and cuts waiting.md against its span, while divider.md is cut as it always was",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "ask something the UNCLAIMED document answers — the prose comes back AND the answer says nothing covers that subject, naming where the unclaimed section is",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryAsked"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "where does the divider sit between the two tab areas",
+              "corpus": "spec-corpus",
+              "limit": 4
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "coverage finding"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "divider\\.md"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the counts behind it, over hits handed in: three sections answered, one of them claimed, two reported by corpus, document and heading",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryCoverage"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "where does the divider sit",
+              "sections": [
+                {
+                  "corpus": "spec-corpus",
+                  "source": "waiting.md",
+                  "headingPath": [
+                    "The waiting rules",
+                    "How long a caller waits"
+                  ],
+                  "score": 0.71,
+                  "concept": "concept:agent:spec-gate:waiting-rule"
+                },
+                {
+                  "corpus": "spec-corpus",
+                  "source": "divider.md",
+                  "headingPath": [
+                    "The divider",
+                    "Where the divider sits"
+                  ],
+                  "score": 0.69
+                },
+                {
+                  "corpus": "spec-corpus",
+                  "source": "divider.md",
+                  "headingPath": [
+                    "The divider"
+                  ],
+                  "score": 0.58
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.answered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.claimed",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.findings",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.findings[0].kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "coverage-miss"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.findings[0].source",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "divider.md"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      },
+      {
+        "title": "and the opposite case reads as CHECKED rather than as skipped: every section claimed, zero misses, beside the count it walked",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryCoverage"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "how long does a caller wait",
+              "sections": [
+                {
+                  "corpus": "spec-corpus",
+                  "source": "waiting.md",
+                  "headingPath": [
+                    "The waiting rules",
+                    "How long a caller waits"
+                  ],
+                  "score": 0.74,
+                  "concept": "concept:agent:spec-gate:waiting-rule"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.answered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.claimed",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  }
+]

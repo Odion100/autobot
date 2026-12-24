@@ -269,6 +269,59 @@ async function main() {
   assert.strictEqual(crypto.createHash("md5").update(fs.readFileSync(concepts.FILE())).digest("hex"), digest, "the registry changed while the instrument ran");
   ok("and the registry is byte-identical after three more full runs, including one over every scope");
 
+  // ── c-a-soft-boundary-is-named (slice 3) ────────────────────────────────────────────────────
+  //
+  // The two held-apart twins answer one question almost equally, which is what a badly drawn boundary
+  // IS: not two bad answers, two answers that failed to divide a subject between them.
+  const soft = await geometry.boundaryFor({ question: "how long should a caller wait before trying a failing service again", scope: "agent:geometrytest" });
+  assert.ok(soft.ok, JSON.stringify(soft).slice(0, 200));
+  console.log(`       the boundary read: top ${soft.topScore && soft.topScore.toFixed(3)}, ${soft.count} finding(s), gap line ${soft.gap}, floor ${soft.floor}`);
+  assert.strictEqual(soft.count, 1, `expected the twins to land between each other — ${JSON.stringify(soft.findings)}`);
+  const b = soft.findings[0];
+  assert.strictEqual(b.kind, "converging-boundary");
+  assert.ok(b.delta < geometry.BOUNDARY_GAP, `delta ${b.delta} is not under ${geometry.BOUNDARY_GAP}`);
+  assert.strictEqual(b.scopes.length, 1);
+  assert.strictEqual(b.concepts.length, 2);
+  assert.strictEqual(b.question, "how long should a caller wait before trying a failing service again");
+  ok(`a question landing between two concepts ${b.delta.toFixed(4)} apart is named as a badly drawn boundary, not handed back as two hits`);
+
+  // AND THE FLOOR UNDER IT, which measuring put there: a question NEITHER concept answers must not
+  // report a boundary. Two concepts failing equally is the coverage finding's business.
+  const nothing = await geometry.boundaryFor({ question: "what colour is the divider in the gutter between two tab rails", scope: "agent:geometrytest" });
+  assert.ok(nothing.ok);
+  console.log(`       off-subject question: top ${nothing.topScore === null ? "none" : nothing.topScore.toFixed(3)}, ${nothing.count} finding(s)`);
+  assert.strictEqual(nothing.count, 0, "a question nothing answers reported a boundary — the answering floor is not holding");
+  ok("a question neither concept answers reports NO boundary — two concepts failing equally is not a boundary badly drawn");
+
+  // ── c-prose-no-concept-claims-is-reported (slice 3) ─────────────────────────────────────────
+  //
+  // A pure classification over hits the caller already holds, which is what makes it free: the miss
+  // is known the moment the chunk answers. The cutter stamps `concept` on a claimed region (RFC-093);
+  // no stamp is the finding.
+  const cover = geometry.coverageOf(
+    [
+      { corpus: "how-we-work", source: "work-in-flight.md", headingPath: ["Runs", "A source opens a run"], score: 0.72, concept: "concept:system:run" },
+      { corpus: "how-we-work", source: "deciding.md", headingPath: ["Deciding", "What a press means"], score: 0.68 },
+      { corpus: "autobot-docs", source: "automation.md", headingPath: ["The automation half", "Element resolution"], score: 0.61 },
+    ],
+    { question: "how does a press settle an argument" },
+  );
+  assert.strictEqual(cover.answered, 3);
+  assert.strictEqual(cover.claimed, 1);
+  assert.strictEqual(cover.count, 2, `expected the two unstamped chunks — ${JSON.stringify(cover.findings)}`);
+  assert.ok(cover.findings.every((fnd) => fnd.kind === "coverage-miss"), "every one is named as a coverage miss");
+  assert.ok(cover.findings.every((fnd) => fnd.corpus && fnd.source && fnd.heading), `each names where the unclaimed prose is: ${JSON.stringify(cover.findings)}`);
+  assert.ok(!cover.findings.some((fnd) => /work-in-flight/.test(String(fnd.source))), "the CLAIMED chunk must not be reported");
+  ok("prose that answered while no concept claims its span is reported by corpus, document and heading — and the claimed section beside it is not");
+
+  // Nothing unclaimed is reported as nothing, rather than as an empty list nobody can tell from a
+  // reading that never ran: the answered and claimed counts are both on the answer.
+  const allClaimed = geometry.coverageOf([{ corpus: "c", source: "a.md", headingPath: ["A"], concept: "concept:system:run" }]);
+  assert.strictEqual(allClaimed.count, 0);
+  assert.strictEqual(allClaimed.answered, 1);
+  assert.strictEqual(allClaimed.claimed, 1);
+  ok("and a question whose prose is all claimed reports zero misses beside the count it walked, so empty reads as CHECKED");
+
   // ── the refusals come from the store, unchanged ─────────────────────────────────────────────
   const bad = geometry.findings({ scope: "Project:Systemlynx" });
   assert.strictEqual(bad.ok, false);

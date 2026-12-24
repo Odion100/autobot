@@ -74,9 +74,37 @@ say where it lives cannot be read at all.
 `DUPLICATE_AT` and `BOUNDARY_GAP` are declared constants, set from the set's real shape in slice 2 and
 not guessed at here.
 
-<claim id="c-findings-are-named-not-ranked" kind="contractual" owner="autobot">When an agent asks the instrument about a scope, it gets back named findings — each saying which kind it is, which concepts it concerns and which scope it came from — rather than a list of hits with scores to interpret</claim>
-<claim id="c-a-soft-boundary-is-named" kind="contractual" owner="autobot">When an agent's question lands between two concepts with closing scores, it is told the boundary there is badly drawn rather than simply getting both back</claim>
-<claim id="c-prose-no-concept-claims-is-reported" kind="contractual" owner="autobot">When an agent gets prose back for a question no concept claims, it is told that nothing covers that subject rather than only receiving the prose</claim>
+<claim label="When an agent asks the instrument about a scope, it gets back named findings — each saying which kind it is, which concepts it concerns and which scope it came from — rather than a list of hits with scores to interpret" id="c-findings-are-named-not-ranked" kind="contractual" owner="autobot" state="met" by="autobot" at="1798129852842" note="Met over the REAL reference ontology rather than a fixture: 26 of SystemLynx's concepts, registered from their own markup through the stanza reader, produce eleven findings and all eleven are named. The shape is asserted over ALL of them by one pattern rather than by sampling the first, which matters because a build that names the first and ranks the rest passes a spot check. The suite carries the universal quantifier directly — every finding's kind, both addressed ends with labels, and every scope validated as a real scope. WHAT THE RIGHT-HAND HALF COST: nothing, exactly as the fold predicted — given findings carrying kind, concepts and scope it is true by construction, and it earned its place by naming what a build does wrong rather than by needing its own assertion." told="autobot">
+Press this to read SystemLynx's real 26-concept ontology and get eleven findings back, each one
+opening with its kind and carrying its scope and both addressed ends. The shape is asserted over every
+line by a single pattern rather than on the first finding, which is the difference between proving this
+claim and proving that a build named one. The answer also reports what it compared and at what line, so
+a reader never has to guess which threshold produced the list.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 5 entries in `Autobot.Test.geometryFindings`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.geometryFindings</test>
+</claim>
+<claim label="When an agent's question lands between two concepts with closing scores, it is told the boundary there is badly drawn rather than simply getting both back" id="c-a-soft-boundary-is-named" kind="contractual" owner="autobot" state="met" by="autobot" at="1798129852842" note="PRESSED THROUGH THE READ PATH, not the instrument's own door, because the claim is written from the asker's side — what an agent is TOLD. Asking the real context() a question falling between two concepts returns a ⟂ CONVERGING BOUNDARY line naming both addresses, both scores and the gap. AND A FLOOR THE DESIGN DID NOT HAVE, found by measuring: as written, the reading fires for any question NEITHER concept answers — live, 'how does the harness decide which terminal a command runs in' reported a boundary between lane and correction at 0.532/0.517, which is a coverage miss wearing a boundary's clothes. ANSWERING_AT=0.62 now sits under the whole reading (d-a-boundary-needs-an-answering-floor). The gap itself was measured against nine real questions: at 0.05 it flags four of five seams and one of four sharp ones." told="autobot">
+Press this to ask the real read path a question that falls between two concepts and watch the answer
+NAME the boundary — both addresses, both scores, the gap it measured — instead of handing back two
+concepts and leaving the asker to notice. The third step is the half measuring put there: a question
+neither concept answers reports no boundary at all, because two concepts failing equally is the
+coverage finding and not this one. Without that step a build that fires on every off-subject question
+discharges this sentence.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 2 entries in `Autobot.Test.geometryAsked`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.geometryAsked</test>
+</claim>
+<claim label="When an agent gets prose back for a question no concept claims, it is told that nothing covers that subject rather than only receiving the prose" id="c-prose-no-concept-claims-is-reported" kind="contractual" owner="autobot" state="met" by="autobot" at="1798129852842" note="MET, AND THE BUILD WAS SMALLER THAN THE GAP IT CLOSED. A coarse form of this already existed in RFC-092's read path — a line fired when the concept layer was EMPTY while prose answered. It said nothing about the commoner shape of the same miss: a question answered by one concept beside five sections nobody claims drew no finding at all. The reading is now per section, off the stamp the cutter puts on a claimed region (RFC-093), and the answer names each unclaimed section by corpus, document and heading. Measured live on the first question tried: 'what is a claim in an RFC and how do I write one' answers from three sections and NONE of them is claimed by a concept, including claim-authoring/SKILL.md#Writing claims — which is the prose the system:claim concept should be pointing at." told="autobot">
+Press this to ask for something only an unclaimed document answers and find the prose arriving WITH a
+coverage finding that names where it came from — corpus, document and heading — rather than arriving
+alone. The second step reads the counts behind it: three sections answered, one claimed, two reported.
+The third is the opposite case, where everything is claimed and the answer says zero misses beside the
+number it walked, so empty reads as CHECKED rather than as a reading that never ran.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 2 entries in `Autobot.Test.geometryAsked`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.geometryAsked</test>
+</claim>
 
 **Do these claims add up to the intent?** The intent is that the state of the set is something a
 program can act on rather than something a person notices.
@@ -118,8 +146,25 @@ This also gives the author a way to answer the instrument that is not a suppress
 remedy for a false positive is to write the edge that says what the distinction IS, which is work the
 ontology wanted anyway.
 
-<claim id="c-a-declared-relation-reads-declared-distinct" kind="contractual" owner="autobot" reviewers="systemlynx">When two concepts whose bodies converge in one scope carry an explicit relation between them, an agent reading the findings sees them reported as declared distinct rather than as a duplicate to fix</claim>
-<claim id="c-an-undeclared-close-pair-is-a-duplicate-suspect" kind="contractual" owner="autobot" reviewers="systemlynx">When two concepts whose bodies converge in one scope carry no relation declared between them, an agent reading the findings is told they are a duplicate suspect</claim>
+<claim label="When two concepts whose bodies converge in one scope carry an explicit relation between them, an agent reading the findings sees them reported as declared distinct rather than as a duplicate to fix" id="c-a-declared-relation-reads-declared-distinct" kind="contractual" owner="autobot" reviewers="systemlynx" state="met" by="autobot" at="1798129852842" note="Met on a PLANTED declared pair rather than on the reference ontology's own, and the reason is the threshold measurement: at DUPLICATE_AT=0.88 the ontology's top pair (node-client/browser-client, 0.8374) no longer converges, so the downgrade has no fixture in the real set and is proven on two planted bodies at 0.898 held apart by an edge. That is the honest trade and d-the-ceiling-pair-is-not-the-ceiling states it. THE REAL PAIRS STILL DISCHARGE THE SENTENCE by the other path: all six declared pairs in the live ontology read declared-distinct, each carrying its author's own words — the mirror pair's 'parallel files, not a shared core — a fix in one is not a fix' is asserted verbatim in the suite. WHAT IS NOT PROVEN, and the design says so: that the edge's prose is any good. Prose quality is the one thing this instrument cannot check." told="autobot|systemlynx">
+Press this on two bodies as close as a real duplicate with an edge between them saying what the
+distinction IS: the pair converges above the same line and comes back declared-distinct, carrying the
+verb and the author's own sentence, and is NOT also reported as something to fix. It is kept apart from
+the claim below it because the failures are opposite — a red here is the downgrade not being applied,
+a red there is detection failing outright — and one would say nothing about the other.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 5 entries in `Autobot.Test.geometryFindings`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.geometryFindings</test>
+</claim>
+<claim label="When two concepts whose bodies converge in one scope carry no relation declared between them, an agent reading the findings is told they are a duplicate suspect" id="c-an-undeclared-close-pair-is-a-duplicate-suspect" kind="contractual" owner="autobot" reviewers="systemlynx" state="met" by="autobot" at="1798129852842" note="Met, and the threshold under it is MEASURED rather than chosen — which is most of what this claim is worth. All 325 pairs of the reference ontology were scored: the plan's nominated ceiling (server-module/client-module) is rank 83 at 0.6947, the real top is node-client/browser-client at 0.8374, and the real constraint is the highest UNDECLARED pair at 0.8215. DUPLICATE_AT=0.88 sits in the empty band between 0.84 and 0.94. AT THAT LINE THE REFERENCE ONTOLOGY YIELDS ZERO DUPLICATE SUSPECTS, which is the design's primary requirement — its problem section opens with the cost of an instrument whose first emission is a false positive against the standard. A planted twin at 0.943 is what the detection is shown on. Set 0.016 lower and six carefully authored pairs would be reported as duplicates." told="autobot|systemlynx">
+Press this on two bodies saying one thing with nothing declaring the closeness intended: the pair comes
+back as a duplicate suspect, named and scored, and no declared-distinct appears because nobody declared
+anything. The threshold it is asserted against is reported on the answer rather than assumed, which is
+what lets a reader check the line as well as the finding.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 5 entries in `Autobot.Test.geometryFindings`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.geometryFindings</test>
+</claim>
 
 **Do these claims add up to the intent?** These two are the section, and they are deliberately a
 PAIR rather than one claim about classification: a red on the first means the downgrade is not
@@ -200,7 +245,16 @@ separate in the space even where their names collide. A scope whose concepts kee
 other scopes' is a scope whose definitions are not earning their names, and that is a reading about
 the scope rather than about either concept.
 
-<claim id="c-a-cross-scope-pair-carries-readings-not-a-verdict" kind="contractual" owner="autobot">When an agent reads a cross-scope convergence, it gets the three ways of reading it and nothing telling it which — no finding ever instructs a merge</claim>
+<claim label="When an agent reads a cross-scope convergence, it gets the three ways of reading it and nothing telling it which — no finding ever instructs a merge" id="c-a-cross-scope-pair-carries-readings-not-a-verdict" kind="contractual" owner="autobot" state="met" by="autobot" at="1798129852842" note="Met, and the negative half is asserted as an absence rather than inferred from the positive one. The finding carries all three readings WITH what each one means, names both scopes and claims neither as THE scope — a cross-scope finding's `scope` is null on purpose, with the kind saying why. Then the whole serialized answer is scanned for eight keys that would turn a finding into an instruction (suggested, suggestion, recommended, shouldMerge, action, verdict, fix, resolution) and carries none of them. That second step is the one that matters: a build attaching the three readings AND a suggested action satisfies every positive reading of the section while being exactly the tool that gets ignored after its first wrong merge. The same property is carried through to the surface an agent meets — the verb's answer ends by saying nothing in it is an instruction." told="autobot">
+Press this on one subject written at two scopes. The finding arrives with all three ways of reading it
+— homonym, edge wanted, misfiled — each with a sentence saying what it means, and names both scopes
+while claiming neither as THE scope. The second step is the load-bearing one: the entire serialized
+answer is scanned for the eight keys that would make a finding into an instruction, and carries none.
+Asserting that as an absence is the only way to assert it at all.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 5 entries in `Autobot.Test.geometryFindings`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.geometryFindings</test>
+</claim>
 
 **Do these claims add up to the intent?** One claim, because one look answers the section: read a
 cross-scope finding and see whether a verdict is in it. The negative half is the load-bearing one —
@@ -218,7 +272,14 @@ constructs a store double whose every mutating method throws, runs the whole ins
 populated fixture, and asserts it completes and emits findings. A write path cannot hide from that,
 and no future edit can quietly add one without turning the suite red.
 
-<claim id="c-the-instrument-cannot-write" kind="contractual" owner="autobot" reviewers="systemview-test">While the instrument runs, it never changes the concept set</claim>
+<claim label="While the instrument runs, it never changes the concept set" id="c-the-instrument-cannot-write" kind="contractual" owner="autobot" reviewers="systemview-test" state="met" by="autobot" at="1798129852842" note="Met by the throwing double, exactly as the fold argues and not by the namespace. Ten mutating doors — save, write, replaceFrom, merge, indexOne, reindex, observe, mention, logDial, readForWrite — all replaced with functions that record the call and throw; the instrument runs the whole of its real work across the 26-concept ontology, completes, and emits eleven findings with none of the ten reached. The second half is why completing is not the whole of it: a build that completed while emitting nothing would satisfy the sentence and prove nothing. AND THE OTHER VALID PROOF THE FOLD NAMES IS ALSO RUN, in the suite: the registry file is byte-identical after three further full runs including one over every scope, which establishes the same invariant by a different construction — which is the point of the claim stating the invariant and not the mechanism." told="systemview-test|autobot">
+Press this to hand the instrument a store whose every mutating door throws and watch it finish anyway:
+ten writers offered, none reached, eleven findings emitted across a real 26-concept ontology. The last
+assertion is what stops completing from being cheap — an instrument that completed while reporting
+nothing would satisfy the sentence. A write path cannot hide from this, and no later edit can add one
+quietly without turning it red.
+<test>Autobot.Test.geometryNoWriteProbe</test>
+</claim>
 
 **Do these claims add up to the intent?** The intent is that finding is free and deciding stays owned,
 and the claim states the INVARIANT rather than the way it is shown. An earlier wording named the
@@ -240,7 +301,14 @@ reconcile candidates, `cross-scope-convergence` becomes the reading table it wal
 becomes the coverage question it currently has no way to ask. The pass keeps the deciding; it stops
 doing the measuring.
 
-<claim id="c-the-pass-points-at-the-instrument" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent opens the maintenance pass looking for duplicates, the pass points it at the instrument rather than at a similarity read of its own</claim>
+<claim label="When an agent opens the maintenance pass looking for duplicates, the pass points it at the instrument rather than at a similarity read of its own" id="c-the-pass-points-at-the-instrument" kind="contractual" owner="autobot" reviewers="systemview-test" state="met" by="autobot" at="1798129852842" note="Met as the WIRING claim it was rewritten to be, and with the half a grep alone would have left out. The pass names the door in §2c — 'Do not read notes for similarity. Ask.' — in the same section that used to leave the agent reading notes and judging similarity itself. THEN THE POINTER IS FOLLOWED: the spec calls the verb an agent actually meets and reads the answer, because a pass pointed at a spec facilitator is a pass pointed at something no session can call. That door did not exist in the plan and is settled in d-the-verb-carries-the-reading — the reading lands on the `concepts` verb as `findings: true`, beside the `converging: true` it classifies, where RFC-092's own comment had already reserved it. WHAT THIS STILL DOES NOT CLAIM, unchanged: that anybody follows the pointer." told="systemview-test|autobot">
+Press this to read the maintenance pass off disk and find the instrument named in the section that used
+to tell the agent to judge similarity itself — then to FOLLOW that pointer through the verb an agent
+actually meets and read what comes back: the finding named, what was compared and at what line, and a
+closing line saying nothing in it is an instruction. The follow is the half a grep cannot do, and
+without it this claim would be satisfied by a pointer at a door no session can dial.
+<test>Autobot.Test.geometrySkillPointer</test>
+</claim>
 
 **Do these claims add up to the intent?** The intent is that curation emerges from use rather than
 from a scheduled librarian's pass, and this is the claim that cashes it: the pass stops doing the
@@ -276,6 +344,52 @@ read door and a writing door in the same breath, so a namespace carrying no writ
 nothing about whether `geometry.cjs` writes. `c-the-instrument-cannot-write` is paid by the throwing
 store double and by nothing else. Same rule as the other two namespaces: it exists for the claims, not
 for the feature, and every decision stays in `geometry.cjs`.
+
+<decision label="The agent-facing door is a reading on the `concepts` verb — without one, pointing the pass at the instrument points it at nothing callable" id="d-the-verb-carries-the-reading">
+This section settles the door the CLAIMS are pressed through and says, correctly, that it is evidence
+for nothing. What the plan never names is the door an AGENT uses — and `c-the-pass-points-at-the-instrument`
+cannot be honestly met without one. A maintenance pass pointed at `Autobot.Test.geometryFindings` is a
+pass pointed at a spec facilitator: there is no session in which an agent can call it, so the pointer
+would read as wiring and be dead on arrival.
+
+So the reading lands on the `concepts` verb as `findings: true`, beside the `converging: true` it
+classifies. Not a new tool name: the verb is the navigating door and this is a way of navigating, so
+the surface grows by one boolean rather than by a twenty-second tool in every agent's list. RFC-092's
+own comment at that branch already reserved it in as many words — *"scope-tagged structured findings
+with their cross-scope interpretations are O-geometry-instrument's; this hands over the pairs and the
+scores"* — so this is the continuation that comment was written for, not a widening of it.
+
+**What it does NOT do is move any judgement into the verb.** The branch renders what `geometry.cjs`
+returned and names each kind in words an agent can act on; every threshold, every classification and
+every downgrade stays in the module. The last line of the answer says out loud that nothing in it is an
+instruction, which is `c-a-cross-scope-pair-carries-readings-not-a-verdict` reaching the surface the
+asker actually meets rather than stopping at the instrument's return value.
+</decision>
+
+<decision label="The boundary reading needs a floor under it, and two concepts failing equally is not a boundary" id="d-a-boundary-needs-an-answering-floor">
+Found by running it against the live store rather than by design. `converging-boundary` as this plan
+describes it is *"a query whose top two concepts sit within `BOUNDARY_GAP` of each other"* — and on
+that definition the reading fires for any question NEITHER concept answers, because two irrelevant
+concepts are as likely to rank a hundredth apart as two relevant ones.
+
+Measured: *"how does the harness decide which terminal a command runs in"* reported a badly drawn
+boundary between `system:lane` and `system:correction` at 0.532 against 0.517. The truth about that
+question is that nothing covers it, which is the coverage reading's finding and not this one's — and
+sending a reader to redraw a line that was never the problem is the precise failure the design's own
+problem section opens with.
+
+So `ANSWERING_AT = 0.62` sits under the whole reading: the top concept must have answered before a gap
+beneath it means anything. The number is the note store's own `ECHO_FLOOR`, borrowed for the reason
+`converging` borrows its threshold — it is the same judgement about the same model, and inventing a
+second one would be two numbers for one question.
+
+**And the gap itself was measured rather than kept on faith.** Nine real questions against the
+reference ontology, four aimed at one concept and five at a seam between two: at 0.05 the reading
+flags four of the five seams and one of the four sharp ones, and that one is arguable rather than
+wrong — `namespace-addressing` outranked `parse-methods` on a question that names parseMethods, which
+is a boundary problem however you score it. The one seam it does not flag, at 0.0768, is a question
+the ranking answered correctly; my label on the fixture was wrong, not the reading.
+</decision>
 
 ### Files
 
@@ -473,3 +587,47 @@ the geometry says; whether a reported pair should be merged is the deciding this
 and a claim about it would be claiming the opposite of §Cross-scope.
 </approval>
 
+
+## STATUS — built 2026-12-24
+
+All four slices landed. Eight claims met, 26 proofs green, 18 suite checks, and G-110 closed by
+building the reading it asked about rather than by declining it.
+
+**The space was measured rather than guessed, and that measurement overturned a premise of the
+approved design.** All 325 pairs of SystemLynx's 26-concept reference ontology were scored:
+`server-module` / `client-module`, which this plan twice calls the ceiling, is **rank 83 at 0.6947** —
+near-identical method surfaces are not near-identical bodies. The real top is
+`node-client` / `browser-client` at 0.8374, and the binding constraint is not a declared pair at all
+but the highest UNDECLARED one, `server-manager` / `express-server` at 0.8215. `DUPLICATE_AT = 0.88`
+sits in the empty band between 0.84 and 0.94, and **at it the reference ontology yields zero duplicate
+suspects** — which is the thing the problem section opens by saying a naive build gets wrong.
+
+**Five decisions, three of them corrections to the approved design.** `d-a-shared-name-is-its-own-finding`
+settles G-110 by building it. `d-the-geometry-door-is-test` corrects a Files table naming a
+`shellService.cjs` that does not exist, and drops the `concepts.cjs` change the table asked for —
+`converging()` already returns everything the classification needs, and putting the judgement in the
+store would put it inside the thing being read. `d-the-ceiling-pair-is-not-the-ceiling` is the
+measurement above. `d-the-verb-carries-the-reading` supplies the agent-facing door the plan never
+named — without one, pointing `context-maintenance` at the instrument points it at a spec facilitator
+no session can dial. `d-a-boundary-needs-an-answering-floor` is the defect found by running the
+boundary reading against the live store: as designed it fires on any question NEITHER concept answers.
+
+**Two findings handed to other owners rather than kept.**
+
+The instrument's first emission over the reference standard found **three same-head pairs §7's own
+guard did not name** — `mcp-server`, `express-server` and `web-socket-server` all end in `-server`
+with no declared edge between any of them, and `http-client` shares its head with `node-client` and
+`browser-client` while §7 declares only `client` ↔ `http-client`. Reported to systemlynx, whose
+ontology it is.
+
+And the coverage reading's first live answer is about **this system's own seed**: the question *"what
+is a claim in an RFC and how do I write one"* answers from three documentation sections and **none of
+them is claimed by any concept**, `claim-authoring/SKILL.md#Writing claims` among them. The same
+question lands between `system:claim` and `system:rfc` at 0.657 against 0.607 — a converging boundary
+in the seeded ontology, 0.050 under the line. Both are readings about the seed, not about the
+instrument, and they are the first thing the instrument was built to be able to say.
+
+**What is NOT closed.** Whether an author's edge carries real substance — the design's own named
+weakness — remains uncheckable here, and prose quality is the one thing an instrument reading the
+space cannot judge. `c-the-pass-points-at-the-instrument` claims the wiring and still does not claim
+that anybody follows the pointer.

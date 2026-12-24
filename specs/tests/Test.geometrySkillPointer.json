@@ -1,0 +1,313 @@
+[
+  {
+    "title": "`c-the-pass-points-at-the-instrument` — RFC-094 — THE MAINTENANCE PASS NAMES THE INSTRUMENT AND THE POINTER RESOLVES: the skill carries the door by name, and the door an agent is sent to answers with named findings rather than with scores to interpret",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "geometrySkillPointer"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "read the pass off disk — it names the instrument's door by name, in the section where it used to tell the agent to read notes for similarity itself",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometrySkillPointer"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "phrase": "findings: true"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.present",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.matches",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.file",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "context-maintenance/SKILL\\.md$"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and it names it as a reading over the SET rather than as a similarity read of its own",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometrySkillPointer"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "phrase": "Do not read notes for similarity"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.matches",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the registry so the pointer is followed into a world this spec built",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare one concept",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "retry-budget",
+              "scope": "agent:spec-gate",
+              "label": "retry budget",
+              "body": "A caller gets a fixed number of attempts against a failing door before it stops asking, so a dead service is not hammered by every client at once."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare the same thing in other words, with no edge between them",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "attempt-allowance",
+              "scope": "agent:spec-gate",
+              "label": "attempt allowance",
+              "body": "A caller is allowed a fixed count of tries against a door that is failing before it gives up, so one dead service is not hammered by all its clients together."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "THE POINTER IS NOT DEAD: follow it through the verb an agent actually meets — the answer names the finding, says what it compared and at what line, and ends by saying it is not an instruction",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "findings": true,
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "DUPLICATE SUSPECT"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "2 concept bodies compared in agent:spec-gate, duplicates at 0\\.88"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Nothing here is an instruction"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "concept:agent:spec-gate:(retry-budget|attempt-allowance) ≈ concept:agent:spec-gate:(attempt-allowance|retry-budget)"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and an empty reading reads as CHECKED rather than as skipped — which is what stops a quiet pass looking like a pass that never ran",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "findings": true,
+              "scope": "agent:spec-geometry"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Empty here means CHECKED, not skipped"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  }
+]
