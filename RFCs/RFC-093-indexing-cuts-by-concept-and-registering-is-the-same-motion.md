@@ -305,10 +305,45 @@ These claims are about `plan()`, the index pass's incremental scope, `replaceFro
 checker that is a script with no namespace at all — so without a wrap of their own they are answerable
 only by a command somebody runs, and the resemblance to 091's door is exactly what would hide that.
 
-So a second thin namespace, `Corpus`, carrying `plan`, `index`, `retire` and `check` as pass-throughs.
-Same rule as 091's: **it exists for the claims, not for the feature** — nothing in the cutter or the
-checker needs it, every decision stays in `docs.cjs` and `pointers.cjs`, and a later reader should not
-mistake it for surface area nobody asked for.
+So a second thin set of doors, `plan`, `index`, `retire` and `check` as pass-throughs — **and they go
+on `Autobot.Test`, not on the shell service.** The sentence this paragraph used to carry said *"a
+second thin namespace, `Corpus`"* on `electron/agents/shellService.cjs`, citing *"same rule as
+091's"*, and it was written against RFC-091 as APPROVED rather than as BUILT: 091 put a `Concepts`
+namespace there, discovered during its build that this was wrong, and withdrew it. See
+`d-the-facilitator-is-test` on that document.
+
+The reason transfers exactly, because this paragraph already states the condition that triggers it:
+*it exists for the claims, not for the feature.* Every module on the shell service is an agent-facing
+PUBLISHED surface — `Window` and `Docs` are both in its `expose` list and are MCP tools. A namespace
+that exists for the claims is transcription, and transcription is `Autobot.Test`'s job in this repo.
+
+And it decides who can press these fifteen claims. A namespace on the shell arms only when the SHELL
+restarts, which is his; `Autobot.Test` arms by starting a dev service, which is mine. Putting the
+door on the shell would leave every claim in this document unpressable by its own author until he
+restarted — the "a proof nobody but the human can press is not evidence yet" failure, named on 091
+and avoided there.
+
+What does NOT move: `plan`, `index` and `retire` already have real published doors — the context
+module's `docsPlan`, `docsIndex` and `docsDrop` verbs, which agents use today. This plan adds no
+second published copy of them. `check` is genuinely new and reaches agents through the same context
+module, not through the shell.
+
+<decision label="The doors for these claims are Autobot.Test's, not a Corpus namespace on the shell" id="d-the-corpus-door-is-test">
+This design said `Corpus` on `electron/agents/shellService.cjs`, citing *"same rule as 091's"*. It was
+written against RFC-091 as approved, not as built — 091 put a `Concepts` namespace in that same file,
+found during the build that the shell service holds only PUBLISHED surfaces, and withdrew it
+(`d-the-facilitator-is-test`). This document's own paragraph supplies the trigger in its own words:
+*it exists for the claims, not for the feature.*
+
+So the doors are `Autobot.Test` methods, and two things follow that the original placement would have
+cost. The claims become pressable by whoever wrote them — a shell namespace arms on a shell restart,
+which is his, and `Autobot.Test` arms on a dev service, which is mine. And no second published copy of
+`plan`/`index`/`retire` is created beside the `docsPlan`/`docsIndex`/`docsDrop` verbs that already
+publish them.
+
+Corrected at execution rather than re-argued: the approval stands, the mechanism it named for this one
+paragraph does not, and the chapter plus 091's own recorded decision are the stronger voices.
+</decision>
 
 ### Files
 
@@ -317,7 +352,7 @@ mistake it for surface area nobody asked for.
 | `electron/agents/docs.cjs` | stanza-aware `chunkMarkdown`, the concept write in the same pass, `replaceFrom` on retire |
 | `electron/agents/concepts.cjs` | `replaceFrom(source, concepts)`, span-ordered delivery (RFC-091) |
 | `electron/agents/pointers.cjs` | new — the checker |
-| `electron/agents/shellService.cjs` | a `Corpus` namespace — `plan`, `index`, `retire`, `check` — the namespace these claims address |
+| `systemview/modules/Test.js` | the transcription doors — `plan`, `index`, `retire`, `check` — the namespace these claims address (`d-the-facilitator-is-test`, RFC-091) |
 | `tests/chunk-by-concept.js` | the regression suite and the planted breakages |
 
 ## Slices, in order
@@ -325,8 +360,9 @@ mistake it for surface area nobody asked for.
 1. **The pointer checker, with its namespace** — first, and it needs nothing else from this RFC. It
    runs against the planning artifacts' existing `docs=` values today, so the outer ring is
    measurable before a single cut moves, and slice 3 has an instrument pointed at it from the start.
-   The `Corpus` wrap lands here for the same reason 091's did: every claim in this document addresses
-   it, and a contract whose door arrives last is one nothing can discharge until last.
+   The transcription doors land here for the same reason 091's did: every claim in this document
+   addresses them, and a contract whose door arrives last is one nothing can discharge until last.
+   On `Autobot.Test`, per the correction in the design above.
 2. **Indexing-as-registering, with cuts unchanged** — the stanza is parsed and its concepts land in
    the store; chunking still cuts by heading. Publishing works before delivery changes, and the
    regression suite proving nothing moved is trivially true at this point.
