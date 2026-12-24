@@ -11,6 +11,7 @@ const path = require("path");
 const os = require("os");
 const crypto = require("crypto");
 const vectors = require("../apps/vectors.cjs");
+const concepts = require("./concepts.cjs");
 
 // Overridable so a test can point at its own config — the same reason the ledger takes a dir. A
 // test that writes to the live path does not fail loudly, it quietly makes the real thing wrong.
@@ -476,6 +477,8 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
 
   let indexed = 0;
   let skipped = 0;
+  let conceptsWritten = 0;
+  const conceptFailures = [];
   let changed = 0;
   for (const e of entriesOf(corpus)) {
     const source = e.source;
@@ -492,6 +495,18 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
       skipped += known.ids.length;
       continue;
     }
+    // THE STANZA IS READ ONCE PER CHANGED FILE, before the branch below, because a document can
+    // declare concepts and chunk to NOTHING — a stanza over sections under MIN_CHARS is exactly
+    // that shape — and registering only alongside a chunk write would leave those concepts
+    // unregistered with no one told. Indexing is registering for every document that changed,
+    // whether or not it had prose worth cutting.
+    const stanza = await concepts.stanzaOf(text, { home: source });
+    if (stanza.scope) {
+      const w = await concepts.replaceFrom(source, stanza.concepts);
+      conceptsWritten += (w.wrote || []).length;
+      if (w.indexed && !w.indexed.ok) conceptFailures.push({ source, why: w.indexed.why });
+    }
+
     const chunks = chunkMarkdown(text, { maxChars });
     if (!chunks.length) {
       // A file that chunks to nothing but HAS an entry must lose it, or a doc emptied to a stub
@@ -525,12 +540,23 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
     if (known) changed += 1;
   }
 
-  // A file that no longer exists takes its chunks with it.
+  // A file that no longer exists takes its chunks with it — AND the concepts it declared, which is
+  // the same loop running backwards (RFC-093, "Retiring is de-registering"). One motion out,
+  // matching the one motion in: for a registry-fed corpus the file set IS the project's registry
+  // rows, so a document that retires simply leaves `present`.
+  //
+  // An EDGE whose target's home retired is deliberately not touched here. Deleting it would destroy
+  // the evidence that something ever pointed there, so it survives and becomes a pointer-checker
+  // finding instead — which is why `c-an-orphaned-edge-survives-and-is-reported` is the opposite
+  // shape from the two claims either side of it.
   let removed = 0;
+  let retired = 0;
   for (const [source, known] of before) {
     if (present.has(source)) continue;
     await vectors.replaceWhere(collection, { source }, []);
     removed += known.ids.length;
+    const gone = await concepts.replaceFrom(source, []);
+    retired += gone.removed || 0;
   }
 
   return {
@@ -542,6 +568,9 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
     changedFiles: changed,
     skipped,
     removed,
+    concepts: conceptsWritten,
+    conceptsRetired: retired,
+    ...(conceptFailures.length ? { conceptFailures } : {}),
     at: new Date().toISOString(),
   };
 }
