@@ -345,6 +345,30 @@ Corrected at execution rather than re-argued: the approval stands, the mechanism
 paragraph does not, and the chapter plus 091's own recorded decision are the stronger voices.
 </decision>
 
+<decision label="The grammar's own documentation is not a pointer, and liveness is decided by position" id="d-documentation-is-not-a-pointer">
+This design does not say how the checker tells a live `docs=` from the grammar's own documentation of
+`docs=`, and it has to, because a checker that reports its own documentation is one nobody runs twice.
+
+Measured rather than guessed. Every non-address in the tree when the checker landed — 5 of 5 — was an
+EXAMPLE: four inside a code fence and one inside inline backticks, all prose ABOUT the field. And
+every live stanza is unfenced: SystemLynx's `docs/ONTOLOGY.md` carries `<ontology>`, `<concept>` and
+`<relation>` as ordinary markup, while RFC-085's `docs=` sits inside a fenced block showing the form.
+So the rule is: a fenced line contributes nothing, and an attribute inside an inline-code span is
+skipped. No character is special-cased, and the fence half is the same awareness the heading rule
+already needs — one notion of live-or-illustrative, used twice.
+
+**Liveness is decided by POSITION, never by rewriting the line**, and that half was bought the hard
+way. The first version stripped inline-code spans out of a line and read attributes from what was
+left, which corrupted every address whose heading legitimately contains backticks —
+`…LOADBALANCER.md#Joining the cluster — the ` + "`clone`" + ` plugin` arrived as "the  plugin" and was reported
+`heading-missing`. A rule meant to prevent false positives manufactured one, and a checker that
+edits what it is checking is measuring its own edit.
+
+The same pass settled where a bare `concept:<id>` gets its scope: the `<ontology scope=…>` leaf of
+the document declaring it, read by the checker rather than supplied by the caller. Asked of the
+caller it was omitted, and forty-one correct references in one corpus were reported malformed.
+</decision>
+
 ### Files
 
 | | |
