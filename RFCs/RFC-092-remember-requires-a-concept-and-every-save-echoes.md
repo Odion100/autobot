@@ -118,6 +118,21 @@ can make it.
 
 ### Observations land under the concept — and the note stays the unit
 
+A save is no longer "store this text" — it is "file this knowledge into the model," and every save
+is one of four writes: ON a concept (an observation — the common case), IN a concept (a correction —
+the echo surfaces that the new thing amends the body rather than adding beside it, and the writer
+edits the body through the concept's own update path), BETWEEN concepts (an edge — the purely
+relational fact, written as a relation instead of buried as prose), or AS a concept (coinage, the
+true miss). There is no fifth case where text floats free: the free-standing note ends, which is
+what "the store converges instead of growing" means at write time.
+
+Observations live STORE-SIDE, beside the concept — his ruling: *"store side beside the concept"* —
+never as edits to the authored ontology document, whose body stays what a person wrote. And the
+two-shelf pipeline recurs one level down: observations are the raw material, the concept BODY is the
+crystal — context-maintenance's pass (RFC-088) folds load-bearing observations into the body and
+retires the folded, exactly the notes-into-corpora motion at the new grain, rendered under the
+concept with ages until then.
+
 The requirement reads *"the fourth observation lands on the concept, not beside it as a fourth note."*
 Taken literally — the text becoming a field on the concept record — it breaks four verbs and a human
 surface: `list`, `forget(id)`, `remember(id=)`, the decay in `search()` and the usage log all address
