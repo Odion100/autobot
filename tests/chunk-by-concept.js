@@ -70,6 +70,25 @@ const STANZA = (ids) =>
     .join("\n") +
   `\n</ontology>\n`;
 
+// A STANZA WHOSE CONCEPTS POINT AT ANOTHER DOCUMENT. `docs=` is a corpus address, so this is the
+// ordinary shape rather than an exotic one — SystemLynx's twenty concepts all live in ONTOLOGY.md
+// and point at headings in API.md, README.md and LOADBALANCER.md.
+const SPANNING = (pairs) =>
+  `# Spanning ontology\n\n<ontology scope="project:cbc" label="CBC">\n\n` +
+  pairs
+    .map(
+      ({ id, heading }) =>
+        `<concept id="${id}" label="${id}" docs="corpus:${CORPUS}:api.md#${heading}">\n${prose(id)}\n\n**Why:** because ${id} owns that section.\n</concept>\n`,
+    )
+    .join("\n") +
+  `\n</ontology>\n`;
+
+const chunksOf = (source) =>
+  vectors
+    .records(COLLECTION)
+    .records.filter((r) => r.meta && r.meta.source === source)
+    .map((r) => ({ path: (r.meta.headingPath || []).join(" › "), concept: r.meta.concept || null, span: r.meta.span || null }));
+
 async function main() {
   for (const c of [COLLECTION, concepts.COLLECTION()]) {
     try {
@@ -170,16 +189,87 @@ async function main() {
   );
   ok(sixth.removed > 0, "and its chunks go in the same pass");
 
+  // ---- slice 3b: A SPAN CROSSES DOCUMENTS, AND THE PASS REGISTERS BEFORE IT CUTS ------------
+  // `api.md` sorts BEFORE `spanning.md`, which is the whole test: a pass that registers and cuts in
+  // one loop reaches api.md while the store still knows nothing about the span claiming it, cuts it
+  // by heading, and then the hash skip means it never comes back. Both files are new here, so this
+  // is a FIRST pass — the case where there is no previous state to be rescued by.
+  write(
+    "api.md",
+    `# Service\n\n${prose("S1")}\n\n## Client\n\n${prose("C1")}\n\n### Deep\n\n${prose("D1")}\n\n## Elsewhere\n\n${prose("E1")}\n`,
+  );
+  write("spanning.md", SPANNING([{ id: "client-thing", heading: "Client" }]));
+  const seventh = await docs.index(CORPUS);
+  eq(seventh.spanned, 1, "exactly one file was cut against a span");
+  const spanCuts = chunksOf("api.md");
+  const claimed = spanCuts.filter((c) => c.concept === "concept:project:cbc:client-thing");
+  eq(claimed.length, 1, "the spanned heading's chunk carries the concept, on the pass that first saw both files");
+  eq(claimed[0].path, "Service › Client", "and it is pathed by the heading the concept was named by");
+  ok(
+    !spanCuts.some((c) => c.path.endsWith("Deep")),
+    "the subsection inside the span is merged into it rather than cut as a chunk of its own",
+  );
+  ok(
+    spanCuts.some((c) => c.path.endsWith("Elsewhere") && !c.concept),
+    "while the next section at the same depth ends the span and carries no concept",
+  );
+
+  // THE SPAN HASH HAS TO SURVIVE THE ROUND TRIP, or the file re-cuts on every pass forever — which
+  // is `c-re-indexing-costs-only-what-changed` failing in the one direction nothing else checks.
+  const eighth = await docs.index(CORPUS);
+  eq(eighth.indexed, 0, "a corpus with spans and nothing changed re-indexes nothing");
+  eq(eighth.concepts, 0, "and re-extracts no stanza");
+
+  // A STANZA EDIT IN ANOTHER FILE RE-CUTS THIS ONE. api.md's bytes do not move, so the file hash
+  // alone says "skip" — only the span signature can know the cuts are now wrong.
+  write("spanning.md", SPANNING([{ id: "client-thing", heading: "Service" }]));
+  const ninth = await docs.index(CORPUS);
+  eq(ninth.changedFiles, 2, "repointing a docs= address re-cuts the file it names as well as the file it is in");
+  const moved = chunksOf("api.md");
+  ok(
+    moved.some((c) => c.path === "Service" && c.concept === "concept:project:cbc:client-thing"),
+    "the span moves to the heading the stanza now names",
+  );
+  // AND IT SWALLOWS THE WHOLE DOCUMENT, because the span rule ends at the next heading of
+  // same-or-higher DEPTH and `# Service` is depth 1 — there is no such heading after it. So a
+  // `docs=` pointed at a document's single top heading claims every section in the file as one
+  // span. That is the rule behaving, not a defect; it is also the reason a one-`#` document gains
+  // nothing from span alignment until its concepts have real subheadings to name.
+  eq(moved.length, 1, "a span on a depth-1 heading runs to the end of the document — one region, one chunk");
+  eq(moved[0].span, { part: 1, of: 1 }, "and that one chunk declares itself the whole of its span");
+
+  // ---- c-removing-the-stanza-reverts-the-cuts, in the cross-document direction --------------
+  // Retiring has to happen BEFORE the cuts for the same reason registering does: the document that
+  // vanished is the one holding the span, and its dependents have to be re-cut in the same pass.
+  fs.rmSync(path.join(FILES, "spanning.md"));
+  const tenth = await docs.index(CORPUS);
+  eq(tenth.conceptsRetired, 1, "the vanished document's concept leaves the store");
+  eq(tenth.spanned, 0, "and no file is cut against a span any more");
+  const reverted = chunksOf("api.md");
+  ok(reverted.every((c) => !c.concept), "every chunk of the dependent file is back to carrying no concept");
+  ok(
+    reverted.some((c) => c.path.endsWith("Deep")),
+    "and the merged subsection is a chunk of its own again — the cuts reverted in the same pass that retired the span",
+  );
+
   for (const c of [COLLECTION, concepts.COLLECTION()]) {
     try {
       vectors.drop(c);
     } catch {}
   }
   fs.rmSync(tmp, { recursive: true, force: true });
-  console.log(`\n${checks} checks held — indexing is registering (RFC-093)`);
+  console.log(`\n${checks} checks held — indexing registers, and cuts align to spans (RFC-093)`);
 }
 
-main().catch((e) => {
+// THE EMBEDDER IS A FORKED CHILD AND ITS IPC CHANNEL HOLDS THE EVENT LOOP OPEN. Without this the
+// suite prints its green summary and then HANGS FOREVER — which looks nothing like a failure and is
+// worse than one: measured 2026-12-24, three stale processes at 40 minutes, and a backgrounded
+// `suite && git commit` that never reached the commit because node never exited. Every other suite
+// that touches vectors.cjs calls this; mine was the one that did not.
+const done = () => vectors.stop();
+
+main().then(done, (e) => {
   console.error(e);
+  done();
   process.exit(1);
 });

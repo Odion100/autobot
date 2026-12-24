@@ -388,6 +388,61 @@ Recorded because re-ordering slices is re-arguing an approved design, and doing 
 plan stops describing what was built.
 </decision>
 
+<decision label="The pass registers every stanza before it cuts anything, and retires before that" id="d-the-pass-registers-before-it-cuts">
+The design's own sketch of the pass reads register-then-cut inside one loop, file by file. That is
+wrong for the case this design is built on, and the file names it two sections earlier: `docs=` is a
+corpus address, so the stanza deciding how a file is cut routinely lives in a DIFFERENT file — and
+the corpus is walked in sorted order, which hands over `docs/API.md` well before `docs/ONTOLOGY.md`.
+One loop cuts API.md against a store that does not yet know about the span claiming it, and then the
+hash skip means the pass never comes back.
+
+So `index` is three phases: register every changed document's stanza, retire every vanished
+document's concepts, and only then cut. Retiring moves up for the same reason read backwards — the
+document that vanished is the one holding the span, and its dependents have to be re-cut in the pass
+that removed it, not in some later pass that happens to touch them for another reason.
+
+The cost is that each file's text is held between phase 1 and phase 3 rather than used and dropped.
+Bounded by the corpus being indexed, which is read one file at a time either way; 512 documents
+across every real corpus here is a few megabytes.
+</decision>
+
+<decision label="A file's chunks carry a second hash, over the spans that claimed them" id="d-the-cut-hash-folds-the-spans">
+§"Indexing IS registering" argues hash-incrementality survives "because a stanza is also in the file."
+That holds only where the stanza and the prose share a file. Where they do not — the ordinary case —
+a stanza edit changes how another file must be cut while leaving that file's bytes untouched, so the
+file hash says "skip" and the cuts stay wrong until something else in it happens to change. The same
+sentence in §"Cuts align to spans" has the same hole: *"the hash changes, so the file re-cuts"* is
+true for a document whose own stanza was removed and false for a dependent of one.
+
+So every chunk carries `spanHash` beside `hash` — a sorted signature of the spans that claimed the
+file, computed after phase 1 — and either hash moving re-cuts. `hash` stays the TEXT hash, because
+`staleness()` recomputes it off disk and compares; folding the spans into it would make every file in
+every corpus read stale.
+
+Null when nothing claims the file, which is what makes the migration cheap: a corpus indexed before
+`spanHash` existed compares equal and does not churn, and only the spanned files are ever re-cut.
+
+This corrects two sentences of an approved design rather than reinterpreting them, which is why it is
+written here instead of quietly built.
+</decision>
+
+<decision label="Several concepts may name one heading; delivery resolves by address, not by the winning tag" id="d-delivery-resolves-by-address">
+`regionsOf` is first-match on a heading title — first claim wins — and the comment beside it called an
+overlap a document defect. Measured against SystemLynx's real ontology, it is not: twelve spans over
+nine distinct headings, because `client`, `node-client` and `browser-client` all point at `#Client`
+and `service` and `namespace-addressing` both point at `#Service`. Those are specialisations whose
+prose genuinely lives in a shared section. Three of twenty concepts get no chunk tagged with them.
+
+Tagging the region with all of them is not available: `meta.concept` is a scalar the vector store
+filters by strict equality, which is the door delivery comes through. So the tag stays first-match,
+and slice 3c resolves a concept's span through its own `docs=` addresses — selecting chunks by
+heading path — with `meta.concept` as the fast path rather than the truth. A concept sharing a
+section with another still delivers that section.
+
+Without this, `c-a-concept-delivers-its-whole-span` is false for exactly the concepts an author took
+the trouble to distinguish, and nothing would report it.
+</decision>
+
 ### Files
 
 | | |
