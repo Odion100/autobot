@@ -1,0 +1,371 @@
+[
+  {
+    "title": "`c-a-concept-reaches-all-its-sources` — the first DECIDING document is reachable: a cross-repo gap, which is the case the gap was filed about",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusCheckProvenance"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the scratch concept registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare a concept carrying TWO documenting addresses and TWO deciding documents — the shape G-105 asked the grammar for",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "plural-provenance-fixture",
+              "scope": "system",
+              "label": "plural provenance fixture",
+              "body": "A fixture concept whose authority comes from two documenting chapters and two decision records, which is the shape G-105 asked the grammar for.",
+              "docs": [
+                "corpus:how-we-work:claims.md#What a claim is",
+                "corpus:how-we-work:registration.md#The four leaves"
+              ],
+              "from": [
+                "buAPI:G-91",
+                "systemview-test:RFC-078"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) read the concept back whole — both provenance slots survive the store as LISTS, neither collapsed to a scalar",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "plural-provenance-fixture",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.docs",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.from",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) the FIRST documenting address dials — what documents the concept",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheckAddress"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "corpus:how-we-work:claims.md#What a claim is"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.clean",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) the SECOND documenting address dials too — the sibling-section residual is a union rather than a choice",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheckAddress"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "corpus:how-we-work:registration.md#The four leaves"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.clean",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "reach what DECIDED the rule — buAPI:G-91, a gap in another repo",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheckProvenance"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "buAPI:G-91"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.clean",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(measuring read) the second deciding document — a cross-repo RFC — is reachable in the same breath",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheckProvenance"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "systemview-test:RFC-078"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.clean",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-a-concept-reaches-all-its-sources` — a decision named in the WRONG project is a finding that says where it really lives, while the same gap in lower case still resolves",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusCheckProvenance"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "(the negative control) autobot:G-91 — a real id under a project that does not hold it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheckProvenance"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "autobot:G-91"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.clean",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "from-wrong-project"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.detail",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "registered in buAPI"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(the casing reading) buapi:G-91 lower case resolves — the id is the address and the project half is compared case-insensitively, deliberately",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheckProvenance"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "buapi:G-91"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.clean",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

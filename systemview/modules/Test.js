@@ -448,6 +448,15 @@ export default {
     return bad ? { clean: false, ...bad } : { clean: true, kind: null, detail: null };
   },
 
+  // One PROVENANCE target, checked on its own — the `from=` half of a concept's sources (G-105).
+  // Separate from corpusCheckAddress because they answer about different vocabularies: an address
+  // names a corpus chapter, a provenance ref names a REGISTERED DOCUMENT. Transcription: the
+  // checker's own finding or `clean: true`.
+  async corpusCheckProvenance({ ref = "" } = {}) {
+    const bad = pointers.checkProvenance(String(ref));
+    return bad ? { clean: false, ...bad } : { clean: true, kind: null, detail: null };
+  },
+
   // Record one dial. `by` is an argument here because this door has no session behind it — in the
   // live path the harness stamps it from session identity and the model cannot send it.
   async conceptsLogDial({ id, scope, how, by } = {}) {
