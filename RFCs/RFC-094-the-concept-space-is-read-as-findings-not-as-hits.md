@@ -465,23 +465,43 @@ Slice 2 says `DUPLICATE_AT` is set from the real set rather than guessed, so it 
 SystemLynx's concepts, registered from their own markup through the real stanza reader into a scratch
 store, all 325 pairs scored:
 
-| | |
-|---|---|
-| 0.4672 | the floor |
-| 0.6534 | the median |
-| **0.6947** | **`server-module` / `client-module` — rank 83 of 325** |
-| 0.7013 | `client` / `http-client` |
-| 0.7133 | `dispatcher` / `socket-dispatcher` |
-| 0.8215 | `server-manager` / `express-server` — the highest UNDECLARED pair |
-| **0.8374** | **`node-client` / `browser-client` — rank 1 of 325** |
-| 0.9430 | two deliberate paraphrases of one sentence, planted |
+**These figures are the CORRECTED ones.** The first measurement was taken over contaminated text and
+is struck through below rather than deleted, because the contamination is itself the finding:
+
+| | contaminated | corrected | |
+|---|---|---|---|
+| the floor | 0.4672 | 0.4590 | |
+| the median | 0.6534 | 0.6292 | |
+| `server-module` / `client-module` | 0.6947 (rank 83) | **0.6499 (rank 124)** | declared |
+| `dispatcher` / `socket-dispatcher` | 0.7133 | 0.6918 | declared |
+| `client` / `http-client` | 0.7013 | 0.6922 | declared |
+| `node-client` / `browser-client` | **0.8374 (rank 1)** | **0.7966 (rank 3)** | declared |
+| `server-manager` / `express-server` | 0.8215 | **0.8141 (rank 1)** | **UNDECLARED** |
+| a planted twin, declared | — | 0.8980 | planted |
+| a planted twin, undeclared | 0.9430 | 0.9430 | planted |
+
+**What was wrong with the first pass, and it is a defect in RFC-093's stanza reader rather than
+here.** A concept's `why` is EMBEDDED — `bodyText` joins body and why — and a relation-carrying
+concept was storing its own `::relation{…}` directive source appended to its `why`, because `c.src`
+carries the concept's whole inner text and the Why split took everything after the marker. Measured
+on the live store: **31 of 31** relation-carrying concepts carried it and **0 of 18** others did. So
+two concepts carrying the same `relationship` sentence had that sentence counted twice toward their
+similarity — which inflated **precisely the pairs an author had declared**, since a declared pair is
+one whose edge points at the other end. The declared four lost 0.02 to 0.045 on the corrected pass;
+the highest undeclared pair lost 0.007.
+
+Stripped in `concepts.cjs` (`proseOnly`, beside the Why split) — the edges are parsed into structure
+immediately below it, so this removes a second copy and never a fact. It was reported to me by
+systemview-test off their blind pass of the seed load, as a residue for me to rule on; what they
+could not see from their side is that it was moving the numbers this plan's threshold rests on.
 
 **Two sentences of this design are wrong.** `server-module` / `client-module` is named twice above as
 the pair that *"sets the ceiling — bodies near-identical by design, so it bounds how high
-`DUPLICATE_AT` can usefully sit"*. It bounds nothing: it is rank 83, below the top quarter, because
-near-identical METHOD SURFACES are not near-identical BODIES — each concept's prose describes its own
-half of the proxying, and the space reads prose. The actual top of the ontology is
-`node-client` / `browser-client`, the pair this document calls the base case.
+`DUPLICATE_AT` can usefully sit"*. It bounds nothing: it is **rank 124 of 325**, below the median,
+because near-identical METHOD SURFACES are not near-identical BODIES — each concept's prose describes
+its own half of the proxying, and the space reads prose. Nor is the base-case pair the top: once the
+text is clean, the highest pair in the entire ontology is `server-manager` / `express-server`, which
+is **undeclared**, and the mirror pair sits third.
 
 **So the constraint is the opposite one from the one the plan expected, and it is tighter.** What
 bounds the threshold from below is not a declared pair at all — it is the highest UNDECLARED pair,
@@ -490,10 +510,12 @@ against the declared pairs and the instrument reports six false positives over a
 ontology on its first run, which is the failure the problem section opens with.
 
 **The line therefore goes in the empty band, not against an edge.** Nothing in the real ontology
-scores between 0.8374 and 0.9430; a planted true twin sits at 0.9430 and a planted declared twin at
-0.8980. `DUPLICATE_AT = 0.88` is 0.04 clear of the closest merely-RELATED pair and 0.06 clear of a
-real one, and at it the reference ontology yields **zero** duplicate suspects — six declared-distinct
-and five name collisions, every one of the six carrying its author's own sentence.
+scores between 0.8141 and 0.8980; a planted declared twin sits at 0.8980 and an undeclared one at
+0.9430. `DUPLICATE_AT = 0.88` is **0.066** clear of the closest merely-RELATED pair and 0.018 clear
+of a declared twin, and at it the reference ontology yields **zero** duplicate suspects — six
+declared-distinct and five name collisions, every one of the six carrying its author's own sentence.
+The correction widened that lower margin rather than narrowing it, so the threshold survives the
+re-measurement unchanged and all 26 proofs stayed green across it.
 
 **What this costs, said out loud: at 0.88 the reference ontology's own top pair no longer converges**,
 so the downgrade rule has no fixture in the real set and is proven on a planted declared twin instead.

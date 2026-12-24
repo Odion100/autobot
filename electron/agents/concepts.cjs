@@ -591,6 +591,17 @@ function converging({ scope, scopes, min = CONVERGING } = {}) {
 
 const WHY = /^\*\*Why:\*\*\s*/m;
 
+// A CHILD BLOCK'S OWN SOURCE IS NOT PROSE, and leaving it in was a retrieval defect rather than an
+// untidiness. `c.src` carries the concept's whole inner text, child directives included — so a
+// relation-carrying concept stored `::relation{verb=… relationship="…"}` appended to its `why`, and
+// `why` is EMBEDDED (`bodyText` joins body and why). Measured 2026-12-24: 31 of 31 relation-carrying
+// concepts in the live store carried it, 0 of the others, and it inflated exactly the pairs a
+// duplicate-finder cares about — two concepts carrying the same `relationship` sentence had that
+// sentence counted twice toward their similarity. The edges are already parsed into structure
+// directly below, so this removes a second copy and never a fact.
+const DIRECTIVE = /^::[A-Za-z][\w-]*\{[\s\S]*?\}\s*$/gm;
+const proseOnly = (t) => String(t == null ? "" : t).replace(DIRECTIVE, "").replace(/\n{3,}/g, "\n\n").trim();
+
 /** `a|b|c` → ["a","b","c"]; absent → []. The one list shape every stanza attribute uses. */
 const listAttr = (v) =>
   String(v == null ? "" : v)
@@ -633,8 +644,8 @@ async function stanzaOf(text, { home = null } = {}) {
       id,
       scope,
       label: c.label || id,
-      body: (m ? body.slice(0, m.index) : body).trim(),
-      why: m ? body.slice(m.index).replace(WHY, "").trim() : null,
+      body: proseOnly(m ? body.slice(0, m.index) : body),
+      why: m ? proseOnly(body.slice(m.index).replace(WHY, "")) || null : null,
       docs: listAttr(c.attrs && c.attrs.docs),
       from: listAttr(c.attrs && c.attrs.from),
       aliases: listAttr(c.attrs && c.attrs.aliases),

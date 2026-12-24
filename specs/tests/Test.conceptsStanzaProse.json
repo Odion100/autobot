@@ -1,0 +1,112 @@
+[
+  {
+    "title": "`c-a-stanza-stores-prose-not-its-own-markup` — a relation-carrying concept keeps its edges and stops carrying their SOURCE: 26 real concepts, 31 edges parsed into structure, and zero directive residue in any stored body or why",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "conceptsStanzaProse"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "read SystemLynx's real 26-concept ontology through the stanza reader — every edge still parsed, and nothing storing a second copy of itself as prose",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsStanzaProse"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "path": "/Users/odionedwards/Systemly/SystemLynx/docs/ONTOLOGY.md"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.present",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "project:systemlynx"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 26
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.withRelations",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 20
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.edgesParsed",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 30
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.withResidue",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.residueIds",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  }
+]

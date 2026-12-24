@@ -444,6 +444,32 @@ export default {
     return concepts.converging({ scope, scopes, ...(min === undefined ? {} : { min }) });
   },
 
+  // (measuring read) WHAT THE STANZA READER STORES AS PROSE. Reads one real ontology document and
+  // reports, per concept, whether its stored body or why still carries a child directive's own source
+  // — and the parsed edge count beside it, so a spec can assert the residue left WITHOUT the facts
+  // leaving with it. It counts and reports; the spec decides whether zero is the right answer.
+  async conceptsStanzaProse({ path: abs } = {}) {
+    if (!existsSync(abs)) return { file: abs, present: false };
+    const stanza = await concepts.stanzaOf(require("fs").readFileSync(abs, "utf8"), { home: "prose-probe" });
+    const DIRECTIVE = /::[A-Za-z][\w-]*\{/;
+    const rows = stanza.concepts.map((c) => ({
+      id: c.id,
+      relations: (c.relations || []).length + (c.uses || []).length,
+      residueInBody: DIRECTIVE.test(String(c.body || "")),
+      residueInWhy: DIRECTIVE.test(String(c.why || "")),
+    }));
+    return {
+      file: abs,
+      present: true,
+      scope: stanza.scope,
+      concepts: rows.length,
+      withRelations: rows.filter((r) => r.relations > 0).length,
+      edgesParsed: rows.reduce((n, r) => n + r.relations, 0),
+      withResidue: rows.filter((r) => r.residueInBody || r.residueInWhy).length,
+      residueIds: rows.filter((r) => r.residueInBody || r.residueInWhy).map((r) => r.id),
+    };
+  },
+
   // ── the geometry instrument (RFC-094) ───────────────────────────────────────────────────────
   //
   // Findings over the concept SET, as opposed to answers to a question. Same discipline as every

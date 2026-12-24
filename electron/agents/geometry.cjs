@@ -20,18 +20,22 @@ const concepts = require("./concepts.cjs");
 // and it is MEASURED. SystemLynx's reference ontology, 26 real bodies, all 325 pairs scored
 // (`d-the-ceiling-pair-is-not-the-ceiling` in RFC-094 carries the figures):
 //
-//     0.4672  the floor
-//     0.6534  the median
-//     0.6947  server-module / client-module — the pair the plan called the CEILING, at rank 83
-//     0.8215  server-manager / express-server — the highest UNDECLARED pair, and the real constraint
-//     0.8374  node-client / browser-client — the top of the whole ontology, and declared
-//     ------  an empty band, 0.84 to 0.94, with nothing in it
-//     0.9430  two deliberate paraphrases of one sentence — what an actual duplicate scores
+//     0.4590  the floor
+//     0.6292  the median
+//     0.6499  server-module / client-module — the pair the plan called the CEILING, at rank 124
+//     0.7966  node-client / browser-client — declared, and only rank 3
+//     0.8141  server-manager / express-server — the top of the whole ontology, and UNDECLARED
+//     ------  an empty band, 0.82 to 0.90, with nothing in it
+//     0.8980  two paraphrases held apart by an author's edge
+//     0.9430  two deliberate paraphrases with nothing declared — what an actual duplicate scores
 //
-// So the line goes in the empty band rather than hard against either edge: 0.04 clear of the closest
-// thing that is merely RELATED, 0.06 clear of a real twin. Set tight against the related pairs it
-// reports six false positives over a carefully authored ontology; set above the twins it reports
-// nothing at all.
+// RE-MEASURED after the directive residue was stripped, and the FIRST FIGURES WERE CONTAMINATED:
+// `why` is embedded, and a relation-carrying concept was storing its own `::relation{…}` source in
+// `why`, so two concepts carrying the same `relationship` sentence had that sentence counted twice
+// toward their similarity. It inflated precisely the pairs an author had declared — the declared
+// four lost 0.02 to 0.045 while the highest undeclared pair lost 0.007 — and it had the mirror pair
+// reading as rank 1 when it is rank 3. 0.88 survives the correction with a WIDER margin: 0.066 clear
+// of the closest thing that is merely related, where the contaminated figures put it at 0.04.
 //
 // `client` / `http-client` sets nothing and checks everything: at 0.7013 a shared stem over two
 // unrelated jobs does not converge, which is the space reading bodies and never names.
