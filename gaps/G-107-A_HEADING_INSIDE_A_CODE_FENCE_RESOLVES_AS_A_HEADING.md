@@ -67,3 +67,27 @@ already does, so an address can only ever name something that is genuinely a sec
 The absence today, as the measurement above: a fenced shell comment resolves and returns fence
 content as a section body, while the chunker's own rule says a heading inside a fence is text.
 </claim>
+
+## A THIRD disagreement, found 2026-12-24 building the checker — and the checker does NOT close this gap
+
+Measured while writing `electron/agents/pointers.cjs`: the two lines disagree about a heading's TEXT
+as well as about where one exists.
+
+- The cutter's regex is `/^(#{1,6})\s+(.*?)\s*#*\s*$/` — it strips a CLOSING run of hashes, so
+  `## Foo ##` has the text `Foo`.
+- The resolver strips leading hashes only (`line.replace(/^#{1,6}\s+/, "").trim()`), so the same line
+  has the text `Foo ##`.
+
+So a `docs=` naming `Foo` resolves against the cutter's view and not the resolver's, and one naming
+`Foo ##` does the reverse. **Nothing in the docs tree is written in the closing-hash form today**, so
+this is latent rather than live — which is exactly why it is written down: it costs nothing to carry
+and it will not announce itself. The checker reports both directions (`heading-closing-hash` and
+`resolver-blind`) because it takes its notion of a heading from the cutter and can therefore see the
+difference at all.
+
+**AND THE CHECKER DOES NOT RESOLVE THIS GAP — stated so nobody reads slice 1 as closing it.** The
+checker WORKS AROUND the resolver's blindness by asking the cutter instead. The resolver itself is
+unchanged, and it is the thing that serves `injectedFor`, subscriptions and every address a reader
+actually follows. A pointer naming fence content still hands back prose belonging to no chunk; the
+checker simply reports it now instead of calling it clean. The fix this gap asks for is in
+`context.cjs`, and it is still unstarted.
