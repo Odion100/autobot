@@ -145,9 +145,24 @@ corpus and reports every address that fails to resolve:
 | home retired | the target concept exists in no live source — its document left the registry |
 | down the ladder | a `system` concept referencing a `project:`/`agent:` concept — `o15`: references flow up, never down |
 | heading duplicated | a `docs=` heading that appears more than once in its file — it resolves (first match) and is reported anyway, since the reader cannot see which section they were handed |
+| heading is fence content | a `docs=` naming a line that only looks like a heading because it sits inside a code fence — it resolves today and must not (G-107) |
 
 Runnable by hand and from `context-maintenance`. A clean corpus returns an empty list, never an
 error — an empty result and a crash must not look alike to the pass that consumes it.
+
+**THE CHECKER ASKS THE CHUNKER WHAT A HEADING IS, NEVER THE RESOLVER** — and the two currently
+disagree. `docs.cjs` is fence-aware by design (`const h = !fence && HEADING.exec(line)`, with the rule
+written above it: a heading inside a fence is text, not a heading). `context.cjs:230` is not — any
+line matching `/^#{1,6}\s/` is a heading to it. Measured live and read-only: a shell comment inside a
+bash fence in `AGENTS.md` resolves through the address machinery and hands back the fenced commands as
+its section body, for a chunk that was never cut. Nineteen lines of that shape sit in the docs tree
+today, none of them yet named by a `docs=`.
+
+A checker built on the resolver would therefore report **CLEAN** for an address naming fence content —
+a false clean, which is the worst answer a checker can give, because every instrument downstream
+trusts it. So the checker takes its notion of a heading from the cutter, and the resolver's own
+fence-blindness is filed separately as **G-107**, since it reaches injected context and subscriptions
+and bites whether or not this plan is ever built.
 
 **Resolution is necessary and not sufficient**, which RFC-085 carries as a law and this script obeys
 rather than papers over: a `docs=` can resolve perfectly to prose two majors out of date. The checker
@@ -197,8 +212,8 @@ than as one region spanning six hundred lines between them.
 
 **Proven against a planted breakage of each kind** — a missing file, a resolving file with a
 missing heading, a missing concept target, an edge whose target's home retired, a down-the-ladder
-reference, and a duplicated heading named by a `docs=` (the one that resolves and is still
-reported) — with a clean corpus returning empty.
+reference, a duplicated heading named by a `docs=`, and a heading that is really fence content
+(the two that RESOLVE and are still reported) — with a clean corpus returning empty.
 
 ## What this does NOT add
 
@@ -215,7 +230,7 @@ reason resolution is not sufficient. It is NOT in this design, because widening 
 checker into content is the first step of how such a script becomes one nobody trusts. Raising it to
 the arc rather than adopting it quietly.
 
-<approval ask="Approve RFC-093 — indexing cuts by concept, and registering is the same motion?">
+<approval ask="Approve RFC-093 — indexing cuts by concept, and registering is the same motion?" verdict="approved">
 Approving commits to the design above — enough to reduce it to claims and build from it.
 
 The piece most worth rejecting is **§Cuts align to spans**, specifically that `MAX_CHARS` keeps
