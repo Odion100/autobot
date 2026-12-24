@@ -33,7 +33,69 @@ const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 //   1. a heading starts a new chunk, and the chunk remembers its full heading path
 //   2. a code fence is never split, and a heading inside one is text, not a heading
 //   3. an oversized section splits at paragraph breaks, never mid-sentence
-function chunkMarkdown(text, { maxChars = MAX_CHARS, minChars = MIN_CHARS } = {}) {
+/**
+ * A concept's SPAN in one document — the UNION of the heading sections its `docs=` names, each
+ * ending at the next heading of same-or-higher depth (RFC-085, G-105).
+ *
+ * `docs=` is a corpus address, so a concept's prose routinely lives in a DIFFERENT document from the
+ * stanza declaring it: SystemLynx's ontology sits in `docs/ONTOLOGY.md` and points at headings in
+ * `docs/API.md`. That is why this reads the concept STORE rather than the file being cut — and why
+ * indexing-as-registering had to land first. The registry is truth; the cuts are derived from it.
+ */
+function spansOf(corpusName, source, rows) {
+  const out = [];
+  for (const r of rows || []) {
+    const headings = [];
+    for (const a of r.docs || []) {
+      const m = /^corpus:([a-zA-Z0-9._-]+):(.+?)#(.+)$/.exec(String(a));
+      if (!m) continue;
+      if (m[1] !== corpusName || m[2] !== source) continue;
+      headings.push(m[3].trim());
+    }
+    if (headings.length) out.push({ concept: `concept:${r.scope}:${r.id}`, headings });
+  }
+  return out;
+}
+
+/**
+ * Group sections into REGIONS a chunk may not straddle.
+ *
+ * A region is either one concept's whole span — several sibling sections merged into one, which is
+ * the "cut as one region rather than as two independent ones" half — or a single section no concept
+ * claims. Returns regions in document order, each `{ concept, sections }`.
+ *
+ * Deliberately FIRST-MATCH on a heading title, the same rule the address resolver uses: a file
+ * carrying one heading twice resolves to the earlier, and the ambiguity is the pointer checker's to
+ * report rather than this function's to guess at.
+ */
+function regionsOf(sections, spans) {
+  const owner = new Map(); // section index -> concept address
+  for (const span of spans || [])
+    for (const h of span.headings) {
+      const start = sections.findIndex((s) => s.path.length && s.path[s.path.length - 1] === h);
+      if (start < 0) continue;
+      const d = sections[start].depth;
+      for (let i = start; i < sections.length; i++) {
+        if (i > start && sections[i].depth <= d) break; // the next heading of same-or-higher depth ends it
+        if (!owner.has(i)) owner.set(i, span.concept); // first claim wins; an overlap is a document defect
+      }
+    }
+  const regions = [];
+  let run = null;
+  sections.forEach((sec, i) => {
+    const c = owner.get(i) || null;
+    if (run && run.concept === c && c !== null) {
+      run.sections.push(sec);
+      return;
+    }
+    if (run) regions.push(run);
+    run = { concept: c, sections: [sec] };
+  });
+  if (run) regions.push(run);
+  return regions;
+}
+
+function chunkMarkdown(text, { maxChars = MAX_CHARS, minChars = MIN_CHARS, spans = null } = {}) {
   const raw = String(text || "").replace(/\r\n/g, "\n");
   // Front matter is metadata about the file, not content of it.
   const body = raw.replace(/^---\n[\s\S]*?\n---\n?/, "");
@@ -41,7 +103,7 @@ function chunkMarkdown(text, { maxChars = MAX_CHARS, minChars = MIN_CHARS } = {}
 
   const sections = [];
   let stack = [];  // heading titles by depth, for the path
-  let cur = { path: [], lines: [], line: 1 };
+  let cur = { path: [], lines: [], line: 1, depth: 0 };
   let fence = null; // the exact fence marker we are inside, or null
 
   lines.forEach((line, i) => {
@@ -62,29 +124,66 @@ function chunkMarkdown(text, { maxChars = MAX_CHARS, minChars = MIN_CHARS } = {}
     const depth = h[1].length;
     stack = stack.slice(0, depth - 1);
     stack[depth - 1] = h[2];
-    cur = { path: stack.filter(Boolean).slice(), lines: [line], line: i + 1 };
+    // DEPTH IS CARRIED, not derived from path.length. `path` is the stack FILTERED of holes, so a
+    // document that skips a level (H1 then H3) has a path shorter than its depth — and the span rule
+    // is "ending at the next heading of same-or-higher DEPTH", which a path index cannot answer.
+    cur = { path: stack.filter(Boolean).slice(), lines: [line], line: i + 1, depth };
   });
   if (cur.lines.length) sections.push(cur);
 
   const out = [];
-  for (const sec of sections) {
-    const whole = sec.lines.join("\n").trim();
+  // WITHOUT SPANS THIS IS THE ORIGINAL LOOP, section by section. `regionsOf` with no spans returns
+  // one region per section with a null concept, so the unstanza'd path is the same walk over the
+  // same units — identical cuts by construction rather than by a test that has to notice.
+  const regions = regionsOf(sections, spans);
+  for (const region of regions) {
+    const merged =
+      region.sections.length === 1
+        ? region.sections[0]
+        : {
+            // A span unioning several sibling sections is ONE region. The path is the shallowest
+            // section's, because that is the heading the concept was named by.
+            path: region.sections.reduce((a, s) => (s.depth < a.depth ? s : a), region.sections[0]).path.slice(),
+            lines: region.sections.flatMap((s) => s.lines),
+            line: region.sections[0].line,
+            depth: Math.min(...region.sections.map((s) => s.depth)),
+          };
+    const whole = merged.lines.join("\n").trim();
     if (!whole) continue;
     // A heading with no body of its own — a parent above subheadings. Indexing it produces a chunk
-    // that is a title and nothing else: matches everything, answers nothing.
-    const bodyOnly = sec.lines.slice(HEADING.test(sec.lines[0]) ? 1 : 0).join("\n").trim();
-    if (bodyOnly.length < minChars && sec.path.length) continue;
+    // that is a title and nothing else: matches everything, answers nothing. That rule holds for a
+    // concept's region too; what a concept BUYS is exemption from the length floor, not from the
+    // emptiness rule (`d-a-claimed-region-clears-the-floor`). An author naming a heading is a
+    // stronger statement about relevance than forty characters is, and dropping a thin claimed
+    // section would make `c-a-concept-delivers-its-whole-span` false for exactly the spans an author
+    // bothered to name — but a claimed heading with nothing under it still answers nothing.
+    const bodyOnly = merged.lines.slice(HEADING.test(merged.lines[0]) ? 1 : 0).join("\n").trim();
+    if (merged.path.length && !bodyOnly.length) continue;
+    if (!region.concept && bodyOnly.length < minChars && merged.path.length) continue;
+    const tag = region.concept ? { concept: region.concept } : {};
     if (whole.length <= maxChars) {
-      out.push({ headingPath: sec.path.slice(), text: whole, line: sec.line, part: null });
+      out.push({
+        headingPath: merged.path.slice(),
+        text: whole,
+        line: merged.line,
+        part: null,
+        ...tag,
+        ...(region.concept ? { span: { part: 1, of: 1 } } : {}),
+      });
       continue;
     }
-    const pieces = splitLong(sec, maxChars, minChars);
+    const pieces = splitLong(merged, maxChars, minChars);
     pieces.forEach((piece, n) =>
       out.push({
-        headingPath: sec.path.slice(),
+        headingPath: merged.path.slice(),
         text: piece.text,
         line: piece.line,
         part: `${n + 1}/${pieces.length}`,
+        ...tag,
+        // CONCEPT-COMPLETENESS IS A DELIVERY PROPERTY, so the parts carry their own order. MAX_CHARS
+        // is an embedding-grain constraint and a span longer than it still splits; what must not
+        // happen is a reader getting one part and no way to know the rest exists.
+        ...(region.concept ? { span: { part: n + 1, of: pieces.length } } : {}),
       }),
     );
   }
@@ -801,6 +900,8 @@ async function ensureRegistryCorpora({ as = null, indexFn = index, projectsOf = 
 
 module.exports = {
   chunkMarkdown,
+  spansOf,
+  regionsOf,
   splitLong,
   corpora,
   saveCorpora,
