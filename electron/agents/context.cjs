@@ -848,12 +848,23 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
     return { refused: true, why: "one home — `concept` takes exactly one name, never a list", doctrine: DOCTRINE };
   }
   const name = String(concept || "").trim();
-  const refusal = (said) => {
-    const near = concepts.lookup({ id: name || "concept", scope: p.scope });
+  const refusal = async (said) => {
+    // A TYPO'D NAME gets lexical neighbours off the registry; A NAMELESS SAVE has no name to be
+    // near, and the first version looked up the literal word "concept" — nearest came back empty
+    // on exactly the commonest beginner path (autobot-92's countersign caveat, measured). The
+    // note's own text is what the save is about, so the nameless path asks the concept space by
+    // vector — the same instrument the echo uses.
+    let nearest = name ? (concepts.lookup({ id: name, scope: p.scope }).near || []) : [];
+    if (!nearest.length) {
+      try {
+        const asked = await concepts.ask({ question: `${t}\n${body}`, scopes: scopes.allowed, k: 3, min: FLOOR });
+        nearest = (asked && asked.ok && Array.isArray(asked.results) ? asked.results : []).map((r) => ({ id: r.id, scope: r.scope }));
+      } catch { /* a dead space refuses with an empty nearest rather than not refusing */ }
+    }
     return {
       refused: true,
       why: said,
-      nearest: (near && near.near) || [],
+      nearest,
       doctrine: DOCTRINE,
       coin: "a genuinely new concept is coined by passing coin:true WITH the concept name — coining and naming are separate acts",
     };

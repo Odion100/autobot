@@ -161,6 +161,11 @@ test("a typo'd concept name is refused with the real neighbour NAMED in nearest"
   assert.strictEqual(r.refused, true);
   assert.ok(r.nearest.some((n) => n.id === "gate-smoke-thing"), "nearest carries the real concept");
   assert.ok(r.nearest.every((n) => n.scope), "…with its scope");
+  // the NAMELESS path has no name to be lexically near — its nearest comes off the note's own
+  // text, by vector (autobot-92's countersign caveat: the first version answered it empty, always)
+  const nameless = await ctx.remember(scopes, { text: "The gate smoke thing is a deliberate fixture used for smoke testing." });
+  assert.strictEqual(nameless.refused, true);
+  assert.ok(nameless.nearest.some((n) => n.id === "gate-smoke-thing"), "a nameless save's nearest comes off its own text");
 });
 
 // ── the behavioural line ─────────────────────────────────────────────────────────────────────
