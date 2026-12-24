@@ -182,12 +182,20 @@ export default {
     return { corpus: FIXTURE_CORPUS, collection: docsMod.collectionOf(FIXTURE_CORPUS), reset: true };
   },
 
-  // Write the caller's markdown into the fixture root. `files` is { "<rel path>": "<text>" } — the
+  // Write the caller's markdown into the fixture root. `sources` is { "<rel path>": "<text>" } — the
   // world a spec needs, built from the spec's own text so the fixture is readable where it is used.
-  async corpusWrite({ files = {} } = {}) {
+  //
+  // IT IS `sources` AND NOT `files` BECAUSE `file` AND `files` ARE RESERVED ARGUMENT NAMES. The
+  // SystemLynx client scans every top-level argument object for a `file`/`files` key and treats it
+  // as an UPLOAD: the value is replaced with the string "__files__" and shipped as multipart
+  // (`Client/components/ServiceRequestHandler.js`, extractFilesFromArguments). A door taking
+  // `{ files }` therefore dies in the transport before the method is reached, with
+  // "foundFile.map is not a function" — an error that names nothing the caller did wrong. Measured
+  // through a real probe, 2026-12-24.
+  async corpusWrite({ sources = {} } = {}) {
     mkdirSync(FIXTURE_ROOT, { recursive: true });
     const written = [];
-    for (const [rel, text] of Object.entries(files)) {
+    for (const [rel, text] of Object.entries(sources)) {
       const abs = path.join(FIXTURE_ROOT, rel);
       mkdirSync(path.dirname(abs), { recursive: true });
       writeFileSync(abs, String(text));
