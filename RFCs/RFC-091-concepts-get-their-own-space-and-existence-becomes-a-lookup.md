@@ -657,6 +657,15 @@ point.
 And it decides who can run the proofs. A namespace on the shell arms only when the SHELL restarts,
 which is his; `Autobot.Test` arms by starting a dev service, so the specs are runnable by whoever
 wrote them. A proof nobody but the human can press is not evidence yet.
+
+**Amended 2026-12-24, from the spec-maintenance pass he called on this document.** The Test doors
+stand as the INTERIM, now recorded as debt rather than end state — his ruling: *"MCPs should be
+SystemLynx MCPs."* The doors wrap the module directly, so every green here is a module-grain proof;
+the MCP handler path is covered by the node suite alone, which is real and not pressable. The end
+state is G-109: the context verbs grow a SystemLynx service front (the dual-face mechanism this repo
+already ships for the Automation tools), the `<test>` chips re-aim at the published namespace, and
+`Autobot.Test.concept*` retires. Identity stays stamped on the agent face — G-109 carries that
+constraint by name.
 </decision>
 
 ### Files
