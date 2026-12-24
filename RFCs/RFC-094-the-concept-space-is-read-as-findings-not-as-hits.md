@@ -340,8 +340,9 @@ where it matters, rather than discovering it from a false negative.
 
 **The kinds are not declared by the author.** The statements went out bare to a blind pass, since
 every step down from contractual exempts the author from a spec and that makes it the one judgment
-the author has an interest in. A claim reading no `kind=` sits at the strictest tier, which is what
-silence means.
+the author has an interest in. The pass returned **contractual on all eight** — and declined to
+classify a ninth statement at any tier at all, because as written it promised agent behaviour; that
+one became the wiring claim above. Silence is therefore the declaration rather than an omission.
 
 <approval ask="Is this the complete list of claims for RFC-094?">
 Pressing this approves the set of claims as the contract — as agreed now, editable later in the open
