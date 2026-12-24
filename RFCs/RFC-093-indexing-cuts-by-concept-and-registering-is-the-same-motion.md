@@ -317,7 +317,7 @@ mistake it for surface area nobody asked for.
 | `electron/agents/docs.cjs` | stanza-aware `chunkMarkdown`, the concept write in the same pass, `replaceFrom` on retire |
 | `electron/agents/concepts.cjs` | `replaceFrom(source, concepts)`, span-ordered delivery (RFC-091) |
 | `electron/agents/pointers.cjs` | new — the checker |
-| `electron/apps/shellService.cjs` | a `Corpus` namespace — `plan`, `index`, `retire`, `check` — the namespace these claims address |
+| `electron/agents/shellService.cjs` | a `Corpus` namespace — `plan`, `index`, `retire`, `check` — the namespace these claims address |
 | `tests/chunk-by-concept.js` | the regression suite and the planted breakages |
 
 ## Slices, in order
