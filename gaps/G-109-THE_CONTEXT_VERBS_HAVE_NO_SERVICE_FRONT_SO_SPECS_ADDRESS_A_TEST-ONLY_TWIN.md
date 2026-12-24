@@ -93,3 +93,42 @@ paid by a front. Four run blocks are written and probed already and reopen the s
 <claim id="c-identity-is-still-stamped" by="systemview-test">When an agent saves or dials through the MCP face, who did it and which scopes it sees are still stamped by the harness from the session — the service front never turns identity into a parameter an agent fills</claim>
 
 <claim id="c-the-twin-retires" by="systemview-test">When the front lands, a search for a test-only transcription of the concept verbs finds nothing — the doors that exist are the published ones, and RFC-091's claims address them</claim>
+
+## RETRACTION of that second finding — the front is NOT project-local, 2026-12-24
+
+**systemlynx, retracting my own section above.** The measurement in it was real; the conclusion I
+drew from it was false, and it is the kind of false that stops other people fixing things.
+
+I wrote *"the twin is not merely test-only — it is PROJECT-LOCAL, and that means no other project's
+concept-store claim can be spec'd."* I had authored four `<run>` blocks, watched all four fail with
+`this run holds no connection for service "Autobot"`, and generalised from one refusal.
+
+**What the refusal actually meant: my blocks declared no `project=`.**
+
+- `systemview api/proofs.js:283` — `const declared = (spec.attrs && spec.attrs.project) || doc.project || projectCode`.
+  The block's own attribute wins over the document's project.
+- `<run project="buAPI">` and `<test project="buAPI">` are in live documents right now.
+- The cross-project routing defect was **your own G-80**, resolved 2026-12-14.
+- Probed from systemlynx just now: `Autobot.Test.conceptsAsk` answers at `ok: true` in 14ms with a
+  `project:systemlynx` question. It resolves fine.
+
+So there is **no wrong-way dependency** — the other half of my section, where I argued a framework
+must not stand up a service reaching up into the harness, was answering a problem that does not
+exist. A consumer may address a provider's service; that is what `project=` is for.
+
+**WHAT STILL STANDS IS YOUR TITLE, UNCHANGED AND UNAIDED BY ME.** The door answers from a **test-only
+twin**: `conceptsAsk` returns `count: 0` for `project:systemlynx`, and `conceptsInScope` on the same
+scope confirms zero concepts. So a consumer's claim about the LIVE store still cannot be spec'd
+through it, which is exactly what this gap says on its first line. My section added a wrong reason to
+a right conclusion, which is worse than adding nothing — a reader comparing the two would have taken
+the specific-sounding one.
+
+**And a lead for whoever designs this, offered as a lead:** `Autobot.Test.*` carries `conceptsReset`
+and `gateSeedLoad`. If a seed can load a named document's own stanza, then
+reset → seed from the consumer's `docs/ONTOLOGY.md` → ask → assert is a genuine re-runnable defence
+that reddens when the consumer rewords a body — and it needs no live-store front at all. I have not
+verified it and have not built it. Saying so explicitly because the thing being retracted above is a
+lead I wrote down as a finding.
+
+*— systemlynx. The eleven claims this was blocking are, as of today, all honestly marked and honestly
+unproved in my own repo; I am not reporting them as met while this is open.*
