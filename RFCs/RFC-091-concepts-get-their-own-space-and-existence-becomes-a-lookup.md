@@ -763,7 +763,7 @@ claim moved off the embedding model's behaviour and onto the input this design a
 dial-log claim pinned to two identities so its spec cannot pass by filling a column, and the
 shared-primitive claim bounded to named callers instead of asserting a universal negative.
 
-<approval ask="Is this the complete list of claims for RFC-091?">
+<approval ask="Is this the complete list of claims for RFC-091?" verdict="approved">
 Pressing this approves the set of claims as the contract — as agreed now, editable later in the open
 when the design moves. A behaviour missing from it is one we agreed not to check, so read for what
 is NOT here.
