@@ -8,6 +8,15 @@ import { tmpdir } from "os";
 import path from "path";
 
 const require = createRequire(import.meta.url);
+
+// THE WORKLIST STORE IS PINNED BEFORE loopContext IS REQUIRED, and this is a hole that was open
+// before RFC-095 needed it: `worklist.cjs` reads `DIR` from the environment ONCE at module load, and
+// `loopContext.cjs` requires it at ITS load — so every door in this module that reaches a run has
+// been reaching HIS REAL worklists. Nothing was writing one yet; a spec that opened a run would
+// have. Same discipline and same reason as the concept and corpus scratch directories below.
+const WORKLIST_SCRATCH = mkdtempSync(path.join(tmpdir(), "spec-worklists-"));
+process.env.AUTOBOT_WORKLISTS_DIR = WORKLIST_SCRATCH;
+
 const nudge = require("../../electron/agents/nudge.cjs");
 const loopContext = require("../../electron/agents/loopContext.cjs");
 const runConfig = require("../../electron/agents/runConfig.cjs");
@@ -30,6 +39,12 @@ const geometry = require("../../electron/agents/geometry.cjs");
 // and the NOTE half rides a THROWAWAY SCOPE (agent:spec-gate) that gateReset purges — collections
 // and disk both. His scopes are never written.
 const ctx = require("../../electron/agents/context.cjs");
+// RFC-095's doors act as one agent in one place: a hold is stored under the asker's place and the
+// composer renders by the same key, so resolving it once here is what keeps a mismatch from reading
+// as a composition bug.
+const HELD_PLACE = "spec-held";
+const HELD_SESSION = `session:${HELD_PLACE}:1`;
+
 const GATE_SCOPE = "agent:spec-gate";
 const GATE_SCOPES = { allowed: [GATE_SCOPE], default: GATE_SCOPE, by: "spec-gate", slot: "spec-gate" };
 const gateTool = (name) => {
@@ -543,6 +558,147 @@ export default {
       withResidue: rows.filter((r) => r.residueInBody || r.residueInWhy).length,
       residueIds: rows.filter((r) => r.residueInBody || r.residueInWhy).map((r) => r.id),
     };
+  },
+
+  // ── the held set (RFC-095) ──────────────────────────────────────────────────────────────────
+  //
+  // Same discipline as every door above: these call the real concepts.cjs, the real loopContext.cjs
+  // and the real worklist writer against the scratch stores pinned at the top of this file. The
+  // worklist pin is what makes the run half of this reachable at all — without it a spec that opened
+  // a run would write his real worklists.
+  //
+  // THE AGENT'S OWN PLACE. A hold is stored under the asker's place and the composer renders by the
+  // same key, so the doors resolve one identity and use it everywhere: a mismatch would show an empty
+  // block beside a full set and read as a composition bug.
+  async heldIdentity() {
+    return { place: HELD_PLACE, session: HELD_SESSION };
+  },
+
+  // (world) Register concepts by their REAL bodies and open the runs a hold will ride. Takes bodies
+  // in rather than inventing them, because every number in RFC-095's budget was set against the
+  // lengths of real ones.
+  async heldWorld({ concepts: recs = [], runs: sources = [] } = {}) {
+    await this.conceptsReset();
+    try { require("fs").rmSync(concepts.HOLDS()); } catch {}
+    // AND THE RUNS THIS PLACE ALREADY HAS OPEN. A world step BUILDS a world rather than adding to
+    // one: without this, each entry's runs survived into the next and the "nothing open" case met
+    // seven open runs left by its neighbours — which is a fixture that cannot express its own
+    // precondition. Measured on the first run of these specs.
+    const wl = require("../../electron/agents/worklist.cjs");
+    for (const r of wl.openRunsFor(HELD_SESSION) || []) {
+      try { wl.deleteRun(r.owner.slice(4)); } catch {}
+    }
+    for (const r of recs) await concepts.save(r);
+    const opened = [];
+    for (const source of sources) {
+      const id = wl.newRunId();
+      wl.writeRun(id, HELD_SESSION, [{ text: "the step in hand", state: "active" }], source);
+      opened.push({ id, source });
+    }
+    return { registered: concepts.read().length, opened, place: HELD_PLACE, held: concepts.heldSets({ by: HELD_PLACE }).total };
+  },
+
+  // The verb an agent actually meets — hold, drop, held — through the real tool handler.
+  async heldVerb(args = {}) {
+    const tools = ctx.toolsFor({ slot: "spec-held", projectCode: HELD_PLACE });
+    const t = tools.find((x) => (x.name || (x.def && x.def.name)) === "concepts");
+    const h = t && (t.handler || t.callback || t.run || (t.def && t.def.handler));
+    if (typeof h !== "function") return { error: "no callable concepts handler" };
+    try {
+      const out = await h(args, {});
+      return { text: (out.content || []).map((c) => c.text).join("\n"), isError: !!out.isError };
+    } catch (e) {
+      return { text: "", isError: true, threw: String((e && e.message) || e) };
+    }
+  },
+
+  // (measuring read) THE COMPOSED BLOCK, plus counts read off it. It renders and reports; whether the
+  // block is the right block is the spec's assertion.
+  async heldBlock({ runs: sources, loopNote } = {}) {
+    const wl = require("../../electron/agents/worklist.cjs");
+    const open = (wl.openRunsFor(HELD_SESSION) || []).filter((r) => (sources ? sources.includes(r.source) : true));
+    const concepted = loopContext.conceptNotes(open, { by: HELD_PLACE });
+    // WITH A HAND-WRITTEN SECTION BESIDE IT when one is given — composed by the same two functions
+    // `current()` composes, in the same order, so a spec can read whether the new block DISPLACED the
+    // written one rather than standing beside it.
+    const written = loopNote ? loopContext.skillNotes(open, () => ({ loopNote })) : "";
+    const composed = [written, concepted].filter(Boolean).join("\n");
+    const block = concepted;
+    const lines = block.split("\n");
+    const entries = lines.filter((l) => l.startsWith("- concept:"));
+    const overflow = lines.find((l) => /and \d+ more held/.test(l)) || "";
+    const addressesIn = (t) => [...String(t).matchAll(/concept:[a-z]+(?::[^\s)]+)?:[a-z0-9-]+/g)].map((m) => m[0]);
+    return {
+      block,
+      composed,
+      writtenFirst: !!(written && composed.indexOf(written) === 0),
+      carriesWrittenText: !!(loopNote && composed.includes(loopNote)),
+      carriesWrittenHeading: /<loop-context type="skill" source="/.test(composed),
+      carriesConceptBlock: /<loop-context type="concepts"/.test(composed),
+      chars: block.length,
+      blocks: (block.match(/<loop-context type="concepts"/g) || []).length,
+      openRuns: open.map((r) => r.source),
+      entries: entries.length,
+      entryAddresses: entries.flatMap((l) => addressesIn(l)),
+      longestEntry: entries.reduce((n, l) => Math.max(n, l.length), 0),
+      clippedEntries: entries.filter((l) => l.includes("…")).length,
+      overflow,
+      overflowNames: addressesIn(overflow),
+      overflowSaysGone: /gone from the store/.test(overflow),
+      markedGone: entries.filter((l) => /NO LONGER IN THE STORE/.test(l)).length,
+    };
+  },
+
+  // (measuring read) The held set as state — per run, with ages.
+  async heldState({ run } = {}) {
+    const sets = concepts.heldSets({ by: HELD_PLACE, ...(run === undefined ? {} : { run }) });
+    return {
+      total: sets.total,
+      runs: (sets.runs || []).map((r) => ({
+        run: r.run,
+        count: r.count,
+        addresses: r.concepts.map((c) => c.address),
+        allHaveAges: r.concepts.every((c) => Number.isFinite(c.heldMs) && c.heldMs >= 0),
+      })),
+    };
+  },
+
+  // Close a run through the real writer — every item done, which is the one place a run closes.
+  async heldCloseRun({ run } = {}) {
+    const wl = require("../../electron/agents/worklist.cjs");
+    const hit = (wl.openRunsFor(HELD_SESSION) || []).find((r) => r.source === run);
+    if (!hit) return { ok: false, why: `no open run with source ${JSON.stringify(run)}`, open: (wl.openRunsFor(HELD_SESSION) || []).map((r) => r.source) };
+    wl.writeRun(hit.owner.slice(4), HELD_SESSION, (hit.items || []).map((i) => ({ ...i, state: "done" })), run);
+    const after = concepts.heldSets({ by: HELD_PLACE });
+    return {
+      closed: run,
+      stillOpen: (wl.openRunsFor(HELD_SESSION) || []).map((r) => r.source),
+      heldAfter: after.total,
+      runsAfter: (after.runs || []).map((r) => `${r.run}=${r.count}`),
+    };
+  },
+
+  // (measuring read) Touch history for one concept, so a spec can see HELD become TOUCHED.
+  async heldTouches({ id, scope } = {}) {
+    const rows = concepts.dials({ id, scope });
+    return { total: rows.length, hows: rows.map((r) => r.how), heldTouches: rows.filter((r) => r.how === "held").length };
+  },
+
+  // (world) Edit a concept that is already held — the tracks-the-store case.
+  async heldEdit(record = {}) {
+    return await concepts.save(record || {});
+  },
+
+  // (world) Remove a concept from the registry while it is held, leaving the hold in place.
+  async heldRemoveConcept({ id, scope } = {}) {
+    const rows = concepts.read();
+    const keep = rows.filter((r) => !(r.id === id && r.scope === scope));
+    concepts.write(keep);
+    return { removed: rows.length - keep.length, remaining: keep.length, stillHeld: concepts.heldSets({ by: HELD_PLACE }).total };
+  },
+
+  async heldConstants() {
+    return { maxHeld: loopContext.MAX_HELD, bodyCeiling: loopContext.HELD_BODY, whyCeiling: loopContext.HELD_WHY, runPrefixes: concepts.isSourcedRun("skill:x") };
   },
 
   // ── the geometry instrument (RFC-094) ───────────────────────────────────────────────────────

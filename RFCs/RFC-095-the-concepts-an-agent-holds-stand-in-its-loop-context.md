@@ -65,8 +65,23 @@ You are holding these concepts for this run. Dial any address here verbatim for 
 No new hook type, no slot machinery, no change to how loop context is assembled or when. The block
 is run-scoped, exactly as the skill note is, and it disappears when the run closes.
 
-<claim id="c-held-concepts-stand-in-the-loop" kind="contractual" owner="autobot">While an agent is holding concepts for an open run, every prompt it is handed carries them</claim>
-<claim id="c-an-address-in-the-block-dials" kind="contractual" owner="autobot">When an agent takes an address out of what it is holding and asks for it, it gets that concept's whole definition back, including whatever the entry it read had cut off</claim>
+<claim label="While an agent is holding concepts for an open run, every prompt it is handed carries them" id="c-held-concepts-stand-in-the-loop" kind="contractual" owner="autobot" state="met" by="autobot" at="1798132531008" note="Met at the composer and at the surface both: the suite reads the block, the spec presses the door. IT SAYS EVERY PROMPT AND NOT EVERY TURN, and the distinction is load-bearing rather than pedantic — the block rides the prompts an agent is handed, not every turn of its tool loop, and current() returns a cached DOMAIN block while recomposing the notes live. The held block is on the live path beside skillNotes and the objective reminder, so it is never served from the cache: a concept edited in the store arrives on the next prompt rather than at the next TTL." told="autobot">
+Press this to hold one concept for an open run and read the block that composes: it names the run and
+the count, carries the held concept's address and definition, and tells the reader every address in it
+is dialable verbatim.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 6 entries in `Autobot.Test.heldBlock`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.heldBlock</test>
+</claim>
+<claim label="When an agent takes an address out of what it is holding and asks for it, it gets that concept's whole definition back, including whatever the entry it read had cut off" id="c-an-address-in-the-block-dials" kind="contractual" owner="autobot" state="met" by="autobot" at="1798132531008" note="Met. The proof dials the address the block PRINTED, so a red cannot be ambiguous between composition writing a bad address and the resolver failing on a good one. The recovery half is proven on a body long enough to be clipped — 1,130 characters behind a 444-character entry in the suite — rather than on one that happened to fit, which is what the draft's wording would have allowed." told="autobot">
+Press this on a concept whose body runs far past what an entry can show: the block prints its address
+with a clipped entry, and dialling that PRINTED address hands back the whole definition, tail included.
+Asserted on the address the block actually printed rather than one rebuilt from the fixture, which is
+what makes one assertion cover composition and resolution together.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 6 entries in `Autobot.Test.heldBlock`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.heldBlock</test>
+</claim>
 
 **Do these claims add up to the intent?** The objective is that the concepts an agent took up are in
 front of it for as long as it is doing the work it took them up for, and that is observable only from
@@ -105,7 +120,15 @@ away and no reason to make the dial. And a held concept that stops resolving (re
 while held) is said plainly in its entry rather than rendered from memory — absence stated, never a
 stale copy shown.
 
-<claim id="c-a-held-entry-tracks-the-store" kind="contractual" owner="autobot">When a concept an agent is holding is edited in the store, the next prompt it is handed carries the edited definition — never the words that stood when it took the hold</claim>
+<claim label="When a concept an agent is holding is edited in the store, the next prompt it is handed carries the edited definition — never the words that stood when it took the hold" id="c-a-held-entry-tracks-the-store" kind="contractual" owner="autobot" state="met" by="autobot" at="1798132531008" note="Met, and it is the claim the whole storage decision turns on: the held record is {id, scope, run, by, heldAt} and nothing else, so the entry is resolved from the registry at COMPOSITION. Both branches of the one look are proven — edited arrives edited, removed is stated. A SECOND PLACE NEEDED THE SAME CARE AND DID NOT HAVE IT, found by writing this proof: the overflow line names addresses so they stay dialable, and was naming one whose concept had been removed. Fixed and asserted in both places (d-the-overflow-marks-a-dead-address). Ordering note for whoever reads this next: entries render most-recently-held first, so the first version of this proof edited a concept that had since fallen into the overflow and asserted against a line the block no longer printed." told="autobot">
+Press this to hold a concept, edit it in the store afterwards, and read the very next composed block:
+it carries the EDIT, and the words that stood when the hold was taken are gone. Then the concept is
+removed while still held, and the entry says the address answers to nothing now rather than rendering
+from memory.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 6 entries in `Autobot.Test.heldBlock`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.heldBlock</test>
+</claim>
 
 **Do these claims add up to the intent?** The intent is that what stands in front of an agent is the
 concept, not a photograph of it. One sentence, because one look answers it: edit a held concept, read
@@ -121,7 +144,16 @@ concept-building step walks — and walking it is not holding it. `hold(address)
 are what change the set, called by the agent, which is the whole of *"if they get a default, then
 they won't build their own."*
 
-<claim id="c-only-what-was-held-stands" kind="contractual" owner="autobot" reviewers="systemview-test">While an agent has read, walked or searched for a concept without holding it, that concept never stands in front of it — what stands is exactly the set it held</claim>
+<claim label="While an agent has read, walked or searched for a concept without holding it, that concept never stands in front of it — what stands is exactly the set it held" id="c-only-what-was-held-stands" kind="contractual" owner="autobot" reviewers="systemview-test" state="met" by="autobot" at="1798132531008" note="Met as SET EQUALITY, which is the only form of this sentence that is both mechanical and non-vacuous. The suite asserts every address the block printed is one that was held and every held address is printed, with another run's block empty in the same look. The three near-misses are exercised as real calls rather than named in prose. WHAT IT STILL DOES NOT CHECK, unchanged from the plan's own account: an agent CHOOSING to hold everything it walked. No spec holds a model to a choice, which is why the sentence was rewritten away from that half during authoring." told="systemview-test|autobot">
+Press this to watch a fresh run compose NOTHING, then look a concept up, search the bodies and
+enumerate the scope — the three ways a concept gets near an agent without being chosen — and watch it
+still compose nothing. Only then is one held, and what stands is exactly that one address and no other.
+The equality is the assertion, not the non-emptiness: an empty set on a fresh run passed before any of
+this was built.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 6 entries in `Autobot.Test.heldBlock`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.heldBlock</test>
+</claim>
 
 **Do these claims add up to the intent?** The intent is the arc's hardest limit — nothing arrives
 unasked — and this one sentence now carries it for both this section and §HELD and TOUCHED, which is a
@@ -164,8 +196,24 @@ the SET to the same life:
   have opened a run* is wrong about most work; what is true is that a HOLD rides one, and work with
   no run is ordinary rather than delinquent
 
-<claim id="c-a-hold-needs-a-sourced-run-to-ride" kind="contractual" owner="autobot">If an agent tries to hold a concept with no SOURCED run of its own open, it is refused and reminded that a hold rides a worklist — pointed at what to open, and told that plenty of work rightly has no run at all</claim>
-<claim id="c-the-run-closing-clears-what-it-held" kind="contractual" owner="autobot" reviewers="systemview-test">When the run an agent held concepts for closes, those concepts stop standing in front of it without anybody dropping them — and anything it is holding under another open run is untouched</claim>
+<claim label="If an agent tries to hold a concept with no SOURCED run of its own open, it is refused and reminded that a hold rides a worklist — pointed at what to open, and told that plenty of work rightly has no run at all" id="c-a-hold-needs-a-sourced-run-to-ride" kind="contractual" owner="autobot" state="met" by="autobot" at="1798132531008" note="Met, and the refusal's words are asserted rather than its verdict. A guard that only reports its own verdict teaches nothing, and worse — a refusal phrased as a consequence reads as a rule that ALL work needs a run, which is not the rule and would have an agent opening ceremony around a quick edit. So the proof checks the teaching clause and the permission clause by name. Also asserted: the refusal mints nothing. A FIXTURE DEFECT FOUND BY THIS ENTRY, worth recording because it is the kind that reads as a code failure: the world step was opening runs without clearing the ones a previous entry opened, so this precondition met seven open runs left by its neighbours — a fixture that cannot express its own precondition." told="autobot">
+Press this to try holding a concept with nothing open. It is refused — and the refusal is asserted for
+all three things his ruling asks of it: that it names the worklist as how work is held here, that it
+says what to open, and that it says out loud that plenty of work rightly has no run at all. The third
+is the clause a correct implementation is most likely to drop, which is why it is in the sentence
+rather than in the prose around it. An unsourced run is refused too, because SOURCED is what the rule
+is about.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 2 entries in `Autobot.Test.heldVerb`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.heldVerb</test>
+</claim>
+<claim label="When the run an agent held concepts for closes, those concepts stop standing in front of it without anybody dropping them — and anything it is holding under another open run is untouched" id="c-the-run-closing-clears-what-it-held" kind="contractual" owner="autobot" reviewers="systemview-test" state="met" by="autobot" at="1798132531008" note="Met through the REAL writer rather than by calling the release directly: the proof marks the run's items done and the close path does the rest, which is the event the sentence is about. The untouched-neighbour half is asserted in the same look, because that is what separates clearing this run's holds from clearing everything and cannot be satisfied by an implementation that merely stops rendering. THE TOUCH HISTORY HALF NEARLY SHIPPED BROKEN: logDial validates `how` against a closed vocabulary and refuses an unknown one with a well-formed {ok:false}, so releasing as `held` against the original three words would have reported every entry released while writing nothing. Caught by reading the function (d-held-joins-the-dial-vocabulary), and releaseRun now counts what LANDED and reports notRecorded when a dial fails." told="systemview-test|autobot">
+Press this to hold under two runs, close one by marking every item done — the one place a run closes —
+and read what happened: the closed run holds nothing and composes nothing, nobody dropped anything, and
+the other run's set is exactly as it was. The released hold then shows up in touch history, which is
+what makes HELD a place an entry lives and TOUCHED what it becomes.
+<test>Autobot.Test.heldCloseRun</test>
+</claim>
 
 **Do these claims add up to the intent?** His ruling pins the set's life to the worklist so it can die
 on its own, and these are the two ways that is observable: the hold that cannot be made, and the set
@@ -236,8 +284,21 @@ Ordering is by most recently held, so the thing just taken up for the step in ha
 **Proven by holding `MAX_HELD + 3` and reading the composed block** — five in full, three named in the
 overflow, nothing silently absent.
 
-<claim id="c-each-run-holds-its-own-set" kind="contractual" owner="autobot">While an agent has more than one run open, each run carries its own held set, and filling one of them to the limit leaves what the agent can hold under another unchanged</claim>
-<claim id="c-the-overflow-names-the-ids-it-is-not-showing" kind="contractual" owner="autobot">When an agent is holding more concepts than its block shows, the ones left out are named by address — a count of them is not enough</claim>
+<claim label="While an agent has more than one run open, each run carries its own held set, and filling one of them to the limit leaves what the agent can hold under another unchanged" id="c-each-run-holds-its-own-set" kind="contractual" owner="autobot" state="met" by="autobot" at="1798132531008" note="Met. The suite fills one run past MAX_HELD and asserts the other run's block has exactly its own one entry and no overflow line of its own; the spec reads the same fact through the state and the close. This is what the per-run budget buys and why there is no global cap: his ruling is that runs stack — usually one, sometimes two, rarely three — so the realistic worst case is bounded without any priority machinery between them, and the agents load them so the agent is the arbiter." told="autobot">
+Press this on two runs holding at once: each composes its own block with its own count, and filling one
+to the limit leaves what the agent holds under the other untouched — two blocks, two budgets, no
+cross-run arbitration anywhere.
+<test>Autobot.Test.heldCloseRun</test>
+</claim>
+<claim label="When an agent is holding more concepts than its block shows, the ones left out are named by address — a count of them is not enough" id="c-the-overflow-names-the-ids-it-is-not-showing" kind="contractual" owner="autobot" state="met" by="autobot" at="1798132531008" note="Met, and measured: an overflow address costs about 29 characters, which is what makes naming them cheap enough to prefer over counting. The proof asserts the count of NAMES equals the count left out rather than asserting a number, so it survives the fixture growing. AND THE OVERFLOW NOW MARKS A DEAD ADDRESS — found by writing the proof for the tracks-the-store claim: a line promising its addresses are dialable was naming one whose concept had been removed, which is the stale-copy failure the shown entries are careful about, one line quieter." told="autobot">
+Press this holding more than the cap renders: five entries in full and the rest NAMED BY ADDRESS on the
+overflow line, each one still dialable. A bare count would render a deliberate choice as a number —
+containers are interchangeable discoveries and a count is the honest summary for them, but every held
+concept is an act.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 6 entries in `Autobot.Test.heldBlock`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.heldBlock</test>
+</claim>
 
 <decision label="The overflow line marks an address that no longer resolves, found by writing the proof" id="d-the-overflow-marks-a-dead-address">
 The design is careful that a shown entry for a concept removed while held says so plainly rather than
@@ -251,7 +312,14 @@ one in-memory registry read — and an unresolvable one is marked `(gone from th
 asserts BOTH places an address can appear, because fixing one and not the other is exactly what
 happened.
 </decision>
-<claim id="c-no-entry-outgrows-the-ceiling" kind="contractual" owner="autobot">While an agent holds a concept whose definition runs long, no single entry it is shown exceeds the per-entry limit, however long the body behind it runs</claim>
+<claim label="While an agent holds a concept whose definition runs long, no single entry it is shown exceeds the per-entry limit, however long the body behind it runs" id="c-no-entry-outgrows-the-ceiling" kind="contractual" owner="autobot" state="met" by="autobot" at="1798132531008" note="Met, and THE CEILING ITSELF WAS WRONG UNTIL IT WAS MEASURED, which is the more useful half of this. The first pass set 220/160 by analogy with the container clip; against the 44 real concepts in the store that clips the MEDIAN, so every entry in a real block ended mid-sentence and the block was an index rather than standing context. The system ontology — the one an agent holds while following a procedure — runs body p50 335 and max 388, so 400 renders 100% of it whole; a reference ontology runs p50 583 and stays clipped, which is the clip working rather than missing. Figures and the whole table are in d-the-held-budget-measured. The spec reads the ceilings off the module rather than hard-coding them, so a later change to the number cannot leave this passing against a figure nobody holds." told="autobot">
+Press this holding a concept whose body runs to several thousand characters: it renders, it is clipped,
+and the longest rendered line stays inside the declared ceilings plus the entry's own furniture — while
+the full definition is still one dial away from the address printed beside it.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 6 entries in `Autobot.Test.heldBlock`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.heldBlock</test>
+</claim>
 
 <decision label="The budget met a real composed block, and the first per-entry ceiling clipped the median" id="d-the-held-budget-measured">
 The approval names `MAX_HELD = 5` as having no measurement behind it and says slice 2 is where it
@@ -341,7 +409,14 @@ Both are readable state — `concepts({ held: true })` answers with the set and 
 age. What renders that is room 1's monitor surface and the fuller slot design is room 1's slice; this
 RFC exposes the state and draws nothing.
 
-<claim id="c-what-is-held-is-askable" kind="contractual" owner="autobot">When an agent asks what it is holding, it is told the set for each run it has open and how long each concept has been held</claim>
+<claim label="When an agent asks what it is holding, it is told the set for each run it has open and how long each concept has been held" id="c-what-is-held-is-askable" kind="contractual" owner="autobot" state="met" by="autobot" at="1798132531008" note="Met, and it says PER RUN because the budget is per run: a flat set cannot answer `what is this agent working from` for an agent with two procedures open, and a red on a flat answer would be ambiguous between no ages coming back and ages for the wrong run. It stops at being ANSWERABLE, which is all it claims — what renders the answer is the monitor surface and this plan draws nothing. The empty case is asserted too, and it teaches: holding nothing says the set starts empty and that reading, searching or walking never fills it." told="autobot">
+Press this to ask what you are holding and get the set for each open run, each entry with how long it
+has been held and an address to dial — and a closing line saying each set clears itself when its run
+closes, so the life of the thing is part of the answer.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 2 entries in `Autobot.Test.heldVerb`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.heldVerb</test>
+</claim>
 
 <decision label="`held` joins the dial vocabulary, and reading the function is what caught it" id="d-held-joins-the-dial-vocabulary">
 This design says a run closing moves its held entries into touch history, and touch history is
@@ -380,7 +455,15 @@ somebody else's, and a claim here would be writing their contract for them.
 `cfg.loopNote` is untouched. A skill with a `## Loop context` section and no ontology behaves exactly
 as it does today, and the two blocks coexist on the same turn.
 
-<claim id="c-a-hand-written-section-still-stands" kind="contractual" owner="autobot">While a skill carries its own written loop-context section, the agent is handed that section's own text under that section's own heading — and is handed it beside its held concepts on a prompt where it holds any</claim>
+<claim label="While a skill carries its own written loop-context section, the agent is handed that section's own text under that section's own heading — and is handed it beside its held concepts on a prompt where it holds any" id="c-a-hand-written-section-still-stands" kind="contractual" owner="autobot" state="met" by="autobot" at="1798132531008" note="Met, and pinned to the ARTIFACT rather than to a moving reference. An earlier wording said the section behaves `exactly as it does today` — nothing in this document pins what today renders and the existing loop-context spec covers the domain block rather than the skill note, so the hand-written section could start rendering differently next month and that wording would still have read met. It is now the section's own text under its own heading, in the composed string, with the ordering asserted so coexistence is proven rather than assumed." told="autobot">
+Press this with a skill's own written section and a held concept on the same prompt: the written text
+comes back under its own heading, the held block stands BESIDE it, and the written one is still first.
+A check that only proved the old block still stands would pass against an implementation where the new
+one replaced it whenever concepts were held, which is the regression actually worth fearing.
+
+A chip resolves to a NAMESPACE, so pressing this runs all 6 entries in `Autobot.Test.heldBlock`. The entry that discharges this claim is the one whose title opens with its id.
+<test>Autobot.Test.heldBlock</test>
+</claim>
 
 **Do these claims add up to the intent?** One claim, and it exists because this section's whole content
 is that nothing changed. The coexistence half is in the same sentence rather than beside it: a check
@@ -507,3 +590,41 @@ when the design moves. A behaviour missing from it is one we agreed not to check
 is NOT here.
 </approval>
 
+
+## STATUS — built 2026-12-24
+
+All three slices landed. Eleven claims met, 48 proofs green, 15 suite checks, and the neighbours hold
+across a change on every run's close path — worklist 99, context 177, concepts 60, loop-context 11,
+context-gate 17, and all 64 pre-existing specs.
+
+**The budget met a real composed block, which is what the approval asked for, and the first per-entry
+ceiling was wrong.** 220 characters clipped the MEDIAN real concept — every entry in a real block
+ended mid-sentence, which makes the block an index rather than standing context and defeats the point
+of holding anything. The `system` ontology an agent holds while following a procedure runs body p50
+335 and max 388, so 400 renders **100%** of it whole; a reference ontology runs p50 583 and stays
+clipped, which is the clip working rather than missing. `MAX_HELD = 5` stands on numbers rather than on
+the argument from density: ~3,100 characters per run, ~9,200 for the three-runs-at-once case his ruling
+describes, against the **50,000 in one turn** this surface measured the day standing context was first
+switched on.
+
+**Four decisions, and two of them are defects caught before they shipped.** `logDial` validates `how`
+against a closed vocabulary and refuses an unknown one with a well-formed `{ok: false}` — so releasing
+holds as `held` against the original three words would have reported every entry released while writing
+nothing to touch history. Caught by reading the function rather than trusting it, which is this arc's
+standing lesson; `held` is now a fourth way a concept was reached and `releaseRun` counts what LANDED.
+And the overflow line promises its addresses stay dialable while happily naming one whose concept had
+been removed — **found by writing the proof for a different claim**, which is the second time in this
+arc a claim's own spec turned up the defect the claim is about.
+
+**A hole that was open before this plan needed it.** `worklist.cjs` reads its directory from the
+environment once at module load and `loopContext.cjs` requires it at load, so every door in the spec
+facilitator that reached a run was reaching HIS REAL worklists. Nothing had written one yet; a spec
+that opened a run would have. Pinned to scratch, and all 64 pre-existing specs pass unchanged with the
+pin in place.
+
+**What is NOT closed.** Nothing here makes a concept arrive unasked, and the held set still cannot
+populate itself — the arc's stated limit. No concept-building step in any skill: that is
+`O-stanza-practice`'s, and this plan only provides the surface it holds into. No monitor rendering.
+And `c-only-what-was-held-stands` still does not check an agent CHOOSING to hold everything it walked,
+because no spec holds a model to a choice — which is why the sentence was rewritten away from that half
+during authoring rather than discovered here.

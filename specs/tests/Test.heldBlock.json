@@ -1,0 +1,2341 @@
+[
+  {
+    "title": "`c-held-concepts-stand-in-the-loop` — RFC-095 — WHAT AN AGENT HOLDS STANDS IN WHAT IT IS HANDED: the run's own block is composed, naming the run and the count, with the held concept's address and definition in it",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "heldBlock"
+    },
+    "Before": [
+      {
+        "title": "(world) register 8 real system concepts by their own bodies and open skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "concepts": [
+                {
+                  "id": "registered-document",
+                  "scope": "system",
+                  "label": "registered document",
+                  "body": "A document that says what it is on its own first line — an `<arc>`, `<rfc>`, `<gap>` or `<report>`\nleaf — and is thereby registered: it has an identity anything can point at, a state anything can\nread, and a place in the counts. A document with no leaf is not merely unindexed, it is invisible —\na file written to nobody. The folder it sits in means nothing; the leaf is the registration.",
+                  "why": "so decisions live INSIDE documents the system can see, with no second store to reconcile.",
+                  "docs": [
+                    "corpus:how-we-work:registration.md#The four leaves"
+                  ]
+                },
+                {
+                  "id": "rfc",
+                  "scope": "system",
+                  "label": "RFC",
+                  "body": "A design argued out BEFORE the code, approved by a press, and reduced to claims somebody can walk\nafterwards to find out whether the thing does what was agreed. A draft authorizes nothing; the\nverdict on its approval block is the gate, and once pressed the plan is the LAST approval the work\nneeds. It ends with a dated STATUS heading whose counts are derived, never typed.",
+                  "why": "so what was agreed is checkable later against what was built, instead of remembered.",
+                  "docs": [
+                    "corpus:how-we-work:rfcs.md#What makes a document an RFC"
+                  ]
+                },
+                {
+                  "id": "claim",
+                  "scope": "system",
+                  "label": "claim",
+                  "body": "A statement somebody can check, written where the work lives — an RFC, a report, or a gap. A claim\ncarries its proof INSIDE itself or it is not met: met is derived from the mark AND the evidence in\nits body, so a mark with an empty fold reads unproved and nothing can talk past it. Unmet is the\nvaluable outcome, never the embarrassing one.",
+                  "why": "because an agent's testimony is the weakest evidence in this system — a claim makes the\ncheck pressable, so trust rests on what re-runs rather than on what was said.",
+                  "docs": [
+                    "corpus:how-we-work:claims.md#What a claim is"
+                  ]
+                },
+                {
+                  "id": "report",
+                  "scope": "system",
+                  "label": "report",
+                  "body": "A document that goes away: it carries a retention window and expiring is what it is for. Five kinds\n— planning, account, audit, brief, spec — each with the window its own deciding takes. A report is\nevidence about a moment; what must keep answering belongs in a document that stays.",
+                  "why": "so accounts of work can exist without accumulating — the record that matters graduates\ninto documents that live, and the rest retires itself.",
+                  "docs": [
+                    "corpus:how-we-work:reports.md#A report is a document that goes away"
+                  ]
+                },
+                {
+                  "id": "arc",
+                  "scope": "system",
+                  "label": "arc",
+                  "body": "The objectives several agents build toward, held in one registered document: each objective carries\nan owner, a state, and `needs=` — what it consumes from the others — so execution order is derived\nfrom the document rather than coordinated by memory. An arc is converged in planning and then\nEXECUTED; its objectives move by marks, and plans attach to objectives by address.",
+                  "why": "so multi-agent work has one document that says who builds what, in what order, and why.",
+                  "docs": [
+                    "corpus:how-we-work:planning.md#What an arc looks like"
+                  ]
+                },
+                {
+                  "id": "objective",
+                  "scope": "system",
+                  "label": "objective",
+                  "body": "One of an arc's members: an addressed, owned, stateful block — `ARC-003-O-write-gate` is an address\nanything can point at — moving open → doing → done (or blocked), with `needs=` naming what it\nconsumes from its siblings. Plans (RFCs) attach to an objective by its address; a commit says it\nserved one with a `Serves:` trailer.",
+                  "why": "so a goal is an address with a state, not a sentence in a conversation.",
+                  "docs": [
+                    "corpus:how-we-work:planning.md#The address is the identity"
+                  ]
+                },
+                {
+                  "id": "gap",
+                  "scope": "system",
+                  "label": "gap",
+                  "body": "A bug or a missing capability filed INTO the repo that owes the fix, where its owner will meet it —\nnever onto the filer's own board. The filer owns the problem and the claim (the OUTCOME its fix is\nchecked against, never the mechanism); the acceptor owes the design; it closes on `resolved=` with\nthe claim's state recording what actually became true.",
+                  "why": "so a defect lands where it can be fixed, as a message with an address, instead of rotting\nin the finder's notes.",
+                  "docs": [
+                    "corpus:how-we-work:registration.md#A gap is written into the OTHER project's repo"
+                  ]
+                },
+                {
+                  "id": "run",
+                  "scope": "system",
+                  "label": "run",
+                  "body": "Work in flight: a worklist written with a `source` opens one, and the nudge it earns is the only\nthing that keeps a task alive past the sentence that started it. A run carries its WHY beside its\nsteps, and it ends exactly two ways — every item done, or abandoned with an account attached. Work\noutside a run is held by nothing.",
+                  "why": "so started work is chased by the system instead of surviving on somebody's memory.",
+                  "docs": [
+                    "corpus:how-we-work:work-in-flight.md#A run ends exactly two ways"
+                  ]
+                }
+              ],
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.registered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 8
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.held",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) hold registered-document for skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "hold": "concept:system:registered-document",
+              "run": "skill:alpha"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "compose the block for the open run — it stands, named, with the concept in it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldBlock"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.blocks",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.entries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "<loop-context type=\"concepts\" run=\"skill:alpha\" held=\"1\">"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Dial any address here verbatim"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.entryAddresses",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 200
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-only-what-was-held-stands` — RFC-095 — EXACTLY THE SET THAT WAS HELD STANDS: a fresh run composes nothing, looking a concept up leaves it composing nothing, and once one is held the block prints that one address and no other",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "heldBlock"
+    },
+    "Before": [
+      {
+        "title": "(world) register 8 real system concepts by their own bodies and open skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "concepts": [
+                {
+                  "id": "registered-document",
+                  "scope": "system",
+                  "label": "registered document",
+                  "body": "A document that says what it is on its own first line — an `<arc>`, `<rfc>`, `<gap>` or `<report>`\nleaf — and is thereby registered: it has an identity anything can point at, a state anything can\nread, and a place in the counts. A document with no leaf is not merely unindexed, it is invisible —\na file written to nobody. The folder it sits in means nothing; the leaf is the registration.",
+                  "why": "so decisions live INSIDE documents the system can see, with no second store to reconcile.",
+                  "docs": [
+                    "corpus:how-we-work:registration.md#The four leaves"
+                  ]
+                },
+                {
+                  "id": "rfc",
+                  "scope": "system",
+                  "label": "RFC",
+                  "body": "A design argued out BEFORE the code, approved by a press, and reduced to claims somebody can walk\nafterwards to find out whether the thing does what was agreed. A draft authorizes nothing; the\nverdict on its approval block is the gate, and once pressed the plan is the LAST approval the work\nneeds. It ends with a dated STATUS heading whose counts are derived, never typed.",
+                  "why": "so what was agreed is checkable later against what was built, instead of remembered.",
+                  "docs": [
+                    "corpus:how-we-work:rfcs.md#What makes a document an RFC"
+                  ]
+                },
+                {
+                  "id": "claim",
+                  "scope": "system",
+                  "label": "claim",
+                  "body": "A statement somebody can check, written where the work lives — an RFC, a report, or a gap. A claim\ncarries its proof INSIDE itself or it is not met: met is derived from the mark AND the evidence in\nits body, so a mark with an empty fold reads unproved and nothing can talk past it. Unmet is the\nvaluable outcome, never the embarrassing one.",
+                  "why": "because an agent's testimony is the weakest evidence in this system — a claim makes the\ncheck pressable, so trust rests on what re-runs rather than on what was said.",
+                  "docs": [
+                    "corpus:how-we-work:claims.md#What a claim is"
+                  ]
+                },
+                {
+                  "id": "report",
+                  "scope": "system",
+                  "label": "report",
+                  "body": "A document that goes away: it carries a retention window and expiring is what it is for. Five kinds\n— planning, account, audit, brief, spec — each with the window its own deciding takes. A report is\nevidence about a moment; what must keep answering belongs in a document that stays.",
+                  "why": "so accounts of work can exist without accumulating — the record that matters graduates\ninto documents that live, and the rest retires itself.",
+                  "docs": [
+                    "corpus:how-we-work:reports.md#A report is a document that goes away"
+                  ]
+                },
+                {
+                  "id": "arc",
+                  "scope": "system",
+                  "label": "arc",
+                  "body": "The objectives several agents build toward, held in one registered document: each objective carries\nan owner, a state, and `needs=` — what it consumes from the others — so execution order is derived\nfrom the document rather than coordinated by memory. An arc is converged in planning and then\nEXECUTED; its objectives move by marks, and plans attach to objectives by address.",
+                  "why": "so multi-agent work has one document that says who builds what, in what order, and why.",
+                  "docs": [
+                    "corpus:how-we-work:planning.md#What an arc looks like"
+                  ]
+                },
+                {
+                  "id": "objective",
+                  "scope": "system",
+                  "label": "objective",
+                  "body": "One of an arc's members: an addressed, owned, stateful block — `ARC-003-O-write-gate` is an address\nanything can point at — moving open → doing → done (or blocked), with `needs=` naming what it\nconsumes from its siblings. Plans (RFCs) attach to an objective by its address; a commit says it\nserved one with a `Serves:` trailer.",
+                  "why": "so a goal is an address with a state, not a sentence in a conversation.",
+                  "docs": [
+                    "corpus:how-we-work:planning.md#The address is the identity"
+                  ]
+                },
+                {
+                  "id": "gap",
+                  "scope": "system",
+                  "label": "gap",
+                  "body": "A bug or a missing capability filed INTO the repo that owes the fix, where its owner will meet it —\nnever onto the filer's own board. The filer owns the problem and the claim (the OUTCOME its fix is\nchecked against, never the mechanism); the acceptor owes the design; it closes on `resolved=` with\nthe claim's state recording what actually became true.",
+                  "why": "so a defect lands where it can be fixed, as a message with an address, instead of rotting\nin the finder's notes.",
+                  "docs": [
+                    "corpus:how-we-work:registration.md#A gap is written into the OTHER project's repo"
+                  ]
+                },
+                {
+                  "id": "run",
+                  "scope": "system",
+                  "label": "run",
+                  "body": "Work in flight: a worklist written with a `source` opens one, and the nudge it earns is the only\nthing that keeps a task alive past the sentence that started it. A run carries its WHY beside its\nsteps, and it ends exactly two ways — every item done, or abandoned with an account attached. Work\noutside a run is held by nothing.",
+                  "why": "so started work is chased by the system instead of surviving on somebody's memory.",
+                  "docs": [
+                    "corpus:how-we-work:work-in-flight.md#A run ends exactly two ways"
+                  ]
+                }
+              ],
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.registered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 8
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.held",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "a fresh run holds nothing and composes NOTHING — the set starts empty",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldBlock"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.blocks",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "look a concept up — one of the three ways a concept gets NEAR an agent without being chosen",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "registered-document",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "search the bodies — the second way",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsAsk"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "what is a claim",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "enumerate the scope — the third way",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsInScope"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "NOTHING STANDS, because none of those is holding",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldBlock"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.blocks",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "now HOLD one, which is the only thing that fills the set",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "hold": "concept:system:registered-document",
+              "run": "skill:alpha"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and what stands is exactly that one — the equality, not merely non-emptiness",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldBlock"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.entries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.entryAddresses",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "concept:system:registered-document"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-a-held-entry-tracks-the-store` — RFC-095 — A HELD ENTRY TRACKS THE STORE, NEVER A PHOTOGRAPH: the concept is edited after the hold was taken and the next composed block carries the EDITED definition, with the words that stood at heldAt gone",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "heldBlock"
+    },
+    "Before": [
+      {
+        "title": "(world) register 8 real system concepts by their own bodies and open skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "concepts": [
+                {
+                  "id": "registered-document",
+                  "scope": "system",
+                  "label": "registered document",
+                  "body": "A document that says what it is on its own first line — an `<arc>`, `<rfc>`, `<gap>` or `<report>`\nleaf — and is thereby registered: it has an identity anything can point at, a state anything can\nread, and a place in the counts. A document with no leaf is not merely unindexed, it is invisible —\na file written to nobody. The folder it sits in means nothing; the leaf is the registration.",
+                  "why": "so decisions live INSIDE documents the system can see, with no second store to reconcile.",
+                  "docs": [
+                    "corpus:how-we-work:registration.md#The four leaves"
+                  ]
+                },
+                {
+                  "id": "rfc",
+                  "scope": "system",
+                  "label": "RFC",
+                  "body": "A design argued out BEFORE the code, approved by a press, and reduced to claims somebody can walk\nafterwards to find out whether the thing does what was agreed. A draft authorizes nothing; the\nverdict on its approval block is the gate, and once pressed the plan is the LAST approval the work\nneeds. It ends with a dated STATUS heading whose counts are derived, never typed.",
+                  "why": "so what was agreed is checkable later against what was built, instead of remembered.",
+                  "docs": [
+                    "corpus:how-we-work:rfcs.md#What makes a document an RFC"
+                  ]
+                },
+                {
+                  "id": "claim",
+                  "scope": "system",
+                  "label": "claim",
+                  "body": "A statement somebody can check, written where the work lives — an RFC, a report, or a gap. A claim\ncarries its proof INSIDE itself or it is not met: met is derived from the mark AND the evidence in\nits body, so a mark with an empty fold reads unproved and nothing can talk past it. Unmet is the\nvaluable outcome, never the embarrassing one.",
+                  "why": "because an agent's testimony is the weakest evidence in this system — a claim makes the\ncheck pressable, so trust rests on what re-runs rather than on what was said.",
+                  "docs": [
+                    "corpus:how-we-work:claims.md#What a claim is"
+                  ]
+                },
+                {
+                  "id": "report",
+                  "scope": "system",
+                  "label": "report",
+                  "body": "A document that goes away: it carries a retention window and expiring is what it is for. Five kinds\n— planning, account, audit, brief, spec — each with the window its own deciding takes. A report is\nevidence about a moment; what must keep answering belongs in a document that stays.",
+                  "why": "so accounts of work can exist without accumulating — the record that matters graduates\ninto documents that live, and the rest retires itself.",
+                  "docs": [
+                    "corpus:how-we-work:reports.md#A report is a document that goes away"
+                  ]
+                },
+                {
+                  "id": "arc",
+                  "scope": "system",
+                  "label": "arc",
+                  "body": "The objectives several agents build toward, held in one registered document: each objective carries\nan owner, a state, and `needs=` — what it consumes from the others — so execution order is derived\nfrom the document rather than coordinated by memory. An arc is converged in planning and then\nEXECUTED; its objectives move by marks, and plans attach to objectives by address.",
+                  "why": "so multi-agent work has one document that says who builds what, in what order, and why.",
+                  "docs": [
+                    "corpus:how-we-work:planning.md#What an arc looks like"
+                  ]
+                },
+                {
+                  "id": "objective",
+                  "scope": "system",
+                  "label": "objective",
+                  "body": "One of an arc's members: an addressed, owned, stateful block — `ARC-003-O-write-gate` is an address\nanything can point at — moving open → doing → done (or blocked), with `needs=` naming what it\nconsumes from its siblings. Plans (RFCs) attach to an objective by its address; a commit says it\nserved one with a `Serves:` trailer.",
+                  "why": "so a goal is an address with a state, not a sentence in a conversation.",
+                  "docs": [
+                    "corpus:how-we-work:planning.md#The address is the identity"
+                  ]
+                },
+                {
+                  "id": "gap",
+                  "scope": "system",
+                  "label": "gap",
+                  "body": "A bug or a missing capability filed INTO the repo that owes the fix, where its owner will meet it —\nnever onto the filer's own board. The filer owns the problem and the claim (the OUTCOME its fix is\nchecked against, never the mechanism); the acceptor owes the design; it closes on `resolved=` with\nthe claim's state recording what actually became true.",
+                  "why": "so a defect lands where it can be fixed, as a message with an address, instead of rotting\nin the finder's notes.",
+                  "docs": [
+                    "corpus:how-we-work:registration.md#A gap is written into the OTHER project's repo"
+                  ]
+                },
+                {
+                  "id": "run",
+                  "scope": "system",
+                  "label": "run",
+                  "body": "Work in flight: a worklist written with a `source` opens one, and the nudge it earns is the only\nthing that keeps a task alive past the sentence that started it. A run carries its WHY beside its\nsteps, and it ends exactly two ways — every item done, or abandoned with an account attached. Work\noutside a run is held by nothing.",
+                  "why": "so started work is chased by the system instead of surviving on somebody's memory.",
+                  "docs": [
+                    "corpus:how-we-work:work-in-flight.md#A run ends exactly two ways"
+                  ]
+                }
+              ],
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.registered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 8
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.held",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) hold registered-document for skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "hold": "concept:system:registered-document",
+              "run": "skill:alpha"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the block before the edit carries the definition as it stands",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldBlock"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.entries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "A document that says what it"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) edit it in the store — AFTER the hold was taken, which is the whole point",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldEdit"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "registered-document",
+              "scope": "system",
+              "label": "registered document",
+              "body": "THIS SENTENCE WAS WRITTEN AFTER THE HOLD WAS TAKEN, and a held entry has to arrive carrying it."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the very next composed block carries the EDIT, and the pre-edit words are gone",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldBlock"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.entries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "THIS SENTENCE WAS WRITTEN AFTER THE HOLD WAS TAKEN"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "^(?!.*A document that says what it)[\\s\\S]*$"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) now REMOVE it from the store while it is still held",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldRemoveConcept"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "registered-document",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.removed",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.stillHeld",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "absence is STATED, never a stale copy shown — the entry says the address answers to nothing now",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldBlock"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.markedGone",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "NO LONGER IN THE STORE"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-the-overflow-names-the-ids-it-is-not-showing` + `c-no-entry-outgrows-the-ceiling` — RFC-095 — PAST THE CAP THE REST ARE NAMED BY ADDRESS, NOT COUNTED, and no single entry outgrows the per-entry ceiling however long the body behind it runs",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "heldBlock"
+    },
+    "Before": [
+      {
+        "title": "(world) register 8 real system concepts by their own bodies and open skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "concepts": [
+                {
+                  "id": "registered-document",
+                  "scope": "system",
+                  "label": "registered document",
+                  "body": "A document that says what it is on its own first line — an `<arc>`, `<rfc>`, `<gap>` or `<report>`\nleaf — and is thereby registered: it has an identity anything can point at, a state anything can\nread, and a place in the counts. A document with no leaf is not merely unindexed, it is invisible —\na file written to nobody. The folder it sits in means nothing; the leaf is the registration.",
+                  "why": "so decisions live INSIDE documents the system can see, with no second store to reconcile.",
+                  "docs": [
+                    "corpus:how-we-work:registration.md#The four leaves"
+                  ]
+                },
+                {
+                  "id": "rfc",
+                  "scope": "system",
+                  "label": "RFC",
+                  "body": "A design argued out BEFORE the code, approved by a press, and reduced to claims somebody can walk\nafterwards to find out whether the thing does what was agreed. A draft authorizes nothing; the\nverdict on its approval block is the gate, and once pressed the plan is the LAST approval the work\nneeds. It ends with a dated STATUS heading whose counts are derived, never typed.",
+                  "why": "so what was agreed is checkable later against what was built, instead of remembered.",
+                  "docs": [
+                    "corpus:how-we-work:rfcs.md#What makes a document an RFC"
+                  ]
+                },
+                {
+                  "id": "claim",
+                  "scope": "system",
+                  "label": "claim",
+                  "body": "A statement somebody can check, written where the work lives — an RFC, a report, or a gap. A claim\ncarries its proof INSIDE itself or it is not met: met is derived from the mark AND the evidence in\nits body, so a mark with an empty fold reads unproved and nothing can talk past it. Unmet is the\nvaluable outcome, never the embarrassing one.",
+                  "why": "because an agent's testimony is the weakest evidence in this system — a claim makes the\ncheck pressable, so trust rests on what re-runs rather than on what was said.",
+                  "docs": [
+                    "corpus:how-we-work:claims.md#What a claim is"
+                  ]
+                },
+                {
+                  "id": "report",
+                  "scope": "system",
+                  "label": "report",
+                  "body": "A document that goes away: it carries a retention window and expiring is what it is for. Five kinds\n— planning, account, audit, brief, spec — each with the window its own deciding takes. A report is\nevidence about a moment; what must keep answering belongs in a document that stays.",
+                  "why": "so accounts of work can exist without accumulating — the record that matters graduates\ninto documents that live, and the rest retires itself.",
+                  "docs": [
+                    "corpus:how-we-work:reports.md#A report is a document that goes away"
+                  ]
+                },
+                {
+                  "id": "arc",
+                  "scope": "system",
+                  "label": "arc",
+                  "body": "The objectives several agents build toward, held in one registered document: each objective carries\nan owner, a state, and `needs=` — what it consumes from the others — so execution order is derived\nfrom the document rather than coordinated by memory. An arc is converged in planning and then\nEXECUTED; its objectives move by marks, and plans attach to objectives by address.",
+                  "why": "so multi-agent work has one document that says who builds what, in what order, and why.",
+                  "docs": [
+                    "corpus:how-we-work:planning.md#What an arc looks like"
+                  ]
+                },
+                {
+                  "id": "objective",
+                  "scope": "system",
+                  "label": "objective",
+                  "body": "One of an arc's members: an addressed, owned, stateful block — `ARC-003-O-write-gate` is an address\nanything can point at — moving open → doing → done (or blocked), with `needs=` naming what it\nconsumes from its siblings. Plans (RFCs) attach to an objective by its address; a commit says it\nserved one with a `Serves:` trailer.",
+                  "why": "so a goal is an address with a state, not a sentence in a conversation.",
+                  "docs": [
+                    "corpus:how-we-work:planning.md#The address is the identity"
+                  ]
+                },
+                {
+                  "id": "gap",
+                  "scope": "system",
+                  "label": "gap",
+                  "body": "A bug or a missing capability filed INTO the repo that owes the fix, where its owner will meet it —\nnever onto the filer's own board. The filer owns the problem and the claim (the OUTCOME its fix is\nchecked against, never the mechanism); the acceptor owes the design; it closes on `resolved=` with\nthe claim's state recording what actually became true.",
+                  "why": "so a defect lands where it can be fixed, as a message with an address, instead of rotting\nin the finder's notes.",
+                  "docs": [
+                    "corpus:how-we-work:registration.md#A gap is written into the OTHER project's repo"
+                  ]
+                },
+                {
+                  "id": "run",
+                  "scope": "system",
+                  "label": "run",
+                  "body": "Work in flight: a worklist written with a `source` opens one, and the nudge it earns is the only\nthing that keeps a task alive past the sentence that started it. A run carries its WHY beside its\nsteps, and it ends exactly two ways — every item done, or abandoned with an account attached. Work\noutside a run is held by nothing.",
+                  "why": "so started work is chased by the system instead of surviving on somebody's memory.",
+                  "docs": [
+                    "corpus:how-we-work:work-in-flight.md#A run ends exactly two ways"
+                  ]
+                }
+              ],
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.registered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 8
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.held",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) hold registered-document for skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "hold": "concept:system:registered-document",
+              "run": "skill:alpha"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) hold rfc for skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "hold": "concept:system:rfc",
+              "run": "skill:alpha"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) hold claim for skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "hold": "concept:system:claim",
+              "run": "skill:alpha"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) hold report for skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "hold": "concept:system:report",
+              "run": "skill:alpha"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) hold arc for skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "hold": "concept:system:arc",
+              "run": "skill:alpha"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) hold objective for skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "hold": "concept:system:objective",
+              "run": "skill:alpha"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) hold gap for skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "hold": "concept:system:gap",
+              "run": "skill:alpha"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) hold run for skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "hold": "concept:system:run",
+              "run": "skill:alpha"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "eight held, five rendered, three named by address — a bare count would render a deliberate choice as a number",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldBlock"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.entries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 5
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.overflowNames",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.overflow",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "so they stay dialable"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.overflowSaysGone",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the declared ceilings, read off the module rather than assumed by the spec",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldConstants"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.maxHeld",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 5
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.bodyCeiling",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 400
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.whyCeiling",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 240
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) hold a concept whose body runs far past the ceiling",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldEdit"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-very-long-one",
+              "scope": "system",
+              "label": "a very long one",
+              "body": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach the tail that only a dial can reach "
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) hold it, so it is the most recent and therefore rendered",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "hold": "concept:system:a-very-long-one",
+              "run": "skill:alpha"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "no entry outgrows the ceiling — the longest rendered line stays inside body + why + the entry's own furniture",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldBlock"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.entries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 5
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.longestEntry",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "max",
+                "value": 800
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.clippedEntries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the full definition is still one dial away from the address the block printed",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-very-long-one",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.body",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "the tail that only a dial can reach"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-a-hand-written-section-still-stands` — RFC-095 — A SKILL'S OWN LOOP-CONTEXT SECTION IS HANDED OVER UNDER ITS OWN HEADING WITH ITS OWN TEXT, and stands BESIDE the held concepts rather than being replaced by them on a prompt where any are held",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "heldBlock"
+    },
+    "Before": [
+      {
+        "title": "(world) register 8 real system concepts by their own bodies and open skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "concepts": [
+                {
+                  "id": "registered-document",
+                  "scope": "system",
+                  "label": "registered document",
+                  "body": "A document that says what it is on its own first line — an `<arc>`, `<rfc>`, `<gap>` or `<report>`\nleaf — and is thereby registered: it has an identity anything can point at, a state anything can\nread, and a place in the counts. A document with no leaf is not merely unindexed, it is invisible —\na file written to nobody. The folder it sits in means nothing; the leaf is the registration.",
+                  "why": "so decisions live INSIDE documents the system can see, with no second store to reconcile.",
+                  "docs": [
+                    "corpus:how-we-work:registration.md#The four leaves"
+                  ]
+                },
+                {
+                  "id": "rfc",
+                  "scope": "system",
+                  "label": "RFC",
+                  "body": "A design argued out BEFORE the code, approved by a press, and reduced to claims somebody can walk\nafterwards to find out whether the thing does what was agreed. A draft authorizes nothing; the\nverdict on its approval block is the gate, and once pressed the plan is the LAST approval the work\nneeds. It ends with a dated STATUS heading whose counts are derived, never typed.",
+                  "why": "so what was agreed is checkable later against what was built, instead of remembered.",
+                  "docs": [
+                    "corpus:how-we-work:rfcs.md#What makes a document an RFC"
+                  ]
+                },
+                {
+                  "id": "claim",
+                  "scope": "system",
+                  "label": "claim",
+                  "body": "A statement somebody can check, written where the work lives — an RFC, a report, or a gap. A claim\ncarries its proof INSIDE itself or it is not met: met is derived from the mark AND the evidence in\nits body, so a mark with an empty fold reads unproved and nothing can talk past it. Unmet is the\nvaluable outcome, never the embarrassing one.",
+                  "why": "because an agent's testimony is the weakest evidence in this system — a claim makes the\ncheck pressable, so trust rests on what re-runs rather than on what was said.",
+                  "docs": [
+                    "corpus:how-we-work:claims.md#What a claim is"
+                  ]
+                },
+                {
+                  "id": "report",
+                  "scope": "system",
+                  "label": "report",
+                  "body": "A document that goes away: it carries a retention window and expiring is what it is for. Five kinds\n— planning, account, audit, brief, spec — each with the window its own deciding takes. A report is\nevidence about a moment; what must keep answering belongs in a document that stays.",
+                  "why": "so accounts of work can exist without accumulating — the record that matters graduates\ninto documents that live, and the rest retires itself.",
+                  "docs": [
+                    "corpus:how-we-work:reports.md#A report is a document that goes away"
+                  ]
+                },
+                {
+                  "id": "arc",
+                  "scope": "system",
+                  "label": "arc",
+                  "body": "The objectives several agents build toward, held in one registered document: each objective carries\nan owner, a state, and `needs=` — what it consumes from the others — so execution order is derived\nfrom the document rather than coordinated by memory. An arc is converged in planning and then\nEXECUTED; its objectives move by marks, and plans attach to objectives by address.",
+                  "why": "so multi-agent work has one document that says who builds what, in what order, and why.",
+                  "docs": [
+                    "corpus:how-we-work:planning.md#What an arc looks like"
+                  ]
+                },
+                {
+                  "id": "objective",
+                  "scope": "system",
+                  "label": "objective",
+                  "body": "One of an arc's members: an addressed, owned, stateful block — `ARC-003-O-write-gate` is an address\nanything can point at — moving open → doing → done (or blocked), with `needs=` naming what it\nconsumes from its siblings. Plans (RFCs) attach to an objective by its address; a commit says it\nserved one with a `Serves:` trailer.",
+                  "why": "so a goal is an address with a state, not a sentence in a conversation.",
+                  "docs": [
+                    "corpus:how-we-work:planning.md#The address is the identity"
+                  ]
+                },
+                {
+                  "id": "gap",
+                  "scope": "system",
+                  "label": "gap",
+                  "body": "A bug or a missing capability filed INTO the repo that owes the fix, where its owner will meet it —\nnever onto the filer's own board. The filer owns the problem and the claim (the OUTCOME its fix is\nchecked against, never the mechanism); the acceptor owes the design; it closes on `resolved=` with\nthe claim's state recording what actually became true.",
+                  "why": "so a defect lands where it can be fixed, as a message with an address, instead of rotting\nin the finder's notes.",
+                  "docs": [
+                    "corpus:how-we-work:registration.md#A gap is written into the OTHER project's repo"
+                  ]
+                },
+                {
+                  "id": "run",
+                  "scope": "system",
+                  "label": "run",
+                  "body": "Work in flight: a worklist written with a `source` opens one, and the nudge it earns is the only\nthing that keeps a task alive past the sentence that started it. A run carries its WHY beside its\nsteps, and it ends exactly two ways — every item done, or abandoned with an account attached. Work\noutside a run is held by nothing.",
+                  "why": "so started work is chased by the system instead of surviving on somebody's memory.",
+                  "docs": [
+                    "corpus:how-we-work:work-in-flight.md#A run ends exactly two ways"
+                  ]
+                }
+              ],
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.registered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 8
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.held",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) hold registered-document for skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "hold": "concept:system:registered-document",
+              "run": "skill:alpha"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "compose both — the written section keeps its heading and its text, and the held block stands beside it rather than in place of it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldBlock"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "skill:alpha"
+              ],
+              "loopNote": "You are in planning mode. Converge in the report, and press nothing you have not argued."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.carriesWrittenHeading",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.carriesWrittenText",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.carriesConceptBlock",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.writtenFirst",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.composed",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "<loop-context type=\"skill\" source=\"skill:alpha\">"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-an-address-in-the-block-dials` — RFC-095 — AN ADDRESS TAKEN OUT OF THE BLOCK DIALS: the address the block ACTUALLY PRINTED hands back that concept's whole definition, including whatever the entry it was read from cut off",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "heldBlock"
+    },
+    "Before": [
+      {
+        "title": "(world) register 8 real system concepts by their own bodies and open skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "concepts": [
+                {
+                  "id": "registered-document",
+                  "scope": "system",
+                  "label": "registered document",
+                  "body": "A document that says what it is on its own first line — an `<arc>`, `<rfc>`, `<gap>` or `<report>`\nleaf — and is thereby registered: it has an identity anything can point at, a state anything can\nread, and a place in the counts. A document with no leaf is not merely unindexed, it is invisible —\na file written to nobody. The folder it sits in means nothing; the leaf is the registration.",
+                  "why": "so decisions live INSIDE documents the system can see, with no second store to reconcile.",
+                  "docs": [
+                    "corpus:how-we-work:registration.md#The four leaves"
+                  ]
+                },
+                {
+                  "id": "rfc",
+                  "scope": "system",
+                  "label": "RFC",
+                  "body": "A design argued out BEFORE the code, approved by a press, and reduced to claims somebody can walk\nafterwards to find out whether the thing does what was agreed. A draft authorizes nothing; the\nverdict on its approval block is the gate, and once pressed the plan is the LAST approval the work\nneeds. It ends with a dated STATUS heading whose counts are derived, never typed.",
+                  "why": "so what was agreed is checkable later against what was built, instead of remembered.",
+                  "docs": [
+                    "corpus:how-we-work:rfcs.md#What makes a document an RFC"
+                  ]
+                },
+                {
+                  "id": "claim",
+                  "scope": "system",
+                  "label": "claim",
+                  "body": "A statement somebody can check, written where the work lives — an RFC, a report, or a gap. A claim\ncarries its proof INSIDE itself or it is not met: met is derived from the mark AND the evidence in\nits body, so a mark with an empty fold reads unproved and nothing can talk past it. Unmet is the\nvaluable outcome, never the embarrassing one.",
+                  "why": "because an agent's testimony is the weakest evidence in this system — a claim makes the\ncheck pressable, so trust rests on what re-runs rather than on what was said.",
+                  "docs": [
+                    "corpus:how-we-work:claims.md#What a claim is"
+                  ]
+                },
+                {
+                  "id": "report",
+                  "scope": "system",
+                  "label": "report",
+                  "body": "A document that goes away: it carries a retention window and expiring is what it is for. Five kinds\n— planning, account, audit, brief, spec — each with the window its own deciding takes. A report is\nevidence about a moment; what must keep answering belongs in a document that stays.",
+                  "why": "so accounts of work can exist without accumulating — the record that matters graduates\ninto documents that live, and the rest retires itself.",
+                  "docs": [
+                    "corpus:how-we-work:reports.md#A report is a document that goes away"
+                  ]
+                },
+                {
+                  "id": "arc",
+                  "scope": "system",
+                  "label": "arc",
+                  "body": "The objectives several agents build toward, held in one registered document: each objective carries\nan owner, a state, and `needs=` — what it consumes from the others — so execution order is derived\nfrom the document rather than coordinated by memory. An arc is converged in planning and then\nEXECUTED; its objectives move by marks, and plans attach to objectives by address.",
+                  "why": "so multi-agent work has one document that says who builds what, in what order, and why.",
+                  "docs": [
+                    "corpus:how-we-work:planning.md#What an arc looks like"
+                  ]
+                },
+                {
+                  "id": "objective",
+                  "scope": "system",
+                  "label": "objective",
+                  "body": "One of an arc's members: an addressed, owned, stateful block — `ARC-003-O-write-gate` is an address\nanything can point at — moving open → doing → done (or blocked), with `needs=` naming what it\nconsumes from its siblings. Plans (RFCs) attach to an objective by its address; a commit says it\nserved one with a `Serves:` trailer.",
+                  "why": "so a goal is an address with a state, not a sentence in a conversation.",
+                  "docs": [
+                    "corpus:how-we-work:planning.md#The address is the identity"
+                  ]
+                },
+                {
+                  "id": "gap",
+                  "scope": "system",
+                  "label": "gap",
+                  "body": "A bug or a missing capability filed INTO the repo that owes the fix, where its owner will meet it —\nnever onto the filer's own board. The filer owns the problem and the claim (the OUTCOME its fix is\nchecked against, never the mechanism); the acceptor owes the design; it closes on `resolved=` with\nthe claim's state recording what actually became true.",
+                  "why": "so a defect lands where it can be fixed, as a message with an address, instead of rotting\nin the finder's notes.",
+                  "docs": [
+                    "corpus:how-we-work:registration.md#A gap is written into the OTHER project's repo"
+                  ]
+                },
+                {
+                  "id": "run",
+                  "scope": "system",
+                  "label": "run",
+                  "body": "Work in flight: a worklist written with a `source` opens one, and the nudge it earns is the only\nthing that keeps a task alive past the sentence that started it. A run carries its WHY beside its\nsteps, and it ends exactly two ways — every item done, or abandoned with an account attached. Work\noutside a run is held by nothing.",
+                  "why": "so started work is chased by the system instead of surviving on somebody's memory.",
+                  "docs": [
+                    "corpus:how-we-work:work-in-flight.md#A run ends exactly two ways"
+                  ]
+                }
+              ],
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.registered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 8
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.held",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a concept whose body is far longer than the entry can show",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldEdit"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "dialable-one",
+              "scope": "system",
+              "label": "the dialable one",
+              "body": "The short head of it. and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry and a tail no entry could carry "
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) hold dialable-one for skill:alpha",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "hold": "concept:system:dialable-one",
+              "run": "skill:alpha"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the block prints the address and a CLIPPED entry for it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldBlock"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "skill:alpha"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.entryAddresses",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.clippedEntries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "concept:system:dialable-one"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "dial that printed address verbatim — the whole definition comes back, tail included",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "dialable-one",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.body",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "The short head of it"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.body",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "and a tail no entry could carry$"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  }
+]
