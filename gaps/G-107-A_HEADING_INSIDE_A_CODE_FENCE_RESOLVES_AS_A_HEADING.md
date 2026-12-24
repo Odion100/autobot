@@ -91,3 +91,7 @@ unchanged, and it is the thing that serves `injectedFor`, subscriptions and ever
 actually follows. A pointer naming fence content still hands back prose belonging to no chunk; the
 checker simply reports it now instead of calling it clean. The fix this gap asks for is in
 `context.cjs`, and it is still unstarted.
+
+## Commits
+
+<commit sha="f5b4d22f"/>

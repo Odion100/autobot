@@ -84,3 +84,7 @@ document half is the inner ring and belongs to whoever is reading for truth, not
 
 Stated rather than quietly left out, because a gap whose repro has gone stale is one a future reader
 will try, see pass, and conclude the fix was never needed.
+
+## Commits
+
+<commit sha="a9d881e9"/>

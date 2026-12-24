@@ -81,3 +81,7 @@ walked back.
 **RFC-094's duplicate-suspect claim now says which pairs it covers** — narrowed to bodies in its own
 words — and this reading covers the other half, so the condition this gap set on the
 author-is-the-guard answer no longer has to carry anything.
+
+## Commits
+
+<commit sha="a9d881e9"/>
