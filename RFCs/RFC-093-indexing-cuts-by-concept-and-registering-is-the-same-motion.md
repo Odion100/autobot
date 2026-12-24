@@ -369,6 +369,25 @@ the document declaring it, read by the checker rather than supplied by the calle
 caller it was omitted, and forty-one correct references in one corpus were reported malformed.
 </decision>
 
+<decision label="Slice 4's retire half landed with slice 2, ahead of slice 3" id="d-retire-landed-early">
+The approved order is checker, indexing-as-registering, span-aligned cuts, retiring. The retire half —
+`concepts.replaceFrom(source, [])` in the pass's vanished-source loop, three lines — landed with
+slice 2 instead, before slice 3.
+
+The ordering reason this document gives for putting it last is *"there have to be registered concepts
+before removing them means anything"*, and after slice 2 there are: nineteen of them, from the real
+ontology. So the reason is satisfied rather than overridden. What forced the call was the regression
+suite: `tests/chunk-by-concept.js` was written across slices 2 and 4 together because they are the
+same loop running forwards and backwards, and it asserted the retirement before the code existed. The
+choice was three lines now or a red assertion carried through slice 3, and a written assertion nobody
+has satisfied is worse than a slice landing early.
+
+Slice 3 is untouched by this — it changes what is STORED, and nothing in the retire loop reads a cut.
+
+Recorded because re-ordering slices is re-arguing an approved design, and doing it silently is how a
+plan stops describing what was built.
+</decision>
+
 ### Files
 
 | | |
