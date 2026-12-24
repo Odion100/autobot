@@ -138,6 +138,11 @@ function normalize(input, at) {
     uses: [],
     at: Number.isFinite(input.at) ? input.at : at,
     home: typeof input.home === "string" && input.home.trim() ? input.home.trim() : null,
+    // RFC-092 — the ids of observations filed under this concept, store-side state rather than
+    // authored content. IN THE WHITELIST because normalize is the one gate every stored record
+    // passes (replaceFrom included): a field named anywhere else is silently dropped from every
+    // concept the indexing write stores — the laqr failure shape, measured twice.
+    observations: list(input.observations),
   };
 
   // A relation lives on the SOURCE record and nowhere else. The reverse direction is derived by
@@ -227,6 +232,9 @@ async function save(input, { now = Date.now() } = {}) {
 // project concept against a system concept INSIDE ONE RANKING, and collections are separate files
 // searched one at a time.
 
+// OBSERVATIONS ARE DELIBERATELY NOT HERE (RFC-092): the geometry instrument reads BODIES — the
+// crystal, not the raw material — so an observation filing under a concept must never move what
+// that concept embeds to. The ids live on the record (normalize) and nothing turns them into text.
 const bodyText = (rec) => [rec.body, rec.why].filter(Boolean).join("\n\n");
 const vecId = (rec, kind, i) => (kind === "alias" ? `${rec.scope}|${rec.id}|alias|${i}` : `${rec.scope}|${rec.id}`);
 
@@ -681,6 +689,18 @@ async function replaceFrom(source, incoming = []) {
     // row here would have put stanza-shaped records (carrying `line`, missing `home`'s null default)
     // beside save's, and the two would read the same until something walked them.
     const rec = normalize({ ...c, home }, now);
+    // STORE-SIDE STATE SURVIVES THE AUTHORED REPLACE (RFC-092). The stanza is the authored half
+    // and replaces wholesale; observations filed under the concept and the inferred mention-edges
+    // are the store's half, written by saves the author never saw — a re-index deleting them is
+    // the same failure as save() forgetting merge-earned aliases, which the block below this one
+    // already refuses to do.
+    const prior = rows.find((r) => r && r.id === rec.id && r.scope === rec.scope);
+    if (prior) {
+      rec.observations = list(prior.observations).concat(rec.observations.filter((o) => !list(prior.observations).includes(o)));
+      for (const pr of Array.isArray(prior.relations) ? prior.relations : [])
+        if (pr && pr.verb === "mentions" && !rec.relations.some((nr) => nr.to === pr.to && nr.verb === "mentions"))
+          rec.relations.push(pr);
+    }
     keep.push(rec);
     recs.push(rec);
     wrote.push(`${rec.scope}:${rec.id}`);
@@ -704,10 +724,49 @@ async function replaceFrom(source, incoming = []) {
   return { ok: true, source: home, wrote: wrote.sort(), removed, indexed };
 }
 
+/**
+ * RFC-092 — file an observation under a concept: append the note id to the concept's
+ * observations[] (once), without touching the authored half and without re-embedding anything
+ * (docsFor excludes observations by design, so the vectors cannot move).
+ */
+function observe({ id, scope, noteId } = {}) {
+  if (!isId(id) || !isScope(scope) || !noteId) return { ok: false, why: "observe needs {id, scope, noteId}" };
+  const rows = readForWrite();
+  const i = rows.findIndex((r) => r && r.id === id && r.scope === scope);
+  if (i < 0) return { ok: false, why: `no concept ${scope}:${id}` };
+  const have = list(rows[i].observations);
+  if (!have.includes(String(noteId))) {
+    rows[i].observations = have.concat(String(noteId));
+    write(rows);
+  }
+  return { ok: true, count: list(rows[i].observations).length };
+}
+
+/**
+ * RFC-092 — the inferred edge: a saved body named another concept, so the saved-under concept
+ * gains a `mentions` relation to it. Stored once on the source like every relation; `<uses>` stays
+ * the authored form and this is the inferred one — no second parameter anywhere.
+ */
+function mention({ id, scope, to } = {}) {
+  if (!isId(id) || !isScope(scope) || !to) return { ok: false, why: "mention needs {id, scope, to}" };
+  const rows = readForWrite();
+  const i = rows.findIndex((r) => r && r.id === id && r.scope === scope);
+  if (i < 0) return { ok: false, why: `no concept ${scope}:${id}` };
+  const rel = { verb: "mentions", to: String(to), relationship: "named in an observation filed here", why: null };
+  const rels = Array.isArray(rows[i].relations) ? rows[i].relations : [];
+  if (!rels.some((r) => r && r.verb === "mentions" && r.to === rel.to)) {
+    rows[i].relations = rels.concat(rel);
+    write(rows);
+  }
+  return { ok: true };
+}
+
 module.exports = {
   ROOT,
   stanzaOf,
   replaceFrom,
+  observe,
+  mention,
   FILE,
   read,
   readRaw,
