@@ -59,6 +59,27 @@ node -e "const r=require('/Users/odionedwards/autobot/electron/markdown/registry
 </cmd>
 </claim>
 
+<claim label="When somebody asks afterwards why a document carries a registration leaf and no row, they are told whether it was refused and what held the id — never left with the same silence a document nobody ever parsed leaves" id="c-refused-and-never-parsed-are-told-apart-afterwards" by="autobot">
+**This claim is not the filer's and it WIDENS what the fix owes — said plainly because the gap was
+filed by systemlynx and I am the repo that will build against it.** The original claim is about the
+WRITER at the moment of writing. The measurement below is about every reader after it, and it is a
+different outcome with a different failure: a refusal that misses one session can still be counted
+afterwards, while two outcomes that leave identical records cannot be counted at all. So the fix is
+not finished when the filer hears the refusal — a reader coming later has to be able to tell a
+refused registration from one that never happened, and today neither of them can.
+
+Not provable from here either, and for the same reason the first claim is not: the registry
+machinery is in-process and behind no namespace a spec can dial. That is what G-109 is for, and
+when a front exists this claim has a door.
+
+The absence as it stands — a leaf on disk, no row, and nothing anywhere saying which of the two
+happened:
+
+<cmd>
+grep -c "document.collision" ~/.autobot/agents.log
+</cmd>
+</claim>
+
 ## A second instance, measured 2026-12-24 — and it cannot be told apart from never having happened
 
 `gaps/G-110-A_NAME_COLLISION_IS_INVISIBLE_TO_THE_CONVERGENCE_READING.md` was filed by systemlynx as
