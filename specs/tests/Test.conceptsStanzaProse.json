@@ -1,6 +1,6 @@
 [
   {
-    "title": "`c-a-stanza-stores-prose-not-its-own-markup` — a relation-carrying concept keeps its edges and stops carrying their SOURCE: 26 real concepts, 31 edges parsed into structure, and zero directive residue in any stored body or why",
+    "title": "`c-a-stanza-stores-prose-not-its-own-markup` — a relation-carrying concept keeps its edges and stops carrying their SOURCE: every real concept's edges parsed into structure, and zero directive residue in any stored body or why",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -54,8 +54,8 @@
             "expected_type": "number",
             "validations": [
               {
-                "name": "numEquals",
-                "value": 26
+                "name": "min",
+                "value": 20
               }
             ],
             "save": true

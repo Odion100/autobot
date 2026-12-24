@@ -1,0 +1,118 @@
+[
+  {
+    "title": "`c-the-grammar-answers-for-itself` — the meta-ontology documents, loaded through the real index pass, answer a cold question about relations with the grammar's own chapter first",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusAsk"
+    },
+    "Before": [
+      {
+        "title": "(world) load the two real meta-ontology documents through the real index pass into the scratch corpus",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedLoad"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "paths": [
+                "/Users/odionedwards/Systemly/systemview/docs/ontology/the-concept-grammar.md",
+                "/Users/odionedwards/Systemly/systemview/docs/ontology/system.md"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.imported.missing",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "ask cold — what is a relation and what rule governs an edge's why — and read which chapter answers first",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusAsk"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "what is a relation in the concept grammar and what rule governs an edge's why"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.hits",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.hits[0].source",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "the-concept-grammar.md"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.hits[0].heading",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "What a relation is"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.hits[0].score",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 0.6
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  }
+]

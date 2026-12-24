@@ -23,9 +23,10 @@ const concepts = require("./concepts.cjs");
 //     0.4590  the floor
 //     0.6292  the median
 //     0.6499  server-module / client-module — the pair the plan called the CEILING, at rank 124
-//     0.7966  node-client / browser-client — declared, and only rank 3
-//     0.8141  server-manager / express-server — the top of the whole ontology, and UNDECLARED
-//     ------  an empty band, 0.82 to 0.90, with nothing in it
+//     0.7772  client-module / socket-emitter — the highest GENUINELY UNDECLARED pair
+//     0.7966  node-client / browser-client — declared, and only rank 4
+//     0.8141  server-manager / express-server — the top of the whole ontology, and DECLARED (has-part)
+//     ------  an empty band, 0.78 to 0.90, with nothing undeclared in it
 //     0.8980  two paraphrases held apart by an author's edge
 //     0.9430  two deliberate paraphrases with nothing declared — what an actual duplicate scores
 //
@@ -34,8 +35,15 @@ const concepts = require("./concepts.cjs");
 // `why`, so two concepts carrying the same `relationship` sentence had that sentence counted twice
 // toward their similarity. It inflated precisely the pairs an author had declared — the declared
 // four lost 0.02 to 0.045 while the highest undeclared pair lost 0.007 — and it had the mirror pair
-// reading as rank 1 when it is rank 3. 0.88 survives the correction with a WIDER margin: 0.066 clear
-// of the closest thing that is merely related, where the contaminated figures put it at 0.04.
+// reading as rank 1 when it is rank 4. 0.88 survives the correction with a WIDER margin.
+//
+// AND THE DECLARED/UNDECLARED COLUMN IS THE INSTRUMENT'S, NOT AN AUTHOR'S EYE. A first pass annotated
+// it by reading RFC-096 §7's list of four and calling everything else undeclared — which is how
+// `server-manager` / `express-server` got published three times as "the highest undeclared pair" when
+// `server-manager` has carried `has-part → express-server` since 10b6ded. §7 lists the pairs an author
+// thought worth declaring, not the pairs that ARE declared; the ontology carries 58 edges. Asked
+// through `declaredBetween`, the top FIVE pairs are all declared and the highest genuinely undeclared
+// one is `client-module` / `socket-emitter` at 0.7772 — so the real margin under 0.88 is 0.103.
 //
 // `client` / `http-client` sets nothing and checks everything: at 0.7013 a shared stem over two
 // unrelated jobs does not converge, which is the space reading bodies and never names.

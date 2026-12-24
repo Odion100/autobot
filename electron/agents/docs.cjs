@@ -649,6 +649,10 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
   let indexed = 0;
   let skipped = 0;
   let conceptsWritten = 0;
+  // Sources whose registration was SKIPPED because their concepts are already in the store under
+  // their home — so a `concepts: 0` can be read as "nothing owed" rather than as "nothing happened",
+  // which is the half of G-112 that made the defect invisible for a day.
+  const conceptsHeld = [];
   const conceptFailures = [];
   let changed = 0;
   let spanned = 0;
@@ -680,11 +684,29 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
     const hash = hashOf(text);
     const known = before.get(source);
     planned.push({ e, source, text, hash, known });
-    // An unchanged file's stanza is unchanged with it, and its concepts are already in the store
-    // from the pass that wrote them — so re-registering would cost embeddings and change nothing.
-    // This skips the REGISTRATION only; the file still faces phase 3, because what changed may be a
-    // span declared somewhere else entirely.
-    if (known && known.hash === hash) continue;
+    // An unchanged file's stanza is unchanged with it — but "unchanged" was being read off the CHUNK
+    // hash, and that hash is written by phase 3 from a path separate from registration. So it proved
+    // only "this file was cut" while being read as "this file was cut AND registered", which were the
+    // same event only from the commit that added registration onward. G-112: the `systemlynx` corpus
+    // was cut by a shell that predated that commit, writing the exact token that then certified a
+    // registration which never happened — and because both inputs are on-disk state, every later pass
+    // in every later process skipped it identically. Permanent and self-sealing, and reported as the
+    // `concepts: 0` a genuinely unchanged corpus reports.
+    //
+    // THE SKIP NOW HAS TO PROVE WHAT IT CLAIMS: either this document declares nothing, or its
+    // concepts are genuinely in the store under its own home. `declaredBefore` was already built
+    // above and sitting here unread.
+    //
+    // The `<ontology` test is a cheap OVER-approximation and deliberately not the decision — a regex
+    // over that string counts fenced examples, which is measured to overstate the stranded set (4
+    // documents where the truth was 2). A false positive costs one wasted parse that `stanzaOf` then
+    // rules on; a false negative is impossible, because no stanza exists without the string. This
+    // skips the REGISTRATION only; the file still faces phase 3, because what changed may be a span
+    // declared somewhere else entirely.
+    if (known && known.hash === hash && !(text.includes("<ontology") && !declaredBefore.has(source))) {
+      if (text.includes("<ontology")) conceptsHeld.push(source);
+      continue;
+    }
     // THE STANZA IS READ BEFORE THE CHUNK BRANCH BELOW, because a document can declare concepts and
     // chunk to NOTHING — a stanza over sections under MIN_CHARS is exactly that shape — and
     // registering only alongside a chunk write would leave those concepts unregistered with no one
@@ -797,6 +819,10 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
     spanned,
     concepts: conceptsWritten,
     conceptsRetired: retired,
+    // G-112 — `concepts: 0` reads two ways and they are opposite: nothing was owed, or something was
+    // owed and skipped. `conceptsHeld` names the documents that declare and were passed over because
+    // their concepts are already in the store, so the zero is readable.
+    ...(conceptsHeld.length ? { conceptsHeld } : {}),
     ...(conceptFailures.length ? { conceptFailures } : {}),
     at: new Date().toISOString(),
   };

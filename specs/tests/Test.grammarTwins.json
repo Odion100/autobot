@@ -1,0 +1,101 @@
+[
+  {
+    "title": "`c-one-grammar-two-twins` — the window and harness grammar twins carry the same names: both one-way differences are empty, and the four concept-grammar names are in both",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "grammarTwins"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "read both NAMES exports off the real files and compare — no fixture, the twins themselves",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "grammarTwins"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.onlyInWindow",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.onlyInHarness",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.windowNames",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "includes",
+                "value": "ontology"
+              },
+              {
+                "name": "includes",
+                "value": "concept"
+              },
+              {
+                "name": "includes",
+                "value": "relation"
+              },
+              {
+                "name": "includes",
+                "value": "uses"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.harnessNames",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "includes",
+                "value": "ontology"
+              },
+              {
+                "name": "includes",
+                "value": "concept"
+              },
+              {
+                "name": "includes",
+                "value": "relation"
+              },
+              {
+                "name": "includes",
+                "value": "uses"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  }
+]

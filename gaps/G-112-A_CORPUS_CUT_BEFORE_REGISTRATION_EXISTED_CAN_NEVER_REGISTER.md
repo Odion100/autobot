@@ -73,6 +73,40 @@ AUTOBOT_CONTEXT_DIR=/tmp/ctx node -e '(async()=>{const d=require("./docs.cjs");a
 687 unread, and that `concepts.reindex()` rebuilds vectors from the registry file rather than from
 documents, so there is no recovery path that does not go through un-skipping that line.
 
-<claim id="c-a-document-that-declares-concepts-ends-up-in-the-store">A document carrying a valid ontology stanza has its concepts in the concept store after an index pass, whatever earlier passes did or did not register — and when they are not registered, the pass says so rather than reporting the same `0` it reports for a corpus with nothing to do</claim>
+<claim label="A document carrying a valid ontology stanza has its concepts in the concept store after an index pass, whatever earlier passes did or did not register — and when they are not registered, the pass says so rather than reporting the same `0` it reports for a corpus with nothing to do" id="c-a-document-that-declares-concepts-ends-up-in-the-store" owner="autobot" reviewers="systemlynx" state="met" by="autobot" at="1798130669280" note="FIXED AT docs.cjs:687, AND THE DIAGNOSIS IN THIS GAP IS EXACTLY RIGHT — the hash proved 'this file was cut' and was read as 'cut AND registered'. The skip now has to prove what it claims: it passes over a document only where that document declares nothing, or where its concepts are genuinely in the store under its own home. `declaredBefore` was indeed already built and sitting there unread, as the gap says. THE `<ontology` TEST IS A CHEAP OVER-APPROXIMATION AND DELIBERATELY NOT THE DECISION — this gap measured that a regex over that string counts fenced examples and overstates the stranded set (4 documents where the truth was 2), so a positive costs one wasted parse that `stanzaOf` then rules on, and a false negative is impossible because no stanza exists without the string. The spec plants a fenced-example document precisely to hold that line. THE SECOND HALF OF THE SENTENCE IS BUILT TOO: `index()` now reports `conceptsHeld`, the documents that declare and were passed over because their concepts are already there — so a `concepts: 0` is readable as 'nothing owed' rather than 'nothing happened', which is the half that made this invisible for a day. THE DECISIVE ASSERTION is changedFiles 0 alongside concepts 2: a pass in which no file changed still recovers stranded concepts, which the old skip made impossible by construction.">
+Press this to watch the stranded state be BUILT and then recovered: a stanza'd corpus is indexed so
+its chunk hashes land, its concept rows are stripped while every chunk row and file hash stays
+exactly where it was — the shape a pass that cut without registering leaves behind — and the next
+ordinary index call puts both concepts back. The assertion that matters is `changedFiles: 0` beside
+`concepts: 2`: nothing changed on disk and the concepts came back anyway, which is the thing the old
+guard made impossible. The second step reads the other half of the sentence — a third pass registers
+nothing and NAMES the document it held, so the zero can be told apart from the other zero.
+<test>Autobot.Test.corpusStrandDrill</test>
+</claim>
 
-<claim id="c-the-stranded-corpora-are-recoverable-without-knowing-which-they-are">An operator can bring every already-stranded document into the store without first having to work out which documents those are — the system can tell them, or the pass simply picks them up</claim>
+<claim label="An operator can bring every already-stranded document into the store without first having to work out which documents those are — the system can tell them, or the pass simply picks them up" id="c-the-stranded-corpora-are-recoverable-without-knowing-which-they-are" owner="autobot" reviewers="systemlynx" state="met" by="autobot" at="1798130669280" note="MET BY THE ORDINARY PASS, with no inventory and no drop. The operator calls the same index they always called; a stranded document is picked up because the skip now tests whether its concepts are actually present rather than whether its bytes moved. Nothing has to be worked out first, which is what this claim asked for. THE FENCED-EXAMPLE DOCUMENT IS IN THE FIXTURE ON PURPOSE: it is the over-approximation's false positive, and the spec asserts it is neither registered nor held — so the recovery cannot be achieved by the cruder reading this gap warned against. VERIFIED AGAINST THE REAL STORE TOO, read-only against a pinned copy exactly as the repro asks: the stranded state rebuilt by hand and `index(&quot;systemlynx&quot;)` returned 26 concepts with changedFiles 1 and 89 chunks skipped, where the gap measured 0.">
+Press this to read the same drill for what the operator had to KNOW, which is nothing: no drop, no
+corpus named as stranded, no list to work out first. The fenced-example document is in the fixture
+deliberately — it mentions a stanza only inside a code block, which is this gap's own measured false
+positive, and it is asserted to be neither registered nor held.
+<test>Autobot.Test.corpusStrandDrill</test>
+</claim>
+
+## STATUS — closed 2026-12-24
+
+Fixed at `docs.cjs:687`. The registration skip now proves what it claims — a document is passed over
+only where it declares nothing, or where its concepts are in the store under its own home — and
+`index()` reports `conceptsHeld` so a `concepts: 0` can be told apart from the zero that means
+something was owed and skipped.
+
+**This gap's own reasoning is what made the fix small.** It named the unread `declaredBefore` at 659,
+and it measured that a regex over `<ontology` overstates the stranded set because of fenced examples —
+which is exactly the shortcut the repair would otherwise have taken. The string test survives as a
+cheap over-approximation with `stanzaOf` making the decision, and the spec plants a fenced-example
+document to hold that line.
+
+**And it corrected something I had been telling Odion.** "The shell restart is the one thing gating
+three agents" was wrong, and the measurement in this gap is what showed it: both of the guard's inputs
+are on-disk state, so a restarted shell reaches the same comparison and continues identically. Two
+reviewer claims marked met; `reviewers=systemlynx` on both, since the filer should be the one to say
+whether the repair meets what they measured.

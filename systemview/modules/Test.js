@@ -3,7 +3,7 @@
 // are plain in-process functions (the nudge arithmetic, the loop-context composition, the
 // front-matter reader) — no wire of their own, so a door is the honest rung for them.
 import { createRequire } from "module";
-import { writeFileSync, mkdtempSync, mkdirSync, rmSync, readdirSync, copyFileSync, existsSync } from "fs";
+import { writeFileSync, mkdtempSync, mkdirSync, rmSync, readdirSync, copyFileSync, existsSync, readFileSync } from "fs";
 import { tmpdir } from "os";
 import path from "path";
 
@@ -231,6 +231,42 @@ export default {
     return { root: FIXTURE_ROOT, written: written.sort(), count: written.length };
   },
 
+  // THE GRAMMAR TWINS, compared as files — RFC-085 c-one-grammar-two-twins. The harness twin is
+  // required (its export IS the surface); the window twin is ESM in a CRA tree, so its NAMES array
+  // is read off the file text by the same literal shape both files share. Transcription: both
+  // lists and their two one-way differences, no verdict.
+  async grammarTwins() {
+    const winPath = "/Users/odionedwards/Systemly/systemview/src/shared/tagGrammar.js";
+    const winText = readFileSync(winPath, "utf8");
+    const m = /const NAMES = \[([\s\S]*?)\]/.exec(winText);
+    const windowNames = m ? [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]) : [];
+    const harnessNames = [...(require("../../electron/markdown/tagGrammar.cjs").NAMES || [])];
+    const w = new Set(windowNames), h = new Set(harnessNames);
+    return {
+      windowCount: windowNames.length,
+      harnessCount: harnessNames.length,
+      windowNames: [...windowNames].sort(),
+      harnessNames: [...harnessNames].sort(),
+      onlyInWindow: windowNames.filter((n) => !h.has(n)).sort(),
+      onlyInHarness: harnessNames.filter((n) => !w.has(n)).sort(),
+    };
+  },
+
+  // Ask the FIXTURE corpus a question through the real search — the asking half of
+  // c-the-grammar-answers-for-itself, against whatever corpusImport/corpusIndex built. Transcription:
+  // the hits with their source, heading path and score; the assertions live in the spec.
+  async corpusAsk({ question, corpus = FIXTURE_CORPUS, limit = 3 } = {}) {
+    const r = await docsMod.search({ q: question, corpus, limit });
+    return {
+      hits: ((r && r.results) || r.hits || []).map((x) => ({
+        source: x.source || null,
+        heading: (x.headingPath || []).join(" › ") || x.heading || null,
+        score: typeof x.score === "number" ? x.score : null,
+      })),
+      error: (r && r.error) || null,
+    };
+  },
+
   // THE SEED WORLD, one line of a spec: load RFC-089's real seed documents through the REAL index
   // pass into the scratch registry. Composition, not judgment — every line is an existing door
   // (corpusReset, conceptsReset, corpusImport, corpusDeclare, then docsMod.index, the same loader
@@ -442,6 +478,45 @@ export default {
   // The converging reading — the pairs and their scores.
   async conceptsConverging({ scope, scopes, min } = {}) {
     return concepts.converging({ scope, scopes, ...(min === undefined ? {} : { min }) });
+  },
+
+  // THE G-112 DRILL, in one door because the STATE is what is hard to reach and the state is three
+  // writes deep: index a stanza'd corpus so its chunk hashes land, then remove its concept rows while
+  // leaving every chunk row intact — which is exactly the shape a pass that cut without registering
+  // left behind — and index again. Composition of existing doors plus one surgical registry write;
+  // every number reported is read back from the real store, and the door rules on none of them.
+  async corpusStrandDrill({ sources = {} } = {}) {
+    await this.corpusReset();
+    await this.conceptsReset();
+    await this.corpusWrite({ sources });
+    await this.corpusDeclare({});
+    const first = await docsMod.index(FIXTURE_CORPUS);
+    const after = concepts.read();
+    const homes = [...new Set(after.map((c) => c.home).filter(Boolean))];
+
+    // STRAND IT: concept rows out, chunk rows and their file hashes untouched.
+    concepts.write(after.filter((c) => !homes.includes(c.home)));
+    const stranded = concepts.read().length;
+
+    const second = await docsMod.index(FIXTURE_CORPUS);
+    const recovered = concepts.read();
+    return {
+      firstPass: { files: first.files, concepts: first.concepts, chunks: first.indexed },
+      registeredFirst: after.length,
+      homes,
+      strandedTo: stranded,
+      secondPass: { files: second.files, changedFiles: second.changedFiles, concepts: second.concepts, conceptsHeld: second.conceptsHeld || [] },
+      recovered: recovered.length,
+      recoveredIds: recovered.map((c) => `${c.scope}:${c.id}`).sort(),
+    };
+  },
+
+  // (measuring read) The same corpus indexed a THIRD time with nothing stranded — so a reader can tell
+  // "nothing was owed" from "something was owed and skipped", which is the half that made G-112
+  // invisible: both printed `concepts: 0`.
+  async corpusHeldReport({ corpus = FIXTURE_CORPUS } = {}) {
+    const r = await docsMod.index(corpus);
+    return { files: r.files, concepts: r.concepts, conceptsHeld: r.conceptsHeld || [], skipped: r.skipped };
   },
 
   // (measuring read) WHAT THE STANZA READER STORES AS PROSE. Reads one real ontology document and

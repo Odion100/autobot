@@ -1,6 +1,6 @@
 [
   {
-    "title": "`c-the-instrument-cannot-write` — RFC-094 — HANDED A STORE WHOSE EVERY MUTATING DOOR THROWS, THE INSTRUMENT STILL FINISHES AND REPORTS: ten writers offered, none reached, eleven findings emitted — so completing is not the whole of it",
+    "title": "`c-the-instrument-cannot-write` — RFC-094 — HANDED A STORE WHOSE EVERY MUTATING DOOR THROWS, THE INSTRUMENT STILL FINISHES AND REPORTS: ten writers offered, none reached, real findings emitted — so completing is not the whole of it",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -133,8 +133,8 @@
             "expected_type": "number",
             "validations": [
               {
-                "name": "numEquals",
-                "value": 11
+                "name": "min",
+                "value": 1
               }
             ],
             "save": true
@@ -155,8 +155,8 @@
             "expected_type": "number",
             "validations": [
               {
-                "name": "numEquals",
-                "value": 26
+                "name": "min",
+                "value": 20
               }
             ],
             "save": true

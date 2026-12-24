@@ -1,0 +1,238 @@
+[
+  {
+    "title": "`c-a-document-that-declares-concepts-ends-up-in-the-store` — G-112 — A DOCUMENT WHOSE CONCEPTS WERE STRANDED IS PICKED UP BY THE NEXT ORDINARY PASS: chunk hashes intact, concept rows gone, and one index call puts all of them back — where before the skip read a cut as proof of a registration nobody performed",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusStrandDrill"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "index a stanza'd corpus, strip its concept rows while leaving every chunk row and file hash in place, then index again — the second pass recovers both concepts with no drop and no operator intervention",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusStrandDrill"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "ontology.md": "# Fixture ontology\n\n<ontology scope=\"agent:spec-gate\" label=\"Fixture\">\n\n<concept id=\"stranded-one\" label=\"the first\" docs=\"corpus:spec-corpus:prose.md#A section\">\nA document that was cut by a pass which did not register writes the very token that later certifies a registration nobody performed.\n</concept>\n\n<concept id=\"stranded-two\" label=\"the second\" docs=\"corpus:spec-corpus:prose.md#A section\">\nThe guard's two inputs are both on-disk state, so a restart reaches the same comparison and continues identically.\n</concept>\n\n</ontology>\n",
+                "prose.md": "# The prose\n\n## A section\n\nA paragraph long enough to clear the floor, cut as a chunk whose meta carries the file's text hash — the token the registration skip was reading as proof that registration had happened.\n",
+                "example.md": "# An example document\n\n## How a stanza looks\n\nThe grammar is introduced like this:\n\n```markdown\n<ontology scope=\"project:example\" label=\"Example\">\n<concept id=\"x\" label=\"X\">A body.</concept>\n</ontology>\n```\n\nNothing above declares anything — the block is an example, inside a fence.\n"
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.firstPass.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.registeredFirst",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.strandedTo",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.secondPass.changedFiles",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.secondPass.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.recovered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.recoveredIds",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "THE ZERO IS NOW READABLE: a third pass with nothing stranded registers nothing and SAYS which document it held — where before, 'nothing to register' and 'two concepts permanently unregistered' printed identically",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusHeldReport"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.conceptsHeld",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-the-stranded-corpora-are-recoverable-without-knowing-which-they-are` — G-112 — RECOVERY NEEDS NO INVENTORY: the operator calls the same index they always call, and a document whose only mention of a stanza is inside a code fence is not re-registered on its account",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusStrandDrill"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "the same drill, read for what the operator had to KNOW: nothing — no drop, no corpus named as stranded, no list to work out first, and the fenced example document declares nothing so it is never held or registered",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusStrandDrill"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "ontology.md": "# Fixture ontology\n\n<ontology scope=\"agent:spec-gate\" label=\"Fixture\">\n\n<concept id=\"stranded-one\" label=\"the first\" docs=\"corpus:spec-corpus:prose.md#A section\">\nA document that was cut by a pass which did not register writes the very token that later certifies a registration nobody performed.\n</concept>\n\n<concept id=\"stranded-two\" label=\"the second\" docs=\"corpus:spec-corpus:prose.md#A section\">\nThe guard's two inputs are both on-disk state, so a restart reaches the same comparison and continues identically.\n</concept>\n\n</ontology>\n",
+                "prose.md": "# The prose\n\n## A section\n\nA paragraph long enough to clear the floor, cut as a chunk whose meta carries the file's text hash — the token the registration skip was reading as proof that registration had happened.\n",
+                "example.md": "# An example document\n\n## How a stanza looks\n\nThe grammar is introduced like this:\n\n```markdown\n<ontology scope=\"project:example\" label=\"Example\">\n<concept id=\"x\" label=\"X\">A body.</concept>\n</ontology>\n```\n\nNothing above declares anything — the block is an example, inside a fence.\n"
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.secondPass.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.secondPass.conceptsHeld",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.homes",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.recovered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  }
+]
