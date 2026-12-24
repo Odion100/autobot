@@ -93,6 +93,16 @@ beside. `aliases` is how a merge keeps its history — the retired concept's nam
 survivor's list rather than dying, and lookup tries `id` first, then any record whose `aliases`
 contains the asked name.
 
+AND ALIASES REACH THE SEARCH, NOT ONLY THE LOOKUP — his instruction on the arc (9a2b7f5e), written
+into this contract on his directive: *"sometimes you search something and you don't get the right
+thing back — adding aliases into the search."* Each alias is embedded as an ENTRY VECTOR mapped to
+its concept's id: semantic search runs over concept-body vectors AND alias vectors, answers resolve
+to the concept, and the instrument's pairwise readings EXCLUDE alias vectors — a query phrased in a
+name's vocabulary lands even where the body never uses that wording, while the geometry (`o14`)
+stays a measurement of bodies against bodies.
+
+<claim id="c-an-alias-reaches-the-search" owner="autobot" reviewers="systemview-test">When an agent searches in an alias's vocabulary — words the concept's body never uses — the concept still comes back, and the instrument's convergence readings never count an alias vector as a concept</claim>
+
 <claim id="c-existence-is-a-lookup" owner="autobot" reviewers="systemview-test">Upon an agent asking whether a concept exists by id and scope, it gets that concept back, or a no that names what nearly matched and in which scopes — never a ranked list with a score and never a bare empty answer</claim>
 <claim id="c-the-set-is-enumerable" owner="autobot">When an agent asks what one scope holds, it gets that scope's concepts complete — not a sample and not a ranked subset</claim>
 <claim id="c-redeclaring-updates" owner="autobot">When an agent saves a concept whose id and scope already exist, that concept is updated and no second one appears beside it</claim>
