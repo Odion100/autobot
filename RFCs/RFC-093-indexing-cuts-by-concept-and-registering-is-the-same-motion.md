@@ -1,0 +1,233 @@
+# RFC-093 — Indexing cuts by concept, and registering is the same motion
+
+<rfc id="RFC-093" arc="ARC-003-O-chunk-by-concept"/>
+
+<claims/>
+
+**Terms**
+
+- **`stanza`** — an `<ontology>` block at the foot of an ordinary document, naming what it is about
+- **`span`** — the prose a concept owns: the UNION of the heading sections its `docs=` names, each ending at the next heading of same-or-higher depth (G-105)
+- **`cut`** — where the indexer ends one chunk and starts the next
+- **`part`** — one piece of a section too long to index whole, split at a paragraph edge
+- **`concept-complete`** — delivered as the whole span, with no subject ending mid-sentence
+- **`de-registering`** — a document leaving the registry taking its concepts out of the store with it
+- **`the pointer checker`** — a script, no intelligence, reporting every address that fails to resolve
+- **`the outer ring`** — whether a pointer RESOLVES. **The inner ring** — whether what it resolves to is still TRUE
+
+## The objective
+
+From `ARC-003-O-chunk-by-concept`:
+
+- Prose retrieved through a concept arrives as the whole subject, not as a slice of one.
+- Publishing a concept is the same act as publishing the document that defines it — there is no
+  second step to forget.
+- Nothing answers from a home that no longer exists.
+- Editing prose under a pointed heading does not break the pointer.
+- An address that leads nowhere is found by something that runs, rather than by the reader who
+  followed it.
+- No document is ever refused for lacking a stanza, and the world converges anyway.
+
+## The problem, as what it costs now
+
+**A dead home keeps answering, and it answers first.** A hand-deleted note's vector entry outranked
+the fresh chapter that replaced it, **0.84 to 0.77**. The doctrine against this already exists one
+layer over, in the corpus indexer: `replaceWhere` is used instead of `upsert` because *"a file that
+LOST a section leaves orphan chunks behind otherwise, and an orphan chunk is the worst kind — it
+reads as current and describes something deleted"* (`docs.cjs:522`). Files are covered. Nothing ties
+a CONCEPT's life to its source's life, because concepts have had no life to tie.
+
+**Chunks are cut where a chunker guessed, not where a subject ends.** `chunkMarkdown` cuts on
+headings and splits anything over `MAX_CHARS = 2200` at paragraph edges (`docs.cjs:35`, `:96`). The
+cuts are invisible — which is the only reason `docsPlan` exists — and a reader asking about a subject
+that spans two sibling sections gets whichever half ranked, with no signal that the other half
+existed. G-105 recorded the same shape from the authoring side: one `docs=` named one sibling section
+and *"the other half is silently outside the span."*
+
+**Nothing checks that an address still leads anywhere.** The grammar's whole contract is that a
+`docs=` or `from=` value handed to `context()` verbatim returns what it names. Today every such
+address in the planning artifacts is unverified prose. A `corpus:` address can fail three ways — the
+file is gone, the file resolves and the heading does not, the heading was renamed by the edit that
+improved it — and all three fail the same way: silently, at the moment a reader needs it, to the
+reader rather than to the author.
+
+## Design
+
+### Cuts align to spans; `MAX_CHARS` still applies inside one
+
+Where a document carries a stanza, the cutter reads it first and aligns chunk boundaries to span
+boundaries: no chunk straddles two concepts, and a span that unions two sibling sections is cut as one
+region rather than as two independent ones.
+
+**Inside a span, splitting is unchanged.** `MAX_CHARS` is an embedding-grain constraint, not a
+cosmetic one — a 9,000-character chunk embeds to a blur and ranks for nothing. So a long span still
+splits at paragraph edges, and every part carries its concept:
+
+```js
+meta: { …, concept: "concept:<scope>:<id>", span: { part: n, of: m } }
+```
+
+**Concept-completeness is therefore a DELIVERY property, not a storage one.** Retrieval through a
+concept selects every chunk carrying that concept, orders them by `span.part`, and returns them
+joined — the whole subject, assembled at read time from parts sized for the index. This is `o13`'s
+inversion doing exactly what it promised: the concept body is what embeds and is searched (RFC-091);
+the chunks are POINTED AT, so their individual rank quality is not what this path rests on.
+
+Removing the stanza reverts the file to heading cuts, because the cutter has nothing to align to —
+and the hash changes, so the file re-cuts on the next pass.
+
+### Indexing IS registering
+
+The index pass parses the stanza and writes its concepts to the concept store in the same motion that
+writes the chunks — the stanza is to the concept store what the leaf is to the documents registry.
+There is no `conceptRegister` verb, and a grep for one finds nothing, which is the requirement: no
+separate step exists for an agent to forget.
+
+The existing pass already has the right shape to carry it (`docs.cjs:485`):
+
+```js
+const hash = hashOf(text);
+if (known && known.hash === hash) { skipped += known.ids.length; continue; }   // unchanged: costs nothing
+const chunks = chunkMarkdown(text, { maxChars });
+await vectors.replaceWhere(collection, { source }, docs);                       // chunks
+await concepts.replaceFrom(source, parsedStanza);                              // concepts, same motion
+```
+
+**Hash-incremental survives by construction**, for the reason already written beside the `sub` field:
+*"the kind is declared by a leaf IN the file, so a kind that changes changes the hash too."* A stanza
+is also in the file. An unchanged document costs nothing; a document whose stanza changed re-extracts
+only itself.
+
+`concepts.replaceFrom(source, …)` mirrors `replaceWhere`: the concepts a source declared are replaced
+wholesale, never merged — a concept dropped from a stanza leaves the store, or it becomes the orphan
+the comment above warns about, wearing a concept's authority.
+
+### Retiring is de-registering
+
+Running backwards is the same loop. The pass already removes a vanished source's chunks:
+
+```js
+for (const [source, known] of before) {
+  if (present.has(source)) continue;
+  await vectors.replaceWhere(collection, { source }, []);
+}
+```
+
+For a **registry-fed** corpus the file set IS the project's registry rows (`docs.cjs:254`), so a
+document that retires leaves `present` and its chunks are already removed by this loop today. The
+concept half joins it: `concepts.replaceFrom(source, [])`. One motion out, matching the one motion in.
+
+An edge whose target concept's home has retired is not deleted — it becomes a **pointer-checker
+finding**, because silently dropping an edge destroys the evidence that something pointed there.
+
+### Pointers survive prose edits, and the checker proves reach
+
+`docs=` addresses are heading addresses, resolved at read time through the machinery that already
+exists (`context.cjs:221` — the heading's own section, to the next heading of equal-or-higher depth).
+Prose edited under a heading changes the chunk and leaves the address resolving, because the address
+names the heading and never an offset.
+
+**The pointer checker** — `electron/agents/pointers.cjs`, a script with no intelligence — walks a
+corpus and reports every address that fails to resolve:
+
+| failure | what it is |
+|---|---|
+| file missing | `docs=` names a source that is not in the corpus |
+| heading missing | the file resolves, the heading does not — the renamed-heading case |
+| target missing | a `to=` or `ref=` naming a concept that does not exist at that `(id, scope)` |
+| home retired | the target concept exists in no live source — its document left the registry |
+| down the ladder | a `system` concept referencing a `project:`/`agent:` concept — `o15`: references flow up, never down |
+
+Runnable by hand and from `context-maintenance`. A clean corpus returns an empty list, never an
+error — an empty result and a crash must not look alike to the pass that consumes it.
+
+**Resolution is necessary and not sufficient**, which RFC-085 carries as a law and this script obeys
+rather than papers over: a `docs=` can resolve perfectly to prose two majors out of date. The checker
+owns the outer ring only. The inner ring is `O-geometry-instrument`'s and `doc-maintenance`'s, and a
+checker that reported on truth would be the wrong instrument claiming the right finding.
+
+### No document is ever refused
+
+The gate is optional and the fact is required: no pipeline refuses an unstanza'd document, and
+heading-based chunking stays for every one of them. Convergence comes from the quality gradient —
+new documents born stanza'd by the authoring skills (`O-stanza-practice`), old ones converged by
+touch and by the cleanup campaign — exactly the leaf's precedent, where nothing requires one and a
+document without one simply answers worse.
+
+**A regression suite pins this**: an unstanza'd corpus produces byte-identical cuts before and after,
+proven through `plan()`, which reports every cut with its heading path and size without embedding
+anything.
+
+### Files
+
+| | |
+|---|---|
+| `electron/agents/docs.cjs` | stanza-aware `chunkMarkdown`, the concept write in the same pass, `replaceFrom` on retire |
+| `electron/agents/concepts.cjs` | `replaceFrom(source, concepts)`, span-ordered delivery (RFC-091) |
+| `electron/agents/pointers.cjs` | new — the checker |
+| `tests/chunk-by-concept.js` | the regression suite and the planted breakages |
+
+## Slices, in order
+
+1. **The pointer checker** — first, and it needs nothing from this RFC. It runs against the planning
+   artifacts' existing `docs=` values today, so the outer ring is measurable before a single cut
+   moves, and slice 3 has an instrument pointed at it from the start.
+2. **Indexing-as-registering, with cuts unchanged** — the stanza is parsed and its concepts land in
+   the store; chunking still cuts by heading. Publishing works before delivery changes, and the
+   regression suite proving nothing moved is trivially true at this point.
+3. **Span-aligned cuts and span-ordered delivery** — the part that changes what is stored. The
+   regression suite from slice 2 is what makes this safe to land.
+4. **Retiring as de-registering** — last, because there have to be registered concepts before
+   removing them means anything.
+
+**Proven against a planted unresolvable of each kind** — a missing file, a resolving file with a
+missing heading, a missing concept target, an edge whose target's home retired, and a down-the-ladder
+reference — with a clean corpus returning empty.
+
+## What this does NOT add
+
+No concept store, registry or verb (`O-concept-store`, RFC-091). No write gate, forced search or echo
+(`O-write-gate`, RFC-092). No structured findings or convergence readings (`O-geometry-instrument`).
+No blocks, renderer or meta-ontology corpus (`O-concept-grammar`, RFC-085). No stanzas authored into
+any skill (`O-stanza-practice`). No change to `MAX_CHARS`, and no dispositioning of existing notes.
+
+**And deliberately not the inner ring — with one exception I am raising rather than taking.** A chunk
+that names a version its own `package.json` contradicts is machine-checkable: two numbers, one
+comparison, no judgement. It is a different thing from the prose drift this objective excludes, and
+the measured case is real — a version table two majors behind the packages, cited in RFC-085 as the
+reason resolution is not sufficient. It is NOT in this design, because widening a zero-intelligence
+checker into content is the first step of how such a script becomes one nobody trusts. Raising it to
+the arc rather than adopting it quietly.
+
+<approval ask="Approve RFC-093 — indexing cuts by concept, and registering is the same motion?">
+Approving commits to the design above — enough to reduce it to claims and build from it.
+
+The piece most worth rejecting is **§Cuts align to spans**, specifically that `MAX_CHARS` keeps
+splitting inside a span. It makes concept-completeness a property of DELIVERY — parts reassembled at
+read time — rather than of storage, which is a weaker guarantee than the objective's wording of
+*"never a mid-subject slice"* reads as. The alternative is one span, one chunk, whatever its length;
+that keeps the guarantee in storage and costs the embedding grain, since a span unioning four
+sections embeds to something that ranks for nothing. I have taken the trade on `o13`'s ground — the
+concept body is what is searched, the chunks are pointed at — but if chunk search is expected to stay
+a first-class path, this is the wrong trade and §Cuts changes shape.
+
+Second: slice 1 puts the checker before anything it was written to check. That is deliberate (it has
+real addresses to walk today) but it means the planted-breakage suite is written against the planning
+artifacts first and the grammar second.
+</approval>
+
+## Claims
+
+<approval ask="Is this the complete list of claims for RFC-093?">
+Pressing this approves the set of claims as the contract — as agreed now, editable later in the open
+when the design moves. A behaviour missing from it is one we agreed not to check, so read for what
+is NOT here.
+</approval>
+
+<approval ask="Is RFC-093 in shape to be read — the document, not the design?">
+The work manager's press, and it is on the DOCUMENT: the leaf and its attributes, the glance, the
+Terms block, and the ABSENCES — no provenance stamps, no narration, no change log.
+
+Nothing here is a judgement about the design or about the claims; those are the two blocks above.
+Pressable from the moment this file exists, so it never sits in series behind either of them.
+</approval>
