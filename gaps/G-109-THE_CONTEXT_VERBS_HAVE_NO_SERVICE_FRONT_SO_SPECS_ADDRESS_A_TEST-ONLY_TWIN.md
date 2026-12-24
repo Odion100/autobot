@@ -18,6 +18,17 @@ spec-callable method and an MCP tool — `createMCPServer(Service)` + `mcp.schem
 `Client.loadMCP` consuming — and this repo's own `systemview/service.js` publishes 18 Automation
 tools exactly that way. The context/concepts verbs are the unapplied case.
 
+**MEASURED AGAINST THE REPO, 2026-12-24 — the precedent is stronger than "already in the house", and
+it already answers the constraint above.** `systemview/service.js` schemas and serves **31 tools** (27
+Automation, 4 Credentials), not 18. More useful than the count: `systemview/modules/Automation.js`
+exports **30 wire methods** and only **27** reach the tool face — `close`, `forget` and `axTree` are
+callable by wire and by specs and are absent from the MCP surface, deliberately, with the reason
+written beside the serve call. So ONE MODULE WITH TWO UNEQUAL FACES is not a thing the context front
+would be inventing; it is a practice this repo already runs, and its own comment states the property
+the front needs: *"One artifact, two readers — the module stays ::test-addressable and publishes as
+tools, no second copy."* Whatever shape identity takes, the face-divergence it depends on is proven
+here rather than hoped for.
+
 **The one constraint, named so the fix carries it:** on the MCP face, `by=` and the scope ladder are
 stamped by the harness from the SESSION — RFC-091 proved it at the dial log ("the verb's schema has
 no by parameter at all"). A service face takes identity as explicit input and is honest about it
