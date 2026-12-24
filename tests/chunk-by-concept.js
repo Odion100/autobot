@@ -390,11 +390,12 @@ async function main() {
   ok(!legacy.text.includes("Sentence W"), "while the next section at the same depth is not delivered with it");
   ok(!legacy.text.includes("Sentence Z"), "and neither is the heading above it");
 
-  // ---- the ABSORBED heading -------------------------------------------------------------------
-  // The shape the shared-heading test could not reach, and it was found by a reviewer pointing at the
-  // area rather than at the case: alpha claims two ADJACENT headings, so they merge into one region
-  // pathed by the shallower of them — and beta, claiming only the second, then has a claimed heading
-  // that appears NOWHERE in any chunk's heading path. Measured before the fix: beta delivered ZERO.
+  // ---- OVERLAPPING CLAIMS: the narrowest wins, and the wide one still delivers whole -----------
+  // Found on the real seeded how-we-work corpus, where three concepts name a document's ROOT heading
+  // and a depth-1 span runs to the end of the file — so a precise `##` claim inside one was owned or
+  // not owned depending on the concept store's ROW ORDER, which is not a promise about anything.
+  // Spans are now assigned narrowest-first. The wide claimant still gets its whole span, because
+  // delivery resolves by address across every chunk its headings name.
   write(
     "wide2.md",
     `# Guide\n\n${prose("top")}\n\n## Alpha One\n\n${prose("a1")}\n\n## Alpha Two\n\n${prose("a2")}\n\n## Outside\n\n${prose("out")}\n`,
@@ -406,25 +407,51 @@ async function main() {
       `<concept id="beta-claim" label="beta" docs="corpus:${CORPUS}:wide2.md#Alpha Two">\n${prose("betaclaim")}\n</concept>\n\n</ontology>\n`,
   );
   await docs.index(CORPUS);
-  const merged2 = chunksOf("wide2.md");
+  const overlap = chunksOf("wide2.md");
   ok(
-    merged2.some((c) => c.path === "Guide › Alpha One" && c.concept === "concept:project:cbc:alpha-claim"),
-    "two adjacent claimed headings merge into one region, pathed by the shallower",
+    overlap.some((c) => c.path === "Guide › Alpha One" && c.concept === "concept:project:cbc:alpha-claim"),
+    "the wide claimant owns the section only it claims",
   );
   ok(
-    !merged2.some((c) => c.path.endsWith("Alpha Two")),
-    "so the absorbed heading appears in no chunk's heading path at all — which is what broke delivery",
+    overlap.some((c) => c.path === "Guide › Alpha Two" && c.concept === "concept:project:cbc:beta-claim"),
+    "AND THE NARROW CLAIM TAKES THE SECTION IT NAMED — not whoever the store happened to list first",
   );
   const alphaGot = docs.proseOf({ id: "alpha-claim", scope: "project:cbc" });
   const betaGot = docs.proseOf({ id: "beta-claim", scope: "project:cbc" });
-  ok(alphaGot.parts.length === 1, "the claiming concept delivers its merged region");
-  ok(betaGot.parts.length === 1, "AND THE ABSORBED CLAIMANT DELIVERS TOO — zero parts before `covers` existed");
-  eq(betaGot.text, alphaGot.text, "it delivers the whole region it was merged into");
+  eq(alphaGot.parts.length, 2, "the wide claimant still delivers its WHOLE span, across a region it does not own");
   ok(
-    betaGot.text.includes("Sentence a2") && betaGot.text.includes("Sentence a1"),
-    "which means WHOLENESS, NEVER MINIMALITY: it gets the heading it claimed and the neighbour it was merged with",
+    alphaGot.text.includes("Sentence a1") && alphaGot.text.includes("Sentence a2"),
+    "both sections it named arrive",
   );
-  ok(!betaGot.text.includes("Sentence out"), "but never a section outside the region");
+  eq(betaGot.parts.length, 1, "and the narrow claimant delivers exactly what it claimed");
+  ok(betaGot.text.includes("Sentence a2") && !betaGot.text.includes("Sentence a1"), "no neighbour attached");
+  ok(!alphaGot.text.includes("Sentence out") && !betaGot.text.includes("Sentence out"), "and neither reaches outside");
+
+  // ---- the TIE, which is what `covers` is still for -------------------------------------------
+  // Two claims of EQUAL reach over the same headings: one is assigned, the other's heading is
+  // absorbed into a merged region pathed by the shallower section and appears in no heading path at
+  // all. Before `covers` existed the loser delivered ZERO.
+  write(
+    "wide3.md",
+    `# Manual\n\n${prose("m")}\n\n## Pair One\n\n${prose("p1")}\n\n## Pair Two\n\n${prose("p2")}\n\n## Apart\n\n${prose("ap")}\n`,
+  );
+  write(
+    "onto4.md",
+    `# Fourth ontology\n\n<ontology scope="project:cbc" label="CBC">\n\n` +
+      `<concept id="tie-one" label="tie one" docs="corpus:${CORPUS}:wide3.md#Pair One|corpus:${CORPUS}:wide3.md#Pair Two">\n${prose("tieone")}\n</concept>\n\n` +
+      `<concept id="tie-two" label="tie two" docs="corpus:${CORPUS}:wide3.md#Pair One|corpus:${CORPUS}:wide3.md#Pair Two">\n${prose("tietwo")}\n</concept>\n\n</ontology>\n`,
+  );
+  await docs.index(CORPUS);
+  const tied = chunksOf("wide3.md");
+  ok(
+    !tied.some((c) => c.path.endsWith("Pair Two")),
+    "equal claims merge into one region, so the second heading is in no chunk's heading path",
+  );
+  const t1 = docs.proseOf({ id: "tie-one", scope: "project:cbc" });
+  const t2 = docs.proseOf({ id: "tie-two", scope: "project:cbc" });
+  ok(t1.parts.length === 1 && t2.parts.length === 1, "BOTH still deliver — which is `covers` and nothing else");
+  eq(t2.text, t1.text, "the one that lost the tie gets the whole region it was merged into");
+  ok(!t1.text.includes("Sentence ap"), "and never the section outside it");
 
   for (const c of [COLLECTION, concepts.COLLECTION()]) {
     try {

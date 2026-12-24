@@ -72,7 +72,31 @@ function spansOf(corpusName, source, rows) {
  */
 function regionsOf(sections, spans) {
   const owner = new Map(); // section index -> concept address
-  for (const span of spans || [])
+  // THE NARROWEST CLAIM WINS, NOT THE FIRST ONE READ. Two concepts can overlap legitimately — one
+  // naming a document's root heading and one naming a `##` section inside it — and a root heading's
+  // span runs to the end of the file, so it covers everything the specific claim covers too. Left on
+  // first-claim-wins, which concept owned the section was decided by the concept STORE'S ROW ORDER,
+  // which is not a promise about anything. Measured on the seeded how-we-work corpus: three concepts
+  // claim a document root and swallow 9, 8 and 5 further sections between them.
+  //
+  // Sorted by how many sections each span covers, ascending, so a precise claim is assigned before
+  // the document-wide one that contains it. Ties keep their original order, so nothing else moves.
+  const reach = (span) => {
+    let n = 0;
+    for (const h of span.headings) {
+      const start = sections.findIndex((sec) => sec.path.length && sec.path[sec.path.length - 1] === h);
+      if (start < 0) continue;
+      const d = sections[start].depth;
+      n += 1;
+      for (let i = start + 1; i < sections.length && sections[i].depth > d; i++) n += 1;
+    }
+    return n;
+  };
+  const ordered = (spans || [])
+    .map((span, i) => ({ span, i, reach: reach(span) }))
+    .sort((a, b) => a.reach - b.reach || a.i - b.i)
+    .map((x) => x.span);
+  for (const span of ordered)
     for (const h of span.headings) {
       const start = sections.findIndex((s) => s.path.length && s.path[s.path.length - 1] === h);
       if (start < 0) continue;
