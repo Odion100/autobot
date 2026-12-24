@@ -93,6 +93,34 @@ beside. `aliases` is how a merge keeps its history — the retired concept's nam
 survivor's list rather than dying, and lookup tries `id` first, then any record whose `aliases`
 contains the asked name.
 
+<claim id="c-existence-is-a-lookup" owner="autobot" reviewers="systemview-test">Upon an agent asking whether a concept exists by id and scope, it gets that concept back, or a no that names what nearly matched and in which scopes — never a ranked list with a score and never a bare empty answer</claim>
+<claim id="c-the-set-is-enumerable" owner="autobot">When an agent asks what one scope holds, it gets that scope's concepts complete — not a sample and not a ranked subset</claim>
+<claim id="c-redeclaring-updates" owner="autobot">When an agent saves a concept whose id and scope already exist, that concept is updated and no second one appears beside it</claim>
+<claim id="c-a-merged-name-still-reaches" owner="autobot">When an agent merges one concept into another, somebody searching the retired name still reaches the survivor</claim>
+<claim id="c-a-rebuild-loses-nothing" owner="autobot" reviewers="systemview-test">When the concept vector space is dropped and rebuilt from the registry, every concept an agent could FIND BY SEARCHING before is findable by searching afterwards</claim>
+
+**Do these claims add up to the intent?** The intent of this section is that filing has one cheap,
+certain first step and that the set can be walked. `c-existence-is-a-lookup` buys the certainty — a
+definite answer rather than a score — and `c-the-set-is-enumerable` buys the enumerability the
+certainty rests on, which is also what the cleanup campaign walks. `c-redeclaring-updates` and
+`c-a-merged-name-still-reaches` cover the two ways a concept's name changes hands over time: the
+same name arriving again, and a name being retired onto a survivor.
+
+`c-existence-is-a-lookup` carries the MISS as well as the hit, in one sentence, because one call
+answers both — a definite no and an informative no are the same look, and the informative half is
+what RFC-092's gate turns into its forced-search step.
+
+`c-a-rebuild-loses-nothing` was NOT in the first pass and this evaluation is what found it. The
+section's load-bearing sentence is that the registry is truth and the vector space is derived, and
+nothing claimed it. It is narrowed to what can actually break: a lookup reads the registry and a
+traversal scans it, so neither can be harmed by dropping the vector space — only a SEARCH hit is at
+risk, and a sentence covering all three modes would have read bigger than it was with two thirds of
+it unfalsifiable.
+
+What is still not here: nothing claims the on-disk shape of the record. That is deliberate — a
+reader checking a JSON layout is checking below the level this speaks at, and every consequence of
+the shape that anybody experiences is claimed above.
+
 ### One collection, not one per scope
 
 `ctx-concepts`, through the existing `electron/apps/vectors.cjs`. Bodies only — no chunk ever enters
@@ -106,6 +134,26 @@ separately-ranked lists, which is a different measurement wearing the same name.
 
 Embedding runs on `body` + `why`, never on `label` or `id` — so homonyms with well-written bodies
 separate in the space even where their names collide.
+
+<claim id="c-only-concepts-in-the-space" owner="autobot">While the concept space is searched, an agent never gets a documentation chunk back from it — only authored concept bodies, each carrying its age</claim>
+<claim id="c-found-by-the-body-not-the-name" owner="autobot" reviewers="systemlynx">When an agent searches the concept space, a concept whose BODY answers the question outranks one whose NAME merely contains the words of it</claim>
+
+**Do these claims add up to the intent?** The intent is that concepts are compared against concepts,
+so that a measurement taken over the set means something. `c-only-concepts-in-the-space` buys the
+first half — nothing from the chunk index pollutes the comparison. `c-found-by-the-body-not-the-name`
+buys the second: it is the only claim here that fails if the embedding input ever becomes the name.
+
+It is deliberately NOT written as *"two homonyms with different bodies separate in the space."* That
+sentence asserts a property of the embedding model rather than of this code — swap the model and it
+reddens with nothing to tell a reader whether the code regressed or the model moved. What this design
+decides is which TEXT is handed to the embedder, so the claim is written where the discriminator is:
+a body that answers outranking a name that merely matches. `client` / `http-client` from RFC-096 §7
+stays the pair worth watching it against.
+
+What is not here: the choice of one collection over one per scope. That is structural and has no
+consequence a user meets on its own — what it buys is felt in `c-up-the-ladder-is-one-ask` below and
+in RFC-094's cross-scope findings, and it is claimed in both places rather than as an architecture
+statement nobody can check.
 
 ### Scope as a search constraint, and the one change that makes it hold
 
@@ -137,6 +185,28 @@ rows = rows.filter((r) => Object.entries(where).every(([key, val]) =>
 behaves exactly as before, so every existing caller — `docs.cjs:499`, `:523`, `:532`, the note
 search — is untouched by construction.
 
+<claim id="c-scope-constrains-the-comparison" owner="autobot" reviewers="systemview-test">When an agent narrows a concept search to one scope, the answers come back ranked against only that scope's concepts — an out-of-scope near-twin never appears and never displaces anything</claim>
+<claim id="c-up-the-ladder-is-one-ask" owner="autobot" reviewers="systemview-test">When an agent working inside a project asks the concept set a question, it gets that project's concepts and the system's in one ranked answer rather than two lists stitched together</claim>
+<claim id="c-named-callers-return-what-they-returned" owner="autobot" reviewers="systemview-test">When an agent runs the note search or a corpus search against a fixed set of notes and chunks, each returns exactly the results it returned before the list-form `where` landed</claim>
+
+**Do these claims add up to the intent?** The intent is that narrowing changes what is COMPARED
+rather than what survives a comparison. `c-scope-constrains-the-comparison` states it from the
+asker's side, which is the only side it is observable from, and `c-up-the-ladder-is-one-ask` extends
+it to the case the ladder creates — the case that cannot be served by two merged searches without
+losing the property.
+
+`c-named-callers-return-what-they-returned` also came out of this evaluation, and it is the claim
+standing under the riskiest decision in the plan: the approval block names the list-valued `where` as
+the piece most worth rejecting precisely because it moves a primitive every note and corpus search
+already runs through. The prose answers that objection "by construction" — a string value behaves
+exactly as before, so `docs.cjs:499`, `:523`, `:532` and the note search are untouched — and **a
+code-reading is the argument, not the evidence; replacing it is what a claim is for.**
+
+So it is bounded to a denominator rather than written as *"nothing changed"*: a universal negative
+over the whole system has no finite spec that pays it, and would read met on partial evidence in
+exactly the place a reader least wants false comfort. Named callers, a fixed fixture, byte-identical
+result sets.
+
 ### One address grammar, one resolver
 
 `concept:<id>` resolves in the asking scope; `concept:<scope>:<id>` crosses the ladder. `to=` on a
@@ -144,12 +214,31 @@ relation and `ref=` on a `<uses>` take the same shape (RFC-085, ruled 2026-12-24
 `resolveRef(ref, fromScope)` → `{ id, scope } | null`, used by traversal, by the write gate's
 edge-building, and by the pointer checker.
 
+<claim id="c-one-address-shape" owner="autobot">Upon an agent handing a concept address to the store — plain inside its own scope, or scope-qualified across the ladder — it resolves the same way whether it came from a relation or from a reference</claim>
+
+**Do these claims add up to the intent?** One claim, because one look answers the whole section: the
+same two spellings resolving identically from both slots is all this section decides. Which verbs the
+resolver is then wired into belongs to RFC-092 and RFC-093 and is claimed there, where somebody can
+see it being used.
+
 ### Edges are stored once and traversed from both ends
 
 A relation lives on the source concept's record and nowhere else. The reverse direction is derived by
 scanning the registry — affordable precisely because the registry is one enumerable file, and
 correct because there is no second copy to drift. A cross-scope edge is stored once, on the source,
 and answers from the target's side through the same scan.
+
+<claim id="c-an-edge-reads-from-both-ends" owner="autobot">When an agent writes an edge from one concept to another, somebody standing at the far concept can read it too, and nobody wrote it twice</claim>
+
+**Do these claims add up to the intent?** The section promises an edge stored once and traversable
+from either end, and both halves are one look — read it from the far side, then check there is no
+second copy. They are deliberately in one claim rather than two, because a stored-once edge that
+cannot be read backwards and a readable edge stored twice are each only half the thing, and nobody
+would check one without the other.
+
+What is not here, on purpose: any statement about traversal cost. The design declines adjacency and
+hub optimisation on systemlynx's measured fan-out, so there is no performance promise to make, and a
+claim inventing one would be a contract nobody designed.
 
 ### The dial log
 
@@ -164,6 +253,22 @@ sinks exactly the wrong ones.
 
 The log is raw material. `HELD` versus `TOUCHED` is `O-loop-context-concepts`; the monitor surface is
 room 1's. Neither is here, and the store knows nothing about rendering.
+
+<claim id="c-every-reach-is-in-the-record" owner="autobot">When two agents reach for concepts at the same moment, both reaches are in the record afterwards and each names the session that made it — neither is lost to the other's write</claim>
+
+**Do these claims add up to the intent?** The intent is that who reached for what is recoverable, and
+the claim carries the concurrency case rather than the quiet one — a single dial being logged is
+contained in it, and simultaneous dials are where the append-only decision is either honoured or
+lost. Writing the easy case instead would have produced a claim that passes while the property it
+exists for is broken.
+
+It says TWO agents rather than N on purpose. `by` is stamped by the harness from session identity and
+never sent by the model, so dials driven from one identity would assert the field is populated rather
+than that it discriminates — two identities is the smallest case that tells those apart, and the
+claim is written at that case so its spec cannot pass by filling a column.
+
+What is not here: HELD versus TOUCHED, which is RFC-095's, and anything a monitor surface renders,
+which is room 1's. This section produces the raw material for both and promises neither.
 
 ### The `concepts` verb
 
@@ -186,6 +291,35 @@ is what the write gate turns into its forced-search step.
 scope-tagged structured findings with their three cross-scope interpretations is
 `O-geometry-instrument`, and the instrument has no write path to the set.
 
+<claim id="c-a-duplicate-is-found-by-asking" owner="autobot">When an agent asks which concepts in a scope have drifted close together, it gets those pairs with their scores — so a concept written twice is found by asking rather than by somebody happening to notice</claim>
+
+**Do these claims add up to the intent?** `c-a-duplicate-is-found-by-asking` claims the reading this
+store emits, as distinct from the classified findings RFC-094 builds on top of it. It is written as
+the outcome rather than as the door's return shape — a concept written twice being *found* rather
+than *noticed* — because the objective it serves is that the health of the set is readable, and a
+sentence describing the return value reaches the API instead of the point.
+
+The refusal is claimed in the record group, in `c-existence-is-a-lookup`, because the hit and the
+miss are one call and one look.
+
+What is not here: the verb's parameter table, row by row. Browsing is claimed in the record group,
+traversal in the edges group, and searching in the two groups above — so the door is claimed through
+what somebody gets from it rather than as a list of arguments, which is the level a reader can
+actually check.
+
+### The door the claims are checked through
+
+Nothing on the shell's `Plugin` service reaches the context store — its 33 methods cover docs, tests,
+actions, files, git and views, and `SystemView` there is the logging namespace. The store is reachable
+only through MCP tools, and a spec names a namespace on a running service rather than a tool or a file
+path. So a `concepts` facilitator on the shell is a FILE OF THIS DESIGN, not a testing afterthought:
+the shell already hosts `context.cjs` in-process and `Plugin` is a module on that same shell, so the
+wrap is a thin pass-through — but without it this plan ships a contract with nothing able to discharge
+it.
+
+It carries no logic. Every refusal, every threshold and every ordering decision stays in
+`concepts.cjs`; the facilitator exists so the claims above have a namespace to address.
+
 ### Files
 
 | | |
@@ -193,16 +327,19 @@ scope-tagged structured findings with their three cross-scope interpretations is
 | `electron/agents/concepts.cjs` | new — the record, the registry, lookup, search, traversal, the dial log |
 | `electron/apps/vectors.cjs` | list-valued `where` |
 | `electron/agents/context.cjs` | `TOOL_NAMES` + the `concepts` door in `toolsFor` |
+| `electron/apps/shellService.cjs` | a `Concepts` namespace wrapping the store's read and write surface — the namespace the claims address |
 | `tests/concepts.js` | the proofs, through the MCP handler as well as the module |
 
 Every harness file is `.cjs`; the test reaches in through `createRequire`.
 
 ## Slices, in order
 
-1. **The record, the registry and exact lookup** — `concepts.cjs` with no vectors at all. Existence
-   becomes a lookup, provable without embedding anything. First because `O-write-gate` needs the
-   exact existence check and nothing else from this objective: shipping one slice unblocks a whole
-   objective.
+1. **The record, the registry and exact lookup — with the facilitator** — `concepts.cjs` with no
+   vectors at all, and the `Concepts` namespace in front of it. Existence becomes a lookup, provable
+   without embedding anything. First because `O-write-gate` needs the exact existence check and
+   nothing else from this objective: shipping one slice unblocks a whole objective. The facilitator
+   lands in this slice rather than last, because every claim in this document addresses it and a
+   contract whose door arrives at the end is a contract nothing can discharge until the end.
 2. **The vector space and the scope constraint** — `ctx-concepts`, the list-valued `where`, body-only
    embedding. Proven by a planted out-of-scope near-twin that a global search ranks and a narrowed
    search never does, with the narrowed scores read off a comparison the twin was absent from.
@@ -220,7 +357,7 @@ blocks, no renderer, no meta-ontology corpus (`O-concept-grammar`, RFC-085). No 
 (`O-seed-system`). No migration of existing notes and no change to the chunk index, whose end state
 is the cleanup campaign's outcome. No reasoner.
 
-<approval ask="Approve RFC-091 — concepts get their own space, and existence becomes a lookup?">
+<approval ask="Approve RFC-091 — concepts get their own space, and existence becomes a lookup?" verdict="approved">
 Approving commits to the design above — enough to reduce it to claims and build from it.
 
 The piece most worth rejecting is the **list-valued `where`** in §Scope as a search constraint. It
@@ -233,9 +370,51 @@ trading it away rather than letting it lapse.
 
 ## Claims
 
+**Fourteen, placed beneath the sections they check.** The walk, section by section, so the press has
+something to be judged on — a section with nothing to check is a stated answer here, not a silence:
+
+| section | claims | |
+|---|---|---|
+| The objective | — | the aim; nothing to check |
+| The problem, as what it costs now | — | measured cost; nothing to check |
+| The record, and what is truth | 5 | `c-existence-is-a-lookup` · `c-the-set-is-enumerable` · `c-redeclaring-updates` · `c-a-merged-name-still-reaches` · `c-a-rebuild-loses-nothing` |
+| One collection, not one per scope | 2 | `c-only-concepts-in-the-space` · `c-found-by-the-body-not-the-name` |
+| Scope as a search constraint | 3 | `c-scope-constrains-the-comparison` · `c-up-the-ladder-is-one-ask` · `c-named-callers-return-what-they-returned` |
+| One address grammar, one resolver | 1 | `c-one-address-shape` |
+| Edges stored once, traversed both ends | 1 | `c-an-edge-reads-from-both-ends` |
+| The dial log | 1 | `c-every-reach-is-in-the-record` |
+| The `concepts` verb | 1 | `c-a-duplicate-is-found-by-asking` |
+| The door the claims are checked through | — | the namespace every claim above addresses; claimed through them |
+| Files | — | a table of paths |
+| Slices, in order | — | landing order; the proofs it names belong to the claims above |
+| What this does NOT add | — | non-goals, by definition unclaimed |
+
+**Two came from the per-group evaluations rather than the first walk** — `c-a-rebuild-loses-nothing`
+and `c-named-callers-return-what-they-returned`. Both were load-bearing sentences in the prose that
+nothing checked: the registry-is-truth rule, and the answer to the approval block's own named
+objection. Promoted before this press rather than recorded as remainders.
+
+**The kinds were not declared by the author.** The statements went out bare to a blind pass, because
+every step down from contractual exempts the author from writing a spec and that makes it the one
+judgment the author has an interest in. The pass returned **contractual on every one**, so every claim
+here reads at the strictest tier and the silence is the declaration rather than an omission.
+
+**It also returned a finding that changed the design rather than a classification**: every one of
+these is contractual on the strength of a facilitator that did not exist and was named nowhere in the
+plan — hence §The door the claims are checked through, and the facilitator moving into slice 1. Four
+statements were rewritten on its reading: the hit and the miss merged into one call, the name-versus-body
+claim moved off the embedding model's behaviour and onto the input this design actually chooses, the
+dial-log claim pinned to two identities so its spec cannot pass by filling a column, and the
+shared-primitive claim bounded to named callers instead of asserting a universal negative.
+
 <approval ask="Is this the complete list of claims for RFC-091?">
 Pressing this approves the set of claims as the contract — as agreed now, editable later in the open
 when the design moves. A behaviour missing from it is one we agreed not to check, so read for what
 is NOT here.
+
+What no single group buys, and is deliberately absent: nothing claims the LANDING ORDER — that slice
+one alone unblocks `O-write-gate` is a fact about sequencing, not a behaviour anybody can walk — and
+nothing claims what a monitor surface renders from the dial log, which is room 1's to claim where it
+is seen.
 </approval>
 
