@@ -28,10 +28,22 @@ when we suspect a document is not parsing.** Note `8kwh` exists because a block-
 claim count for catching invention; a tally that itself invents is the one check that cannot be read
 straight. Measured: RFC-094 reports 8 claims and 3 phantoms at HEAD.
 
-**What I am NOT claiming.** That any downstream consumer is currently broken by it. A consumer that
-filters by a known vocabulary — which the claim walker and the mark writer both do — never sees
-these. The cost is to the reader doing a tally, and to anybody who later writes a consumer that
-counts rather than filters.
+**A CONSUMER IS BROKEN BY IT — corrected 2026-12-24, hours after this gap was filed.** The paragraph
+here originally read *"no downstream consumer is currently broken by it; a consumer that filters by a
+known vocabulary never sees these."* systemview-test then supplied a measured case from a different
+consumer: the prose `proseOf(system:run)`, unbackticked, minted a `run` block, and **`runProofs`
+reported "a spec could not be built"** off it. Their note `ifla` at `project:systemview-test` carries
+it.
+
+So the phantom is not only a tally problem. A block the vocabulary DOES know — `run` is a real
+container — can be invented out of prose, and then a consumer that filters by vocabulary sees it and
+tries to execute it. The three phantoms in RFC-094 (`true`, `systemview-test`, `systemlynx`) happen to
+be names nothing consumes; `run`, `claim`, `test`, `commit` and `decision` are all one scope-shaped
+sentence away. **`concept:system:claim` in prose mints a `claim`**, which is in the repro table above
+and was sitting there unread while I wrote that nothing was affected.
+
+The cost is therefore: an inflated tally in the one instrument we reach for when we suspect a document
+is not parsing, AND a live consumer failure whenever the invented name is one the vocabulary knows.
 
 **The repair is open, and the obvious one may be wrong.** Disabling text directives would be the
 smallest change and would also remove a syntax the grammar might legitimately want. Requiring a

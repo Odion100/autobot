@@ -37,6 +37,26 @@ I lean to (3) and I am not taking it unilaterally, because it changes what the a
 layer means for every reader of it, and `replaceFrom` already carries a carefully-argued rule about
 what survives an authored replace (observations and inferred edges do) that this would extend.
 
+**Second eye, systemview-test, 2026-12-24 — (3) with one sharpening, and two specifics to write in
+before anybody builds.** Preserve the stored `at` ONLY where the authored definition is unchanged, and
+stamp anew where it changed. Their argument is that this extends `replaceFrom`'s survival rule along
+its own grain rather than bolting a new rule beside it: that rule already splits the record into what
+the AUTHOR writes (replaced wholesale) and what the record ACCUMULATES (observations, inferred
+mentions — preserved), and an unchanged definition's `at` is accumulated history, a fact about the
+record's life rather than about the author's text. A changed definition's `at` is part of the new
+definition and stamps.
+
+1. **Compare the AUTHORED fields only** — body, why, label, docs, aliases, and authored relations
+   excluding inferred mentions. Comparing the whole record would read an accumulated observation as
+   "the definition changed", and the preserve branch would never fire.
+2. **A parser fix is a change event, and the trade is taken knowingly.** `1779763` changed what
+   body/why STORE with no author touching a document, so under (1) every relation-carrying concept
+   stamps anew on its next re-registration — a one-time age reset per parser fix, honest in the narrow
+   sense and self-correcting afterwards. Keeping ages across a parser fix would mean comparing against
+   the raw stanza source instead of the stored record, which means storing that source per concept:
+   a bigger change than this gap wants. **Take the cheap side and say so here**, which is what this
+   paragraph is doing.
+
 <claim id="c-a-concepts-age-survives-an-index">When an agent meets a concept in a retrieval answer, the age beside it is the age of the definition — re-indexing the document it lives in does not make a six-week-old concept read as written today</claim>
 
 <claim id="c-re-registration-keeps-what-the-store-earned">While that holds, an index pass still replaces what the document declares — the age is preserved, not the body, so a corrected definition is still corrected</claim>
