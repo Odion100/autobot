@@ -170,7 +170,7 @@ findings (`O-geometry-instrument`, RFC-094). No concept-building step in any ski
 face-composing-from-position, no new hook type, no change to `MAX_CONTAINERS` or to hand-written
 loop context.
 
-<approval ask="Approve RFC-095 — the concepts an agent holds stand in its loop context?">
+<approval ask="Approve RFC-095 — the concepts an agent holds stand in its loop context?" verdict="approved">
 Approving commits to the design above — enough to reduce it to claims and build from it.
 
 The piece most worth rejecting is **`MAX_HELD = 5` with silent overflow**, which the objective asks
