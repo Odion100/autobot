@@ -736,10 +736,25 @@ around — three as decisions above, four in the code:
    backgrounded `suite && git commit` passed and never committed.
 
 **It is live on a SHELL restart, which is his** — `electron/` changes reach a running shell only when
-the shell restarts, so the index pass in his session is still the one that cannot register. Measured
-2026-12-24: the live concept store at `~/.autobot/context/concepts.json` holds **zero concepts**, so
-no corpus on this machine is span-cut yet and nothing here is observable from inside the window. The
-hub restart that arms the doors is mine and is done.
+the shell restarts, so the index pass in his session is still the one that cannot register. The hub
+restart that arms the doors is mine and is done.
+
+**CORRECTED THE SAME DAY — the store is no longer empty.** This section first read *"the live concept
+store holds zero concepts, so no corpus on this machine is span-cut yet"*, measured and true when it
+was written. RFC-089's seed then registered **19 concepts** through this pass — 14 at `system` from
+the `how-we-work` chapters, 5 at `agent:systemview-test` — and eight files of `how-we-work` are now
+span-cut. So the restart arms a gate with an audience rather than an empty one. Left visible rather
+than overwritten, because the first number reached him and two other agents before it went stale.
+
+**And the seed found two things this design had not met before, because it was the first ontology
+here that somebody else wrote.** Three of the nineteen concepts name a DOCUMENT'S ROOT heading, whose
+span runs to the end of the file — so `work-in-flight.md` went from 10 heading cuts to 5 and
+`proseOf(system:run)` returns the whole 9,213-character chapter as one span. That is the cutter
+obeying the design and the ADDRESSES being too wide; reported to the seed's owner with the
+measurement. What was this plan's to fix was the overlap: where a precise `##` claim sat inside one of
+those root claims, ownership was decided by the concept store's row order. Spans are now assigned
+narrowest-first (`81bffd0`), and the wide claimant still delivers its whole span because delivery
+resolves by address rather than by the regions it owns.
 
 **What this plan does not close.** G-107 — the resolver still reads a heading inside a code fence as a
 heading; the checker works around that by asking the cutter instead, and injected context and
