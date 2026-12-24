@@ -1,0 +1,297 @@
+[
+  {
+    "title": "ONLY AUTHORED CONCEPTS ARE IN THE CONCEPT SPACE: no documentation chunk ever enters it, and the only two kinds of record in it are concept bodies and alias entry vectors",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "conceptsSpace"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) the space starts empty, so every count below belongs to this run",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsSpace"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kindsPresent",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare a concept with no aliases",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "body": "Work in flight, held by a worklist until every item on it is done."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.indexed.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare one carrying two aliases, so both kinds of vector are present to be told apart",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "lane",
+              "scope": "project:alpha",
+              "body": "A branch a subagent works on.",
+              "aliases": [
+                "worktree",
+                "sandbox"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.aliases",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE SPACE HOLDS EXACTLY TWO KINDS OF RECORD \u2014 concept bodies and alias entry vectors \u2014 and a documentation chunk is neither, so nothing from the chunk index can pollute a reading taken over this set",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsSpace"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.collection",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "ctx-concepts-spec"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 4
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kindsPresent",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.concept",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.alias",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and every answer the space gives back carries its age, so a reader can tell a concept written today from one nobody has touched in a year",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsAsk"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "how is work in flight held",
+              "k": 5
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.results",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

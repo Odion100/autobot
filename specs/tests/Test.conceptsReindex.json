@@ -1,0 +1,363 @@
+[
+  {
+    "title": "THE REGISTRY IS TRUTH AND THE SPACE IS DERIVED: dropping the concept vector space and rebuilding it from the registry leaves every concept findable by searching again",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "conceptsReindex"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare a concept with an alias, so the rebuild has both kinds of vector to put back",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "dial",
+              "scope": "project:alpha",
+              "body": "Any reach for a concept.",
+              "aliases": [
+                "telemetry"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.indexed.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare a second concept so the space is not a single record",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "body": "Work in flight, held by a worklist until every item on it is done."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) the space before the drop: two bodies and one alias entry vector",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsSpace"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.concept",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.alias",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "DROPPED IS GENUINELY DROPPED and the rebuild puts back exactly what the registry describes \u2014 nothing was answering from memory in between",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReindex"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.afterDrop",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.vectors",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a concept whose BODY answers is findable by searching again after the rebuild",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsAsk"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "how is work in flight held",
+              "k": 5
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.results",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "AND SO IS ONE THAT WAS ONLY EVER FINDABLE THROUGH ITS ALIAS \u2014 the alias entry vectors came back too, which is the half a body-only rebuild would silently lose",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsAsk"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "telemetry",
+              "scope": "project:alpha",
+              "k": 3
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.results",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the lookup never depended on the space at all \u2014 it reads the registry, which is why this claim is narrowed to what SEARCHING can lose",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.via",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "id"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,626 @@
+[
+  {
+    "title": "THE LIST-VALUED `where` CHANGED NOTHING FOR THE CALLERS THAT EXISTED: every string-valued shape selects exactly the records it selected before, and a list value is the one thing that is new",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "vectorsWhereSelect"
+    },
+    "Before": [
+      {
+        "title": "(world) build a fixed eight-record world covering every awkward meta shape: a matching string, a missing key, an explicit null, numbers, and a record whose own meta value is a LIST",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "vectorsWhereFixture"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.indexed",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 8
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE CORPUS SEARCH'S SHAPE \u2014 `{source}` as a string, the way docs.cjs passes it \u2014 selects the two records whose source is that document and nothing else",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "vectorsWhereSelect"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "where": {
+                "source": "a.md"
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.selected",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "THE TOOL SEARCH'S SHAPE \u2014 `{server}` as a string, the way discovery.cjs passes it \u2014 is unchanged too, and it was named nowhere in the original design",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "vectorsWhereSelect"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "where": {
+                "server": "systemlynx"
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.selected",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "THE NOTE SEARCH'S SHAPE is no `where` at all, and it still returns the whole set \u2014 which is the shape most callers in the tree actually use",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "vectorsWhereSelect"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.selected",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 8
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 8
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a value nothing matches selects nothing, rather than falling back to everything",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "vectorsWhereSelect"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "where": {
+                "source": "missing.md"
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.selected",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "TWO KEYS AT ONCE still require both, so a filter is not quietly loosened into an either-or",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "vectorsWhereSelect"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "where": {
+                "source": "a.md",
+                "kind": "chunk"
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.selected",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and two keys that cannot both hold select nothing",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "vectorsWhereSelect"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "where": {
+                "source": "a.md",
+                "kind": "tool"
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.selected",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a key MISSING from a record's meta excludes it rather than matching it as undefined",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "vectorsWhereSelect"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "where": {
+                "kind": "orphan"
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.selected",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "an explicit NULL is matched as a value, not treated as absent",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "vectorsWhereSelect"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "where": {
+                "source": null
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.selected",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a NUMBER is compared as a number",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "vectorsWhereSelect"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "where": {
+                "n": 3
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.selected",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and a number-as-string does NOT match it \u2014 the comparison stayed strict rather than becoming loose",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "vectorsWhereSelect"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "where": {
+                "n": "3"
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.selected",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "A RECORD WHOSE OWN META VALUE IS A LIST is not matched by a string that appears inside that list \u2014 the awkward shape, and it behaves exactly as it did",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "vectorsWhereSelect"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "where": {
+                "source": "a.md"
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.selected",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "THE ONE THING THAT IS NEW: a LIST value is a union, which the old predicate could NOT express at all \u2014 this is the added capability, not a changed one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "vectorsWhereSelect"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "where": {
+                "kind": [
+                  "tool",
+                  "orphan"
+                ]
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.selected",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and a list of sources unions them the same way, which is what an up-the-ladder concept ask is built on",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "vectorsWhereSelect"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "where": {
+                "source": [
+                  "a.md",
+                  "b.md"
+                ]
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.selected",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  }
+]

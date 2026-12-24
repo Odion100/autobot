@@ -1,0 +1,377 @@
+[
+  {
+    "title": "ONE ADDRESS GRAMMAR, ONE RESOLVER: a concept address resolves the same way whether it came from a relation or from a reference, and a malformed one resolves to nothing rather than to a guess",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "conceptsResolve"
+    },
+    "Before": [],
+    "Main": [
+      {
+        "title": "a PLAIN address resolves inside the asking scope",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsResolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "concept:client",
+              "scope": "project:systemlynx"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.at.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "client"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.at.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "project:systemlynx"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.address",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:project:systemlynx:client"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a SYSTEM-QUALIFIED address crosses the ladder, and the asking scope does not change where it lands",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsResolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "concept:system:run",
+              "scope": "project:systemlynx"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.at.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "run"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.at.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "system"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a PROJECT-QUALIFIED address keeps the two-part scope together rather than reading the project code as the concept",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsResolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "concept:project:buapi:mailer",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.at.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "mailer"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.at.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "project:buapi"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "an AGENT-QUALIFIED address resolves the same way, so all three rungs of the ladder are addressable by the one grammar",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsResolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "concept:agent:autobot:lane",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.at.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "lane"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.at.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent:autobot"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "A SCOPE THAT NAMED NO CONCEPT IS MALFORMED, not a plain id: `concept:agent:autobot` resolves to nothing rather than to an agent-shaped concept called autobot",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsResolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "concept:agent:autobot",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "an address without the prefix is not an address at all, so a bare name cannot be mistaken for one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsResolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "client",
+              "scope": "project:systemlynx"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a plain address with no valid asking scope resolves to nothing, because there is no scope for it to be plain IN",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsResolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "concept:client",
+              "scope": "nonsense"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the prefix alone names nothing and is refused rather than resolving to an empty id",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsResolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "concept:",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  }
+]

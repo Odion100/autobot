@@ -1,0 +1,466 @@
+[
+  {
+    "title": "EXISTENCE IS A LOOKUP: asked by id and scope an agent gets that concept back, and a miss is a definite no that names what nearly matched and in which scopes \u2014 never a ranked list and never a bare empty answer",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "conceptsExists"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `client` in project:systemlynx",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "client",
+              "scope": "project:systemlynx",
+              "label": "Client",
+              "body": "Loads a service by name and hands back every module it publishes.",
+              "why": "so client-to-service communication is the framework's job, never hand-rolled per caller",
+              "docs": [
+                "corpus:systemlynx:README#quick-start"
+              ],
+              "from": [
+                "RFC-078"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.updated",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.address",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:project:systemlynx:client"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare the SAME id in `system`, so a miss has another scope to point at",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "client",
+              "scope": "system",
+              "body": "The asking side of any call."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "a concept that exists comes back whole \u2014 by its id, with the operational why intact rather than summarised away",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "client",
+              "scope": "project:systemlynx"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.via",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "id"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.label",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "Client"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.why",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "so client-to-service communication is the framework's job, never hand-rolled per caller"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.address",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:project:systemlynx:client"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "A TYPO GETS A DEFINITE NO, not an empty search result: the answer says in words that nothing is filed under that name here, and names the nearest concepts with the scopes they sit in",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "cleint",
+              "scope": "project:systemlynx"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.said",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "^no concept \"cleint\" in project:systemlynx\\. Nearest: client \\("
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.near",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.scopes",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "ASKING THE WRONG SCOPE is answered by naming the scopes that DO hold it \u2014 which is the common mistake, not a misspelling",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "client",
+              "scope": "agent:nobody"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.said",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "^no concept \"client\" in agent:nobody\\. Nearest: client \\("
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.near",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.scopes",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "an empty-looking ask is still answered IN WORDS \u2014 when nothing is near the name, the refusal says how much it compared against rather than going silent",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "borosilicate",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.near",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.said",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "and nothing in the set is near that name"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a scope that is not a scope is REFUSED BY NAME rather than quietly treated as an empty set",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "client",
+              "scope": "nonsense"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.why",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "^scope must be system, project:<code> or agent:<slot>"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

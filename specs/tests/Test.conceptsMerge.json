@@ -1,0 +1,515 @@
+[
+  {
+    "title": "A RETIRED NAME STILL REACHES: merging one concept into another puts the retired name on the survivor's alias list, so somebody who reaches for it arrives at the survivor rather than at nothing",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "conceptsMerge"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `client`, the concept that will survive",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "client",
+              "scope": "project:systemlynx",
+              "label": "Client",
+              "body": "Loads a service by name and hands back every module it publishes."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `service-client`, an older name for the same thing, as its own concept",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "service-client",
+              "scope": "project:systemlynx",
+              "body": "An older name for the same thing \u2014 it loads a service and returns its modules."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) confirm the scope really holds two concepts before the merge, so the count afterwards means something",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsInScope"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "scope": "project:systemlynx"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "merging the older name into the survivor reports the retired concept and the survivor's new alias list, and re-indexes the space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsMerge"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "from": "service-client",
+              "into": "client",
+              "scope": "project:systemlynx"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.retired.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "service-client"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.survivor.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "client"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.aliases",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.indexed.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the retired record is GONE \u2014 the scope holds one concept where it held two",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsInScope"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "scope": "project:systemlynx"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "AND THE RETIRED NAME STILL REACHES THE SURVIVOR: looking it up returns `client`, and the answer says it arrived by an alias",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "service-client",
+              "scope": "project:systemlynx"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.via",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "alias"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "client"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.address",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:project:systemlynx:client"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the retired body left the SPACE too \u2014 one body vector and one alias entry vector, so the retired name is a way in rather than a ghost body still answering searches",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsSpace"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.concept",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kinds.alias",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a later re-declaration that names NO aliases does not drop the one the merge earned \u2014 history is carried, not re-supplied",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "client",
+              "scope": "project:systemlynx",
+              "body": "Rewritten, with no aliases given at all."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.aliases",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "so the retired name reaches the survivor even after that rewrite",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "service-client",
+              "scope": "project:systemlynx"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "client"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "merging a concept into itself is refused, because it would retire the survivor onto its own alias list",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsMerge"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "from": "client",
+              "into": "client",
+              "scope": "project:systemlynx"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.why",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "^a concept cannot be merged into itself"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

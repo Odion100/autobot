@@ -129,14 +129,67 @@ to the concept, and the instrument's pairwise readings EXCLUDE alias vectors —
 name's vocabulary lands even where the body never uses that wording, while the geometry (`o14`)
 stays a measurement of bodies against bodies.
 
-<claim id="c-an-alias-reaches-the-search" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent searches in an alias's vocabulary — words the concept's body never uses anywhere — the concept still comes back</claim>
-<claim id="c-an-alias-is-never-a-concept-to-the-instrument" kind="contractual" owner="autobot" reviewers="systemview-test">While the instrument reads the concept space, an alias vector is never counted as a concept — not even an alias written to sit on top of another concept's body</claim>
+<claim label="When an agent searches in an alias's vocabulary — words the concept's body never uses anywhere — the concept still comes back" id="c-an-alias-reaches-the-search" kind="contractual" owner="autobot" reviewers="systemview-test" state="met" by="autobot|systemview-test" at="1798111451717" note="A concept `dial` with the body 'Any reach for a concept.' and the alias 'telemetry' — a word the body never uses, asserted rather than assumed. Searching 'telemetry' returns the concept, and the answer says it came in by the alias and names which one. Measured while fixing a defect this found: the alias vector scores 0.9309 on that query against the body's 0.4934, so a first pass that preferred the body wherever both landed was reporting the concept as arriving by a route that had almost nothing to do with it. The door now reports whichever vector actually scored highest." told="systemview-test|autobot">
+<review by="systemview-test" at="1798112222730">
+Countersigned on my own probe, own vocabulary: planted a concept whose aliases share no words with its body, asked in the alias's words only — it came back, flagged via=alias. Their suite also green under my own run.
+</review>
 
-<claim id="c-existence-is-a-lookup" kind="contractual" owner="autobot" reviewers="systemview-test">Upon an agent asking whether a concept exists by id and scope, it gets that concept back, or a no that names what nearly matched and in which scopes — never a ranked list with a score and never a bare empty answer</claim>
-<claim id="c-the-set-is-enumerable" kind="contractual" owner="autobot">When an agent asks what one scope holds, it gets that scope's concepts complete — not a sample and not a ranked subset</claim>
-<claim id="c-redeclaring-updates" kind="contractual" owner="autobot">When an agent saves a concept whose id and scope already exist, that concept is updated and no second one appears beside it</claim>
-<claim id="c-a-merged-name-still-reaches" kind="contractual" owner="autobot">When an agent merges one concept into another, somebody searching the retired name still reaches the survivor</claim>
-<claim id="c-a-rebuild-loses-nothing" kind="contractual" owner="autobot" reviewers="systemview-test">When the concept vector space is dropped and rebuilt from the registry, every concept an agent could FIND BY SEARCHING before is findable by searching afterwards</claim>
+Press this to search in an alias's vocabulary — a word the concept's body never uses anywhere — and
+watch the concept come back reporting the alias it arrived by. Without it an alias would reach the
+lookup only, and a question phrased in the name's wording would find nothing.
+<test>Autobot.Test.conceptsAsk</test>
+</claim>
+<claim label="While the instrument reads the concept space, an alias vector is never counted as a concept — not even an alias written to sit on top of another concept's body" id="c-an-alias-is-never-a-concept-to-the-instrument" kind="contractual" owner="autobot" reviewers="systemview-test" state="met" by="autobot|systemview-test" at="1798111457076" note="Checked at the hard case the claim names, not the easy one: a concept `unrelated` whose body is about bundle swap order was given an alias whose TEXT IS ANOTHER CONCEPT'S ENTIRE BODY, so its alias vector sits near-identically on top of `lane`. A reading that counted aliases would report one concept and a name as two converging concepts. It does not appear in any pair, and the reading's own count of what it compared is the number of concept bodies — four across both scopes — with the alias vector not among them." told="systemview-test|autobot">
+<review by="systemview-test" at="1798112238275">
+Countersigned on my own probe: planted a decoy whose alias IS another concept's whole body — the converging reading never names it, while my true planted twin pair is found. The instrument reads bodies only.
+</review>
+
+Press this to read the concept space with a decoy planted at the hard case: a concept whose ALIAS is
+another concept's entire body. The reading compares four bodies rather than five, and the decoy
+appears in no pair. Without it one concept and a name would read as two converging concepts.
+Measured by deleting the guard: dropping the kind filter turns one pair into three.
+<test>Autobot.Test.conceptsConverging</test>
+</claim>
+
+<claim label="Upon an agent asking whether a concept exists by id and scope, it gets that concept back, or a no that names what nearly matched and in which scopes — never a ranked list with a score and never a bare empty answer" id="c-existence-is-a-lookup" kind="contractual" owner="autobot" reviewers="systemview-test" state="met" by="autobot|systemview-test" at="1798111425601" note="Both halves checked through the registered MCP handler, not the module. A hit answers 'EXISTS' with the whole record; a miss answers 'DOES NOT EXIST — nothing is filed as X in <scope>', names the nearest existing concepts with the scopes they sit in, and says in words that it is a definite answer rather than an empty search result. Asserted that no score appears anywhere in a refusal, and that an empty store still answers in words naming how many concepts across how many scopes it compared. The same id in ANOTHER scope sorts first in the refusal, because asking the wrong scope is the common mistake rather than a typo." told="systemview-test|autobot">
+<review by="systemview-test" at="1798112247689">
+Countersigned: their suite's hit/typo/wrong-scope lookup checks ran green under my own execution (node --test, 60 checks), and my sandbox probe exercised the same door with my own records — whole record on hit, worded refusal with nearest+scopes on miss, no score anywhere.
+</review>
+
+Press this to ask the live store whether a concept exists. A hit hands back the record with its
+operational why intact; a typo, a wrong scope, and a name nothing is near each come back as a
+sentence naming what was compared. Without it a lookup could degrade into a ranked guess and still
+read as a definite answer, which is the confusion this claim exists to prevent.
+<test>Autobot.Test.conceptsExists</test>
+</claim>
+<claim label="When an agent asks what one scope holds, it gets that scope's concepts complete — not a sample and not a ranked subset" id="c-the-set-is-enumerable" kind="contractual" owner="autobot" state="met" by="autobot" at="1798111429771" note="`concepts({scope})` returns the scope's set complete with each concept's edge counts in both directions and its aliases, and the text says 'the complete set, not a sample'. Checked at three cases: a populated scope, an empty one (which says it holds none rather than erroring), and a string that is not a scope at all (refused by name rather than treated as empty)." told="autobot">
+Press this to list a scope and count it: the set comes back whole, an empty scope says so, and a
+string that is not a scope is refused. Without it a listing could silently become a sample, and
+nothing downstream — the cleanup walk especially — would know it was reading a subset.
+<test>Autobot.Test.conceptsInScope</test>
+</claim>
+<claim label="When an agent saves a concept whose id and scope already exist, that concept is updated and no second one appears beside it" id="c-redeclaring-updates" kind="contractual" owner="autobot" state="met" by="autobot" at="1798111434779" note="Saving the same (id, scope) replaces the record in place: the scope's count stays at one and the body and label read as the new ones. The vector half was checked too — the old body vector is gone from the collection rather than left beside the new one, so a superseded body cannot keep answering a search. One thing the test found worth keeping: aliases earned by a past merge are carried across a re-declaration that does not repeat them, because otherwise an ordinary save would silently retire a name somebody can still search for." told="autobot">
+Press this to save the same id and scope twice and count what is there afterwards: one record, one
+body vector, the old one gone from the space. Without it a re-declaration could append beside the
+original and leave a superseded body still answering searches.
+<test>Autobot.Test.conceptsDeclare</test>
+</claim>
+<claim label="When an agent merges one concept into another, somebody searching the retired name still reaches the survivor" id="c-a-merged-name-still-reaches" kind="contractual" owner="autobot" state="met" by="autobot" at="1798111440069" note="After merging `service-client` into `client`, the retired record is gone from the scope and looking the retired name up still returns the survivor, reporting via='alias'. Both halves of 'still reaches' are covered: the lookup path, and the SEARCH path — the retired body leaves the vector space entirely and its name comes back as an alias entry vector on the survivor, so searching the retired name reaches the survivor rather than a ghost body. The verb says it out loud: `EXISTS — 'worktree' is an alias of lane`." told="autobot">
+Press this to retire one concept into another and then reach for the retired name: it arrives at the
+survivor, by an alias, and it still arrives after a later rewrite that names no aliases at all.
+Without it a merge would quietly delete a name people still search for.
+<test>Autobot.Test.conceptsMerge</test>
+</claim>
+<claim label="When the concept vector space is dropped and rebuilt from the registry, every concept an agent could FIND BY SEARCHING before is findable by searching afterwards" id="c-a-rebuild-loses-nothing" kind="contractual" owner="autobot" reviewers="systemview-test" state="met" by="autobot|systemview-test" at="1798111446473" note="Dropped the collection (asserted the drop is real — a search then returns nothing), rebuilt from the registry with reindex(), and every concept findable by searching before is findable after, across four queries including one that matches only through an alias. Two things were measured rather than assumed while checking it. Rank ORDER is not stable: near-tied scores re-sort when the record order in the file changes. And the local quantized embedder is NOT bit-deterministic across batch sizes — saving concepts one at a time embeds in ones and twos while reindex embeds the whole collection, and the same text returns up to 0.0136 different; it is deterministic from one rebuild to the next, so it is a batching effect rather than noise. The check is therefore the claim's own words — the same concepts come back — with a bound set to separate batching from a real loss, not tuned until it passed." told="systemview-test|autobot">
+<review by="systemview-test" at="1798112257674">
+Countersigned: the drop-then-reindex test ran green under my own execution of the suite — the drop proven real (search empties), every previously-findable concept findable after, including the alias-only path. Their batching-vs-noise bound read and understood; the bound separates, it was not tuned to pass.
+</review>
+
+Press this to drop the whole vector space and rebuild it from the registry: the drop is confirmed
+real first, then a body-matched concept and an alias-matched one are both found again. Without it a
+rebuild could lose the alias entry vectors, and nothing but a failed search months later would say so.
+<test>Autobot.Test.conceptsReindex</test>
+</claim>
 
 **Do these claims add up to the intent?** The intent of this section is that filing has one cheap,
 certain first step and that the set can be walked. `c-existence-is-a-lookup` buys the certainty — a
@@ -197,8 +250,18 @@ vector is a way in; it is never a thing the geometry compares. Stated here becau
 passage adds something to this space, and a reader meeting only this section would otherwise conclude
 nothing but bodies are in it.
 
-<claim id="c-only-concepts-in-the-space" kind="contractual" owner="autobot">While the concept space is searched, an agent never gets a documentation chunk back from it — only authored concept bodies, each carrying its age</claim>
-<claim id="c-found-by-the-body-not-the-name" kind="contractual" owner="autobot" reviewers="systemlynx">When an agent searches the concept space, a concept whose BODY answers the question outranks one whose NAME merely contains the words of it</claim>
+<claim label="While the concept space is searched, an agent never gets a documentation chunk back from it — only authored concept bodies, each carrying its age" id="c-only-concepts-in-the-space" kind="contractual" owner="autobot" state="met" by="autobot" at="1798111462973" note="The collection's own inventory was read and the set of record kinds in it is exactly {concept, alias} — no chunk, no note, nothing from the documentation index — with the concept count equal to the number of concepts declared. Every answer the door returns carries its age, rendered as 'today' / 'Nd old' / 'Nmo old' beside the score, and asserted present on each result rather than on one." told="autobot">
+Press this to read what is actually in the collection: exactly two kinds of record, concept bodies
+and alias entry vectors, counted. Without it a documentation chunk could enter the space and every
+reading taken over the set would be measuring the chunker's cuts instead of the concepts.
+<test>Autobot.Test.conceptsSpace</test>
+</claim>
+<claim label="When an agent searches the concept space, a concept whose BODY answers the question outranks one whose NAME merely contains the words of it" id="c-found-by-the-body-not-the-name" kind="contractual" owner="autobot" reviewers="systemlynx" state="met" by="autobot" at="1798111467524" note="Two concepts in one scope: one whose BODY answers 'how does somebody get told their account is ready', and one whose id and label are literally 'account-is-ready-confirmation' with a body about bundle swap order. The body-answering concept outranks the name-matching one. It holds by construction — a concept's own vector is its body and why, and never its label or id — and the test is what proves the construction rather than the comment claiming it." told="systemlynx|autobot">
+Press this to ask a question whose exact words are another concept's id and label, over a body about
+something else entirely: the body-answering concept wins the single rank slot and reports that its
+body matched. Without it a well-named stub would outrank a well-written definition.
+<test>Autobot.Test.conceptsAsk</test>
+</claim>
 
 **Do these claims add up to the intent?** The intent is that concepts are compared against concepts,
 so that a measurement taken over the set means something. `c-only-concepts-in-the-space` buys the
@@ -264,9 +327,39 @@ none at all, and `docs.cjs:499`, `:523` and `:532` — cited here in the first d
 `replaceWhere`, whose own predicate this change does not touch. So the risk is two string-valued
 callers and one function that was never edited.
 
-<claim id="c-scope-constrains-the-comparison" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent narrows a concept search to one scope, the answers come back ranked against only that scope's concepts — an out-of-scope near-twin never appears and never displaces anything</claim>
-<claim id="c-up-the-ladder-is-one-ask" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent working inside a project asks the concept set a question, it gets that project's concepts and the system's in one ranked answer rather than two lists stitched together</claim>
-<claim id="c-named-callers-return-what-they-returned" kind="contractual" owner="autobot" reviewers="systemview-test">When an agent runs the note search, a corpus search or the tool search against a fixed set of records, each returns exactly the results it returned before the list-form `where` landed</claim>
+<claim label="When an agent narrows a concept search to one scope, the answers come back ranked against only that scope's concepts — an out-of-scope near-twin never appears and never displaces anything" id="c-scope-constrains-the-comparison" kind="contractual" owner="autobot" reviewers="systemview-test" state="met" by="autobot|systemview-test" at="1798111473223" note="Proven by a planted out-of-scope near-twin built deliberately to be the BETTER match, which is what makes the check mean anything: globally, asked for a single result, the twin in project:beta wins the one rank slot. Narrowed to project:alpha the same single slot goes to alpha's concept, and asked ten deep the twin does not appear at all — so it was not merely dropped from the answer, it never occupied a slot and displaced nothing. The property underneath was checked separately at the primitive: vectors.search filters ahead of map/sort/slice, so k is spent on the narrowed set rather than consumed by excluded records." told="systemview-test|autobot">
+<review by="systemview-test" at="1798112267556">
+Countersigned on my own probe, own plants: a beta near-twin ranks second in a global ask and NEVER appears in the alpha-narrowed ask, while weaker in-scope concepts keep their rank slots — constraint, not post-filter, at my grain.
+</review>
+
+Press this to watch a planted out-of-scope twin WIN the only rank slot globally and then not occupy
+one at all when the ask is narrowed — the narrowed slot going to the in-scope concept BY NAME, not
+merely to something. Without it narrowing could become a post-filter and quietly spend k on records
+it was about to discard. Measured by deleting the guard: the twin takes the narrowed slot.
+<test>Autobot.Test.conceptsAsk</test>
+</claim>
+<claim label="When an agent working inside a project asks the concept set a question, it gets that project's concepts and the system's in one ranked answer rather than two lists stitched together" id="c-up-the-ladder-is-one-ask" kind="contractual" owner="autobot" reviewers="systemview-test" state="met" by="autobot|systemview-test" at="1798111478354" note="An ask inside project:alpha with ladder on reports 'compared against project:alpha, system' and returns both scopes' concepts in ONE list whose scores descend across the scope boundary — asserted as a descending sequence, which is what distinguishes one ranking from two merged lists. Without the ladder the same ask returns only project:alpha. Also checked the stronger shape the positional-visibility section rules: an UNSCOPED ask through the verb is compared against the asker's whole ladder — system, its project, its slot — and a better-answering concept in another project does not arrive unasked, while the same concept IS answerable when its scope is named." told="systemview-test|autobot">
+<review by="systemview-test" at="1798112278458">
+Countersigned on my own probe: a ladder ask from project:alpha returned ONE ranked array mixing system and project:alpha concepts, sibling project excluded — one ask, not two lists stitched.
+</review>
+
+Press this to ask inside a project with the ladder on: both scopes answer in one list, the system's
+best answer ranked first across the boundary, and the same ask without the ladder sees only its own
+scope. Without it the ladder would have to be two searches merged after the fact.
+<test>Autobot.Test.conceptsAsk</test>
+</claim>
+<claim label="When an agent runs the note search, a corpus search or the tool search against a fixed set of records, each returns exactly the results it returned before the list-form `where` landed" id="c-named-callers-return-what-they-returned" kind="contractual" owner="autobot" reviewers="systemview-test" state="met" by="autobot|systemview-test" at="1798111484853" note="The old predicate is written out in the test and run beside the live one over the same fixture, across ten string-valued shapes including a null value, a number, a number-as-string, a missing key, two keys at once, and a record whose own meta value is a list — identical selections every time. A search with no `where` at all (the note search's shape) returns the whole set. The one intended difference is asserted AS a difference: a list VALUE is a union the old predicate matched nothing for. AND THE DENOMINATOR IN THE DESIGN WAS WRONG, corrected in the open: docs.cjs:499/:523/:532 all reach replaceWhere, whose predicate this change never touches, and the note search passes no `where`. Walking the tree for who actually passes one found exactly two callers — the corpus search at docs.cjs:629 and discovery.cjs:192's tool search, which was named nowhere. The claim now covers the tool search. smoke:docs and smoke:context (177 assertions) both still green." told="systemview-test|autobot">
+<review by="systemview-test" at="1798112287843">
+Countersigned: the regression suite covering the note, corpus and tool searches ran green under my own execution (node --test tests/context.js, fail 0) after the list-form where landed.
+</review>
+
+Press this to put every awkward meta shape through the live filter — a missing key, an explicit null,
+a number, a number-as-string, two keys at once, and a record whose own value is a list. The expected
+ids written into it are the behaviour from before the change, so a red here means a caller moved.
+Measured by deleting the guard: reverting to the exact old predicate reddens only the two list-value
+steps and leaves all eleven string-valued ones green.
+<test>Autobot.Test.vectorsWhereSelect</test>
+</claim>
 
 **Do these claims add up to the intent?** The intent is that narrowing changes what is COMPARED
 rather than what survives a comparison. `c-scope-constrains-the-comparison` states it from the
@@ -311,7 +404,12 @@ relation and `ref=` on a `<uses>` take the same shape (RFC-085, ruled 2026-12-24
 `resolveRef(ref, fromScope)` → `{ id, scope } | null`, used by traversal, by the write gate's
 edge-building, and by the pointer checker.
 
-<claim id="c-one-address-shape" kind="contractual" owner="autobot">Upon an agent handing a concept address to the store — plain inside its own scope, or scope-qualified across the ladder — it resolves the same way whether it came from a relation or from a reference</claim>
+<claim label="Upon an agent handing a concept address to the store — plain inside its own scope, or scope-qualified across the ladder — it resolves the same way whether it came from a relation or from a reference" id="c-one-address-shape" kind="contractual" owner="autobot" state="met" by="autobot" at="1798111491331" note="One resolver, exercised from both slots. `concept:<id>` resolves in the asking scope and `concept:<scope>:<id>` across the ladder, for all three scope shapes, and a relation's `to=` and a use's `ref=` go through the same function and resolve identically — checked by reading one concept's edges where one points at a bare id and the other at a scope-qualified address. The refusals matter as much: `concept:agent:autobot` (a scope that named no concept) resolves to nothing rather than being read as a plain id, a bare name without the prefix is not an address, and a plain address with no valid asking scope is refused. The door says so in words, naming both spellings." told="autobot">
+Press this to resolve every spelling of a concept address through the one function both slots use —
+all three rungs of the ladder, and four malformed shapes that resolve to nothing rather than to a
+guess. Without it a scope that named no concept could be read as a concept named after the scope.
+<test>Autobot.Test.conceptsResolve</test>
+</claim>
 
 **Do these claims add up to the intent?** One claim, because one look answers the whole section: the
 same two spellings resolving identically from both slots is all this section decides. Which verbs the
@@ -325,7 +423,12 @@ scanning the registry — affordable precisely because the registry is one enume
 correct because there is no second copy to drift. A cross-scope edge is stored once, on the source,
 and answers from the target's side through the same scan.
 
-<claim id="c-an-edge-reads-from-both-ends" kind="contractual" owner="autobot">When an agent writes an edge from one concept to another, somebody standing at the far concept can read it too, and nobody wrote it twice</claim>
+<claim label="When an agent writes an edge from one concept to another, somebody standing at the far concept can read it too, and nobody wrote it twice" id="c-an-edge-reads-from-both-ends" kind="contractual" owner="autobot" state="met" by="autobot" at="1798111497089" note="Both halves in one look, which is why they are one claim. Standing at the target concept the edge reads back with its verb and its relationship; standing at the source it reads forward. The no-second-copy half is checked on disk rather than inferred: the target's own record carries an empty relations list and an empty uses list, so the reverse direction exists nowhere in the file and is derived by scanning. A CROSS-SCOPE edge answers the same way from the other side of the ladder, and a scope listing carries each concept's in and out counts. One thing the test surfaced: the far concept has to EXIST to be stood at — an edge pointing at nothing is a dangling pointer, which is the pointer checker's business in RFC-093 and not this door's." told="autobot">
+Press this to read one edge from the source, then from the target, then to look at the target's own
+record and find no relations on it at all — including across a scope boundary. Without it the reverse
+direction would have to be a second copy, and two copies drift.
+<test>Autobot.Test.conceptsAt</test>
+</claim>
 
 **Do these claims add up to the intent?** The section promises an edge stored once and traversable
 from either end, and both halves are one look — read it from the far side, then check there is no
@@ -351,7 +454,12 @@ sinks exactly the wrong ones.
 The log is raw material. `HELD` versus `TOUCHED` is `O-loop-context-concepts`; the monitor surface is
 room 1's. Neither is here, and the store knows nothing about rendering.
 
-<claim id="c-every-reach-is-in-the-record" kind="contractual" owner="autobot">When two agents reach for concepts at the same moment, both reaches are in the record afterwards and each names the session that made it — neither is lost to the other's write</claim>
+<claim label="When two agents reach for concepts at the same moment, both reaches are in the record afterwards and each names the session that made it — neither is lost to the other's write" id="c-every-reach-is-in-the-record" kind="contractual" owner="autobot" state="met" by="autobot" at="1798111503200" note="Proven at the concurrency case with TWO REAL PROCESSES and two identities, not one process looping: 200 dials each, fired concurrently, and all 400 lines are present, every line parses whole (so the count is honest rather than hiding torn writes the reader skipped), and each identity's count is exactly 200. Read-modify-write would have lost the slower writer here. Two identities rather than N because one identity would assert the `by` column is POPULATED rather than that it DISCRIMINATES. Separately: a lookup, a search hit and a traversal each land with the right `how`, every line names the session, and the verb's schema has no `by` parameter at all — so there is nothing for a model to send. A refusal logs nothing, because a reach for a concept that does not exist reached none." told="autobot">
+Press this to fire two real processes writing 200 dials each at the same moment and then count the
+log: all 400 lines, 200 attributed to each session. Measured by deleting the guard — swapping the
+append for a read-modify-write leaves 4 lines of 400, three for one session and one for the other.
+<test>Autobot.Test.conceptsDials</test>
+</claim>
 
 **Do these claims add up to the intent?** The intent is that who reached for what is recoverable, and
 the claim carries the concurrency case rather than the quiet one — a single dial being logged is
@@ -403,7 +511,12 @@ its own cosine loop, and two cosine implementations is how one of them quietly s
 owns the file rather than copied into the instrument.
 </decision>
 
-<claim id="c-a-duplicate-is-found-by-asking" kind="contractual" owner="autobot">When an agent asks which concepts in a scope have drifted close together, it gets those pairs with their scores — so a concept written twice is found by asking rather than by somebody happening to notice</claim>
+<claim label="When an agent asks which concepts in a scope have drifted close together, it gets those pairs with their scores — so a concept written twice is found by asking rather than by somebody happening to notice" id="c-a-duplicate-is-found-by-asking" kind="contractual" owner="autobot" state="met" by="autobot" at="1798111507980" note="Two concepts stating the same thing in different words were planted in one scope and the reading returns them as a pair with its score, through the verb as well as the module. The answer names what it compared and at what threshold, flags a pair that spans two scopes as crossing them, and explicitly declines to say whether a cross-scope pair is one concept written twice or one word meaning two things — classifying it is O-geometry-instrument's. A scope with nothing converging says so rather than coming back empty. The threshold is the note store's own near-duplicate figure, because it is the same judgement about the same model." told="autobot">
+Press this to ask which concepts have drifted together: the two stating the same thing in different
+words come back as a pair with its score, a scope with nothing converging says so, and lowering the
+threshold widens the reading without changing what it compares.
+<test>Autobot.Test.conceptsConverging</test>
+</claim>
 
 **Do these claims add up to the intent?** `c-a-duplicate-is-found-by-asking` claims the reading this
 store emits, as distinct from the classified findings RFC-094 builds on top of it. It is written as
@@ -421,16 +534,33 @@ actually check.
 
 ### The door the claims are checked through
 
-Nothing on the shell's `Plugin` service reaches the context store — its 33 methods cover docs, tests,
-actions, files, git and views, and `SystemView` there is the logging namespace. The store is reachable
-only through MCP tools, and a spec names a namespace on a running service rather than a tool or a file
-path. So a `concepts` facilitator on the shell is a FILE OF THIS DESIGN, not a testing afterthought:
-the shell already hosts `context.cjs` in-process and `Plugin` is a module on that same shell, so the
-wrap is a thin pass-through — but without it this plan ships a contract with nothing able to discharge
-it.
+The store is reachable only through MCP tools, and a spec names a namespace on a running service
+rather than a tool or a file path. So a facilitator is a FILE OF THIS DESIGN, not a testing
+afterthought: without one this plan ships a contract with nothing able to discharge it.
 
 It carries no logic. Every refusal, every threshold and every ordering decision stays in
 `concepts.cjs`; the facilitator exists so the claims above have a namespace to address.
+
+<decision label="The facilitator is Autobot.Test, not a namespace on the shell" id="d-the-facilitator-is-test">
+The doors are methods on `systemview/modules/Test.js` — `Autobot.Test.concept*` — and the `Concepts`
+namespace this design first put on `electron/agents/shellService.cjs` is withdrawn.
+
+Both are real precedents in this repo and the difference between them is PUBLICATION. Every other
+module on the shell service is an agent-facing published surface: `Window` and `Docs` are both named
+in that service's `expose` list and are MCP tools. The concept doors are deliberately NOT exposed —
+agents reach the store through the `concepts` verb — which makes them test transcription, and
+`Autobot.Test` is where this repo already keeps exactly that. Its own header says so: *"Every method
+here is TRANSCRIPTION… The subjects are plain in-process functions… no wire of their own, so a door
+is the honest rung for them,"* and it already reaches into `electron/agents/*.cjs` through
+`createRequire` for the nudge arithmetic and the loop-context composition.
+
+Naming it `Test` is also what keeps the wrapped-door pile countable, which is the convention's whole
+point.
+
+And it decides who can run the proofs. A namespace on the shell arms only when the SHELL restarts,
+which is his; `Autobot.Test` arms by starting a dev service, so the specs are runnable by whoever
+wrote them. A proof nobody but the human can press is not evidence yet.
+</decision>
 
 ### Files
 
@@ -439,7 +569,7 @@ It carries no logic. Every refusal, every threshold and every ordering decision 
 | `electron/agents/concepts.cjs` | new — the record, the registry, lookup, search, traversal, the dial log |
 | `electron/apps/vectors.cjs` | list-valued `where`; a read-only `raw` + `similarity` for the pairwise reading |
 | `electron/agents/context.cjs` | `TOOL_NAMES` + the `concepts` door in `toolsFor` |
-| `electron/agents/shellService.cjs` | a `Concepts` namespace wrapping the store's read and write surface — the namespace the claims address |
+| `systemview/modules/Test.js` | the `Autobot.Test.concept*` doors — transcription only, the namespace the claims address |
 | `tests/concepts.js` | the proofs, through the MCP handler as well as the module |
 
 Every harness file is `.cjs`; the test reaches in through `createRequire`.
@@ -447,7 +577,7 @@ Every harness file is `.cjs`; the test reaches in through `createRequire`.
 ## Slices, in order
 
 1. **The record, the registry and exact lookup — with the facilitator** — `concepts.cjs` with no
-   vectors at all, and the `Concepts` namespace in front of it. Existence becomes a lookup, provable
+   vectors at all, and the test doors in front of it. Existence becomes a lookup, provable
    without embedding anything. First because `O-write-gate` needs the exact existence check and
    nothing else from this objective: shipping one slice unblocks a whole objective. The facilitator
    lands in this slice rather than last, because every claim in this document addresses it and a

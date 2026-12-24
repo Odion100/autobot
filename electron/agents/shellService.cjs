@@ -27,7 +27,6 @@
 const path = require("path");
 
 const docs = require("./docs.cjs");
-const concepts = require("./concepts.cjs");
 
 const PORT = Number(process.env.AUTOBOT_SHELL_SERVICE_PORT) || 6110;
 const HUB = process.env.SYSTEMVIEW_HOST || "http://localhost:3000/systemview/api";
@@ -221,54 +220,6 @@ module.exports = function startShellService({ tabsNow, webContentsFor, openAutom
     },
   };
 
-  // ── Concepts — the namespace RFC-091's claims address ──────────────────────────────────────
-  //
-  // IT EXISTS FOR THE CLAIMS, NOT FOR THE FEATURE. Nothing in the concept store needs this: the
-  // store is called in-process by `context.cjs` and by the `concepts` MCP verb, and in-process code
-  // is not a service candidate. But a spec names a NAMESPACE on a running service — not a file path
-  // — and nothing on the hub's own `Plugin` service reaches the context store, so without this wrap
-  // RFC-091 would ship a contract with nothing able to discharge it. Wrapping direct code for
-  // testing is the right answer; inventing a service to hold it would not be.
-  //
-  // IT CARRIES NO LOGIC. Every refusal, every threshold and every ordering decision stays in
-  // `concepts.cjs`, so a reader of these methods learns nothing the store does not already say. If a
-  // behaviour appears here that is not in the store, that is the defect.
-  //
-  // The file header's read-only rule is about HIS PAGE and still holds — `declare` and `merge` write
-  // to the concept registry under ~/.autobot, never into a window. They are not MCP-exposed: agents
-  // reach the store through the `concepts` verb on the context server, so there is one door per
-  // audience and not two doors onto one store.
-  const Concepts = {
-    async exists({ id, scope } = {}) {
-      return concepts.lookup({ id, scope });
-    },
-    async inScope({ scope } = {}) {
-      return concepts.enumerate({ scope });
-    },
-    async relations({ id, scope } = {}) {
-      return concepts.relations({ id, scope });
-    },
-    async resolve({ ref, scope } = {}) {
-      const at = concepts.resolveRef(ref, scope);
-      return at ? { ok: true, ref, ...at, address: concepts.addressOf(at) } : { ok: false, ref, why: "not a concept address" };
-    },
-    async declare(record = {}) {
-      try {
-        return concepts.save(record);
-      } catch (err) {
-        // A registry this code cannot read refuses the write rather than replacing it. Say so.
-        return { ok: false, why: String((err && err.message) || err).slice(0, 300) };
-      }
-    },
-    async merge({ from, into, scope } = {}) {
-      try {
-        return concepts.merge({ from, into, scope });
-      } catch (err) {
-        return { ok: false, why: String((err && err.message) || err).slice(0, 300) };
-      }
-    },
-  };
-
   let app = null;
   try {
     const { createApp, createMCPServer } = require("systemlynx");
@@ -315,7 +266,6 @@ module.exports = function startShellService({ tabsNow, webContentsFor, openAutom
     app = createApp();
     app.module("Window", Window);
     app.module("Docs", Docs);
-    app.module("Concepts", Concepts);
     // RFC-084 slice 7 — the staging write, served but NOT exposed as an MCP tool. The engine's
     // Automation service calls this to put the automated browser in a pane; the engine then
     // attaches to that tab over CDP, and both hands are on one live page.
