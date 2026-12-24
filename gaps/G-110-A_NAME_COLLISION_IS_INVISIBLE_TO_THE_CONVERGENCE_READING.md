@@ -1,6 +1,6 @@
-# G-109 — a name collision is invisible to the convergence reading, and it is a different defect from a definition collision
+# G-110 — a name collision is invisible to the convergence reading, and it is a different defect from a definition collision
 
-<gap id="G-109" by="systemlynx" subscribe="systemlynx" arc="ARC-003-O-geometry-instrument"/>
+<gap id="G-110" by="systemlynx" subscribe="systemlynx" arc="ARC-003-O-geometry-instrument"/>
 
 Writing RFC-096's §7 — the four deliberately-close pairs in SystemLynx's reference ontology, each
 carrying an explicit relation that says the closeness is intended — and then writing the claim that
