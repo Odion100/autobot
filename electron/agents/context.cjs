@@ -63,6 +63,14 @@ const ROOT = path.join(os.homedir(), ".autobot", "context");
 // result but a bad reason to block a write.
 const FLOOR = 0.45;
 const NEAR_DUP = 0.8;
+// RFC-092 — the echo's silence line: the nearest-concepts readback on a save is worth showing when
+// a writer would want to look and worth hiding when a clean save would get noisier. Between FLOOR
+// (a search result) and NEAR_DUP (a collision) because it is neither. Set by argument, not data —
+// the approval block says slice 2 re-sets it from what the real set looks like.
+const ECHO_FLOOR = 0.62;
+// Where the refusal points when a save names no concept or a missing one — the doctrine on what
+// earns a concept, dialable verbatim.
+const DOCTRINE = "corpus:meta-ontology:the-concept-grammar.md#What a concept is";
 
 // scope string -> { collection, dir }. Collections are namespaced ctx-* so they can
 // never collide with mcp-tools in the same store.
@@ -82,6 +90,21 @@ function place(scope) {
   return null;
 }
 
+// RFC-092 — THE OBSERVATION STORE, born new and empty beside the legacy note store (his ruling:
+// "I'm just gonna create a new observation store… notes are not important to me"). Same record
+// shape, new shelf: every gated save lands here, the legacy dirs take no new note from anyone
+// (read-only arrives structurally, not by a flag), and the legacy store keeps ANSWERING until the
+// campaign's sunset press (RFC-090) — silence is his press, never a side effect of this code.
+function obsPlace(scope) {
+  const p = place(scope);
+  if (!p) return null;
+  return {
+    scope: p.scope,
+    collection: `obs-${p.collection.replace(/^ctx-/, "")}`,
+    dir: path.join(ROOT, "observations", path.relative(ROOT, p.dir)),
+  };
+}
+
 const slug = (t) =>
   String(t || "note").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "note";
 
@@ -93,13 +116,15 @@ const slug = (t) =>
 // identity, same class as the serviceUrl bug. One line per value, no leading ---, at WRITE.
 const fmv = (v) => String(v).replace(/\r?\n/g, " ").replace(/^---\s*/, "").trim();
 
-function writeNote(dir, { id, title, body, pointer, supersedes, by, created }) {
+function writeNote(dir, { id, title, body, pointer, supersedes, by, created, concept }) {
   fs.mkdirSync(dir, { recursive: true });
   const front = [
     "---",
     `id: ${fmv(id)}`,
     `title: ${fmv(title)}`,
     `created: ${created ? fmv(created) : new Date().toISOString()}`,
+    // RFC-092 — the concept this observation files under: "scope|id", one home, written at save.
+    concept ? `concept: ${fmv(`${concept.scope}|${concept.id}`)}` : null,
     // WHO WROTE IT — stamped by the harness, never sent by the agent (his rule: "it should just
     // be automatically known"). Matters most on the shared scopes, where the scope itself says
     // nothing about the author.
@@ -166,8 +191,11 @@ function resolveWhat(what, allowedScopes) {
   if (nm) {
     const [, id, scope] = nm;
     if (allowedScopes && !allowedScopes.includes(scope)) return { denied: scope };
+    // BOTH SHELVES (RFC-092): new notes are observations; a subscription must reach a note
+    // wherever it lives — observation shelf first (where every new save lands), legacy behind it.
     const p = place(scope);
-    const n = p && readNoteFile(p.dir, id);
+    const op = obsPlace(scope);
+    const n = (op && readNoteFile(op.dir, id)) || (p && readNoteFile(p.dir, id));
     return n ? { title: n.title || id, body: n.body || "" } : null;
   }
   // HIS BOARD, DELIVERABLE (2026-10-14, his card: 32KB of notes written FOR agents was the one
@@ -620,11 +648,13 @@ function readUsage() {
   return u;
 }
 
-async function indexNote(collection, scope, { id, title, body, pointer }) {
+async function indexNote(collection, scope, { id, title, body, pointer, concept }) {
   await vectors.upsert(collection, [{
     id,
     text: `${title}\n${body}`.slice(0, 4000),
-    meta: { kind: "note", scope, title, file: id + ".md", created: new Date().toISOString(), ...(pointer ? { pointer } : {}) },
+    // RFC-092 — the observation's home rides the vector meta (scope|id, the frontmatter's own
+    // format), so a search hit can say which concept it files under without a disk read.
+    meta: { kind: "note", scope, title, file: id + ".md", created: new Date().toISOString(), ...(pointer ? { pointer } : {}), ...(concept ? { concept: `${concept.scope}|${concept.id}` } : {}) },
   }]);
 }
 
@@ -653,20 +683,40 @@ function readNoteFile(dir, id) {
 function listNotes(scope) {
   const p = place(scope);
   if (!p) return [];
-  let files = [];
-  try { files = fs.readdirSync(p.dir).filter((f) => f.endsWith(".md")); } catch { return []; }
   const usage = readUsage();
-  return files
-    .map((f) => {
+  // RFC-092 — BOTH SHELVES: the legacy notes and the observation store, one list. An observation
+  // row carries the concept it filed under ("scope|id" in frontmatter) and its shelf, so list and
+  // context() can group a concept's observations under it instead of listing them flat — the
+  // filing changed, not the object: every row still has its own id for forget/edit.
+  const shelfRows = (dir, shelf) => {
+    let files = [];
+    try { files = fs.readdirSync(dir).filter((f) => f.endsWith(".md")); } catch { return []; }
+    return files.map((f) => {
       const id = f.replace(/\.md$/, "");
-      const n = readNoteFile(p.dir, id) || {};
-      return { id, scope: p.scope, title: n.title || id, body: n.body || "", created: n.created || null, by: n.by || null, pointer: n.pointer || null, hits: (usage[id] && usage[id].hits) || 0, lastHit: (usage[id] && usage[id].last) || null };
-    })
+      const n = readNoteFile(dir, id) || {};
+      const cm = /^([^|]+)\|(.+)$/.exec(String(n.concept || ""));
+      return { id, scope: p.scope, shelf, concept: cm ? { scope: cm[1], id: cm[2] } : null, title: n.title || id, body: n.body || "", created: n.created || null, by: n.by || null, pointer: n.pointer || null, hits: (usage[id] && usage[id].hits) || 0, lastHit: (usage[id] && usage[id].last) || null };
+    });
+  };
+  const op = obsPlace(scope);
+  return shelfRows(p.dir, "note").concat(op ? shelfRows(op.dir, "observation") : [])
     .sort((a, b) => String(b.created || "").localeCompare(String(a.created || "")));
 }
 
-async function saveNote(scope, id, { title, body, pointer } = {}) {
+// RFC-092 — a note id resolves against whichever shelf holds it: the observation store first (the
+// living shelf), then the legacy notes. The pair is what every by-id verb below reads through.
+function shelfOf(scope, id) {
   const p = place(scope);
+  if (!p) return null;
+  const op = obsPlace(scope);
+  if (op && readNoteFile(op.dir, id)) return { ...op, legacy: false };
+  if (readNoteFile(p.dir, id)) return { ...p, legacy: true };
+  return null;
+}
+
+async function saveNote(scope, id, { title, body, pointer } = {}) {
+  const sh = shelfOf(scope, id);
+  const p = sh || place(scope);
   if (!p) throw new Error(`bad scope "${scope}"`);
   const existing = readNoteFile(p.dir, id);
   if (!existing) throw new Error(`no note ${id} in ${scope}`);
@@ -676,7 +726,8 @@ async function saveNote(scope, id, { title, body, pointer } = {}) {
   // TRUTH FIRST: rewrite the file, then re-derive the record. If the embed fails the file still
   // holds the edit — a stale vector over lost prose is the safe direction. Authorship survives
   // the rewrite: the original `by` rides along.
-  writeNote(p.dir, { id, title: t, body: b, pointer: pointer != null ? pointer : existing.pointer, by: existing.by, created: existing.created });
+  const cm = /^([^|]+)\|(.+)$/.exec(String(existing.concept || ""));
+  writeNote(p.dir, { id, title: t, body: b, pointer: pointer != null ? pointer : existing.pointer, by: existing.by, created: existing.created, concept: cm ? { scope: cm[1], id: cm[2] } : null });
   await indexNote(p.collection, p.scope, { id, title: t, body: b, pointer: pointer != null ? pointer : existing.pointer });
   return { id, scope: p.scope, title: t };
 }
@@ -728,17 +779,62 @@ function resolveNoteId(dir, id) {
 async function deleteNote(scope, id) {
   const p = place(scope);
   if (!p) throw new Error(`bad scope "${scope}"`);
-  const found = resolveNoteId(p.dir, id);
+  // RFC-092 — resolve on the observation shelf first, then legacy; the delete removes file and
+  // vector from the SAME shelf, and an observation's id also leaves its concept's observations[].
+  const op = obsPlace(scope);
+  let target = p;
+  let found = op ? resolveNoteId(op.dir, id) : { error: "no shelf" };
+  if (!found.error) target = op;
+  else found = resolveNoteId(p.dir, id);
   if (found.error) throw new Error(`${found.error} — nothing was deleted`);
-  await vectors.remove(p.collection, [found.id]);
-  try { fs.unlinkSync(path.join(p.dir, String(found.id).replace(/[^a-zA-Z0-9._-]/g, "") + ".md")); } catch {}
+  const rec = readNoteFile(target.dir, found.id) || {};
+  await vectors.remove(target.collection, [found.id]);
+  try { fs.unlinkSync(path.join(target.dir, String(found.id).replace(/[^a-zA-Z0-9._-]/g, "") + ".md")); } catch {}
+  const cm = /^([^|]+)\|(.+)$/.exec(String(rec.concept || ""));
+  if (cm) {
+    try {
+      const concepts = require("./concepts.cjs");
+      const rows = concepts.lookup({ id: cm[2], scope: cm[1] });
+      if (rows && rows.found) {
+        // removing the id from observations[] rides concepts' own writer
+        const all = (rows.concept.observations || []).filter((o) => o !== found.id);
+        await concepts.save({ ...rows.concept, observations: all });
+      }
+    } catch { /* the delete already landed; the reference is swept by maintenance if this failed */ }
+  }
   return { id: found.id, scope: p.scope, asked: found.asked || null };
 }
 
 // remember() — one motion: near-dup check, markdown write, embed. Returns the
 // near-neighbor WITH the result when one exists — "a note about this exists,
 // update it instead" — the wiki's grep-before-INGEST rule enforced by the machine.
-async function remember(scopes, { text, title, scope, pointer, supersedes }) {
+// RFC-092 — resolve a save's named concept. A scope-qualified name ("system:claim",
+// "project:x:claim") pins the scope; a bare id walks the LADDER from the save's scope upward
+// through the session's visible scopes (agent → project → system — references flow up), aliases
+// included at every rung because lookup already reads them.
+function resolveConcept(name, saveScope, allowed) {
+  const concepts = require("./concepts.cjs");
+  const qm = /^((?:system)|(?:project:[a-zA-Z0-9._-]+)|(?:agent:[a-zA-Z0-9._-]+)):(.+)$/.exec(name);
+  if (qm) {
+    const r = concepts.lookup({ id: qm[2].trim(), scope: qm[1] });
+    return r && r.found ? r : null;
+  }
+  const up = (sc) => (sc.startsWith("agent:") ? 0 : sc.startsWith("project:") ? 1 : 2);
+  const order = [saveScope].concat(allowed.filter((sc) => sc !== saveScope).sort((a, b) => up(a) - up(b)));
+  for (const sc of order) {
+    const r = concepts.lookup({ id: name, scope: sc });
+    if (r && r.found) return r;
+  }
+  return null;
+}
+
+// RFC-092 — THE GATE: the save begins with an exact existence check and the write never begins
+// against an unresolved name. The refusal teaches the model, not the parameter: nearest concepts
+// with their scopes, the doctrine's dialable address, and the coining path. The verb never blocks
+// on SIMILARITY — refusal is for structure the machine can verify (no name, a list, a miss);
+// judgment about near-duplicates stays with the writer, who gets the echo instead.
+async function remember(scopes, { text, title, scope, pointer, supersedes, concept, coin }) {
+  const concepts = require("./concepts.cjs");
   const p = place(scope || scopes.default);
   if (!p) throw new Error(`bad scope "${scope}" — use system, project:<code>, or agent:<slot>`);
   if (!scopes.allowed.includes(p.scope)) throw new Error(`scope ${p.scope} not available to this session`);
@@ -746,19 +842,97 @@ async function remember(scopes, { text, title, scope, pointer, supersedes }) {
   if (!body) throw new Error("nothing to remember");
   const t = String(title || body.split("\n")[0]).slice(0, 120);
 
+  // ONE HOME IS STRUCTURAL (o16): there is no list-valued form, so an observation cannot have two
+  // homes by construction. A list is refused by shape before any lookup runs.
+  if (Array.isArray(concept)) {
+    return { refused: true, why: "one home — `concept` takes exactly one name, never a list", doctrine: DOCTRINE };
+  }
+  const name = String(concept || "").trim();
+  const refusal = (said) => {
+    const near = concepts.lookup({ id: name || "concept", scope: p.scope });
+    return {
+      refused: true,
+      why: said,
+      nearest: (near && near.near) || [],
+      doctrine: DOCTRINE,
+      coin: "a genuinely new concept is coined by passing coin:true WITH the concept name — coining and naming are separate acts",
+    };
+  };
+  if (!name) return refusal("a save names the concept it files under — none was named");
 
-  const near = (await vectors.search(p.collection, `${t}\n${body}`, { k: 1, min: NEAR_DUP })).filter(
+  let hit = resolveConcept(name, p.scope, scopes.allowed);
+  let coined = false;
+  if (!hit && !coin) return refusal(`no concept "${name}" resolves from ${p.scope} (ladder walked, aliases included)`);
+  if (!hit && coin) {
+    // COINING IS ITS OWN VISIBLE PATH: the only route that mints a concept is the one that says it
+    // is minting one. The observation stands as the coined concept's first body — the raw material
+    // standing in for the crystal until maintenance folds it (RFC-088's promotion motion).
+    const made = await concepts.save({ id: name, scope: p.scope, label: t, body, from: [], docs: [] });
+    if (!made.ok) return refusal(`coin refused: ${made.why}`);
+    hit = { found: true, via: "coined", concept: made.concept, address: made.address };
+    coined = true;
+  }
+
+  // THE WRITE LANDS IN THE OBSERVATION STORE — the legacy dir takes no new note (read-only is
+  // structural). The record keeps its own id, file and place in list/forget/edit; the filing
+  // changes, not the object.
+  const op = obsPlace(p.scope);
+  const near = (await vectors.search(op.collection, `${t}\n${body}`, { k: 1, min: NEAR_DUP }).catch(() => [])).filter(
     (h) => h.id !== supersedes
   );
   const id = `${slug(t)}-${Math.random().toString(36).slice(2, 6)}`;
-  writeNote(p.dir, { id, title: t, body, pointer, supersedes, by: scopes.by });
-  await indexNote(p.collection, p.scope, { id, title: t, body, pointer });
+  const home = { id: hit.concept.id, scope: hit.concept.scope };
+  writeNote(op.dir, { id, title: t, body, pointer, supersedes, by: scopes.by, concept: home });
+  await indexNote(op.collection, p.scope, { id, title: t, body, pointer, concept: home });
   if (supersedes) {
-    // Supersede = replace by id: the old note's record leaves the index; the file
-    // stays on disk with nothing pointing at it (his surface can still show history).
-    await vectors.remove(p.collection, [supersedes]);
+    // Supersede = replace by id, on WHICHEVER shelf holds the old record — a gated save can
+    // supersede a legacy note, so both are cleared. remove() is synchronous (vectors write is),
+    // so try/catch, not .catch().
+    try { await vectors.remove(op.collection, [supersedes]); } catch {}
+    try { await vectors.remove(p.collection, [supersedes]); } catch {}
   }
-  return { id, scope: p.scope, near: near[0] || null };
+  // The fourth observation lands UNDER the concept — one home, one addressable record.
+  concepts.observe({ id: home.id, scope: home.scope, noteId: id });
+
+  // BARE MENTIONS BECOME EDGES: the body is scanned for ids and aliases of concepts in the scopes
+  // this session can see; each match becomes a `mentions` relation on the saved-under concept,
+  // stored once on the source. <uses> stays the authored form; this is the inferred one.
+  try {
+    const lower = body.toLowerCase();
+    // Boundary-matched, not space-delimited: "…names gate-door." mentions gate-door, and the first
+    // version of this scan missed exactly that — a name at a sentence's end, wearing punctuation.
+    const esc = (n) => String(n).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const mentions = (n) => n && new RegExp(`(^|[^a-z0-9])${esc(n)}([^a-z0-9]|$)`).test(lower);
+    for (const sc of scopes.allowed) {
+      const en = concepts.enumerate({ scope: sc });
+      if (!en.ok) continue;
+      for (const c of en.concepts) {
+        if (c.id === home.id && sc === home.scope) continue;
+        const names = [c.id].concat(c.aliases || []);
+        if (names.some(mentions))
+          concepts.mention({ id: home.id, scope: home.scope, to: `concept:${sc}:${c.id}` });
+      }
+    }
+  } catch { /* an edge scan must never cost the save */ }
+
+  // THE ECHO: the nearest concepts to what was just saved, across every scope the session can
+  // see — which is exactly where the near-dup check stops short. Silent below ECHO_FLOOR so a
+  // clean save reads as it always read. Also the geometry instrument at save grain.
+  let echo = [];
+  try {
+    const asked = await concepts.ask({ question: `${t}\n${body}`, scopes: scopes.allowed, k: 3, min: ECHO_FLOOR });
+    echo = (asked && asked.ok && Array.isArray(asked.results) ? asked.results : [])
+      .filter((a) => !(a.id === home.id && a.scope === home.scope));
+  } catch { /* a dead space must never cost the save; reindex() puts the echo back */ }
+
+  // THE BEHAVIOURAL LINE: a save landing under a behavioural concept — itself, or one is-a hop —
+  // carries one line naming the review standards, once, nothing more.
+  let behavioural = null;
+  const isB = (c) => c && (c.id === "behavioural-material" || c.id === "behavioural" ||
+    (Array.isArray(c.relations) && c.relations.some((r) => r && r.verb === "is-a" && /:behavioural(-material)?$|^concept:behavioural(-material)?$/.test(String(r.to)))));
+  if (isB(hit.concept)) behavioural = `behavioural material is reviewed by its standards — ${DOCTRINE}`;
+
+  return { id, scope: p.scope, near: near[0] || null, concept: { ...home, label: hit.concept.label, via: hit.via }, coined, concepts: echo, behavioural };
 }
 
 // context() — merged search across every scope this session can see, or one scope
@@ -770,10 +944,13 @@ async function search(scopes, { question, scope, k = 5, by = null }) {
   // path resolved the same value unchecked, letting any session read any agent's lessons
   // by naming the slot. The standing question, theirs, worth keeping: WHICH OTHER PATH
   // RESOLVES THIS SAME VALUE, AND DOES IT AGREE?
-  const targets = scope
+  const bases = scope
     ? [place(scope)].filter(Boolean).filter((t) => scopes.allowed.includes(t.scope))
     : scopes.allowed.map(place).filter(Boolean);
-  if (!targets.length) throw new Error(`scope "${scope}" is not available to this session`);
+  if (!bases.length) throw new Error(`scope "${scope}" is not available to this session`);
+  // RFC-092 — TWO SHELVES PER SCOPE: the legacy note store (answering until the campaign's sunset
+  // press silences it, RFC-090) and the observation store the gate writes into. One ranking.
+  const targets = bases.concat(bases.map((b) => obsPlace(b.scope)).filter(Boolean));
   // "COULD NOT SEARCH" IS NOT "NO HITS" — autobot's pre-relaunch catch. Swallowing a dead
   // embedder to [] hands the agent "nothing matches", whose tool description says PROCEED AND
   // remember() — a confident zero instructing the model to re-derive things we already know.
@@ -941,6 +1118,23 @@ function toolsFor(identity = {}) {
                 `Default: your agent scope.`
             ),
           pointer: z.string().optional().describe("optional pointer to the source: a file path, namespace, or report"),
+          // RFC-092 — THE GATE: every save files under a concept. Required in practice (a save
+          // naming none is refused with the nearest concepts and the coining path), optional in
+          // the schema so the refusal can TEACH rather than a validator barking — the refusal
+          // carries the doctrine, a missing-parameter error carries nothing.
+          concept: z
+            .string()
+            .optional()
+            .describe(
+              "the concept this files under — the one home. A bare id walks the ladder from the " +
+                "save's scope upward (aliases count); scope-qualify to pin it (\"system:claim\"). " +
+                "A save naming no concept, or a missing one, is refused with the nearest names and " +
+                "the coining path — never silently accepted"
+            ),
+          coin: z
+            .boolean()
+            .optional()
+            .describe("mint the named concept as NEW (its first observation stands as its body). Coining and naming are separate acts — a typo'd name refuses instead of minting a drawer"),
           supersedes: z.string().optional().describe("id of the note this replaces"),
           id: z.string().optional().describe("id of an existing note to EDIT in place — use when you got a note wrong and want to correct it, not add a duplicate"),
           // REQUIRED, AND THE REQUIREMENT IS THE FEATURE (his call, 2026-10-04). Subscribing used to
@@ -993,6 +1187,18 @@ function toolsFor(identity = {}) {
               ({ id, scope } = e);
             } else {
               var r = await remember(scopes, args);
+              // RFC-092 — A REFUSAL IS A TEACHING ANSWER, NOT AN ERROR, and it is relayed WHOLE:
+              // the nearest concepts with their scopes, the doctrine's dialable address, and the
+              // coining path. A handler that hand-picks fields off a refusal is the measured way
+              // an advisory disappears without a trace.
+              if (r && r.refused) {
+                const near = (r.nearest || []).map((n) => `${n.id} (${n.scope})`).join(" · ");
+                return { content: [{ type: "text", text:
+                  `NOT saved — ${r.why}.` +
+                  (near ? `\nNearest existing concepts: ${near}.` : "") +
+                  `\nWhat earns a concept: ${r.doctrine}` +
+                  (r.coin ? `\n${r.coin}` : "") }] };
+              }
               ({ id, scope } = r);
             }
             // A FAILED SUBSCRIPTION NEVER LOSES THE NOTE, and it is never swallowed either: the
@@ -1021,7 +1227,14 @@ function toolsFor(identity = {}) {
               ? `\nNOTE: a similar note already exists — "${r.near.meta.title}" (id ${r.near.id}, ${r.near.score.toFixed(2)}). ` +
                 `If yours restates it, supersede it next time instead.`
               : "";
-            return { content: [{ type: "text", text: `Remembered as ${id} in ${scope}.${shelf}${dup}` }] };
+            // RFC-092 — the door relays the WHOLE result: the filing, the echo (silent when empty —
+            // a clean save reads exactly as it always read), and the behavioural line.
+            const filed = r.concept ? ` Filed under ${r.concept.scope}:${r.concept.id}${r.coined ? " (COINED — its first observation stands as its body until maintenance crystallizes it)" : ""}.` : "";
+            const echoText = r.concepts && r.concepts.length
+              ? `\nLanded next to: ${r.concepts.map((c) => `${c.scope}:${c.id} (${(c.score || 0).toFixed(2)})`).join(" · ")} — a near-duplicate is yours to undo (supersedes / forget), never blocked.`
+              : "";
+            const bline = r.behavioural ? `\n${r.behavioural}` : "";
+            return { content: [{ type: "text", text: `Remembered as ${id} in ${scope}.${filed}${shelf}${dup}${echoText}${bline}` }] };
           } catch (e) {
             return { content: [{ type: "text", text: e.message }], isError: true };
           }
@@ -1070,6 +1283,15 @@ function toolsFor(identity = {}) {
             // out by the other's volume.
             const wantNotes = kind !== "docs";
             const wantDocs = kind !== "notes";
+            // RFC-092 — CONCEPT-FIRST (o13): a subject hits the concept set before any prose about
+            // it, and the answer names its layer. The asker's own ladder, never every scope.
+            let conceptHits = [];
+            let dead = null; // a layer that DIED, as opposed to one that answered empty
+            try {
+              const concepts = require("./concepts.cjs");
+              const asked = await concepts.ask({ question, scopes: scopes.allowed, k: 2, min: FLOOR });
+              conceptHits = (asked && asked.ok && Array.isArray(asked.results)) ? asked.results : [];
+            } catch (e) { dead = e; /* other layers may still answer; the empty branch below refuses to */ }
             const hits = wantNotes ? await search(scopes, { question, scope, k }) : [];
             let sections = [];
             let withheld = [];
@@ -1082,8 +1304,10 @@ function toolsFor(identity = {}) {
                 const r = await docs.search({ q: question, corpus, source, limit: k, as: identity.slot || null });
                 sections = (r && r.results) || [];
                 withheld = (r && r.withheld) || [];
-              } catch {
-                /* a corpus that was never indexed is an empty half, not a failure */
+              } catch (e) {
+                // a corpus that was never indexed answers through r.error, never a throw — a throw
+                // here is the store itself (embedder, vectors), and it must not read as empty
+                dead = dead || e;
               }
             }
             // WHAT WAS HELD BACK IS SAID, NEVER DROPPED. An agent cannot ask for a corpus it has
@@ -1095,9 +1319,18 @@ function toolsFor(identity = {}) {
                 withheld.map((w) => `${w.corpus} (${w.hits}, best ${Number(w.best || 0).toFixed(2)})`).join(" · ")
               : "";
             const blind = hits.failed ? `\n(warning: ${hits.failed} scope(s) could not be searched — this answer may be incomplete)` : "";
-            if (!hits.length && !sections.length)
+            // RFC-092 — THE EMPTY ANSWER SPLITS AND SAYS WHICH (the fourth way — a dead store —
+            // already throws above, never collapsed into an empty):
+            //   concept hit            → the set knew what this IS (answered below, layer named)
+            //   chunk hit, no concept  → a coverage finding, fired for free (line rides the answer)
+            //   true miss              → nothing in any shelf, and it says all three were asked
+            // AN UNAVAILABLE STORE THROWS RATHER THAN ANSWERING A CONFIDENT ZERO (RFC-092): if a
+            // layer died and nothing else answered, the honest result is the failure, not TRUE MISS.
+            if (dead && !conceptHits.length && !hits.length && !sections.length)
+              throw new Error(`the store did not answer — ${dead.message}. This is NOT an empty result; nothing was searched to completion.`);
+            if (!conceptHits.length && !hits.length && !sections.length)
               return {
-                content: [{ type: "text", text: `Nothing recorded scores above ${FLOOR} for that${wantDocs ? ", and no documentation section matches it" : ""}. Empty means nothing matched THAT question — try another angle before concluding it is unrecorded. If you learn the answer, remember() it.${heldLine}` }],
+                content: [{ type: "text", text: `TRUE MISS — the concept set holds nothing for this, no note scores above ${FLOOR}${wantDocs ? ", and no documentation section matches" : ""}. Empty means nothing matched THAT question — try another angle before concluding it is unrecorded. If you learn the answer, remember() it (naming the concept it files under).${heldLine}` }],
               };
             // WRITTEN FOR A READER — his rule: these are OUR logs, and they come out human. The
             // same words serve the model and the chat; nothing downstream reformats them.
@@ -1118,7 +1351,9 @@ function toolsFor(identity = {}) {
               // THE ID RIDES EVERY HIT (his rule: "there's no reason anyone can not update the
               // system") — it is what remember(id=) and forget() take, so any agent can point at
               // the exact note it just read, not only its own recent writes.
-              return `• ${h.meta.title} — from ${where}, match ${h.score.toFixed(2)} [${h.id}]\n${body}${h.meta.pointer ? `\n  see: ${h.meta.pointer}` : ""}`;
+              // RFC-092 — an observation arrives under its concept, named on the hit.
+              const home = h.meta.concept ? ` · under ${String(h.meta.concept).replace("|", ":")}` : "";
+              return `• ${h.meta.title} — from ${where}, match ${h.score.toFixed(2)} [${h.id}]${home}\n${body}${h.meta.pointer ? `\n  see: ${h.meta.pointer}` : ""}`;
             });
             // THE TWO HALVES READ DIFFERENTLY ON PURPOSE. A note is true because someone learned
             // it; a chunk is true only while its file has not changed. Saying which is which — and
@@ -1149,13 +1384,59 @@ function toolsFor(identity = {}) {
               const anchor = Array.isArray(h.headingPath) && h.headingPath.length
                 ? String(h.headingPath[h.headingPath.length - 1] || "").trim()
                 : "";
-              return `▸ ${where}${h.part ? ` (${h.part})` : ""} — ${h.corpus}${sc} [${h.corpus}:${h.source}#${anchor}]${h.stale ? "\n  ⚠ the file has CHANGED since this was indexed" : ""}\n${indent(h.text)}`;
+              // RFC-092 — A CHUNK FROM A STANZA'D DOCUMENT ARRIVES ORIENTED: under the concept that
+              // owns its span, with that concept's why and edges as onward leads. The cutter
+              // (RFC-093) stamps `concept` on the chunk's meta and search passes it through; a
+              // document without a stanza has no stamp, so it answers exactly as it always did.
+              let oriented = "";
+              if (h.concept) {
+                const cm = /^concept:(.+):([^:]+)$/.exec(String(h.concept));
+                if (cm) {
+                  try {
+                    const lk = require("./concepts.cjs").lookup({ id: cm[2], scope: cm[1] });
+                    if (lk && lk.found && lk.concept) {
+                      const c = lk.concept;
+                      const rel = (Array.isArray(c.relations) ? c.relations : [])
+                        .map((r) => `    ${r.verb} → ${r.to}${r.relationship ? ` — ${r.relationship}` : ""}`).join("\n");
+                      oriented = `\n  under ◆ ${c.label || cm[2]} [${h.concept}]${c.why ? ` — Why: ${c.why}` : ""}${rel ? `\n${rel}` : ""}`;
+                    }
+                  } catch { /* an owner that cannot be read orients nothing — the chunk still answers */ }
+                }
+              }
+              return `▸ ${where}${h.part ? ` (${h.part})` : ""} — ${h.corpus}${sc} [${h.corpus}:${h.source}#${anchor}]${h.stale ? "\n  ⚠ the file has CHANGED since this was indexed" : ""}${oriented}\n${indent(h.text)}`;
             });
             const parts = [];
+            // RFC-092 — THE CONCEPT LAYER ANSWERS FIRST, and names itself as the layer that knew
+            // what this IS: the authored block whole — body, Why, provenance as onward leads —
+            // with its age, never an excerpt of it.
+            if (conceptHits.length) {
+              const age = (at) => {
+                const d = Math.round((Date.now() - (Number(at) || Date.now())) / (24 * 3600 * 1000));
+                return d <= 0 ? "today" : d === 1 ? "1 day old" : `${d} days old`;
+              };
+              // ask() ranks; the REGISTRY is what holds the authored block — hydrate each hit so
+              // the answer is the block whole (body, Why, edges, provenance), never the vector text.
+              const conceptsMod = require("./concepts.cjs");
+              const cLines = conceptHits.map((h) => {
+                const lk = conceptsMod.lookup({ id: h.id, scope: h.scope });
+                const c = (lk && lk.found && lk.concept) || h;
+                const rel = (Array.isArray(c.relations) ? c.relations : [])
+                  .map((r) => `  ${r.verb} → ${r.to}${r.relationship ? ` — ${r.relationship}` : ""}`).join("\n");
+                const leads = [].concat(c.docs || []).concat(c.from || []).join(" · ");
+                return `◆ ${c.label || h.id} [concept:${h.scope}:${h.id}] — match ${(h.score || 0).toFixed(2)}, ${age(c.at)}${h.via === "alias" ? ` (arrived by alias "${h.matched}")` : ""}\n` +
+                  indent(c.body || "") + (c.why ? `\n  Why: ${c.why}` : "") +
+                  (rel ? `\n${rel}` : "") + (leads ? `\n  onward: ${leads}` : "");
+              });
+              parts.push(`LAYER: CONCEPT — the set knows what this IS:\n\n` + cLines.join("\n\n"));
+            }
             if (hits.length)
-              parts.push(`${hits.length === 1 ? "One note matches" : hits.length + " notes match"} — learned, and editable with remember(id=) / forget():\n\n` + lines.join("\n\n"));
-            if (sections.length)
-              parts.push(`${sections.length} documentation section(s) — derived from files; to change one, fix the file and re-index:\n\n` + docLines.join("\n\n"));
+              parts.push(`LAYER: NOTES — ${hits.length === 1 ? "one note matches" : hits.length + " notes match"} — learned, and editable with remember(id=) / forget():\n\n` + lines.join("\n\n"));
+            if (sections.length) {
+              // RFC-092 — the chunk layer names itself, and when nothing in the concept set covered
+              // the subject while prose did, that is a COVERAGE FINDING, fired for free.
+              const coverage = !conceptHits.length ? " (no concept covers this — a coverage finding; prose exists that the model does not claim)" : "";
+              parts.push(`LAYER: CHUNKS — ${sections.length} documentation section(s)${coverage} — derived from files; to change one, fix the file and re-index:\n\n` + docLines.join("\n\n"));
+            }
             // RFC-078 §2.6 — HOW TO READ WHAT JUST ANSWERED. One line per contributing corpus, at
             // the bottom of the results — instructions where the hits are, not metadata in a
             // manual nobody opens. Two layers: a registry-fed corpus says it is machine-fed with
@@ -1229,21 +1510,30 @@ function toolsFor(identity = {}) {
             );
             rows = rows.slice(0, Math.max(1, Math.min(100, limit)));
             if (!rows.length) return { content: [{ type: "text", text: "Nothing in the store for that scope yet." }] };
-            const body = rows
-              .map(
-                (r) =>
-                  `• ${r.title} [${r.id}]\n  ${r.scope} · written ${age(r.created)} ago` +
-                  `${r.by ? ` by ${r.by}` : ""} · read ${r.hits}×` +
-                  `${
-                    r.lastHit
-                      ? `, last ${age(r.lastHit)} ago`
-                      : since && r.created && r.created < since
-                      ? " — none since tracking began, earlier unknown"
-                      : " — never"
-                  }` +
-                  `${r.pointer ? `\n  see: ${r.pointer}` : ""}`,
-              )
-              .join("\n");
+            const line = (r) =>
+              `• ${r.title} [${r.id}]\n  ${r.scope} · written ${age(r.created)} ago` +
+              `${r.by ? ` by ${r.by}` : ""} · read ${r.hits}×` +
+              `${
+                r.lastHit
+                  ? `, last ${age(r.lastHit)} ago`
+                  : since && r.created && r.created < since
+                  ? " — none since tracking began, earlier unknown"
+                  : " — never"
+              }` +
+              `${r.pointer ? `\n  see: ${r.pointer}` : ""}`;
+            // RFC-092 — observations are GROUPED under their concepts when anyone lists: rows that
+            // share a home render under one ◆ heading (groups in the order the list already had),
+            // and unfiled rows — the legacy shelf — keep the flat form after them.
+            const groups = new Map();
+            const flat = [];
+            for (const r of rows) {
+              const k = r.concept && r.concept.id ? `${r.concept.scope}:${r.concept.id}` : null;
+              if (k) { if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); } else flat.push(r);
+            }
+            const parts = [];
+            for (const [k, g] of groups) parts.push(`◆ under ${k}\n` + g.map(line).join("\n"));
+            if (flat.length) parts.push(flat.map(line).join("\n"));
+            const body = parts.join("\n\n");
             return { content: [{ type: "text", text: `${rows.length} note${rows.length === 1 ? "" : "s"}, ${order === "stale" ? "quietest" : "newest"} first:\n\n${body}` }] };
           } catch (e) {
             return { content: [{ type: "text", text: e.message }], isError: true };
@@ -2496,7 +2786,7 @@ function stats(scopes = []) {
   };
 }
 
-module.exports = { SERVER, TOOL_NAMES, ROOT, serverFor, toolsFor, remember, search, place, listNotes, saveNote, deleteNote, editNote, purgeAgent, stats, readUsage, usageSince, injectedFor, subscribe, unsubscribe, resolveWhat, runCleared, INJECT_TYPES, INJECT_CAPS, INJECT_NOTE_MAX,
+module.exports = { SERVER, TOOL_NAMES, ROOT, serverFor, toolsFor, remember, search, place, obsPlace, ECHO_FLOOR, DOCTRINE, listNotes, saveNote, deleteNote, editNote, purgeAgent, stats, readUsage, usageSince, injectedFor, subscribe, unsubscribe, resolveWhat, runCleared, INJECT_TYPES, INJECT_CAPS, INJECT_NOTE_MAX,
   // THE SUBSCRIPTION MERGE. `checkContent` and `contentDelivery` are the two doors hooks.cjs comes
   // back through — the write gate and the rendering — so the store's caps, scopes and wrapper stay
   // in the module that owns them. `hookOf` is exported for the tests, which assert that a
