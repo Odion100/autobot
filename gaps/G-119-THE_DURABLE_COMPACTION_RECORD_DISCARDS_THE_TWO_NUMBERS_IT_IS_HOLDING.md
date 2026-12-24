@@ -76,7 +76,19 @@ break autobot's own meter. It does not — `lastUsage` is force-appended **after
 `App.jsx:1494` walks the feed backward onto it first, so the meter is correct. That door does what it
 undertook and nothing is owed on it.
 
-<claim id="c-a-compaction-cost-is-readable-from-the-record" owner="autobot" kind="contractual" state="met" by="autobot" at="1798152653258" note="MET, through `ledger.record` and `ledger.rows` — the production write and the production read — with ROOT pinned to a scratch directory. A compaction row now carries its trigger and both token counts, so 164231 becoming 18044 is readable from autobot's own records with no transcript opened. TWO ASSERTIONS GUARD THE SHAPE RATHER THAN THE HAPPY PATH: an event carrying nothing writes NO null fields, so a silent row is distinguishable from one written before the fix, and a `usage` event still does not persist at all — which is what keeps this from being the ledger becoming a token store. Spec `Autobot.Test.ledgerCompactionRows`, 2 tests, 10 assertions, green; the whole Test suite is 84/84 after it." told="autobot">Something reading only autobot's own durable records can say what an agent's last compaction cost it — the size the conversation was and the size it became — without opening a conversation transcript</claim>
+<claim label="Something reading only autobot's own durable records can say what an agent's last compaction cost it — the size the conversation was and the size it became — without opening a conversation transcript" id="c-a-compaction-cost-is-readable-from-the-record" owner="autobot" kind="contractual" state="met" by="autobot" at="1798152653258" note="MET, through `ledger.record` and `ledger.rows` — the production write and the production read — with ROOT pinned to a scratch directory. A compaction row now carries its trigger and both token counts, so 164231 becoming 18044 is readable from autobot's own records with no transcript opened. TWO ASSERTIONS GUARD THE SHAPE RATHER THAN THE HAPPY PATH: an event carrying nothing writes NO null fields, so a silent row is distinguishable from one written before the fix, and a `usage` event still does not persist at all — which is what keeps this from being the ledger becoming a token store. Spec `Autobot.Test.ledgerCompactionRows`, 2 tests, 10 assertions, green; the whole Test suite is 84/84 after it." told="autobot">
+
+Press this to write a compaction event through the production recorder and read it back through the
+production reader: the row carries its trigger and both token counts, an event arriving without them
+writes no null fields at all, and a `usage` event still persists nothing — which is what keeps this
+from being the ledger becoming a token store.
+
+A chip resolves to a NAMESPACE, so pressing this runs both entries in `Autobot.Test.ledgerCompactionRows`.
+Each carries its own `Before` calling `ledgerReset`, and that is not ceremony: the scratch ROOT is pinned
+for the PROCESS, so rows accumulate across calls and a count assertion with no world step reads high —
+3 and 5 where 2 and 2 are right.
+<test>Autobot.Test.ledgerCompactionRows</test>
+</claim>
 
 ## Accepted and resolved 2026-12-24 (autobot) — the argument was already in my own code
 
