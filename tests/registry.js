@@ -175,8 +175,26 @@ console.log("\narc state — the objectives are the progress bar's numbers");
   // nothing attached it is 0, and nothing else about the row changes because of it.
   // Slice 5 added `complete` beside `planned` — the upward fold's two counts, both 0 here
   // because nothing is attached yet.
-  assert.deepStrictEqual(row.state.objectives, { done: 1, total: 2, planned: 0, complete: 0 });
+  // And `reviewed` — his walk, counted, so losing a stamp moves a number instead of waiting for
+  // somebody to read a diff. Zero here: neither objective carries one.
+  assert.deepStrictEqual(row.state.objectives, { done: 1, reviewed: 0, total: 2, planned: 0, complete: 0 });
   assert.strictEqual(row.state.done, false);
+
+  // REVIEWED IS ORTHOGONAL TO OPEN/DONE, which is the whole reason it is an attribute here and a
+  // state on a task: O2 is reviewed AND still open, and both readings have to survive together.
+  fs.writeFileSync(file, "::arc{id=ARC-010 owner=systemview}\n\n:::objective{id=O1 owner=systemview state=done}\na\n:::\n\n:::objective{id=O2 owner=systemview state=open reviewed=2026-12-24}\nb\n:::\n");
+  await reg.register(file);
+  assert.deepStrictEqual(reg.get("ARC-010").state.objectives, { done: 1, reviewed: 1, total: 2, planned: 0, complete: 0 });
+  assert.strictEqual(reg.get("ARC-010").state.done, false, "a reviewed objective is not a done one");
+  ok("a reviewed objective is counted while still open — and losing the stamp moves the count");
+
+  // THE LOSS IS NOW VISIBLE: the same arc with the stamp stripped, which is exactly what a writer
+  // replaying a stale copy produced three times on 2026-12-24.
+  fs.writeFileSync(file, "::arc{id=ARC-010 owner=systemview}\n\n:::objective{id=O1 owner=systemview state=done}\na\n:::\n\n:::objective{id=O2 owner=systemview state=open}\nb\n:::\n");
+  await reg.register(file);
+  assert.strictEqual(reg.get("ARC-010").state.objectives.reviewed, 0, "a stripped stamp drops the count");
+  ok("a stripped reviewed stamp is a count going down, not an annotation only git remembers");
+
   fs.writeFileSync(file, "::arc{id=ARC-010 owner=systemview}\n\n:::objective{id=O1 owner=systemview state=done}\na\n:::\n\n:::objective{id=O2 owner=systemview state=done}\nb\n:::\n");
   await reg.register(file);
   assert.ok(reg.get("ARC-010").state.done);
@@ -454,7 +472,7 @@ console.log("\nthe arc derives UPWARD — a plan settling moves the arc, and not
   await reg.register(p1);
   await new Promise((r) => setTimeout(r, 30));
   let o = reg.get("ARC-800").state.objectives;
-  assert.deepStrictEqual(o, { done: 0, total: 2, planned: 1, complete: 1 }, "O1 complete, O2 not even planned");
+  assert.deepStrictEqual(o, { done: 0, reviewed: 0, total: 2, planned: 1, complete: 1 }, "O1 complete, O2 not even planned");
   ok("a settled plan completes its objective — read off the plan's row, with the arc file untouched");
 
   // c28 — one objective with no plan holds the whole arc short of settled, forever.
@@ -467,7 +485,7 @@ console.log("\nthe arc derives UPWARD — a plan settling moves the arc, and not
   await reg.register(p2);
   await new Promise((r) => setTimeout(r, 30));
   o = reg.get("ARC-800").state.objectives;
-  assert.deepStrictEqual(o, { done: 0, total: 2, planned: 1, complete: 0 }, "the unsettled second plan reopens O1");
+  assert.deepStrictEqual(o, { done: 0, reviewed: 0, total: 2, planned: 1, complete: 0 }, "the unsettled second plan reopens O1");
   ok("c27 · a second, unsettled plan on a complete objective un-completes it — every plan must settle");
 
   // c25/c26 — plan every objective, settle everything, and the arc completes with NO edit to it.
@@ -478,14 +496,14 @@ console.log("\nthe arc derives UPWARD — a plan settling moves the arc, and not
   await reg.register(p3);
   await new Promise((r) => setTimeout(r, 30));
   o = reg.get("ARC-800").state.objectives;
-  assert.deepStrictEqual(o, { done: 0, total: 2, planned: 2, complete: 1 }, "every objective planned, one still moving");
+  assert.deepStrictEqual(o, { done: 0, reviewed: 0, total: 2, planned: 2, complete: 1 }, "every objective planned, one still moving");
   ok("c26 · every objective planned with a plan unsettled — the in-flight shape, on the row");
 
   fs.writeFileSync(p3, planFile("RFC-803", "ARC-800-O2", true));
   await reg.register(p3);
   await new Promise((r) => setTimeout(r, 30));
   o = reg.get("ARC-800").state.objectives;
-  assert.deepStrictEqual(o, { done: 0, total: 2, planned: 2, complete: 2 });
+  assert.deepStrictEqual(o, { done: 0, reviewed: 0, total: 2, planned: 2, complete: 2 });
   // The arc's own file never changed through all of this. The `done` flag — the hand-ticked
   // objectives — is still 0, and the completion is carried beside it rather than through it.
   assert.strictEqual(reg.get("ARC-800").state.done, false, "the hand-ticked flags are a separate fact");

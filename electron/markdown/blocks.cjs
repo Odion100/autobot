@@ -416,6 +416,15 @@ function deriveState(blocks, kind, source) {
   const waiting = verdicts.filter((v) => !v).length;
   const objectives = all.filter((b) => b.name === "objective");
   const objDone = objectives.filter((b) => String((b.attrs || {}).state || "").trim() === "done").length;
+  // REVIEWED IS AN ATTRIBUTE HERE AND A STATE ON A TASK, and the difference is not an inconsistency
+  // to tidy: a task PROGRESSES written → reviewed → done, so its review is a state; an objective's
+  // review is ORTHOGONAL to open/done — he reads an objective and it holds while the work is still
+  // open, so `reviewed=<date>` rides beside `state=open` and both are true at once.
+  // AND IT IS DERIVED SO THAT LOSING IT MOVES A COUNT. Measured 2026-12-24: a writer replaying a
+  // stale copy of ARC-003 ate these stamps three times in one night — ten, then ten, then eleven —
+  // and each loss was found only because a peer happened to read a diff. Nothing counted them, so
+  // nothing could notice. A walk he made is a fact a surface should show.
+  const objReviewed = objectives.filter((b) => String((b.attrs || {}).reviewed || "").trim()).length;
   // THE LEAF OF THIS DERIVATION'S OWN KIND — a document can carry several leaves now, and a row's
   // state must read its own: the spec row reads the report leaf's retain=, the mock RFC row reads
   // the rfc leaf's settled=, out of one file. Falls back to the first leaf of any kind so a derive
@@ -514,7 +523,7 @@ function deriveState(blocks, kind, source) {
           : false; // a report is never done — it is a view, it only gets old
   const state = { done, approvals: waiting, parsed: Date.now() };
   if (verdict) state.verdict = verdict;
-  if (objectives.length) state.objectives = { done: objDone, total: objectives.length };
+  if (objectives.length) state.objectives = { done: objDone, reviewed: objReviewed, total: objectives.length };
   // THE TASK LIST — the plan-and-execute-directly outcome's tracker (the manager plan's scaffold;
   // systemview's ::::tasks block renders it). An arc tracks through objectives and an RFC through
   // claims; a direct plan tracks through ::task leaves, so the row carries their counts the same
