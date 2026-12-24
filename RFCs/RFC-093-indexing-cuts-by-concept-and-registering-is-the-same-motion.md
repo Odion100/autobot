@@ -404,8 +404,10 @@ and it is the difference between the five I asserted and the one that held.
 
 **The kinds are not declared by the author.** The statements went out bare to a blind pass, because
 every step down from contractual exempts the author from writing a spec and that makes it the one
-judgment the author has an interest in. A claim reading no `kind=` sits at the strictest tier, which
-is what silence means.
+judgment the author has an interest in. The pass returned **contractual on all fifteen**, so every
+claim here sits at the strictest tier and the silence is the declaration rather than an omission —
+three of them only because the `Corpus` wrap above exists; without it they would have been
+behavioural, answerable by a command somebody runs.
 
 <approval ask="Is this the complete list of claims for RFC-093?">
 Pressing this approves the set of claims as the contract — as agreed now, editable later in the open
