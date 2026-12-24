@@ -155,16 +155,32 @@ the SET to the same life:
   reading list is the open run's subjects, so its holds ride THAT run, not the build's own
 - the run closing drops its held set on its own — the entries survive only as touch history, never
   as a standing set nobody is billing
-- `hold()` with no open run to ride is REFUSED, and the refusal says the rule: retrieval outside a
-  worklist builds no loop context
+- `hold()` with no open run to ride is REFUSED, and **the refusal TEACHES rather than scolds** — his
+  addition, 2026-12-24: *"it's also a reminder — like it says in our system context, that we work by
+  the worklist… it might be an opportunity to remind them of that."* So it names the worklist as how
+  work is held here and points at opening a sourced run, rather than only reporting that nothing was
+  held. **And it says the other half out loud, because the rule is narrower than it sounds:** *"not
+  everything needs a run — if you just quick edit, who cares."* A refusal that reads as *you should
+  have opened a run* is wrong about most work; what is true is that a HOLD rides one, and work with
+  no run is ordinary rather than delinquent
 
-<claim id="c-a-hold-needs-a-sourced-run-to-ride" kind="contractual" owner="autobot">If an agent tries to hold a concept with no SOURCED run of its own open, it is refused and told that work outside a worklist builds nothing standing</claim>
+<claim id="c-a-hold-needs-a-sourced-run-to-ride" kind="contractual" owner="autobot">If an agent tries to hold a concept with no SOURCED run of its own open, it is refused and reminded that a hold rides a worklist — pointed at what to open, and told that plenty of work rightly has no run at all</claim>
 <claim id="c-the-run-closing-clears-what-it-held" kind="contractual" owner="autobot" reviewers="systemview-test">When the run an agent held concepts for closes, those concepts stop standing in front of it without anybody dropping them — and anything it is holding under another open run is untouched</claim>
 
 **Do these claims add up to the intent?** His ruling pins the set's life to the worklist so it can die
 on its own, and these are the two ways that is observable: the hold that cannot be made, and the set
 that clears itself. Separate claims rather than one, because the fixes differ — a refusal that does not
 fire is a missing guard, while a set that outlives its run is a leak.
+
+**THE REFUSAL'S WORDS ARE PART OF THE CLAIM, and the first version checked only the refusal.** It
+read *"refused and told that work outside a worklist builds nothing standing"* — true about the
+mechanism and silent about both things he asked the refusal to carry. A guard that only reports its
+own verdict teaches nothing, and worse, a refusal phrased as a consequence reads as a rule that all
+work needs a run, which is not the rule and would make an agent open ceremony around a quick edit.
+So the claim now checks three things in one look: that the hold is refused, that the agent is
+pointed at the worklist and what to open, and that the refusal itself says work without a run is
+ordinary. That last clause is the one a correct implementation is most likely to omit, which is
+exactly why it is in the sentence rather than in the prose around it.
 
 **SOURCED is load-bearing and the first draft said only *a run of its own*.** A session can hold a run
 that is open and not sourced, and `openRunsFor` filters on ownership and the `run:` prefix rather than
