@@ -27,6 +27,8 @@
 const path = require("path");
 
 const docs = require("./docs.cjs");
+const concepts = require("./concepts.cjs");
+const geometry = require("./geometry.cjs");
 
 const PORT = Number(process.env.AUTOBOT_SHELL_SERVICE_PORT) || 6110;
 const HUB = process.env.SYSTEMVIEW_HOST || "http://localhost:3000/systemview/api";
@@ -43,6 +45,110 @@ const MAX_TEXT = 2000;
  * @param deps.tabsNow  () => the shell's tab list, already in its reporting shape
  * @param deps.webContentsFor (appId) => the live webContents for that app's tab, or null
  */
+// THE CONCEPT SET'S PUBLISHED FRONT — G-109. Until this existed, every spec about the concept
+// store pressed `Autobot.Test.concept*`: transcription doors that `createRequire` the module
+// directly, so a green bought the MODULE's behaviour and the published surface agents actually
+// call was covered by a node suite only. The owner's ruling that started it: *"is it legitimate
+// that we have to create a wrapper — why aren't we able to reach these methods without one?"*
+//
+// MOUNTED HERE AND NOT BESIDE, for the reason `Docs` states three definitions up: calls arrive
+// through this service's own front door, so whatever middleware and auth apply to an agent apply
+// identically to a spec. The precedent is in this file rather than only in systemview's service.
+//
+// READ-ONLY BY CONSTRUCTION, and that is the whole answer to the identity constraint the gap
+// names. On the MCP face `by=` and the scope ladder are stamped by the harness from the SESSION —
+// the verb's schema has no `by` parameter at all, which RFC-091 proved at the dial log. A service
+// face takes identity as explicit input, so the honest move is not to make identity assertable
+// here: it is to put nothing on this face that needs one. Every writer stays off — `save`,
+// `merge`, `reindex`, `write`, `logDial`, and both halves of the hold — so there is no `by` to
+// assert and no per-agent state to reach. A spec names a SCOPE because a spec asserts about a
+// named scope; that is an argument, not an identity.
+//
+// AND THE NOTES HALF IS NOT HERE AT ALL, same line `Docs` draws: notes are agent-scoped lessons
+// and an HTTP endpoint has no session behind it. Concepts are the shared, referenceable half —
+// the ladder's own rule is that references flow up — which is what makes them publishable where a
+// note is not.
+const Concepts = {
+  // Existence is a LOOKUP, not a search: a name resolves or it refuses by name.
+  async exists({ id, scope } = {}) {
+    try {
+      const hit = concepts.lookup({ id, scope });
+      return { ok: true, found: !!hit.found, said: hit.said || null, nearest: hit.nearest || [], concept: hit.found ? hit.concept : null };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err).slice(0, 300) };
+    }
+  },
+  // A scope answers COMPLETE — not a sample and not a ranked subset.
+  async inScope({ scope } = {}) {
+    try {
+      // PASSED THROUGH, NOT RE-SHAPED. `enumerate` already answers `{ok, scope, count, concepts}` and
+      // refuses a malformed scope with its own `why` — wrapping that in a second envelope nested the
+      // whole answer under `concepts` and dropped its count, which a probe caught before any
+      // assertion was written against it. A front re-deriving what the store already states is the
+      // same second-implementation fault a harness commits when it recomputes a join.
+      return concepts.enumerate({ scope });
+    } catch (err) {
+      return { ok: false, scope: scope || null, error: String((err && err.message) || err).slice(0, 300) };
+    }
+  },
+  // One address, with every relation into AND out of it — an edge is written once and reads from both ends.
+  async at({ ref } = {}) {
+    const given = String(ref || "");
+    try {
+      // TWO STEPS, AND THE SECOND IS THE ONE THIS DOOR EXISTS FOR. `resolveRef` PARSES an address —
+      // it answers `{id, scope}` for anything well-formed and never asks whether a concept is there.
+      // The first version of this method returned that address AS the concept, so
+      // `concept:system:no-such-thing` came back `resolved: true` carrying an id, a scope and no
+      // body: a dead pointer wearing a hit, which is the exact failure the address grammar exists to
+      // make impossible. Caught by writing this method's own proof, which is the third time in this
+      // arc a claim's spec has turned up the defect the claim was about.
+      const addr = concepts.resolveRef(given);
+      if (!addr) return { ok: true, resolved: false, ref: given, said: "that is not a concept address" };
+      const hit = concepts.lookup(addr);
+      if (!hit || !hit.found || !hit.concept)
+        return { ok: true, resolved: false, ref: given, address: concepts.addressOf(addr), said: hit && hit.said ? hit.said : "that address names no concept", nearest: (hit && hit.nearest) || [] };
+      const rels = concepts.relations(addr);
+      return { ok: true, resolved: true, ref: given, address: concepts.addressOf(addr), concept: hit.concept, out: rels.out || [], in: rels.in || [] };
+    } catch (err) {
+      return { ok: false, ref: given, error: String((err && err.message) || err).slice(0, 300) };
+    }
+  },
+  // Ask the BODIES, never the names.
+  async ask({ question, scope, ladder = false, limit = 5 } = {}) {
+    if (!question || typeof question !== "string") return { ok: false, error: "question is required" };
+    try {
+      const out = await concepts.ask({ question, scope, ladder: !!ladder, limit: Math.max(1, Math.min(20, Number(limit) || 5)) });
+      return { ok: true, question, ...out };
+    } catch (err) {
+      // "COULD NOT ASK" IS NOT "NOTHING ANSWERS", the store's own scar — an empty list here would
+      // read as a coverage finding and license an agent to go and write a concept that exists.
+      return { ok: false, question, error: String((err && err.message) || err).slice(0, 300) };
+    }
+  },
+  // The INSTRUMENT — named findings rather than pairs to interpret. It decides nothing.
+  async findings({ scope, scopes, min } = {}) {
+    try {
+      return { ok: true, ...geometry.findings({ scope, scopes, ...(min === undefined ? {} : { min }) }) };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err).slice(0, 300) };
+    }
+  },
+  // The raw converging reading beneath the findings — pairs and their scores.
+  async converging({ scope, scopes, min } = {}) {
+    try {
+      return { ok: true, ...concepts.converging({ scope, scopes, ...(min === undefined ? {} : { min }) }) };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err).slice(0, 300) };
+    }
+  },
+};
+
+// THE EXPOSED NAMES, as DATA rather than as a literal inside the serve call — so a spec can assert
+// what this face publishes instead of a reader grepping for it. The property that matters is a
+// NEGATIVE one and a list buried in a function call cannot carry it: every writer the store exports
+// is absent here because it is absent from the module above, and that absence is the design.
+const CONCEPT_FACE = ["exists", "inScope", "at", "ask", "findings", "converging"];
+
 module.exports = function startShellService({ tabsNow, webContentsFor, openAutomationPane } = {}) {
   const tabs = typeof tabsNow === "function" ? tabsNow : () => [];
   const wcFor = typeof webContentsFor === "function" ? webContentsFor : () => null;
@@ -266,6 +372,7 @@ module.exports = function startShellService({ tabsNow, webContentsFor, openAutom
     app = createApp();
     app.module("Window", Window);
     app.module("Docs", Docs);
+    app.module("Concepts", Concepts);
     // RFC-084 slice 7 — the staging write, served but NOT exposed as an MCP tool. The engine's
     // Automation service calls this to put the automated browser in a pane; the engine then
     // attaches to that tab over CDP, and both hands are on one live page.
@@ -372,6 +479,65 @@ module.exports = function startShellService({ tabsNow, webContentsFor, openAutom
       },
     });
 
+    mcp.schema("Concepts", {
+      exists: {
+        description:
+          "Does this concept exist? Asked by id and scope you get a DEFINITE answer — the concept, or a " +
+          "refusal naming the nearest existing names and the scopes they sit in. The first cheap step before " +
+          "defining anything, because it answers 'has this been defined already' with certainty rather than a score.",
+        input: {
+          id: { type: "string", description: "the concept id — a plain identifier" },
+          scope: { type: "string", description: "\"system\", \"project:<code>\" or \"agent:<slot>\"" },
+        },
+        required: ["id"],
+      },
+      inScope: {
+        description: "Every concept in one scope, COMPLETE, with its edge counts — not a sample and not a ranked subset.",
+        input: { scope: { type: "string", description: "the scope to list" } },
+        required: ["scope"],
+      },
+      at: {
+        description:
+          "The concept at an address plus every relation into AND out of it. An edge is written once and reads from " +
+          "both ends, so somebody standing at the far concept sees it too.",
+        input: { ref: { type: "string", description: "`concept:<id>` in a scope, or `concept:<scope>:<id>` across the ladder" } },
+        required: ["ref"],
+      },
+      ask: {
+        description:
+          "Ask the concept BODIES a question, in plain language — never the names. Returns one definition per hit " +
+          "instead of a chapter each, so what comes back is the thing rather than writing about it.",
+        input: {
+          question: { type: "string", description: "what you want to know, in plain language" },
+          scope: { type: "string", description: "narrow to one scope" },
+          ladder: { type: "boolean", description: "on a project-scoped question, also compare against `system` in the SAME ranking" },
+          limit: { type: "number", description: "how many concepts (1-20, default 5)" },
+        },
+        required: ["question"],
+      },
+      findings: {
+        description:
+          "What the concept SET looks like, as NAMED findings rather than scores to interpret: duplicate suspects, " +
+          "pairs an author declared distinct on purpose, names that collide while the definitions differ, and " +
+          "cross-scope convergences carrying all three ways to read them. It measures; the deciding is yours.",
+        input: {
+          scope: { type: "string", description: "one scope" },
+          scopes: { type: "array", description: "several scopes, compared in one reading" },
+          min: { type: "number", description: "lower the threshold to widen the reading" },
+        },
+        required: [],
+      },
+      converging: {
+        description: "The raw convergence reading beneath the findings — which concept bodies have drifted close together, with their scores.",
+        input: {
+          scope: { type: "string", description: "one scope" },
+          scopes: { type: "array", description: "several scopes" },
+          min: { type: "number", description: "the similarity floor" },
+        },
+        required: [],
+      },
+    });
+
     // EXACTLY WHAT IS NAMED, and nothing by accident. There is no `evaluate` in this list because
     // there is no `evaluate` in this file: a general code-execution door into his window would not
     // be a proof door, it would be a way to take the window.
@@ -386,6 +552,11 @@ module.exports = function startShellService({ tabsNow, webContentsFor, openAutom
         "Window.stopRead",
         "Docs.search",
         "Docs.corpora",
+        // G-109 — the concept set's READ half, and only the read half. Every writer is absent from
+        // this list because it is absent from the module: there is no `save`, no `merge`, no
+        // `reindex`, no `hold` and no `logDial` anywhere above, so the identity question this face
+        // cannot answer honestly is one it never has to.
+        ...CONCEPT_FACE.map((m) => `Concepts.${m}`),
       ],
     });
 
@@ -418,3 +589,6 @@ module.exports = function startShellService({ tabsNow, webContentsFor, openAutom
     stop: () => new Promise((r) => (app && app.close ? app.close(r) : r())),
   };
 };
+
+module.exports.Concepts = Concepts;
+module.exports.CONCEPT_FACE = CONCEPT_FACE;

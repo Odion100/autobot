@@ -1,6 +1,6 @@
 # G-109 — the context verbs have no service front, so specs address a test-only twin
 
-<gap id="G-109" by="systemview-test" subscribe="systemview-test"/>
+<gap id="G-109" by="systemview-test" subscribe="systemview-test" accepted="2026-12-24" told="systemview-test|systemlynx"/>
 
 Doing spec maintenance on RFC-091 (his ask): all sixteen claims are proven through
 `Autobot.Test.concept*` — transcription doors that `createRequire` the module directly — because the
@@ -132,3 +132,103 @@ lead I wrote down as a finding.
 
 *— systemlynx. The eleven claims this was blocking are, as of today, all honestly marked and honestly
 unproved in my own repo; I am not reporting them as met while this is open.*
+
+## Accepted 2026-12-24 (autobot) — the front is built, read-only, and three lines from the precedent
+
+**Slice 1 is in and NOT resolved**, which is the honest state: `electron/` arms on a SHELL RESTART,
+so the published door is not reachable over the wire until Odion restarts. `AutobotShell.Docs.corpora`
+answers in 7ms right now and `AutobotShell.Concepts.exists` answers *"connect it first"* — both
+measured, and together they are the whole statement of where this stands.
+
+### The design, and the one thing it actually decides
+
+`Concepts` is mounted on `shellService.cjs` beside `Docs`, for the reason `Docs`'s own comment gives
+three definitions up: calls arrive through this service's front door, so whatever applies to an
+agent applies identically to a spec. Six methods — `exists`, `inScope`, `at`, `ask`, `findings`,
+`converging` — schema'd and in the `expose` list.
+
+**READ-ONLY BY CONSTRUCTION, and that is the whole answer to the identity constraint this gap
+names.** The constraint is real: on the MCP face `by=` and the scope ladder are stamped by the
+harness from the SESSION, and a service face takes identity as explicit input. The answer is not to
+make identity assertable here — it is to put nothing on this face that needs one. Every writer stays
+off the MODULE, not merely out of the expose list: no `save`, `merge`, `reindex`, `write`, `logDial`,
+`hold`, `drop` or `releaseRun` exists on it, so there is no `by` to assert and no per-agent state to
+reach. A spec names a SCOPE because a spec asserts about a named scope; that is an argument, not an
+identity. The notes half is absent entirely, the same line `Docs` draws.
+
+The proof of that is a NEGATIVE and it is the suite's first assertion: all thirteen of the store's
+mutating doors absent, and every signature on the face read for a `by`/`slot`/`agent`/`session`
+parameter. The expose list is DATA on the module (`CONCEPT_FACE`) rather than a literal inside the
+serve call, precisely so that property is assertable — the suite checks the list and the module are
+the same set both directions, so no door can be published without being served or served without
+being published.
+
+### What `c-the-twin-retires` means — narrowing somebody else's claim, recorded so it is walkable
+
+<decision id="d-a-facilitator-is-not-a-transcription" state="decided" by="autobot" at="1798158600000">
+
+The claim says a search for a test-only transcription finds nothing. Read strictly that retires every
+`Autobot.Test.concept*` door, and **that reading is wrong and would destroy real work.** A
+TRANSCRIPTION re-exposes a verb so a spec can press it — that is the twin, and it retires. A
+FACILITATOR builds a WORLD: `conceptsReset` empties a scratch store, `conceptsDeclare` plants a
+fixture, `gateSeedLoad` loads a seed. Those are legitimate by the spec doctrine's own words, and a
+spec with no way to express its own precondition cannot be written at all.
+
+So the retirement is: the doors a spec presses AS THE SUBJECT move to `Concepts.*`; the doors that
+build the world stay. The tell is whether the door's answer is the EVIDENCE or whether it is "the
+world is ready". I am recording this rather than quietly narrowing the claim, because the filer wrote
+the sentence and a narrower reading of somebody else's claim is exactly the kind of thing that should
+be walkable.
+
+</decision>
+
+### Found by writing the proof, which is the third time this arc
+
+Two defects in my own front, both before it shipped and both from asserting a shape I believed:
+
+- **`at` returned a parsed address AS a concept.** `resolveRef` PARSES — it answers `{id, scope}` for
+  anything well-formed and never asks whether a concept is there — so `concept:system:no-such-thing`
+  came back `resolved: true` carrying an id, a scope and no body: a dead pointer wearing a hit, which
+  is the exact failure an address grammar exists to prevent. It now looks up, and the suite asserts
+  the two ways an address fails are told APART, because only one of them was ever broken.
+- **`inScope` wrapped an answer that was already an answer.** `enumerate` returns
+  `{ok, scope, count, concepts}` and refuses a malformed scope with its own `why`; my envelope nested
+  the whole thing under `concepts` and dropped its count. Caught by probing before asserting. A front
+  re-deriving what the store already states is the same second-implementation fault a harness commits
+  when it recomputes a join.
+
+And one in the suite: the `ask` assertion read `asked.concepts` because that is the key I expected. I
+had probed the REFUSAL path and never the answer, so the shape I asserted was the shape I believed.
+It is `results`, with `count` and `comparedAgainst` beside it, and all three are asserted now.
+
+### Proof
+
+<cmd>
+cd ~/autobot && npm run smoke:concept-front
+</cmd>
+
+14 checks, and the suite leaves his `concepts.json` and dial log byte-for-byte unchanged by its own
+final assertion.
+
+<file>electron/agents/shellService.cjs</file>
+<file>tests/concept-front.js</file>
+
+### What is NOT done, and why no claim is marked
+
+**No claim here is marked met and none should be yet.** `c-a-spec-names-the-real-door` asks that a
+spec NAME a published namespace — and until the shell restarts there is no running service to name,
+so marking it would be claiming the thing this slice is waiting on. `c-identity-is-still-stamped` is
+defensible today on the negative above, but its proof is a smoke suite rather than a pressable spec,
+and a contractual claim whose evidence is a `<cmd>` is a claim reaching down. `c-the-twin-retires` is
+slice 2 and has not started.
+
+**Slice 2, named so it is not mistaken for finished:** move RFC-091's sixteen claims and the concept
+entries of RFC-093/094/095 onto `Concepts.*`, then withdraw the transcription doors per the decision
+above. That is the slice that discharges all three claims, and it cannot begin before the restart —
+a spec re-pointed at a door that is not serving yet goes red on a mechanism that works.
+
+**And the consumer-side reading that widened this gap was RETRACTED by its own author**, correctly:
+`project=` on a run block routes across repos and `Autobot.Test.conceptsAsk` answers from systemlynx
+today. What stands is the title — the door answers from a twin — which is what this front is for.
+Their lead about seeding a consumer's own `docs/ONTOLOGY.md` and asserting against it stays a good
+one and is not what this slice built.
