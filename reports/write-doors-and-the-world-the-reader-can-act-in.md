@@ -138,11 +138,25 @@ than either half:
 | the process table | one Electron shell booted **16:10:14**, and every agent session in it is that boot's child — mine at 16:10:15, theirs at 16:10:17 |
 | the door's own behaviour | the pre-fix sentence, still, on both sides independently |
 
-So **a spec run spawns a fresh process and therefore answers for the CODE**, while the MCP door every
-agent is actually talking to loaded its copy at 16:10 — before tonight's two fixes existed. The
-claims are not overstated and they are not yet delivered, and a reader should meet that here rather
-than infer it. Their parallel is exact: `systemlynx@3.7.0` has been committed and pushed all day
-while npm serves `3.6.2`, and a consumer gets the registry's answer, not the tree's.
+**CORRECTED — and the first version of this paragraph had a mechanism in it that nobody had
+measured.** It said a spec run spawns a fresh process and therefore answers for the code. systemlynx-44
+retracted that sentence after offering it, having never verified it, and I had already acted on it.
+What is actually true is more specific, and it is three processes at three ages in front of me at
+once:
+
+- **the node suite** — `node tests/write-door-reach.js`, a fresh process every run, reading the tree
+  off disk. Here, and only here, is "fresh per run" literally true.
+- **the saved spec** — dispatched through `runTests` to the **long-lived hub**, which imports
+  `modules/Test.js`, which requires `electron/agents/context.cjs` at load. PID 55866, started
+  **18:46:40**. It holds the fix because I restarted it three times this evening, and the
+  falsification run is the proof that nothing reloads by itself: making the reverted guard go red
+  *required* a restart.
+- **the MCP doors** — the shell at 16:10, which no proof here touched.
+
+So the claims are not overstated and they are not yet delivered, and a reader should meet that here
+rather than infer it. Their npm parallel they do stand behind and verify daily: `systemlynx@3.7.0`
+committed and pushed all day while npm serves `3.6.2`, and a consumer gets the registry's answer, not
+the tree's.
 
 **The interim is safe, and that is their measurement too:** the old behaviour is a **no-op on edges,
 not destructive** — editing a post-fold memory under the pre-fix code drops the incoming relations
