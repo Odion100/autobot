@@ -549,7 +549,13 @@ function incoming(rows, target) {
     for (const u of list2(r.uses)) {
       const t = resolveRef(u.ref, r.scope);
       if (t && t.id === target.id && t.scope === target.scope)
-        hits.push({ verb: "uses", relationship: u.relationship, why: null, from: { id: r.id, scope: r.scope } });
+        // THE SAME KIND THE RELATIONS BRANCH CARRIES. It was named there and not here, so a reader
+        // standing at a concept got its inbound relations labelled memory-or-concept and its inbound
+        // `uses` edges labelled nothing — and `uses` counts toward the edge law exactly as a relation
+        // does, so a memory whose only tie is a use was the case that read as unattributed. Slice 1's
+        // claim promises the walk NAMES each one rather than leaving a reader to guess; its spec used
+        // relations, so the sibling branch went unproved. Found by probing the four-tie record.
+        hits.push({ verb: "uses", relationship: u.relationship, why: null, from: { id: r.id, scope: r.scope, kind: r.kind === "memory" ? "memory" : "concept" } });
     }
   }
   return hits;

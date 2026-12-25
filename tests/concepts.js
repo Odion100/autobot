@@ -222,7 +222,11 @@ console.log("an edge is written once and read from both ends");
   assert.ok((await concepts.save({ id: "run", scope: "system", body: "Work in flight, held by a worklist." })).ok);
   const crossed = concepts.relations({ id: "run", scope: "system" });
   assert.strictEqual(crossed.in.length, 1);
-  assert.deepStrictEqual(crossed.in[0].from, { id: "service", scope: "project:systemlynx" });
+  // RFC-099 §1 — the kind rides the inbound end on the `uses` branch too, which it did not until slice 4
+  // probed a record whose fourth tie was a use: the relations branch named it and its sibling did not,
+  // so a memory reachable only by a use read as unattributed at exactly the surface whose claim says a
+  // reader is never left to guess.
+  assert.deepStrictEqual(crossed.in[0].from, { id: "service", scope: "project:systemlynx", kind: "concept" });
   ok("a cross-scope edge is stored once on the source and answers from the target's scope");
 
   // No second copy: the far concept's own record carries no relation at all.
