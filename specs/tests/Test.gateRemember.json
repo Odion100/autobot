@@ -1,6 +1,6 @@
 [
   {
-    "title": "`c-a-nameless-save-is-refused` — a save naming no concept, or one that resolves to nothing, is refused whole: nearest-with-scopes, the doctrine's address, the coining path — and no drawer is minted",
+    "title": "`c-a-nameless-save-is-refused` \u2014 a save naming no concept, or one that resolves to nothing, is refused whole: nearest-with-scopes, the doctrine's address, the coining path \u2014 and no drawer is minted",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -8,7 +8,7 @@
     },
     "Before": [
       {
-        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "title": "(world) empty the gate's world \u2014 throwaway scope, both shelves, scratch registry",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -73,7 +73,7 @@
         ]
       },
       {
-        "title": "a nameless save is refused with the doctrine's address and the coining path — never an error",
+        "title": "a nameless save is refused with the doctrine's address and the coining path \u2014 never an error",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -234,7 +234,7 @@
     ],
     "Main": [
       {
-        "title": "THE DOOR relays the refusal whole — NOT saved, the doctrine's address, the coining path — as a teaching answer, never an error",
+        "title": "THE DOOR relays the refusal whole \u2014 NOT saved, the doctrine's address, the coining path \u2014 as a teaching answer, never an error",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -287,7 +287,7 @@
     ],
     "After": [
       {
-        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "title": "(world) empty the gate's world \u2014 throwaway scope, both shelves, scratch registry",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -319,7 +319,7 @@
     ]
   },
   {
-    "title": "`c-coining-is-declared` — the same name refuses without coin:true, mints WITH it, and the observation stands as the coined concept's first — coining and naming are separate acts in the record",
+    "title": "`c-coining-is-declared` \u2014 the same name refuses without coin:true, mints WITH it, and the observation stands as the coined concept's first \u2014 coining and naming are separate acts in the record",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -327,7 +327,7 @@
     },
     "Before": [
       {
-        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "title": "(world) empty the gate's world \u2014 throwaway scope, both shelves, scratch registry",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -357,7 +357,7 @@
         ]
       },
       {
-        "title": "naming a concept that resolves to nothing, WITHOUT coin, refuses — never silently coins",
+        "title": "naming a concept that resolves to nothing, WITHOUT coin, refuses \u2014 never silently coins",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -390,7 +390,7 @@
         ]
       },
       {
-        "title": "the same name WITH coin:true mints, and the return says COINED — a distinct act",
+        "title": "the same name WITH coin:true mints, and the return says COINED \u2014 a distinct act",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -408,7 +408,7 @@
                 {
                   "verb": "relates-to",
                   "to": "concept:minted-thing",
-                  "relationship": "the subject this record is about — stated, because silence means memory"
+                  "relationship": "the subject this record is about \u2014 stated, because silence means memory"
                 }
               ]
             },
@@ -449,7 +449,7 @@
         ]
       },
       {
-        "title": "naming the NOW-EXISTING concept is not a coin — the record distinguishes the acts",
+        "title": "naming the NOW-EXISTING concept is not a coin \u2014 the record distinguishes the acts",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -465,7 +465,7 @@
                 {
                   "verb": "relates-to",
                   "to": "concept:minted-thing",
-                  "relationship": "the subject this record is about — stated, because silence means memory"
+                  "relationship": "the subject this record is about \u2014 stated, because silence means memory"
                 }
               ]
             },
@@ -491,7 +491,7 @@
     ],
     "Main": [
       {
-        "title": "(measuring read) the registry holds the minted concept with both observations under it, the coined body standing first",
+        "title": "(measuring read) the registry holds the minted concept and the coined body standing as its first \u2014 the save's own words, not a placeholder",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -521,17 +521,6 @@
             "save": true
           },
           {
-            "namespace": "results.concept.observations",
-            "expected_type": "array",
-            "validations": [
-              {
-                "name": "lengthEquals",
-                "value": 2
-              }
-            ],
-            "save": true
-          },
-          {
             "namespace": "results.concept.body",
             "expected_type": "string",
             "validations": [
@@ -541,13 +530,79 @@
               }
             ],
             "save": true
+          },
+          {
+            "namespace": "results.concept.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) and BOTH records reach it \u2014 two memories, each by the tie it stated and the home the fold appended, which is where a record filed under a concept lives since RFC-099 slice 4",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "minted-thing",
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 4
+              }
+            ],
+            "save": true
           }
         ]
       }
     ],
     "After": [
       {
-        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "title": "(world) empty the gate's world \u2014 throwaway scope, both shelves, scratch registry",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -579,7 +634,7 @@
     ]
   },
   {
-    "title": "`c-one-home-is-structural` — a list-shaped concept is refused by SHAPE, before any lookup: an observation cannot have two homes by construction",
+    "title": "`c-one-home-is-structural` \u2014 a list-shaped concept is refused by SHAPE, before any lookup: an observation cannot have two homes by construction",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -587,7 +642,7 @@
     },
     "Before": [
       {
-        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "title": "(world) empty the gate's world \u2014 throwaway scope, both shelves, scratch registry",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -738,7 +793,7 @@
     ],
     "After": [
       {
-        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "title": "(world) empty the gate's world \u2014 throwaway scope, both shelves, scratch registry",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -770,7 +825,7 @@
     ]
   },
   {
-    "title": "`c-every-save-echoes` — a near-twin save LANDS (never blocked) and echoes the concept it landed next to, above the declared floor; a clean save echoes nothing and reads as it always read",
+    "title": "`c-every-save-echoes` \u2014 a near-twin save LANDS (never blocked) and echoes the concept it landed next to, above the declared floor; a clean save echoes nothing and reads as it always read",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -778,7 +833,7 @@
     },
     "Before": [
       {
-        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "title": "(world) empty the gate's world \u2014 throwaway scope, both shelves, scratch registry",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -878,7 +933,7 @@
         ]
       },
       {
-        "title": "a save whose text twins an existing concept's body STILL LANDS, and the echo names that concept above the floor — the writer's to undo, never blocked",
+        "title": "a save whose text twins an existing concept's body STILL LANDS, and the echo names that concept above the floor \u2014 the writer's to undo, never blocked",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -895,7 +950,7 @@
                 {
                   "verb": "relates-to",
                   "to": "concept:gate-fixture",
-                  "relationship": "the subject this record is about — stated, because silence means memory"
+                  "relationship": "the subject this record is about \u2014 stated, because silence means memory"
                 }
               ]
             },
@@ -949,7 +1004,7 @@
     ],
     "Main": [
       {
-        "title": "a clean save below the floor lands with an EMPTY echo — it reads exactly as it always read",
+        "title": "a clean save below the floor lands with an EMPTY echo \u2014 it reads exactly as it always read",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -966,7 +1021,7 @@
                 {
                   "verb": "relates-to",
                   "to": "concept:gate-fixture",
-                  "relationship": "the subject this record is about — stated, because silence means memory"
+                  "relationship": "the subject this record is about \u2014 stated, because silence means memory"
                 }
               ]
             },
@@ -998,7 +1053,7 @@
     ],
     "After": [
       {
-        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "title": "(world) empty the gate's world \u2014 throwaway scope, both shelves, scratch registry",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -1030,7 +1085,7 @@
     ]
   },
   {
-    "title": "`c-the-fourth-observation-lands-under` — observations file UNDER the concept, grouped when anyone lists or asks, each keeping its own id so deleting still addresses it and the reference leaves with the file",
+    "title": "`c-the-fourth-observation-lands-under` \u2014 observations file UNDER the concept, grouped when anyone lists or asks, each keeping its own id so deleting still addresses it and the reference leaves with the file",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -1038,7 +1093,7 @@
     },
     "Before": [
       {
-        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "title": "(world) empty the gate's world \u2014 throwaway scope, both shelves, scratch registry",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -1119,7 +1174,7 @@
                 {
                   "verb": "relates-to",
                   "to": "concept:gate-fixture",
-                  "relationship": "the subject this record is about — stated, because silence means memory"
+                  "relationship": "the subject this record is about \u2014 stated, because silence means memory"
                 }
               ]
             },
@@ -1165,7 +1220,7 @@
                 {
                   "verb": "relates-to",
                   "to": "concept:gate-fixture",
-                  "relationship": "the subject this record is about — stated, because silence means memory"
+                  "relationship": "the subject this record is about \u2014 stated, because silence means memory"
                 }
               ]
             },
@@ -1201,7 +1256,7 @@
                 {
                   "verb": "relates-to",
                   "to": "concept:gate-fixture",
-                  "relationship": "the subject this record is about — stated, because silence means memory"
+                  "relationship": "the subject this record is about \u2014 stated, because silence means memory"
                 }
               ]
             },
@@ -1220,17 +1275,18 @@
         ]
       },
       {
-        "title": "(measuring read) the registry holds all three under the concept",
+        "title": "(measuring read) all three reach the concept \u2014 three memories, six edges: the tie each one stated and the home the fold appended to it",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
-          "methodName": "gateConceptRead"
+          "methodName": "conceptsAt"
         },
         "args": [
           {
             "name": "arg1",
             "input": {
-              "id": "gate-fixture"
+              "id": "gate-fixture",
+              "scope": "agent:spec-gate"
             },
             "input_type": "object",
             "data_type": "",
@@ -1239,12 +1295,23 @@
         ],
         "savedEvaluations": [
           {
-            "namespace": "results.concept.observations",
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in",
             "expected_type": "array",
             "validations": [
               {
                 "name": "lengthEquals",
-                "value": 3
+                "value": 6
               }
             ],
             "save": true
@@ -1318,7 +1385,7 @@
     ],
     "Main": [
       {
-        "title": "deleting one observation by its own id removes it from the concept's observations[] — the reference leaves with the file",
+        "title": "deleting one record by the SHORT id it was printed under removes it and nothing else \u2014 the store names back the full id it resolved, suffix and all, and the concept is down to two",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -1338,12 +1405,45 @@
         ],
         "savedEvaluations": [
           {
-            "namespace": "results.observations",
-            "expected_type": "array",
+            "namespace": "results.asked",
+            "expected_type": "string",
             "validations": [
               {
-                "name": "lengthEquals",
-                "value": 2
+                "name": "strEquals",
+                "value": "obs-to-delete"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.deleted",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "^obs-to-delete-[a-z0-9]{4}$"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.edges",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 4
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.memoriesCollected",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
               }
             ],
             "save": true
@@ -1353,7 +1453,7 @@
     ],
     "After": [
       {
-        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "title": "(world) empty the gate's world \u2014 throwaway scope, both shelves, scratch registry",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -1385,7 +1485,7 @@
     ]
   },
   {
-    "title": "`c-the-behavioural-line` — a save under a behavioural concept (itself, or one is-a hop) carries ONE line naming the review standards with their dialable pointer; the plain-save silence is pinned by smoke:context-gate",
+    "title": "`c-the-behavioural-line` \u2014 a save under a behavioural concept (itself, or one is-a hop) carries ONE line naming the review standards with their dialable pointer; the plain-save silence is pinned by smoke:context-gate",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -1393,7 +1493,7 @@
     },
     "Before": [
       {
-        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "title": "(world) empty the gate's world \u2014 throwaway scope, both shelves, scratch registry",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -1436,7 +1536,7 @@
               "id": "behavioural",
               "scope": "agent:spec-gate",
               "label": "behavioural",
-              "body": "The behavioural class fixture — material about how to work."
+              "body": "The behavioural class fixture \u2014 material about how to work."
             },
             "input_type": "object",
             "data_type": "",
@@ -1515,7 +1615,7 @@
                 {
                   "verb": "relates-to",
                   "to": "concept:gate-habit",
-                  "relationship": "the subject this record is about — stated, because silence means memory"
+                  "relationship": "the subject this record is about \u2014 stated, because silence means memory"
                 }
               ]
             },
@@ -1557,7 +1657,7 @@
                 {
                   "verb": "relates-to",
                   "to": "concept:behavioural",
-                  "relationship": "the subject this record is about — stated, because silence means memory"
+                  "relationship": "the subject this record is about \u2014 stated, because silence means memory"
                 }
               ]
             },
@@ -1587,7 +1687,7 @@
     ],
     "After": [
       {
-        "title": "(world) empty the gate's world — throwaway scope, both shelves, scratch registry",
+        "title": "(world) empty the gate's world \u2014 throwaway scope, both shelves, scratch registry",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",

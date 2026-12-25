@@ -1,6 +1,6 @@
 [
   {
-    "title": "`c-every-save-is-an-observation` — with the gate landed, a save lands in the observation store and the legacy dir takes nothing: read-only is structural, not a flag",
+    "title": "`c-every-save-is-an-observation` \u2014 SUPERSEDED BY RFC-099 SLICE 4, and this entry is the evidence of what happens INSTEAD: an ordinary gated save lands as a MEMORY, the observation shelf its sentence names takes nothing, and the half that survives \u2014 the legacy dir takes no new note from anyone \u2014 still holds at both doors",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -8,7 +8,7 @@
     },
     "Before": [
       {
-        "title": "(world) empty the throwaway scope — so the counts below are only about this save",
+        "title": "(world) empty the throwaway scope \u2014 so the counts below are only about this save",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -38,7 +38,7 @@
         ]
       },
       {
-        "title": "(the act under test) one ordinary gated save, naming the concept it files under",
+        "title": "(the act under test) one ordinary gated save, naming the concept it files under \u2014 the tie is STATED, because the home edge is appended after the laws run and so cannot satisfy them",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -48,7 +48,7 @@
           {
             "name": "arg1",
             "input": {
-              "text": "A change under api/ is dead until the hub restarts — node holds the old file, so the window self-updates while the hub serves yesterday's code.",
+              "text": "A change under api/ is dead until the hub restarts \u2014 node holds the old file, so the window self-updates while the hub serves yesterday's code.",
               "title": "an api change is dead until the hub restarts",
               "concept": "the-hub",
               "coin": "the-hub",
@@ -56,7 +56,7 @@
                 {
                   "verb": "relates-to",
                   "to": "concept:the-hub",
-                  "relationship": "the subject this record is about — stated, because silence means memory"
+                  "relationship": "the subject this record is about \u2014 stated, because silence means memory"
                 }
               ]
             },
@@ -93,7 +93,7 @@
     ],
     "Main": [
       {
-        "title": "(the probe) both shelves counted — one observation, and the legacy dir still empty",
+        "title": "(the probe) all THREE shelves counted \u2014 the save landed as a memory, the observation shelf its sentence names took nothing, and the legacy dir is still empty",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -110,12 +110,23 @@
         ],
         "savedEvaluations": [
           {
-            "namespace": "results.observations",
+            "namespace": "results.memories",
             "expected_type": "number",
             "validations": [
               {
                 "name": "numEquals",
                 "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.observations",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
               }
             ],
             "save": true
@@ -136,17 +147,18 @@
     ],
     "After": [
       {
-        "title": "(measuring read) and the observation arrived UNDER its concept — one home, addressable, not a loose note on a new shelf",
+        "title": "(measuring read) and the memory arrived UNDER its concept by the HOME edge the fold appended \u2014 reached FROM the concept, beside the tie the agent stated, rather than held inside it",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
-          "methodName": "gateConceptRead"
+          "methodName": "conceptsAt"
         },
         "args": [
           {
             "name": "arg1",
             "input": {
-              "id": "the-hub"
+              "id": "the-hub",
+              "scope": "agent:spec-gate"
             },
             "input_type": "object",
             "data_type": "",
@@ -155,7 +167,7 @@
         ],
         "savedEvaluations": [
           {
-            "namespace": "results.found",
+            "namespace": "results.ok",
             "expected_type": "boolean",
             "validations": [
               {
@@ -166,20 +178,56 @@
             "save": true
           },
           {
-            "namespace": "results.concept.observations",
+            "namespace": "results.in",
             "expected_type": "array",
             "validations": [
               {
                 "name": "lengthEquals",
-                "value": 1
+                "value": 2
               }
             ],
             "save": true
+          },
+          {
+            "namespace": "results.in[1].verb",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "filed-under"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.in[1].relationship",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "the concept this observation is filed under"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.in[1].from.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "memory"
+              }
+            ],
+            "save": true,
+            "indexed": true
           }
         ]
       },
       {
-        "title": "(the second door) `editNote` writes the legacy dir when an id resolves there — so the claim's \"from anyone\" owes this: it cannot CREATE one. The verb's own refusal, named",
+        "title": "(the second door) `editNote` writes the legacy dir when an id resolves there \u2014 so the claim's \"from anyone\" owes this: it cannot CREATE one. The verb's own refusal, named",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -225,7 +273,7 @@
     ]
   },
   {
-    "title": "`c-the-harvest-runs-the-gauntlet` — a harvested legacy note goes through the SAME gate as a fresh save: the concept is forced, it lands as an observation under it, and the legacy copy stops answering",
+    "title": "`c-the-harvest-runs-the-gauntlet` \u2014 a harvested legacy note goes through the SAME gate as a fresh save: the concept is forced, it lands under that concept (as a MEMORY since RFC-099 slice 4, where the claim's sentence still says observation), and the legacy copy stops answering",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -275,7 +323,7 @@
             "input": {
               "id": "legacy-harvest-probe",
               "title": "the hub needs a restart after an api change",
-              "text": "A change under api/ is dead until the hub restarts — node holds the old file. The legacy note an owner judges load-bearing and re-saves through the gate."
+              "text": "A change under api/ is dead until the hub restarts \u2014 node holds the old file. The legacy note an owner judges load-bearing and re-saves through the gate."
             },
             "input_type": "object",
             "data_type": "",
@@ -297,7 +345,7 @@
         ]
       },
       {
-        "title": "(the harvest itself) the owner re-saves that note through the gate — superseding the legacy id, naming the concept it files under. The GAUNTLET is the gate: no second door exists",
+        "title": "(the harvest itself) the owner re-saves that note through the gate \u2014 superseding the legacy id, naming the concept it files under. The GAUNTLET is the gate: no second door exists \u2014 the tie is STATED, for the same reason: the home edge lands after the laws",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -307,7 +355,7 @@
           {
             "name": "arg1",
             "input": {
-              "text": "A change under api/ is dead until the hub restarts — node holds the old file. Harvested from the legacy shelf through the gate, which is the gauntlet.",
+              "text": "A change under api/ is dead until the hub restarts \u2014 node holds the old file. Harvested from the legacy shelf through the gate, which is the gauntlet.",
               "title": "the hub needs a restart after an api change",
               "concept": "the-hub",
               "coin": "the-hub",
@@ -316,7 +364,7 @@
                 {
                   "verb": "relates-to",
                   "to": "concept:the-hub",
-                  "relationship": "the subject this record is about — stated, because silence means memory"
+                  "relationship": "the subject this record is about \u2014 stated, because silence means memory"
                 }
               ]
             },
@@ -353,7 +401,7 @@
     ],
     "Main": [
       {
-        "title": "(the probe) the harvested note is now an OBSERVATION — it landed on the living shelf rather than being edited in place on the dying one",
+        "title": "(the probe) the harvested note is now a MEMORY \u2014 it landed on the living shelf rather than being edited in place on the dying one, and the observation shelf its sentence names took nothing",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -370,12 +418,23 @@
         ],
         "savedEvaluations": [
           {
-            "namespace": "results.observations",
+            "namespace": "results.memories",
             "expected_type": "number",
             "validations": [
               {
                 "name": "numEquals",
                 "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.observations",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
               }
             ],
             "save": true
@@ -385,7 +444,7 @@
     ],
     "After": [
       {
-        "title": "(the probe, the half that matters) the superseded legacy note no longer ANSWERS even when its own scope is named — the harvest took it off the shelf it was read from",
+        "title": "(the probe, the half that matters) the superseded legacy note no longer ANSWERS even when its own scope is named \u2014 the harvest took it off the shelf it was read from",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -431,17 +490,18 @@
         ]
       },
       {
-        "title": "(measuring read) and it hangs under the concept the gate forced it to name",
+        "title": "(measuring read) and it hangs under the concept the gate forced it to name \u2014 by the home edge, beside the tie the harvest stated",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
-          "methodName": "gateConceptRead"
+          "methodName": "conceptsAt"
         },
         "args": [
           {
             "name": "arg1",
             "input": {
-              "id": "the-hub"
+              "id": "the-hub",
+              "scope": "agent:spec-gate"
             },
             "input_type": "object",
             "data_type": "",
@@ -450,20 +510,67 @@
         ],
         "savedEvaluations": [
           {
-            "namespace": "results.concept.observations",
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in",
             "expected_type": "array",
             "validations": [
               {
                 "name": "lengthEquals",
-                "value": 1
+                "value": 2
               }
             ],
             "save": true
+          },
+          {
+            "namespace": "results.in[1].verb",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "filed-under"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.in[1].relationship",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "the concept this observation is filed under"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.in[1].from.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "memory"
+              }
+            ],
+            "save": true,
+            "indexed": true
           }
         ]
       },
       {
-        "title": "(the gauntlet REFUSING) a harvest naming a concept that resolves to nothing is refused whole — this is what actually decides a harvested note's fate: the forced concept, with the doctrine and the coining path handed back",
+        "title": "(the gauntlet REFUSING) a harvest naming a concept that resolves to nothing is refused whole \u2014 this is what actually decides a harvested note's fate: the forced concept, with the doctrine and the coining path handed back",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -519,7 +626,7 @@
         ]
       },
       {
-        "title": "(world) a second legacy note whose body TWINS the one already harvested — one piece of knowledge filed twice, which is what this campaign exists to end",
+        "title": "(world) a second legacy note whose body TWINS the one already harvested \u2014 one piece of knowledge filed twice, which is what this campaign exists to end",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -531,7 +638,7 @@
             "input": {
               "id": "legacy-harvest-twin",
               "title": "the hub needs a restart after an api change",
-              "text": "A change under api/ is dead until the hub restarts — node holds the old file. Harvested from the legacy shelf through the gate, which is the gauntlet."
+              "text": "A change under api/ is dead until the hub restarts \u2014 node holds the old file. Harvested from the legacy shelf through the gate, which is the gauntlet."
             },
             "input_type": "object",
             "data_type": "",
@@ -553,7 +660,7 @@
         ]
       },
       {
-        "title": "(the ECHO, on a harvest) harvesting the twin under a DIFFERENT concept comes back NAMING the one it landed next to — the duplicate is exposed at the moment of the harvest rather than found by a pass three weeks later. The echo informs; the refusal above is what decides",
+        "title": "(the ECHO, on a harvest) harvesting the twin under a DIFFERENT concept comes back NAMING the one it landed next to \u2014 the duplicate is exposed at the moment of the harvest rather than found by a pass three weeks later. The echo informs; the refusal above is what decides",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -563,7 +670,7 @@
           {
             "name": "arg1",
             "input": {
-              "text": "A change under api/ is dead until the hub restarts — node holds the old file. Harvested from the legacy shelf through the gate, which is the gauntlet.",
+              "text": "A change under api/ is dead until the hub restarts \u2014 node holds the old file. Harvested from the legacy shelf through the gate, which is the gauntlet.",
               "title": "a second home for one piece of knowledge",
               "concept": "the-second-home",
               "coin": "the-second-home",
@@ -572,7 +679,7 @@
                 {
                   "verb": "relates-to",
                   "to": "concept:the-second-home",
-                  "relationship": "the subject this record is about — stated, because silence means memory"
+                  "relationship": "the subject this record is about \u2014 stated, because silence means memory"
                 }
               ]
             },

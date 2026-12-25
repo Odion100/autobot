@@ -1264,19 +1264,26 @@ export default {
   // a measuring read, so the spec can assert the reference left with the file.
   async gateDeleteNote({ id, concept } = {}) {
     // The id a spec can store is the deterministic PREFIX (the slug of its chosen title); the
-    // random suffix is the one thing a saved spec cannot know. Resolving it is a measuring read
-    // off the shelf — exactly one match proceeds; anything else goes to the real verb unresolved,
-    // so its own refusal stands.
-    let target = id;
-    try {
-      const op = ctx.obsPlace(GATE_SCOPE);
-      const matches = readdirSync(op.dir).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3))
-        .filter((n) => n === id || n.startsWith(id + "-"));
-      if (matches.length === 1) target = matches[0];
-    } catch {}
-    await ctx.deleteNote(GATE_SCOPE, target);
+    // random suffix is the one thing a saved spec cannot know. The REAL VERB resolves it — since
+    // RFC-099 slice 4 `deleteNote` mirrors `resolveNoteId`'s rule against the memory shelf, so the
+    // prefix goes in untouched and the store answers which record it actually removed.
+    //
+    // AND THE VERB'S OWN ANSWER IS WHAT COMES BACK. The first version of this door reported
+    // `deleted: <what was asked for>` and threw the verb's return away, so after the fold it named
+    // a prefix no record was ever called while the removal itself was correct — mechanism (a) of
+    // note 7xh6, in a door whose only job is transcription.
+    const removed = await ctx.deleteNote(GATE_SCOPE, id);
+    // The measuring read: after the fold a record's home is an EDGE, so what a removal has to be
+    // seen in is the concept's incoming edges — `observations[]` is empty on every concept now and
+    // a count off it would read zero whether the delete worked or not.
+    const at = concept ? concepts.relations({ id: concept, scope: GATE_SCOPE }) : null;
     const after = concept ? concepts.lookup({ id: concept, scope: GATE_SCOPE }) : null;
-    return { deleted: target, observations: after && after.found ? after.concept.observations : null };
+    return {
+      ...removed,
+      deleted: (removed && removed.id) || null,
+      edges: at && at.ok ? at.in.length : null,
+      observations: after && after.found ? after.concept.observations : null,
+    };
   },
 
   // (measuring read) the registry's record for one gate-scope concept, whole — observations,
