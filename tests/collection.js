@@ -57,7 +57,7 @@ async function indexOf(abs) {
   const plan = doc("RFC-900", `<rfc>\n\n# RFC-900\n\n${stanza("project:collect", "the-subject", "the subject", "What the work is actually about.")}`);
   assert.strictEqual(await indexOf(plan), 1);
 
-  const r = concepts.collectFor({
+  const r = await concepts.collectFor({
     run: "assignment:slice-seven",
     attachments: [{ kind: "rfc", ref: "RFC-900" }],
     by: "collectsmoke",
@@ -77,7 +77,7 @@ async function indexOf(abs) {
 
 // ── NOTHING IS STANDING THAT THE WORK DID NOT NAME ─────────────────────────────────────────────
 {
-  const bare = concepts.collectFor({ run: "assignment:named-nothing", by: "collectsmoke" });
+  const bare = await concepts.collectFor({ run: "assignment:named-nothing", by: "collectsmoke" });
   assert.ok(bare.ok);
   assert.strictEqual(bare.collected.length, 0);
   assert.strictEqual(bare.from.length, 0, "nothing was even looked at, which is different from looking and finding none");
@@ -86,7 +86,7 @@ async function indexOf(abs) {
 
   // THE SOURCE MUST STILL BE A RUN SOMETHING CAN RIDE, and the refusal is the hold's own — one
   // wording for one rule, so a collection cannot teach a second dialect of it.
-  const loose = concepts.collectFor({ run: "notes:whatever", by: "collectsmoke" });
+  const loose = await concepts.collectFor({ run: "notes:whatever", by: "collectsmoke" });
   assert.strictEqual(loose.ok, false);
   assert.strictEqual(loose.refused, true);
   assert.match(loose.why, /a hold rides a worklist/);
@@ -99,7 +99,7 @@ async function indexOf(abs) {
   // THE FOUR KINDS THAT ARE NOT DOCUMENTS ARE REPORTED AS SUCH. A branch, a card and a link declare
   // nothing — and the thing that matters is that "collected nothing" and "could not have collected
   // anything" are different answers, because only one of them is worth investigating.
-  const notDocs = concepts.collectFor({
+  const notDocs = await concepts.collectFor({
     run: "assignment:table",
     attachments: [{ kind: "branch", ref: "ElementLocator" }, { kind: "card", ref: "a-fact" }, { kind: "link", ref: "https://x" }],
     by: "collectsmoke",
@@ -110,7 +110,7 @@ async function indexOf(abs) {
   ok("a branch, a card and a link are reported as carrying no document rather than silently skipped");
 
   // A REF NAMING NO REGISTERED DOCUMENT SAYS WHICH REF, not that the collection was empty.
-  const missing = concepts.collectFor({
+  const missing = await concepts.collectFor({
     run: "assignment:table",
     attachments: [{ kind: "rfc", ref: "RFC-99999" }],
     by: "collectsmoke",
@@ -124,7 +124,7 @@ async function indexOf(abs) {
 {
   const arc = doc("ARC-900", `<arc>\n\n# ARC-900\n\n${stanza("project:collect", "the-objective", "the objective", "A goal several agents build toward.")}`, "arc");
   assert.strictEqual(await indexOf(arc), 1);
-  const r = concepts.collectFor({
+  const r = await concepts.collectFor({
     run: "assignment:on-an-objective",
     // THE SHAPE A RUN ACTUALLY ATTACHES — `attach`'s own description calls an arc ref an objective
     // address, so resolving the literal string would miss the commonest arc row there is.
@@ -140,7 +140,7 @@ async function indexOf(abs) {
 {
   const stale = doc("RFC-901", `<rfc>\n\n# RFC-901\n\n${stanza("project:collect", "never-indexed", "never indexed", "Declared, and in no store.")}`);
   // deliberately NOT indexed
-  const r = concepts.collectFor({ run: "assignment:stale", attachments: [{ kind: "rfc", ref: "RFC-901" }], by: "collectsmoke" });
+  const r = await concepts.collectFor({ run: "assignment:stale", attachments: [{ kind: "rfc", ref: "RFC-901" }], by: "collectsmoke" });
   assert.strictEqual(r.collected.length, 0);
   assert.deepStrictEqual(r.from, [{ via: "rfc:RFC-901", home: stale, found: 0 }]);
   assert.deepStrictEqual(r.declaredNotRegistered, [{ via: "rfc:RFC-901", home: stale }]);
@@ -149,7 +149,7 @@ async function indexOf(abs) {
   // AND A DOCUMENT WITH GENUINELY NO STANZA DRAWS NOT ONE WORD — the contrast is the whole value of
   // the report above. Same shape as G-123's reading one layer along.
   const plainAbs = doc("RFC-902", "<rfc>\n\n# RFC-902\n\nNo vocabulary here at all.\n");
-  const q = concepts.collectFor({ run: "assignment:stale", attachments: [{ kind: "rfc", ref: "RFC-902" }], by: "collectsmoke" });
+  const q = await concepts.collectFor({ run: "assignment:stale", attachments: [{ kind: "rfc", ref: "RFC-902" }], by: "collectsmoke" });
   assert.strictEqual(q.collected.length, 0);
   assert.deepStrictEqual(q.from, [{ via: "rfc:RFC-902", home: plainAbs, found: 0 }]);
   assert.strictEqual(q.declaredNotRegistered, undefined, "a document that declares nothing is not a finding");
@@ -164,8 +164,8 @@ async function indexOf(abs) {
   assert.strictEqual(await indexOf(top), 1);
   assert.strictEqual(await indexOf(bottom), 1);
 
-  const a = concepts.collectFor({ run: "assignment:top", attachments: [{ kind: "rfc", ref: "RFC-903" }], by: "collectsmoke" });
-  const b = concepts.collectFor({ run: "assignment:bottom", attachments: [{ kind: "rfc", ref: "RFC-904" }], by: "collectsmoke" });
+  const a = await concepts.collectFor({ run: "assignment:top", attachments: [{ kind: "rfc", ref: "RFC-903" }], by: "collectsmoke" });
+  const b = await concepts.collectFor({ run: "assignment:bottom", attachments: [{ kind: "rfc", ref: "RFC-904" }], by: "collectsmoke" });
   // IDENTICAL IN EVERY FIELD BUT THE NAMES — asserted as a shape rather than as two counts, because
   // "both collected one" would pass even if one of them arrived differently.
   const shape = (r) => ({ collected: r.collected.length, found: r.from[0].found, unresolved: r.unresolved, declared: r.declaredNotRegistered });
@@ -182,7 +182,7 @@ async function indexOf(abs) {
   const two = doc("G-905", `<gap>\n\n# G-905\n\n${shared}`, "gap");
   await indexOf(one);
   await indexOf(two);
-  const r = concepts.collectFor({
+  const r = await concepts.collectFor({
     run: "assignment:both",
     attachments: [{ kind: "rfc", ref: "RFC-905" }, { kind: "gap", ref: "G-905" }],
     by: "collectsmoke",
@@ -197,14 +197,14 @@ async function indexOf(abs) {
 // ── THE PRUNING IS THE JUDGMENT, AND IT SURVIVES A RE-ATTACH; THE RUN CLOSING CLEARS BOTH ───────
 {
   const att = [{ kind: "rfc", ref: "RFC-900" }];
-  concepts.collectFor({ run: "assignment:pruning", attachments: att, by: "collectsmoke" });
+  await concepts.collectFor({ run: "assignment:pruning", attachments: att, by: "collectsmoke" });
   assert.strictEqual(concepts.heldSets({ by: "collectsmoke", run: "assignment:pruning" }).total, 1);
 
   const d = concepts.drop({ id: "the-subject", scope: "project:collect", run: "assignment:pruning", by: "collectsmoke" });
   assert.strictEqual(d.dropped, 1);
   assert.strictEqual(d.remembered, true, "the drop is recorded, not only performed");
 
-  const again = concepts.collectFor({ run: "assignment:pruning", attachments: att, by: "collectsmoke" });
+  const again = await concepts.collectFor({ run: "assignment:pruning", attachments: att, by: "collectsmoke" });
   assert.strictEqual(again.from[0].found, 1, "the document still resolves and still declares it");
   assert.strictEqual(again.collected.length, 0, "and it is not put back");
   assert.strictEqual(again.honouredDrops, 1);
@@ -215,7 +215,7 @@ async function indexOf(abs) {
   const rel = concepts.releaseRun({ run: "assignment:pruning", by: "collectsmoke" });
   assert.ok(rel.ok);
   assert.strictEqual(rel.dropsCleared, 1);
-  const after = concepts.collectFor({ run: "assignment:pruning", attachments: att, by: "collectsmoke" });
+  const after = await concepts.collectFor({ run: "assignment:pruning", attachments: att, by: "collectsmoke" });
   assert.strictEqual(after.collected.length, 1, "a new run over the same documents collects the subject again");
   ok("the run closing clears its pruning along with its set, so the next run over the same documents starts whole");
 }
@@ -223,7 +223,7 @@ async function indexOf(abs) {
 // ── THE AGENT'S OWN HOLD IS TOLD APART FROM WHAT THE WORK COLLECTED ─────────────────────────────
 {
   await concepts.save({ id: "coined-mid-work", scope: "project:collect", label: "coined mid-work", body: "A concept minted while the work was happening.", relations: [{ verb: "mentions", to: "concept:project:collect:the-subject" }] });
-  concepts.collectFor({ run: "assignment:mixed", attachments: [{ kind: "rfc", ref: "RFC-900" }], by: "collectsmoke" });
+  await concepts.collectFor({ run: "assignment:mixed", attachments: [{ kind: "rfc", ref: "RFC-900" }], by: "collectsmoke" });
   const h = concepts.hold({ id: "coined-mid-work", scope: "project:collect", run: "assignment:mixed", by: "collectsmoke" });
   assert.ok(h.ok);
   const set = concepts.heldSets({ by: "collectsmoke", run: "assignment:mixed" }).runs[0];

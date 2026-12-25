@@ -653,7 +653,11 @@ function writeRun(id, session, items, source, { selfDirected, brief, relevant } 
   if (src) {
     try {
       const store = require("./concepts.cjs");
-      if (born) store.collectFor({ run: src, agent: placeOf(session), by: placeOf(session), session });
+      // FIRE AND FORGET, AND SAID OUT LOUD BECAUSE IT IS NOW A PROMISE. `collectFor` became async
+      // with G-139 (it asks the parser what a document declares). A run's birth must not block on a
+      // parse, and the surrounding try already swallowed a throw — so the rejection is swallowed in
+      // the same place rather than becoming an unhandled rejection that kills the shell.
+      if (born) Promise.resolve(store.collectFor({ run: src, agent: placeOf(session), by: placeOf(session), session })).catch(() => {});
       for (const addr of Array.isArray(relevant) ? relevant : []) {
         const t = store.resolveRef(String(addr || "").trim(), "system");
         if (t && t.id && t.scope) store.hold({ id: t.id, scope: t.scope, run: src, by: placeOf(session), session });
@@ -1051,7 +1055,9 @@ function abandonmentOf(id) {
 // it could not say which.
 const ATTACH_KINDS = ["report", "branch", "document", "arc", "rfc", "gap", "card", "link"];
 
-function attach(id, { kind = "", ref = "", project = "", by = "", ts = 0 } = {}) {
+// ASYNC SINCE G-139 — the collection it rides now asks the parser what the attached document
+// declares, and there is no synchronous parse. Its one caller was already an async handler.
+async function attach(id, { kind = "", ref = "", project = "", by = "", ts = 0 } = {}) {
   const owner = runOwner(String(id || ""));
   const k = String(kind || "").trim().toLowerCase();
   const r = String(ref || "").trim();
@@ -1125,7 +1131,7 @@ function attach(id, { kind = "", ref = "", project = "", by = "", ts = 0 } = {})
   // calling the door itself.
   let relevant = null;
   try {
-    relevant = require("./concepts.cjs").collectFor({
+    relevant = await require("./concepts.cjs").collectFor({
       run: sourceOf(cur.source || ""),
       attachments: attachmentsOf({ ...cur, attachments: list }),
       agent: placeOf(cur.session),
@@ -1135,7 +1141,18 @@ function attach(id, { kind = "", ref = "", project = "", by = "", ts = 0 } = {})
   } catch {}
   // THE ANSWER RIDES THE ATTACHMENT'S OWN REPLY. A collection whose result reached nobody is the
   // exact shape this arc has measured eight times: a correct instrument whose answer never arrives.
-  return relevant && relevant.ok && (relevant.collected.length || relevant.already.length || (relevant.declaredNotRegistered || []).length)
+  // LANDED, OR A NAMED REASON (G-139). This used to be `collected || already || declaredNotRegistered`,
+  // so a document that declared nothing at all dropped the whole report and the attach answered bare
+  // — the exact silence this gap was filed on. `from` cannot be the guard: it is populated whenever a
+  // home resolved, so it would report on every attach.
+  //
+  // AND IT IS SCOPED TO THE KINDS A RUN STANDS *ON*, because a `report` attachment is the commonest
+  // attach there is — it is how a run accounts for itself at the close — and "this document declares
+  // nothing" printed into every closing reply is noise that would teach agents to stop reading the
+  // line. A closing account is not material the run stands on.
+  const standsOn = ["arc", "rfc", "gap", "document"].includes(k);
+  const saysWhy = standsOn && (relevant.empty || []).length;
+  return relevant && relevant.ok && (relevant.collected.length || relevant.already.length || saysWhy)
     ? { ...entry, relevant }
     : entry;
 }
@@ -1688,7 +1705,7 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
             };
           const r = off
             ? removeAttachment(run.id, { kind, ref, project })
-            : attach(run.id, { kind, ref, project, by: run.source || "" });
+            : await attach(run.id, { kind, ref, project, by: run.source || "" });
           // THE WRITE ANNOUNCES ITSELF (his catch, 2026-10-26: "it doesn't show any abandoned").
           // The strip reads run files but only re-reads on a run EVENT — an attachment landing
           // silently leaves his rows wearing yesterday's face until something else ticks.
@@ -1706,11 +1723,26 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
               : rel.already.length
                 ? `\nAlready standing on this document's ${rel.already.length} concept${rel.already.length === 1 ? "" : "s"}.`
                 : "";
-            // A DOCUMENT THAT DECLARES CONCEPTS NOBODY REGISTERED. Not an error and not nothing —
-            // the stanza is there, the store has no rows for it, and the collection is honestly
-            // empty. Silence here reads as "this document has no concepts", which is false.
-            for (const d of rel.declaredNotRegistered || [])
-              collectedLine += `\n${d.via} declares an <ontology> block that is not in the concept store — its corpus needs indexing before the run can stand on it.`;
+            // AN EMPTY COLLECTION SAYS WHICH OF FIVE THINGS IT WAS, and only ONE of them means "go
+            // index something" (G-139). This was a single sentence about an unregistered stanza,
+            // emitted off a substring test, so a document that declares nothing and a document that
+            // only POINTS somewhere both arrived as "its corpus needs indexing" — sending a reader
+            // after an indexing failure that does not exist. Measured three times on this gap's own
+            // processing walk and once on ARC-003, which carries no stanza at all and was reported as
+            // declaring one off four prose mentions in its objective bodies.
+            const SAID = {
+              "declares-nothing": (e) => `${e.via} declares no concepts and points at none, so this run stands on nothing from it — that is the document, not a fault.`,
+              "points-elsewhere": (e) => `${e.via} only points at concepts that live elsewhere, and none of its references resolved — check the addresses in its <uses> leaves.`,
+              "declared-not-registered": (e) => `${e.via} declares an <ontology> block that is not in the concept store — its corpus needs indexing before the run can stand on it.`,
+              "stanza-refused": (e) => `${e.via} carries an <ontology> block whose scope was refused, so nothing in it was read: ${e.why}`,
+              unreadable: (e) => `${e.via} is registered but could not be read — ${e.why}`,
+            };
+            for (const e of rel.empty || [])
+              collectedLine += `\n${(SAID[e.reading] || ((x) => `${x.via} collected nothing — ${x.why}`))(e)}`;
+            // AND A REFERENCE THAT NAMES NOTHING IS THE AUTHOR'S TO FIX, so it is never swallowed —
+            // even when the document DID collect something through its other leaves.
+            for (const u of rel.unresolvedReferences || [])
+              collectedLine += `\n${u.via} line ${u.line}: <uses ref="${u.ref}"> names no concept — ${u.why}`;
           }
           return {
             content: [{

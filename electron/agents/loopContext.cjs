@@ -236,6 +236,13 @@ const DECISION_BUDGET = 1800;
 // is right there on the address.
 const HELD_BODY = 400;
 const HELD_WHY = 240;
+// THE AUTHOR'S `relationship=` SENTENCE GETS ITS OWN CLIP, AND THE CLIP IS THE POINT (G-139). It is
+// unbounded authored prose — the three in G-139's own foot run 150-230 characters each — and every
+// entry is spent against the moment's budget, so rendering it raw would push concepts into the
+// overflow silently: the agent loses a body it would have had, and nothing says a sentence took it.
+// Smaller than HELD_WHY on purpose: this says why the WORK reached for the concept, not what the
+// concept is, so it is a lead rather than a definition.
+const HELD_RELATIONSHIP = 180;
 
 const squeeze = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
 
@@ -357,6 +364,11 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null } = {})
         // the agent took up by hand are different facts, and the drop is only decidable against it.
         const named = c.via && c.via.length ? ` [from ${c.via.join(", ")}${age ? `, ${age}` : ""}]` : age ? ` [taken up ${age}]` : "";
         entry.push(`- ${c.address} — ${body}${why ? ` Why: ${why}` : ""}${named}`);
+        // AND WHY THE WORK REACHED FOR IT, in the author's own words, after `Why:` rather than
+        // inside it — the concept's `why` says what the concept is for, this says what it is doing
+        // in THIS run. One line per naming, because two documents may have named it for two reasons
+        // and collapsing them would silently keep whichever was collected first.
+        for (const a of c.as || []) entry.push(`  as=${clipTo(a.relationship, HELD_RELATIONSHIP)} (${a.via})`);
         const leads = [].concat(rec.docs || []).filter(Boolean);
         if (leads.length) entry.push(`  docs=${leads.slice(0, 2).join(" ")}${leads.length > 2 ? ` (+${leads.length - 2} more on the concept)` : ""}`);
       }
@@ -532,4 +544,4 @@ const _reset = () => _cache.clear();
 // re-implemented this function and got 2-of-18 where the answer is 17. A consumer measuring the same
 // property had to pull the body out of this module's SOURCE TEXT to avoid repeating it. Anything that
 // wants to know whether a clip is honest calls this, never a copy of it.
-module.exports = { current, configFor, renderBlock, objectiveReminder, skillNotes, conceptNotes, compactionBlock, decisionBlock, loopContextKey, clipTo, CLIP_FLOOR, COMPACTION_BUDGET, DECISION_BUDGET, HELD_BODY, HELD_WHY, _reset };
+module.exports = { current, configFor, renderBlock, objectiveReminder, skillNotes, conceptNotes, compactionBlock, decisionBlock, loopContextKey, clipTo, CLIP_FLOOR, COMPACTION_BUDGET, DECISION_BUDGET, HELD_BODY, HELD_WHY, HELD_RELATIONSHIP, _reset };

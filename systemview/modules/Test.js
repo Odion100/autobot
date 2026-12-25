@@ -1129,7 +1129,7 @@ export default {
   async collectRead({ run, attachments = [] } = {}) {
     const wl = require("../../electron/agents/worklist.cjs");
     const hit = (wl.openRunsFor(HELD_SESSION) || []).find((r) => r.source === run);
-    const r = concepts.collectFor({
+    const r = await concepts.collectFor({
       run,
       // OFF THE RUN'S OWN ROW. `read(owner)` answers items and source only — the attachments ride
       // the rows `all()` builds, which is what `openRunsFor` hands back — so reading them from the
@@ -1154,6 +1154,16 @@ export default {
       unresolvedWhy: (r.unresolved || []).map((u) => u.why).join(" | "),
       carriesNoDocument: r.carriesNoDocument || [],
       declaredNotRegistered: (r.declaredNotRegistered || []).map((d) => d.via),
+      // WHICH OF THE FIVE READINGS EACH EMPTY NAME WAS (G-139). `declaredNotRegistered` above is one
+      // of them and means "go index something"; the other four do not, and before this they arrived
+      // as that one sentence or as no sentence at all.
+      empty: (r.empty || []).map((e) => `${e.via}=${e.reading}`),
+      emptyWhy: (r.empty || []).map((e) => e.why).join(" | "),
+      unresolvedReferences: (r.unresolvedReferences || []).map((u) => `${u.ref}@${u.line}`),
+      // THE CONTROL FOR "A REFERENCE NEVER BECOMES A RECORD" — transcription, not judgment: the
+      // store's own row count, so a spec can assert collecting by reference minted nothing. Without
+      // it the fix is one commit away from satisfying the join by creating the concept.
+      inStore: concepts.read().length,
       honouredDrops: r.honouredDrops || 0,
     };
   },

@@ -42,23 +42,23 @@ try {
   W.writeRun(id, "sess-test", [{ id: "a", text: "a step", state: "active" }], "skill:test-only");
 
   console.log("\nany list carries one — including a plain skill run");
-  const a = W.attach(id, { kind: "report", ref: "the landing order", by: "skill:test-only" });
+  const a = await W.attach(id, { kind: "report", ref: "the landing order", by: "skill:test-only" });
   t("attaching to a SKILL run works — the unit is the list, not the kind", a && a.kind === "report");
   t("it is on the record", (read().attachments || []).length === 1);
 
   console.log("\nthe address, never the path");
-  const arc = W.attach(id, { kind: "arc", ref: "ARC-004-O2", project: "systemview-test" });
+  const arc = await W.attach(id, { kind: "arc", ref: "ARC-004-O2", project: "systemview-test" });
   t("an arc attachment stores the objective address", arc.ref === "ARC-004-O2");
   t("and the repo it lives in, which a derived path cannot survive", arc.project === "systemview-test");
 
   console.log("\nit refuses what it cannot resolve");
-  t("an unknown kind is refused and names the kinds", !!W.attach(id, { kind: "wat", ref: "x" }).error);
+  t("an unknown kind is refused and names the kinds", !!(await W.attach(id, { kind: "wat", ref: "x" })).error);
 
   // A RUN MUST BE ABLE TO NAME THE PLAN IT EXECUTED. It could say which arc and which project and
   // not which RFC — so the record answered "what commissioned this?" with the objective and left
   // the contract the work is judged against as an untyped `document`.
-  t("rfc is a kind, so the plan is nameable", !W.attach(id, { kind: "rfc", ref: "RFC-073" }).error);
-  t("gap is a kind, so a closed problem is nameable", !W.attach(id, { kind: "gap", ref: "G-12" }).error);
+  t("rfc is a kind, so the plan is nameable", !(await W.attach(id, { kind: "rfc", ref: "RFC-073" })).error);
+  t("gap is a kind, so a closed problem is nameable", !(await W.attach(id, { kind: "gap", ref: "G-12" })).error);
   const kinds = (read().attachments || []).map((x) => x.kind);
   t("both land on the run as their own kind, not as document", kinds.includes("rfc") && kinds.includes("gap"));
   t("and the four registered kinds are all attachable", ["arc", "rfc", "gap", "report"].every((k) => W.ATTACH_KINDS.includes(k)));
@@ -66,12 +66,12 @@ try {
   // the KINDS being accepted, not about what this run ends up carrying.
   W.removeAttachment(id, { kind: "rfc", ref: "RFC-073" });
   W.removeAttachment(id, { kind: "gap", ref: "G-12" });
-  t("an empty ref is refused — an attachment with no address points nowhere", !!W.attach(id, { kind: "report", ref: "  " }).error);
-  t("a run that does not exist is refused", !!W.attach("nosuchrun", { kind: "report", ref: "x" }).error);
+  t("an empty ref is refused — an attachment with no address points nowhere", !!(await W.attach(id, { kind: "report", ref: "  " })).error);
+  t("a run that does not exist is refused", !!(await W.attach("nosuchrun", { kind: "report", ref: "x" })).error);
 
   console.log("\nattaching the same thing twice is one attachment, re-stamped");
   const before = read().attachments.length;
-  W.attach(id, { kind: "report", ref: "the landing order", by: "again" });
+  await W.attach(id, { kind: "report", ref: "the landing order", by: "again" });
   t("the list did not grow", read().attachments.length === before);
   t("but the stamp moved to the latest attacher", read().attachments.find((x) => x.kind === "report").by === "again");
 

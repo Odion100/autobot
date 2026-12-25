@@ -1344,6 +1344,11 @@ function heldSets({ by, run, now = Date.now() } = {}) {
       // agent took up by hand wears nothing, and the empty list is the answer rather than a missing
       // key — a surface has to be able to render "I chose this one myself" without guessing.
       via: Array.isArray(r.via) ? r.via : [],
+      // THE AUTHOR'S SENTENCE FOR EACH NAMING (G-139). RFC-095's pressed decision makes
+      // `relationship=` the payload an agent is told at hold time, and it was written in every foot
+      // and projected by nothing — the half that decision calls the mechanism was pure loss. Per
+      // via, because `via` is a list and two documents may name one concept for two reasons.
+      as: Array.isArray(r.as) ? r.as.filter((x) => x && x.via && x.relationship) : [],
       named: !(Array.isArray(r.via) && r.via.length),
       heldAt: r.heldAt || null,
       heldMs: r.heldAt ? Math.max(0, now - r.heldAt) : null,
@@ -1485,14 +1490,100 @@ function attachmentDocument(a = {}) {
   return { via, home: String(row.path || ""), abs };
 }
 
-/** Does this file declare a stanza the store has no record of? Cheap, and deliberately a string test. */
-function declaresUnregistered(abs) {
-  if (!abs) return false;
+/**
+ * WHAT THIS DOCUMENT ACTUALLY DECLARES — asked of the PARSER, never of a substring.
+ *
+ * This replaces `declaresUnregistered`, which was `readFileSync(abs).includes("<ontology")` and had
+ * both diseases a substring test has here (G-139). It matched prose that merely MENTIONS the
+ * grammar — a teaching document discussing `<ontology>` reads as declaring one — and it answered a
+ * single boolean, so three different facts arrived as the same sentence: *this document declares
+ * nothing*, *it declares concepts the store has no record of*, and *it only points at concepts that
+ * live elsewhere*. The middle one is an indexing failure. The other two are not, and a reader sent
+ * after an indexing failure that does not exist loses the session, which is strictly worse than
+ * silence.
+ *
+ * It gathers FACTS and judges nothing — the reading is computed by the caller, which is the only
+ * place that knows whether the declared concepts are in the store. Returns `readable: false` for a
+ * row whose file has moved: that is a fifth fact, not an exception, and the caller must be able to
+ * say so rather than inherit a throw.
+ */
+async function declarationOf(abs) {
+  if (!abs) return { readable: false, why: "the registry row resolved to no path", references: [], scope: null, declares: 0, refused: null };
+  let raw = null;
   try {
-    return fs.readFileSync(abs, "utf8").includes("<ontology");
+    raw = fs.readFileSync(abs, "utf8");
   } catch {
-    return false;
+    // THE READ IS GUARDED HERE AND NOT BY ITS CALLER. `attach` wraps the whole collection in a bare
+    // `try {} catch {}`, so a throw from this read would lose the ENTIRE `relevant` object and
+    // produce exactly the bare reply this gap is about — failure mode 1, reintroduced by the fix
+    // for failure mode 1. Caught by the blind pass on this gap's claim kinds.
+    return { readable: false, why: `the document could not be read at ${abs}`, references: [], scope: null, declares: 0, refused: null };
   }
+  let st = null;
+  try {
+    st = await stanzaOf(raw, { home: abs });
+  } catch {
+    return { readable: false, why: `the document could not be parsed at ${abs}`, references: [], scope: null, declares: 0, refused: null };
+  }
+  return {
+    readable: true,
+    why: "",
+    references: Array.isArray(st.references) ? st.references : [],
+    scope: st.scope || null,
+    declares: (st.concepts || []).length,
+    refused: st.refused || null,
+  };
+}
+
+/**
+ * WHY A RUN IS STANDING ON NOTHING — the same five readings `collectFor` reports, with NO WRITE.
+ *
+ * The claim this serves says bare emptiness is never the answer at EITHER door, and the second door
+ * is a read: an agent asking what it is standing on. `collectFor` would answer it, but a read door
+ * that writes hold rows to explain itself is the wrong shape — so the reading is separated from the
+ * collecting and this is the half both can use. It touches nothing: no holds, no drops, no store.
+ */
+// WHICH OF THE READINGS AN EMPTY NAME WAS — ONE FUNCTION, because two callers need it and a rule
+// stated twice is the "second idea of what counts" this file already has a comment about. The
+// collecting door and the read-only door must never disagree about why a document gave nothing.
+function readingOf(decl) {
+  if (!decl.readable) return "unreadable";
+  if (decl.refused) return "stanza-refused";
+  if (decl.declares) return "declared-not-registered";
+  return decl.references.length ? "points-elsewhere" : "declares-nothing";
+}
+
+async function readingsFor({ attachments = [] } = {}) {
+  const store = read();
+  const out = [];
+  for (const a of Array.isArray(attachments) ? attachments.filter(Boolean) : []) {
+    const n = attachmentDocument(a);
+    if (n.carriesNoDocument) {
+      out.push({ via: n.via, reading: "carries-no-document", why: "that attachment kind carries no document to stand on" });
+      continue;
+    }
+    if (!n.home) {
+      out.push({ via: n.via, reading: "unresolved", why: n.why || "nothing resolved" });
+      continue;
+    }
+    const mine = store.filter((r) => r && String(r.home || "") === n.home);
+    const decl = await declarationOf(n.abs);
+    const refs = decl.refused ? [] : decl.references;
+    const resolvable = refs.filter((r) => {
+      const hit = resolveConcept(r.ref, decl.scope);
+      return hit.found && hit.concept;
+    }).length;
+    if (mine.length || resolvable) {
+      out.push({ via: n.via, reading: "has-material", why: "", found: mine.length + resolvable });
+      continue;
+    }
+    out.push({
+      via: n.via,
+      reading: readingOf(decl),
+      why: !decl.readable ? decl.why : decl.refused ? decl.refused.why : "",
+    });
+  }
+  return out;
 }
 
 /**
@@ -1506,7 +1597,13 @@ function declaresUnregistered(abs) {
  * A collected row carries `via` — WHAT NAMED IT. An agent's own `hold` carries none, so the two are
  * told apart at every surface without a second field saying which: absent reads "I took this up".
  */
-function collectFor({ run, source = "", attachments = [], agent = "", by = "", session, now = Date.now() } = {}) {
+// ASYNC SINCE G-139, and the reason is structural rather than incidental: the collection now asks
+// the PARSER what a document declares, `parse()` lazily loads remark, and there is no synchronous
+// entry point. A substring test is what made it sync and a substring test is the defect. Three
+// callers, all adjusted: `attach` (now async, its one caller was already an async handler), the
+// run-birth collection (fire-and-forget, so its rejection is swallowed where it always was), and
+// the spec door, which was already async.
+async function collectFor({ run, source = "", attachments = [], agent = "", by = "", session, now = Date.now() } = {}) {
   const src = String(run || source || "");
   if (!isSourcedRun(src))
     return { ok: false, refused: true, why: HOLD_NEEDS_A_RUN, prefixes: RUN_PREFIXES, run: src || null };
@@ -1528,7 +1625,53 @@ function collectFor({ run, source = "", attachments = [], agent = "", by = "", s
   const unresolved = [];
   const carriesNoDocument = [];
   const declaredNotRegistered = [];
+  const unresolvedReferences = [];
+  const empty = [];
   let changed = false;
+
+  // ONE PATH TAKES A CONCEPT, whichever half found it — the `home` join or a `<uses>` reference.
+  // The dedup, the drop-honouring and the via-merge are the SAME code for both, because a document
+  // that declares a concept AND references it is one subject named twice, and two rows for one
+  // address would be counted twice on every surface. A second code path here is how that invariant
+  // would have quietly stopped holding.
+  const take = (c, via, relationship) => {
+    if (wasDropped(c)) return; // THE AGENT PRUNED THIS. Re-attaching must not undo a judgment —
+    // and arriving by reference rather than by declaration must not undo it either.
+    const at = rows.findIndex((r) => r.id === c.id && r.scope === c.scope && r.run === src && r.by === (by || null));
+    if (at === -1) {
+      rows.push({
+        id: c.id,
+        scope: c.scope,
+        run: src,
+        by: by || null,
+        ...(session ? { session } : {}),
+        via: [via],
+        // THE AUTHOR'S SENTENCE, PER VIA AND NEVER PER ROW. RFC-095's pressed
+        // `d-holds-are-collected-by-the-work` makes `relationship=` the payload the agent is told at
+        // hold time — and because `via` is a list, one concept can be named by two documents with
+        // two different sentences. A single `relationship` field would have dropped the second
+        // author's words on a merge and nobody would have seen it go.
+        ...(relationship ? { as: [{ via, relationship }] } : {}),
+        heldAt: now,
+      });
+      changed = true;
+      collected.push({ id: c.id, scope: c.scope, address: addressOf(c), label: c.label || c.id, via, ...(relationship ? { relationship } : {}) });
+    } else {
+      const v = Array.isArray(rows[at].via) ? rows[at].via : [];
+      if (!v.includes(via)) {
+        rows[at].via = v.concat(via);
+        changed = true;
+      }
+      if (relationship) {
+        const as = Array.isArray(rows[at].as) ? rows[at].as : [];
+        if (!as.some((x) => x && x.via === via)) {
+          rows[at].as = as.concat([{ via, relationship }]);
+          changed = true;
+        }
+      }
+      already.push(addressOf(c));
+    }
+  };
 
   for (const n of names) {
     if (n.carriesNoDocument) {
@@ -1541,24 +1684,60 @@ function collectFor({ run, source = "", attachments = [], agent = "", by = "", s
     }
     const mine = store.filter((r) => r && String(r.home || "") === n.home);
     from.push({ via: n.via, home: n.home, found: mine.length });
-    if (!mine.length && declaresUnregistered(n.abs)) declaredNotRegistered.push({ via: n.via, home: n.home });
-    for (const c of mine) {
-      if (wasDropped(c)) continue; // THE AGENT PRUNED THIS. Re-attaching must not undo a judgment.
-      const at = rows.findIndex((r) => r.id === c.id && r.scope === c.scope && r.run === src && r.by === (by || null));
-      if (at === -1) {
-        rows.push({ id: c.id, scope: c.scope, run: src, by: by || null, ...(session ? { session } : {}), via: [n.via], heldAt: now });
-        changed = true;
-        collected.push({ id: c.id, scope: c.scope, address: addressOf(c), label: c.label || c.id, via: n.via });
-      } else {
-        // ONE SUBJECT NAMED TWICE IS ONE ROW WEARING BOTH NAMES. An RFC and the gap it closes often
-        // declare the same concept, and two rows for one address would be counted twice everywhere.
-        const v = Array.isArray(rows[at].via) ? rows[at].via : [];
-        if (!v.includes(n.via)) {
-          rows[at].via = v.concat(n.via);
-          changed = true;
-        }
-        already.push(addressOf(c));
+    const before = collected.length + already.length;
+    for (const c of mine) take(c, n.via, null);
+
+    // WHAT THE DOCUMENT POINTS AT, which nothing could read until now (G-139). A `<uses ref=>` leaf
+    // is an author naming an address explicitly, with a sentence attached — reading it is the
+    // opposite of inferring an edge from prose, which is the thing G-133 was filed against and
+    // which this deliberately does not do. Resolution goes through `resolveConcept`, never
+    // `resolveRef`: the docstring on those two records opposite failures at two call sites from
+    // getting exactly this wrong, and a reference is a caller that wants a CONCEPT.
+    const decl = await declarationOf(n.abs);
+    // A REFUSED STANZA IS NOT READ, AND THAT HAS TO BE TRUE OF ITS LEAVES TOO. Caught by the spec's
+    // own output: the refused reading says *nothing in it was read* while the loop below was
+    // happily resolving its references and reporting them as dead addresses — the instrument
+    // contradicting its own sentence, which is the disease this whole gap is about. The references
+    // are still COUNTED on the refusal (that is what the reading names), they are simply not acted
+    // on: an author fixes the scope first, and only then do the addresses mean anything.
+    for (const r of decl.refused ? [] : decl.references) {
+      const hit = resolveConcept(r.ref, decl.scope);
+      if (!hit.found || !hit.concept) {
+        // NEVER SKIPPED. A reference that resolves to nothing is a FACT about the document, and the
+        // author is the only one who can fix it — silence here is how a typo'd address survives.
+        unresolvedReferences.push({ via: n.via, ref: r.ref, line: r.line, why: hit.said || "that address names no concept" });
+        continue;
       }
+      take(hit.concept, n.via, r.relationship);
+    }
+
+    // AND A DOCUMENT THAT CONTRIBUTED NOTHING SAYS WHICH OF FIVE THINGS IT WAS. The old code
+    // answered one boolean for three of these and nothing at all for the rest, so a reader could not
+    // tell an indexing failure from a document that declares nothing from one that points somewhere
+    // broken. `declared-not-registered` is the only one that means "go index something".
+    if (collected.length + already.length === before) {
+      const reading = readingOf(decl);
+      const why = !decl.readable
+        ? decl.why
+        : decl.refused
+          // AND IT SAYS HOW MUCH WAS BEHIND THE REFUSAL, which is what makes carrying `references`
+          // on the refused path load-bearing rather than tidy. Without the count the reading is the
+          // same sentence whether the stanza named nothing or named six concepts correctly behind
+          // one mistyped word — and an author fixing a scope wants to know a foot is waiting there.
+          ? `${decl.refused.why}${
+              decl.references.length
+                ? ` — ${decl.references.length} reference${decl.references.length === 1 ? " behind it was" : "s behind them were"} not read`
+                : ""
+            }`
+          : decl.declares
+            ? `${decl.declares} concept${decl.declares === 1 ? "" : "s"} declared here are not in the store — its corpus needs indexing`
+            : decl.references.length
+              ? `it points at ${decl.references.length} concept${decl.references.length === 1 ? "" : "s"} that live elsewhere, and none of them resolved`
+              : "this document declares no concepts and references none";
+      empty.push({ via: n.via, home: n.home, reading, why });
+      // THE LEGACY FIELD KEEPS ITS OLD MEANING AND NARROWS TO IT. Its consumer's message says the
+      // corpus needs indexing, which is true of exactly one of the five readings.
+      if (reading === "declared-not-registered") declaredNotRegistered.push({ via: n.via, home: n.home });
     }
   }
   // THE COLLECTION REPORTS WHAT LANDED, NOT WHAT IT ATTEMPTED — and this was found by falsifying it.
@@ -1588,6 +1767,8 @@ function collectFor({ run, source = "", attachments = [], agent = "", by = "", s
     ...(unresolved.length ? { unresolved } : {}),
     ...(carriesNoDocument.length ? { carriesNoDocument } : {}),
     ...(declaredNotRegistered.length ? { declaredNotRegistered } : {}),
+    ...(unresolvedReferences.length ? { unresolvedReferences } : {}),
+    ...(empty.length ? { empty } : {}),
     ...(dropped.length ? { honouredDrops: dropped.length } : {}),
   };
 }
@@ -1689,10 +1870,38 @@ async function stanzaOf(text, { home = null } = {}) {
   try {
     blocks = (await parse.parse(String(text == null ? "" : text))) || [];
   } catch {
-    return { scope: null, concepts: [], refused: null }; // an unparseable document is the cutter's problem, not the store's
+    return { scope: null, concepts: [], references: [], refused: null }; // an unparseable document is the cutter's problem, not the store's
   }
   const ontology = blocks.find((b) => b.name === "ontology");
-  if (!ontology) return { scope: null, concepts: [], refused: null };
+  // NO STANZA AT ALL IS ITS OWN FACT, and `references: []` here is not padding — a reader asking
+  // WHY a collection was empty has to tell *this document declares nothing* apart from *it points
+  // somewhere that did not resolve*, and both arrive as an empty concepts list (G-139).
+  if (!ontology) return { scope: null, concepts: [], references: [], refused: null };
+
+  // THE STANZA'S OWN REFERENCES — the `<uses>` leaves INSIDE `<ontology>` and OUTSIDE every
+  // `<concept>` container. Nothing could see these before (G-139): the loop below collects `uses`
+  // only `inRange(b, c)` for some concept `c`, so a foot that coins nothing and references
+  // everything — the shape `gap-authoring` prescribes, and the shape of every gap foot in this repo
+  // — produced zero records and the collection's `home` join had nothing to match.
+  //
+  // RFC-095's pressed `d-holds-are-collected-by-the-work` names these as THE mechanism and
+  // `relationship=` as the payload the agent is told at hold time, so the sentence rides each one.
+  const conceptBlocks = blocks.filter((b) => b.name === "concept");
+  const referencesOf = () =>
+    blocks
+      .filter(
+        (b) =>
+          b.name === "uses" &&
+          b.line > ontology.line &&
+          b.end <= ontology.end &&
+          !conceptBlocks.some((c) => b.line > c.line && b.end <= c.end)
+      )
+      .map((b) => ({
+        ref: String((b.attrs && b.attrs.ref) || "").trim(),
+        relationship: (b.attrs && b.attrs.relationship) || null,
+        line: b.line,
+      }))
+      .filter((r) => r.ref);
 
   // G-123 — TWO FACTS LEFT BY ONE RETURN, AND THE SECOND ONE WAS DESTRUCTIVE. This was
   // `if (!ontology || !isScope(…))`, so *no stanza at all* and *a stanza whose scope the ladder
@@ -1709,10 +1918,17 @@ async function stanzaOf(text, { home = null } = {}) {
   // be system, project:<code> or agent:<slot> — got …", which names the problem AND what would be
   // accepted. A third caller inventing a third wording is how one rule becomes three dialects.
   const declared = String((ontology.attrs && ontology.attrs.scope) !== undefined ? ontology.attrs.scope : "");
+  // AND THE REFUSAL CARRIES ITS REFERENCES, which is not symmetry for its own sake. This return
+  // fires BEFORE any leaf is walked, so a references-only foot with a mistyped scope came back with
+  // zero references and read as *declares nothing* — a silent miss wearing the same face as a
+  // correct empty. That is precisely the two-facts-left-by-one-return failure the G-123 comment
+  // above calls destructive, and it was about to be rebuilt inside the fix for G-139. Found by the
+  // blind pass on this gap's claim kinds, not by me.
   if (!isScope(declared))
     return {
       scope: null,
       concepts: [],
+      references: referencesOf(),
       refused: {
         scope: declared,
         why: `scope must be system, project:<code> or agent:<slot> — got ${JSON.stringify(declared)}`,
@@ -1722,7 +1938,7 @@ async function stanzaOf(text, { home = null } = {}) {
 
   const inRange = (b, c) => b.line > c.line && b.end <= c.end;
   const out = [];
-  for (const c of blocks.filter((b) => b.name === "concept")) {
+  for (const c of conceptBlocks) {
     const id = String((c.attrs && c.attrs.id) || "").trim();
     if (!isId(id)) continue; // a concept with no usable id is not a record; the checker reports the document
     const body = String(c.src || "");
@@ -1755,7 +1971,7 @@ async function stanzaOf(text, { home = null } = {}) {
       line: c.line,
     });
   }
-  return { scope, concepts: out, refused: null };
+  return { scope, concepts: out, references: referencesOf(), refused: null };
 }
 
 /**
@@ -1928,6 +2144,7 @@ module.exports = {
   converging,
   hold,
   collectFor,
+  readingsFor,
   readDrops,
   drop,
   heldSets,

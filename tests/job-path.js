@@ -334,7 +334,7 @@ requires: ["period"]
 
   assert.ok(!JSON.parse(fsx.readFileSync(jobFile, "utf8")).report, "no report before the attach — the state the regression left every run in");
 
-  const entry = worklist.attach(runId, { kind: "report", ref: "reports/the-account.md", by: "systemview-test" });
+  const entry = await worklist.attach(runId, { kind: "report", ref: "reports/the-account.md", by: "systemview-test" });
   assert.equal(entry.kind, "report", "the attachment itself still lands");
 
   const after = JSON.parse(fsx.readFileSync(jobFile, "utf8"));
@@ -348,14 +348,14 @@ requires: ["period"]
   const jobFile2 = px.join(runsDir, `${runId2}.json`);
   fsx.writeFileSync(jobFile2, JSON.stringify({ id: runId2, job: JOB, startedAt: Date.now() }, null, 2));
   worklist.writeRun(runId2, `sess-${runId2}`, [{ id: "a", text: "x", state: "active" }], `job:${JOB}`);
-  worklist.attach(runId2, { kind: "branch", ref: "lane/whatever", by: "systemview-test" });
+  await worklist.attach(runId2, { kind: "branch", ref: "lane/whatever", by: "systemview-test" });
   assert.ok(!JSON.parse(fsx.readFileSync(jobFile2, "utf8")).report, "a branch attachment stamps no report");
 
   // AND A NON-JOB RUN TOUCHES NOTHING — a skill's or a lane's run has no job record to stamp, and
   // reaching for one would be a write into a store that does not own the work.
   const runId3 = `${runId}-c`;
   worklist.writeRun(runId3, `sess-${runId3}`, [{ id: "a", text: "x", state: "active" }], "skill:context-maintenance");
-  const e3 = worklist.attach(runId3, { kind: "report", ref: "reports/not-a-job.md", by: "systemview-test" });
+  const e3 = await worklist.attach(runId3, { kind: "report", ref: "reports/not-a-job.md", by: "systemview-test" });
   assert.equal(e3.kind, "report", "the attachment still lands for a skill run");
 
   [jobFile, jobFile2].forEach((f) => { try { fsx.rmSync(f); } catch {} });

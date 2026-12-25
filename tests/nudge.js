@@ -263,7 +263,7 @@ ok("moving the list clears the count, so the next stall earns fresh nudges");
 // ship attachments, and a run that MOVES again is no longer abandoned: one old declaration must
 // not excuse every future stall.
 {
-  worklist.attach("t1", { kind: "report", ref: "why-it-died", by: "sv" });
+  await worklist.attach("t1", { kind: "report", ref: "why-it-died", by: "sv" });
   worklist.markStatus("t1", { text: "abandoned — blocked on his word" });
   const r = worklist.all().find((x) => x.owner === "run:t1");
   assert.ok(Array.isArray(r.attachments) && r.attachments[0].ref === "why-it-died", "all() ships the attachments the excuse reads");

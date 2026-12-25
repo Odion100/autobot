@@ -2477,17 +2477,60 @@ ${target.title ? `${target.title}
               // the procedure it follows. What is still true, and is the thing his ruling protects,
               // is that nothing arrives from the harness: *"if they get a default, then they won't
               // build their own."* So an empty answer names the two things that would change it.
-              if (!live.length)
+              if (!live.length) {
+                // AND IT BRANCHES ON WHETHER ANYTHING WAS ATTACHED (G-139), because prescribing the
+                // attach to a run that has already attached is the instrument answering about a
+                // different run than the one asking. Measured on this gap's own processing walk: I
+                // attached G-139 at the front, asked what was standing, and was told to attach the
+                // thing the work is about. Both clauses of the old sentence were true — the
+                // document declares nothing and `gap-processing` carries no stanza — and the REMEDY
+                // was the act performed one call earlier.
+                // AND IT NAMES THE REASON HERE RATHER THAN SENDING THE READER TO THE ATTACH REPLY,
+                // because the claim says bare emptiness is never the answer at EITHER door and an
+                // agent asking what it is standing on is the second one. `readingsFor` is the
+                // read-only half of the collection: same five readings, no hold row written, so a
+                // question about state does not mutate it to explain itself.
+                const SAID = {
+                  "declares-nothing": "declares no concepts and points at none",
+                  "points-elsewhere": "only points at concepts that live elsewhere, none of which resolved",
+                  "declared-not-registered": "declares concepts the store has no rows for — its corpus needs indexing",
+                  "stanza-refused": "carries a stanza whose scope was refused, so nothing in it was read",
+                  unreadable: "is registered but could not be read",
+                  unresolved: "resolved to no registered document",
+                  "carries-no-document": "carries no document to stand on",
+                  "has-material": "has material the run is not standing on — drop it if that was deliberate",
+                };
+                let reasons = [];
+                try {
+                  const wl = require("./worklist.cjs");
+                  // THE ROWS `openSourced` ALREADY HANDS BACK CARRY THE ATTACHMENTS — `all()` ships
+                  // them (that is what the abandoned-run excuse reads), so re-finding the run by a
+                  // session id is both redundant and wrong: this door's identity is a slot, and
+                  // `openSourced` composes `session:<slot>:ask` itself. Looking it up again by
+                  // `scopes.session` found nothing and the reasons came back empty — the branch was
+                  // there and silent, which is this gap's own disease in my own fix for it.
+                  for (const r of openSourced()) {
+                    const atts = wl.attachmentsOf(r || {});
+                    if (!atts.length) continue;
+                    for (const e of await conceptStore.readingsFor({ attachments: atts }))
+                      reasons.push(`${e.via} ${SAID[e.reading] || e.reading}${e.why ? ` (${e.why})` : ""}`);
+                  }
+                } catch {
+                  reasons = [];
+                }
                 return {
                   content: [{
                     type: "text",
-                    text:
-                      `Nothing is standing. A run collects its concepts from the documents it is working on and from the procedure it follows — ` +
-                      `so an empty set means this run has attached no document that declares any, and its source carries no document of its own. ` +
-                      `Nothing is ever handed to you by default. The way to change it is \`worklist attach\` on the thing the work is ABOUT ` +
-                      `(the arc, the RFC, the gap, the report), which puts you on everything that document declares; \`hold\` is for one you coined mid-work.`,
+                    text: reasons.length
+                      ? `Nothing is standing, and it is NOT because nothing was attached. Why each attachment gave you nothing:\n- ${reasons.join("\n- ")}\n` +
+                        `Re-attaching will not change any of those. \`hold\` is for a concept you coined mid-work.`
+                      : `Nothing is standing. A run collects its concepts from the documents it is working on and from the procedure it follows — ` +
+                        `so an empty set means this run has attached no document that declares any, and its source carries no document of its own. ` +
+                        `Nothing is ever handed to you by default. The way to change it is \`worklist attach\` on the thing the work is ABOUT ` +
+                        `(the arc, the RFC, the gap, the report), which puts you on everything that document declares; \`hold\` is for one you coined mid-work.`,
                   }],
                 };
+              }
               const age = (ms) => {
                 const m = Math.floor((Number(ms) || 0) / 60000);
                 return m < 1 ? "just now" : m < 60 ? `${m}m` : `${Math.floor(m / 60)}h`;

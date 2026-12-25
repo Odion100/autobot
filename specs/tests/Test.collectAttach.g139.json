@@ -1,0 +1,1009 @@
+[
+ {
+  "title": "`c-attaching-stands-you-on-what-the-document-names` — G-139 — A DOCUMENT WHOSE FOOT ONLY POINTS still puts the agent on what it names: the referenced concept is standing, it carries the author's own `relationship=` sentence, a reference that resolves to nothing is reported rather than swallowed, and NOTHING IS MINTED into the store to satisfy the join",
+  "namespace": {
+   "serviceId": "Autobot",
+   "moduleName": "Test",
+   "methodName": "collectAttach"
+  },
+  "Before": [
+   {
+    "title": "(world) one document that DEFINES a concept and one whose whole foot is `<uses>` references — both real files, registered, read through the same stanzaOf/replaceFrom the indexer uses",
+    "namespace": {
+     "serviceId": "Autobot",
+     "moduleName": "Test",
+     "methodName": "collectWorld"
+    },
+    "args": [
+     {
+      "name": "arg1",
+      "input": {
+       "documents": [
+        {
+         "id": "RFC-500",
+         "kind": "rfc",
+         "file": "RFC-500.md",
+         "text": "<rfc>\n\n# RFC-500 — the document that DEFINES\n\nSomething has to declare a concept before anything can point at one.\n\n<ontology scope=\"project:spec\" label=\"the defined one\">\n<concept id=\"pointed-at\" label=\"pointed at\">\nA concept defined in one document and REFERENCED from another — which is the ordinary case and the\none the collection could not see.\n\n**Why:** because a vocabulary is shared, so the document that uses a word is almost never the\ndocument that defined it.\n</concept>\n</ontology>\n"
+        },
+        {
+         "id": "G-500",
+         "kind": "gap",
+         "file": "G-500.md",
+         "text": "<gap/>\n\n# G-500 — a foot made only of references\n\nThis is the shape `gap-authoring` prescribes for a document that coins nothing: every leaf is a\n`<uses>` reference and the document declares no concept of its own.\n\n<ontology scope=\"project:spec\" label=\"points and defines nothing\">\n<uses ref=\"concept:project:spec:pointed-at\" relationship=\"what the collection must learn to read — an author naming an address explicitly, with a sentence attached\"/>\n<uses ref=\"concept:project:spec:never-written\" relationship=\"a reference whose address names nothing, which is the author's to fix and must never be swallowed\"/>\n</ontology>\n"
+        },
+        {
+         "id": "G-505",
+         "kind": "gap",
+         "file": "G-505.md",
+         "text": "<gap/>\n\n# G-505 — names a concept in PROSE and references none\n\nThis document talks about `concept:project:spec:pointed-at` by its exact address, in a sentence, the\nway any document discussing a vocabulary does. It carries no `<uses>` leaf for it and declares nothing.\n\nReading prose for edges is the inference problem in a new costume, and G-133 was filed against it.\n"
+        }
+       ],
+       "runs": [
+        "assignment:the-pointing-work"
+       ],
+       "brief": "standing on what a document POINTS AT"
+      },
+      "input_type": "object",
+      "data_type": "",
+      "targetValues": []
+     }
+    ],
+    "savedEvaluations": [
+     {
+      "namespace": "results.documents[0].concepts",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 1
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.documents[1].concepts",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 0
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.inStore",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 1
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.standing",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 0
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ],
+  "Main": [
+   {
+    "title": "attach the references-only gap — the agent stands on the concept it NAMES, wearing the author's sentence, and is NOT told to go index a corpus",
+    "namespace": {
+     "serviceId": "Autobot",
+     "moduleName": "Test",
+     "methodName": "collectAttach"
+    },
+    "args": [
+     {
+      "name": "arg1",
+      "input": {
+       "run": "assignment:the-pointing-work",
+       "kind": "gap",
+       "ref": "G-500"
+      },
+      "input_type": "object",
+      "data_type": "",
+      "targetValues": []
+     }
+    ],
+    "savedEvaluations": [
+     {
+      "namespace": "results.saysAttached",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.saysUnindexed",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": false
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "concept:project:spec:pointed-at"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "never-written"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.standing.total",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 1
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.standing.runs[0].collected",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 1
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.standing.runs[0].takenUp",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 0
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.standing.runs[0].concepts[0].address",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "concept:project:spec:pointed-at"
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.standing.runs[0].concepts[0].named",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": false
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.standing.runs[0].concepts[0].via[0]",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "gap:G-500"
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.standing.runs[0].concepts[0].as[0].relationship",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "an author naming an address explicitly"
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.standing.runs[0].concepts[0].as[0].via",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "gap:G-500"
+       }
+      ],
+      "save": true,
+      "indexed": true
+     }
+    ]
+   },
+   {
+    "title": "the collection's own report, re-run — the home join still found NOTHING so the concept arrived purely by reference, re-collecting finds it ALREADY standing rather than doubling it, the dead address is named, and the store never gained a row",
+    "namespace": {
+     "serviceId": "Autobot",
+     "moduleName": "Test",
+     "methodName": "collectRead"
+    },
+    "args": [
+     {
+      "name": "arg1",
+      "input": {
+       "run": "assignment:the-pointing-work"
+      },
+      "input_type": "object",
+      "data_type": "",
+      "targetValues": []
+     }
+    ],
+    "savedEvaluations": [
+     {
+      "namespace": "results.ok",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.already",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 1
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.collected",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 0
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.resolved[0]",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "gap:G-500=0"
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.unresolvedReferences[0]",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "never-written"
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.notStanding",
+      "expected_type": "array",
+      "validations": [
+       {
+        "name": "lengthEquals",
+        "value": 0
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.inStore",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 1
+       }
+      ],
+      "save": true
+     }
+    ]
+   },
+   {
+    "title": "THE BOUNDARY, which the claim names: a document that mentions a concept's exact address in PROSE and references none collects nothing — the set does not grow, and reading prose for edges stays the thing this does not do",
+    "namespace": {
+     "serviceId": "Autobot",
+     "moduleName": "Test",
+     "methodName": "collectAttach"
+    },
+    "args": [
+     {
+      "name": "arg1",
+      "input": {
+       "run": "assignment:the-pointing-work",
+       "kind": "gap",
+       "ref": "G-505"
+      },
+      "input_type": "object",
+      "data_type": "",
+      "targetValues": []
+     }
+    ],
+    "savedEvaluations": [
+     {
+      "namespace": "results.saysAttached",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "G-505 declares no concepts and points at none"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.standing.total",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 1
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.standing.runs[0].concepts[0].address",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "concept:project:spec:pointed-at"
+       }
+      ],
+      "save": true,
+      "indexed": true
+     }
+    ]
+   }
+  ],
+  "After": []
+ },
+ {
+  "title": "`c-an-empty-collection-says-why` — G-139 — AN EMPTY COLLECTION NAMES WHICH OF FIVE THINGS IT WAS, and only one of them means go and index something: a document that declares nothing, one that only points somewhere dead, one whose corpus really is unindexed, and one whose stanza scope was refused all used to arrive as the same sentence or as no sentence at all",
+  "namespace": {
+   "serviceId": "Autobot",
+   "moduleName": "Test",
+   "methodName": "collectAttach"
+  },
+  "Before": [
+   {
+    "title": "(world) four real documents, one per reading — no stanza, references-only, declared-but-unindexed, and a refused scope",
+    "namespace": {
+     "serviceId": "Autobot",
+     "moduleName": "Test",
+     "methodName": "collectWorld"
+    },
+    "args": [
+     {
+      "name": "arg1",
+      "input": {
+       "documents": [
+        {
+         "id": "G-511",
+         "kind": "gap",
+         "file": "G-511.md",
+         "text": "<gap/>\n\n# G-511 — no stanza at all\n\nThis document mentions `<ontology>` in prose and carries none, which is the commonest gap there is.\n"
+        },
+        {
+         "id": "G-512",
+         "kind": "gap",
+         "file": "G-512.md",
+         "text": "<gap/>\n\n# G-512 — points only, and nowhere\n\n<ontology scope=\"project:spec\" label=\"all dead addresses\">\n<uses ref=\"concept:project:spec:not-a-thing\" relationship=\"an address nobody ever wrote\"/>\n</ontology>\n"
+        },
+        {
+         "id": "RFC-513",
+         "kind": "rfc",
+         "file": "RFC-513.md",
+         "text": "<rfc>\n\n# RFC-513 — declares, and its corpus was never indexed\n\n<ontology scope=\"project:spec\" label=\"declared but unregistered\">\n<concept id=\"unindexed\" label=\"unindexed\">\nA concept a document really declares, whose corpus nobody indexed — the one reading that genuinely\nmeans go and index something.\n\n**Why:** because it is the only one of the five that names an action, and it was the sentence all\nfive used to get.\n</concept>\n</ontology>\n",
+         "indexed": false
+        },
+        {
+         "id": "G-514",
+         "kind": "gap",
+         "file": "G-514.md",
+         "text": "<gap/>\n\n# G-514 — a stanza whose scope the ladder refuses\n\n<ontology scope=\"not-a-scope\" label=\"refused before any leaf is read\">\n<uses ref=\"concept:project:spec:pointed-at\" relationship=\"named correctly, behind a scope that is not one\"/>\n</ontology>\n"
+        },
+        {
+         "id": "REP-500",
+         "kind": "report",
+         "file": "REP-500.md",
+         "text": "<report/>\n\n# REP-500 — an account, not material\n\nA run's closing account. It declares no concepts because it is not a thing the run stands ON.\n"
+        }
+       ],
+       "runs": [
+        "assignment:the-empty-work"
+       ],
+       "brief": "an empty collection has to say WHY"
+      },
+      "input_type": "object",
+      "data_type": "",
+      "targetValues": []
+     }
+    ],
+    "savedEvaluations": [
+     {
+      "namespace": "results.documents[2].declaredScope",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "project:spec"
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.documents[2].concepts",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 0
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.inStore",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 0
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ],
+  "Main": [
+   {
+    "title": "a document with NO stanza — it says so, and does not send the agent after an indexing failure",
+    "namespace": {
+     "serviceId": "Autobot",
+     "moduleName": "Test",
+     "methodName": "collectAttach"
+    },
+    "args": [
+     {
+      "name": "arg1",
+      "input": {
+       "run": "assignment:the-empty-work",
+       "kind": "gap",
+       "ref": "G-511"
+      },
+      "input_type": "object",
+      "data_type": "",
+      "targetValues": []
+     }
+    ],
+    "savedEvaluations": [
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "declares no concepts and points at none"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.saysUnindexed",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": false
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.saysStanding",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": false
+       }
+      ],
+      "save": true
+     }
+    ]
+   },
+   {
+    "title": "a foot that only POINTS, at an address nobody wrote — the agent is sent to the `<uses>` leaves, not to the indexer",
+    "namespace": {
+     "serviceId": "Autobot",
+     "moduleName": "Test",
+     "methodName": "collectAttach"
+    },
+    "args": [
+     {
+      "name": "arg1",
+      "input": {
+       "run": "assignment:the-empty-work",
+       "kind": "gap",
+       "ref": "G-512"
+      },
+      "input_type": "object",
+      "data_type": "",
+      "targetValues": []
+     }
+    ],
+    "savedEvaluations": [
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "only points at concepts that live elsewhere"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.saysUnindexed",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": false
+       }
+      ],
+      "save": true
+     }
+    ]
+   },
+   {
+    "title": "a stanza whose scope the ladder refuses — read BEFORE any leaf is walked, so it is its own reading and not silence, and NOT an indexing failure",
+    "namespace": {
+     "serviceId": "Autobot",
+     "moduleName": "Test",
+     "methodName": "collectAttach"
+    },
+    "args": [
+     {
+      "name": "arg1",
+      "input": {
+       "run": "assignment:the-empty-work",
+       "kind": "gap",
+       "ref": "G-514"
+      },
+      "input_type": "object",
+      "data_type": "",
+      "targetValues": []
+     }
+    ],
+    "savedEvaluations": [
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "whose scope was refused"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "not-a-scope"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.saysUnindexed",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": false
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "1 reference behind it was not read"
+       }
+      ],
+      "save": true
+     }
+    ]
+   },
+   {
+    "title": "and last, because the reply reports the WHOLE run: a document that really does declare concepts the store has no rows for — the one reading of five that means go and index something",
+    "namespace": {
+     "serviceId": "Autobot",
+     "moduleName": "Test",
+     "methodName": "collectAttach"
+    },
+    "args": [
+     {
+      "name": "arg1",
+      "input": {
+       "run": "assignment:the-empty-work",
+       "kind": "rfc",
+       "ref": "RFC-513"
+      },
+      "input_type": "object",
+      "data_type": "",
+      "targetValues": []
+     }
+    ],
+    "savedEvaluations": [
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "needs indexing"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.saysUnindexed",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     }
+    ]
+   },
+   {
+    "title": "and the collection's own report names all four readings apart, in one answer",
+    "namespace": {
+     "serviceId": "Autobot",
+     "moduleName": "Test",
+     "methodName": "collectRead"
+    },
+    "args": [
+     {
+      "name": "arg1",
+      "input": {
+       "run": "assignment:the-empty-work"
+      },
+      "input_type": "object",
+      "data_type": "",
+      "targetValues": []
+     }
+    ],
+    "savedEvaluations": [
+     {
+      "namespace": "results.collected",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 0
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.empty[0]",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "gap:G-511=declares-nothing"
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.empty[1]",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "gap:G-512=points-elsewhere"
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.empty[2]",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "gap:G-514=stanza-refused"
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.empty[3]",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "rfc:RFC-513=declared-not-registered"
+       }
+      ],
+      "save": true,
+      "indexed": true
+     },
+     {
+      "namespace": "results.declaredNotRegistered",
+      "expected_type": "array",
+      "validations": [
+       {
+        "name": "lengthEquals",
+        "value": 1
+       }
+      ],
+      "save": true
+     }
+    ]
+   },
+   {
+    "title": "and the control: attaching a REGISTERED report whose document declares nothing — `empty` genuinely fires for it, and the reply is SILENT anyway, because the reason is reported for the kinds a run stands ON and a closing account is not one",
+    "namespace": {
+     "serviceId": "Autobot",
+     "moduleName": "Test",
+     "methodName": "collectAttach"
+    },
+    "args": [
+     {
+      "name": "arg1",
+      "input": {
+       "run": "assignment:the-empty-work",
+       "kind": "report",
+       "ref": "REP-500"
+      },
+      "input_type": "object",
+      "data_type": "",
+      "targetValues": []
+     }
+    ],
+    "savedEvaluations": [
+     {
+      "namespace": "results.saysAttached",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.saysStanding",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": false
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.saysUnindexed",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": false
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "^attached report REP-500 on run [a-z0-9]+$"
+       }
+      ],
+      "save": true
+     }
+    ]
+   },
+   {
+    "title": "and THE SECOND DOOR the claim names: the agent asks what it is standing on, hears nothing, and is told WHY each attachment gave it nothing — rather than being told to attach the things it already attached",
+    "namespace": {
+     "serviceId": "Autobot",
+     "moduleName": "Test",
+     "methodName": "heldVerb"
+    },
+    "args": [
+     {
+      "name": "arg1",
+      "input": {
+       "held": true
+      },
+      "input_type": "object",
+      "data_type": "",
+      "targetValues": []
+     }
+    ],
+    "savedEvaluations": [
+     {
+      "namespace": "results.isError",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": false
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "NOT because nothing was attached"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "G-511 declares no concepts and points at none"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "G-512 only points at concepts that live elsewhere"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "G-514 carries a stanza whose scope was refused"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "RFC-513 declares concepts the store has no rows for"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.text",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "isLike",
+        "value": "Re-attaching will not change any of those"
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ],
+  "After": []
+ }
+]

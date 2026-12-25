@@ -46,7 +46,7 @@ assert.equal(noAccount.source, "job:proactive-development");
 assert.equal(noAccount.id, "r-drop");
 
 // 4 · attach an account — `accounted` flips, the payload still carries everything
-worklist.attach("r-drop", { kind: "report", ref: "the account" });
+await worklist.attach("r-drop", { kind: "report", ref: "the account" });
 const accounted = worklist.abandonmentOf("r-drop");
 assert.equal(accounted.accounted, true, "an attachment => accounted:true");
 assert.equal(accounted.attachments, 1);
