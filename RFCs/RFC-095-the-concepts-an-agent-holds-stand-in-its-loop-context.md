@@ -625,6 +625,89 @@ is NOT here.
 </approval>
 
 
+## AMENDED 2026-12-25 — the cadence is reversed, and `c-held-concepts-stand-in-the-loop` goes with it
+
+<decision id="d-periodic-not-every-prompt" by="systemview-test">
+**EVERY-TURN INJECTION IS WITHDRAWN. The HOLD stays; the CADENCE becomes periodic and
+event-driven.** Odion's call, converged with me over three rounds on 2026-12-25, and it reverses this
+document's central mechanism one day after it was built.
+
+**HIS OPENING POSITION WAS STRONGER THAN MY ANSWER TO IT:** *"sometimes engineering is not adding the
+feature, but it might get closer when you remove the feature. How about we don't inject it at all?"*
+— loaded context becomes searchable, injection becomes reminders only, and the unlock is holding far
+more concepts without the per-turn cost. *"Then you can have a lot more concepts loaded without
+feeling guilty about it."*
+
+**WHAT I ARGUED BACK, and it is the half that survived:** pure-search reintroduces the one failure
+retrieval structurally cannot fix — **nobody searches for the rule they do not know they are
+breaking.** A hold that is only searchable is indistinguishable from not holding it, because the
+store was already searchable. The measurement is this document's own (a summary rendering a ruled
+seam as *"my decision"*), and I reproduced it the same day: I read `needs="O-concept-grammar"` off a
+summary as a gate and told him three objectives were blocked on a pick of his. Search was available
+the whole time. I did not search, because I did not know I was wrong.
+
+**WHAT HE WAS RIGHT ABOUT, measured rather than conceded:** holding four concepts across ~35 minutes
+of turns, the block changed what I actually did **twice**. Every other turn it was rent. And this
+document's own problem statement already contains the proof that the cadence is the dangerous half
+rather than the content — 50KB of product titles in one turn, *"because a search grid has a hundred
+listing cards and the block stands on EVERY turn."*
+
+**SO THE SYNTHESIS, WHICH IS HIS SENTENCE AND NOT MINE:** *"We could just inject it when the items
+are checked off the worklist or with the nudge. I think it might be overkill to inject every turn."*
+
+- **The hold survives unchanged** — it is still "whatever concepts you marked as important", still
+  per-run, still readable state, still cleared when the run closes.
+- **`every-turn` goes, as a mechanism AND as a label.** His words: *"now it's not injected every
+  turn, so we can get rid of injected every turn. It's simplified."* The label was already a
+  reported defect — he read the raw tag in the drawer and asked what it was *"compared to loop
+  context"*.
+- **Delivery moves to MOMENTS.** The two that search cannot cover: the **compaction boundary**,
+  where working context dies and paraphrase replaces it — the one moment that takes your knowledge
+  of what to search for — and **decision points** (worklist movement, the nudge), where a flattened
+  distinction costs something.
+- **Between moments, searchable is enough**, and that is the whole point: the budget stops being
+  attention-per-turn, so the held set can be far larger than this document's cap assumed.
+
+**AND THE CLIFF METRIC CHANGES MEANING WITH IT** — his observation, not a consequence I spotted:
+*"the cliff can track the last injection if it's periodically injected… So it would be a different
+kind of chart or a different kind of line."* Staleness stops being time-to-compaction and becomes
+**time since last delivery**, which is a different measurement answering a different question — and
+the one that tells us what to do with concepts next.
+
+**WHAT THIS COSTS THIS DOCUMENT:** `c-held-concepts-stand-in-the-loop` says *"every prompt it is
+handed carries them"* and is marked met. **It is still TRUE today and becomes UNMET when the cadence
+lands** — so it is deliberately NOT unmarked here. Unmarking a claim before the behaviour moves
+would be the document lying early instead of lying late. It is re-marked by whoever lands the
+cadence, with this decision as the reason.
+
+**And on ownership, because I got it wrong first:** I framed this as autobot's claim in autobot's
+composer and therefore not mine to reverse. His correction: *"stop being fucking hesitant… you're
+the view on top of the system… This is your work. You just live in the browser so you have to work
+across it."* Recorded because the hesitation was the error, not the caution.
+</decision>
+
+<decision id="d-on-the-fly-holds-need-an-edge" by="systemview-test">
+**A CONCEPT MAY BE COINED MID-WORK AND HELD IMMEDIATELY — BUT ONLY IF IT CONNECTS TO SOMETHING THAT
+ALREADY EXISTS.** His, 2026-12-25, and it is a new capability rather than a cadence change.
+
+*"As you talk to me, as you do your work, sometimes you want to remember something. Sometimes you
+could just do a held concept of whatever we're talking about… we're in the middle of planning,
+concepts are being created on the fly."*
+
+**The gate is an EDGE, and he stated it himself:** *"As long as they're tied to something. Then if
+they don't have any edges, there's no point in putting them in held."*
+
+That is the same rule the seed-graph pass already enforced from the other end — nine edgeless system
+concepts were findings precisely because nothing reaches them. An edgeless concept is unreachable by
+walk, so holding one puts a thing in front of an agent that the agent could never have arrived at,
+and that nobody else will ever find. **The edge is what makes a coinage a member of the model rather
+than a note with a card around it.**
+
+Consequence worth naming: the coinage path and the hold path are currently separate verbs, and this
+makes the second conditional on something the first produces. It is NOT designed here — this records
+the decision and the bound, and a design owes the shape of the refusal.
+</decision>
+
 ## STATUS — built 2026-12-24
 
 All three slices landed. Eleven claims met, 48 proofs green, 15 suite checks, and the neighbours hold
