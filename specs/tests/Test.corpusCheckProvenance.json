@@ -367,5 +367,251 @@
         ]
       }
     ]
+  },
+  {
+    "title": "`c-a-dead-provenance-pointer-is-reported` — G-108 — A DECISION RECORD THAT NO LONGER EXISTS UNDER THAT ID IS REPORTED, NOT RESOLVED: an author cites the record that decided a concept, nothing is registered under that id, and the checker answers the kind and names the id rather than letting the provenance pass — asserted on BOTH shapes of the field, including the one where the project half is real and only the id is dead",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "corpusCheckProvenance"
+    },
+    "Before": [
+      {
+        "title": "(world) clear the scratch concept store so the declared fixture is the only thing in it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {}
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the author) declare a concept whose authority is a decision record nobody registered — the shape this gap was filed about",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "dead-provenance-fixture",
+              "scope": "system",
+              "label": "dead provenance fixture",
+              "body": "A fixture concept citing a decision record that no longer exists under that id, so the checker has something real to be wrong about rather than a bare string handed straight to it.",
+              "from": [
+                "ZZZ-99999"
+              ]
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(readback) the dead pointer is genuinely STORED on the concept — a check against a from= the store never kept would prove nothing about provenance",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsExists"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "dead-provenance-fixture",
+              "scope": "system"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.from[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "ZZZ-99999"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(the checker) the stored pointer is REPORTED, with the kind and the id a reader can act on",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheckProvenance"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "ZZZ-99999"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.clean",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "from-unregistered"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.detail",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "no registered document with id ZZZ-99999"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the second shape) a REAL project and a dead id — the half that would pass if only the project half were checked",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheckProvenance"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "buAPI:G-99999"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.clean",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "from-unregistered"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.detail",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "no registered document with id G-99999"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the contrast) a live record under that same project still resolves — so the two falses above are the dead ids and not the door refusing everything",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusCheckProvenance"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "buAPI:G-91"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.clean",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
   }
 ]
