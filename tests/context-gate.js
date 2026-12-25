@@ -83,25 +83,37 @@ test("one home is structural — a list-shaped concept is refused by shape", asy
 });
 
 test("coining is declared — coin:true mints the concept and the observation is its first", async () => {
-  const r = await ctx.remember(scopes, { text: "The gate smoke thing is a deliberate fixture.", title: "gate smoke thing", concept: "gate-smoke-thing", coin: true, subscribe: "no" });
+  const r = await ctx.remember(scopes, { text: "The gate smoke thing is a deliberate fixture.", title: "gate smoke thing", concept: "gate-smoke-thing", coin: true, subscribe: "no", relations: [{ verb: "relates-to", to: "concept:gate-smoke-thing", relationship: "the subject of this fixture record" }] });
   assert.ok(!r.refused, `expected a save, got refusal: ${r.why}`);
   assert.strictEqual(r.coined, true);
   const lk = concepts.lookup({ id: "gate-smoke-thing", scope: SCOPE });
   assert.strictEqual(lk.found, true);
-  assert.ok(lk.concept.observations.includes(r.id), "the note id landed in observations[]");
+  // RFC-099 SLICE 4 — THE FILING IS AN EDGE NOW, not a pointer array. `observations[]` existed because
+  // the record lived on another shelf and the concept needed something pointing at it; a memory is a
+  // record in the same store, so the tie is an ordinary edge and the walk reaches it from both ends.
+  // Asserted from the SUBJECT's side, which is the direction `observations[]` used to serve.
+  const inbound = concepts.relations({ id: "gate-smoke-thing", scope: SCOPE }).in;
+  assert.ok(
+    inbound.some((e) => e.verb === "filed-under" && e.from.id === r.id),
+    `the record is filed under the concept by edge: ${JSON.stringify(inbound.map((e) => e.verb + ":" + e.from.id))}`
+  );
+  assert.ok(inbound.every((e) => e.from.id !== r.id || e.from.kind === "memory"), "and the walk names it a memory");
   assert.match(lk.concept.body, /deliberate fixture/, "the first observation stands as the coined body");
 });
 
 test("the fourth observation lands UNDER the concept — appended, its own id kept", async () => {
-  const r2 = await ctx.remember(scopes, { text: "a second observation on the same fixture", concept: "gate-smoke-thing" });
+  const r2 = await ctx.remember(scopes, { text: "a second observation on the same fixture", concept: "gate-smoke-thing", relations: [{ verb: "relates-to", to: "concept:gate-smoke-thing", relationship: "the subject of this fixture record" }] });
   assert.ok(!r2.refused);
   assert.strictEqual(r2.coined, false, "naming an existing concept is not a coin");
-  const lk = concepts.lookup({ id: "gate-smoke-thing", scope: SCOPE });
-  assert.strictEqual(lk.concept.observations.length, 2);
-  // the object kept its identity: both shelves list it, with its concept and shelf readable
+  // TWO RECORDS, ONE HOME — read off the edges rather than off an array, and off the LIST rather than
+  // off the store, because what this case is about is that the filing survives the fold: the object
+  // kept its identity, its own id, and its place in a grouped listing.
+  const filed = concepts.relations({ id: "gate-smoke-thing", scope: SCOPE }).in.filter((e) => e.verb === "filed-under");
+  assert.strictEqual(filed.length, 2, `two records filed under the one concept: ${JSON.stringify(filed.map((e) => e.from.id))}`);
   const rows = ctx.listNotes(SCOPE);
-  const mine = rows.filter((n) => n.shelf === "observation" && n.concept && n.concept.id === "gate-smoke-thing");
-  assert.strictEqual(mine.length, 2, "list shows both observations grouped under their concept");
+  const mine = rows.filter((n) => n.shelf === "memory" && n.concept && n.concept.id === "gate-smoke-thing");
+  assert.strictEqual(mine.length, 2, "list shows both grouped under their concept, on the memory shelf");
+  assert.ok(mine.every((n) => n.id && n.by === SLOT), "each keeps its own id and its author");
 });
 
 // INVERTED BY RFC-099 §2, AND THE FIXTURES ARE KEPT ON PURPOSE. This asserted the `mentions` scan —
@@ -118,9 +130,9 @@ test("a bare mention becomes NO edge — the scan that guessed for an agent is g
   await concepts.save({ id: "part-two", scope: SCOPE, body: "the longer fixture, sharing its prefix on purpose." });
   const before = concepts.lookup({ id: "gate-smoke-thing", scope: SCOPE }).concept.relations.length;
 
-  const r = await ctx.remember(scopes, { text: "in passing, this names gate-smoke-neighbour.", concept: "gate-smoke-thing" });
+  const r = await ctx.remember(scopes, { text: "in passing, this names gate-smoke-neighbour.", concept: "gate-smoke-thing", relations: [{ verb: "relates-to", to: "concept:gate-smoke-thing", relationship: "the subject of this fixture record" }] });
   assert.ok(!r.refused);
-  const r2 = await ctx.remember(scopes, { text: "the fixture body names only part-two, wearing its hyphen.", concept: "gate-smoke-thing" });
+  const r2 = await ctx.remember(scopes, { text: "the fixture body names only part-two, wearing its hyphen.", concept: "gate-smoke-thing", relations: [{ verb: "relates-to", to: "concept:gate-smoke-thing", relationship: "the subject of this fixture record" }] });
   assert.ok(!r2.refused);
 
   const lk = concepts.lookup({ id: "gate-smoke-thing", scope: SCOPE });
@@ -135,10 +147,10 @@ test("a bare mention becomes NO edge — the scan that guessed for an agent is g
 test("the ladder resolves a bare id upward, and a scope-qualified name pins it", async () => {
   // the registry is pinned to a fresh TMP, so writing a system-scope fixture touches nothing real
   await concepts.save({ id: "gate-smoke-up", scope: "system", body: "a system-scope fixture for the ladder walk." });
-  const r = await ctx.remember(scopes, { text: "filed from the agent scope against a system concept", concept: "gate-smoke-up" });
+  const r = await ctx.remember(scopes, { text: "filed from the agent scope against a system concept", concept: "gate-smoke-up", relations: [{ verb: "relates-to", to: "concept:gate-smoke-up", relationship: "the subject of this fixture record" }] });
   assert.ok(!r.refused, "the bare id walked the ladder up");
   assert.strictEqual(r.concept.scope, "system");
-  const r2 = await ctx.remember(scopes, { text: "pinned explicitly", concept: "system:gate-smoke-up" });
+  const r2 = await ctx.remember(scopes, { text: "pinned explicitly", concept: "system:gate-smoke-up", relations: [{ verb: "relates-to", to: "concept:system:gate-smoke-up", relationship: "the subject of this fixture record" }] });
   assert.ok(!r2.refused && r2.concept.scope === "system");
 });
 
@@ -148,6 +160,7 @@ test("a save near existing concepts echoes what it landed next to; a distant sav
   const near = await ctx.remember(scopes, {
     text: "The gate smoke thing is a deliberate fixture used for smoke testing the gate.",
     concept: "gate-smoke-thing",
+    relations: [{ verb: "relates-to", to: "concept:gate-smoke-thing", relationship: "the subject of this fixture record" }],
   });
   assert.ok(!near.refused);
   // the echo excludes the home concept itself; the NEIGHBOUR may or may not clear the floor —
@@ -156,6 +169,7 @@ test("a save near existing concepts echoes what it landed next to; a distant sav
     text: "zebra quantum harpsichord unrelated to anything in this fixture set whatsoever",
     title: "noise",
     concept: "gate-smoke-thing",
+    relations: [{ verb: "relates-to", to: "concept:gate-smoke-thing", relationship: "the subject of this fixture record" }],
   });
   assert.ok(!far.refused);
   assert.ok(Array.isArray(far.concepts), "the echo field exists");
@@ -168,6 +182,7 @@ test("a save near existing concepts echoes what it landed next to; a distant sav
     text: "Calibrate the zylphium reactor coupling by torquing its flange bolts in a star pattern.",
     title: "twin of the echo fixture",
     concept: "gate-smoke-thing",
+    relations: [{ verb: "relates-to", to: "concept:gate-smoke-thing", relationship: "the subject of this fixture record" }],
   });
   assert.ok(!twin.refused);
   assert.ok(twin.concepts.some((e) => e.id === "echo-twin"), "the twin concept echoes back above the floor");
@@ -193,13 +208,13 @@ test("a save under a behavioural concept carries one line with the pointer — o
     id: "gate-smoke-habit", scope: SCOPE, body: "a habit-shaped fixture.",
     relations: [{ verb: "is-a", to: `concept:behavioural` }],
   });
-  const r = await ctx.remember(scopes, { text: "how one should act in the fixture world", concept: "gate-smoke-habit" });
+  const r = await ctx.remember(scopes, { text: "how one should act in the fixture world", concept: "gate-smoke-habit", relations: [{ verb: "relates-to", to: "concept:gate-smoke-habit", relationship: "the subject of this fixture record" }] });
   assert.ok(!r.refused);
   assert.ok(r.behavioural && r.behavioural.includes("corpus:"), "the line carries a dialable pointer");
-  const plain = await ctx.remember(scopes, { text: "a plain observation", concept: "gate-smoke-thing" });
+  const plain = await ctx.remember(scopes, { text: "a plain observation", concept: "gate-smoke-thing", relations: [{ verb: "relates-to", to: "concept:gate-smoke-thing", relationship: "the subject of this fixture record" }] });
   assert.strictEqual(plain.behavioural, null, "a non-behavioural save carries no line");
   // the other branch: the concept IS the behavioural class itself, no is-a hop
-  const self = await ctx.remember(scopes, { text: "an observation on the class itself", concept: "behavioural" });
+  const self = await ctx.remember(scopes, { text: "an observation on the class itself", concept: "behavioural", relations: [{ verb: "relates-to", to: "concept:behavioural", relationship: "the subject of this fixture record" }] });
   assert.ok(!self.refused && self.behavioural && self.behavioural.includes("corpus:"), "the class itself carries the line too");
 });
 
@@ -229,7 +244,7 @@ test("the door relays a refusal whole — nearest, doctrine, coining path, not a
 
 test("the door says the filing and the echo on a success", async () => {
   const t = toolNamed("remember");
-  const out = await callTool(t, { text: "a doorway observation on the fixture", concept: "gate-smoke-thing", subscribe: "no" });
+  const out = await callTool(t, { text: "a doorway observation on the fixture", concept: "gate-smoke-thing", subscribe: "no", relations: [{ verb: "relates-to", to: "concept:gate-smoke-thing", relationship: "the subject of this fixture record" }] });
   const text = out.content[0].text;
   assert.match(text, /Filed under agent:gate-smoke-\d+:gate-smoke-thing/);
 });
@@ -333,21 +348,38 @@ test("a complete address handed to context() verbatim returns the content it nam
 
 // ── both shelves, by id ──────────────────────────────────────────────────────────────────────
 
-test("deleting an observation removes it from its shelf AND from its concept's observations[]", async () => {
-  const r = await ctx.remember(scopes, { text: "an observation to delete", concept: "gate-smoke-thing" });
-  const before = concepts.lookup({ id: "gate-smoke-thing", scope: SCOPE }).concept.observations.length;
+test("deleting a record removes it AND the edge filing it — one write, nothing left pointing", async () => {
+  const r = await ctx.remember(scopes, { text: "an observation to delete", concept: "gate-smoke-thing", relations: [{ verb: "relates-to", to: "concept:gate-smoke-thing", relationship: "the subject of this fixture record" }] });
+  const inbound = () => concepts.relations({ id: "gate-smoke-thing", scope: SCOPE }).in.filter((e) => e.from.id === r.id);
+  assert.strictEqual(inbound().length > 0, true, "precondition: it is filed under the concept");
+  // RFC-099 SLICE 4 — ONE REMOVAL, NOT TWO. The edge lives ON the record, so deleting the record takes
+  // the filing with it — there is no second write to forget, which is the whole reason the home stopped
+  // being a pointer array. The old shape needed `observations[]` cleaned up separately, and G-115 is
+  // the gap that got filed when that second write was described and not done.
   await ctx.deleteNote(SCOPE, r.id);
-  const after = concepts.lookup({ id: "gate-smoke-thing", scope: SCOPE }).concept.observations.length;
-  assert.strictEqual(after, before - 1, "the reference left with the file");
+  assert.strictEqual(inbound().length, 0, "nothing points at the concept from the deleted record");
+  assert.strictEqual(concepts.lookup({ id: r.id, scope: SCOPE }).found, false, "and the record itself is gone");
   const rows = ctx.listNotes(SCOPE).filter((n) => n.id === r.id);
-  assert.strictEqual(rows.length, 0);
+  assert.strictEqual(rows.length, 0, "the listing no longer offers it");
 });
 
-test("the legacy shelf takes no new note — every save lands in the observation store", async () => {
+// RFC-099 SLICE 4 — THE SHELF A SAVE LANDS ON MOVED AGAIN, and this case follows it. RFC-092 moved the
+// write off the legacy dir onto the observation store; slice 4 moves it off FILES entirely. Both older
+// shelves are now asserted to take nothing new — read-only is still structural, never a flag — and the
+// records are counted where they actually are. The observation files that already exist are NOT
+// asserted to be gone: nothing in this plan deletes them, which is the first half of
+// `c-the-old-shelf-is-not-deleted-and-not-carried-forward`.
+test("neither file shelf takes a new save — every record lands in the concept layer as a memory", async () => {
   const p = ctx.place(SCOPE);
   const op = ctx.obsPlace(SCOPE);
-  const legacy = (() => { try { return fs.readdirSync(p.dir).filter((f) => f.endsWith(".md")).length; } catch { return 0; } })();
-  const obs = (() => { try { return fs.readdirSync(op.dir).filter((f) => f.endsWith(".md")).length; } catch { return 0; } })();
-  assert.strictEqual(legacy, 0, "read-only is structural: the legacy dir holds nothing new");
-  assert.ok(obs > 0, "the observation shelf holds the saves");
+  const count = (dir) => { try { return fs.readdirSync(dir).filter((f) => f.endsWith(".md")).length; } catch { return 0; } };
+  assert.strictEqual(count(p.dir), 0, "read-only is structural: the legacy dir holds nothing new");
+  assert.strictEqual(count(op.dir), 0, "and the observation dir took nothing from this suite either");
+  const memories = concepts.read().filter((r) => r.scope === SCOPE && r.kind === "memory");
+  assert.ok(memories.length > 0, "the records are in the concept layer, as memories");
+  assert.ok(memories.every((m) => m.by === SLOT), "each stamped with the writer's identity, which the model never sends");
+  assert.ok(
+    memories.every((m) => (m.relations || []).some((e) => e.verb === "filed-under")),
+    "and each filed under a concept by edge"
+  );
 });

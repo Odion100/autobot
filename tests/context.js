@@ -31,6 +31,14 @@ process.env.AUTOBOT_CORPORA = CORPORA;
 const CONCEPTS_HOME = fs.mkdtempSync(path.join(os.tmpdir(), "ctx-smoke-concepts-"));
 process.env.AUTOBOT_CONTEXT_DIR = CONCEPTS_HOME;
 process.env.AUTOBOT_CONCEPTS_COLLECTION = "ctx-concepts-ctxsmoke";
+// RFC-099 §3.5 — THE CAP IS RAISED FOR THIS SUITE, BEFORE THE REQUIRE, and the reason is worth stating
+// because the refusal that forced it was the law working rather than a bug. Slice 4 files every save
+// under its concept BY EDGE, so the per-subject bound now counts records filed under a concept — and
+// this suite files twenty-two of them under one fixture, which met the production bound of twelve
+// exactly as §3.5 intends. This suite is about the note surfaces, not about the bound, so it declares
+// the bound it needs through the env door his approval asked for; `tests/memory-laws.js` is where the
+// cap itself is measured, and it pins the bound DOWN for the same reason.
+process.env.AUTOBOT_MEMORY_CAP = "500";
 
 // HIS READ COUNTS ARE NOT THIS SUITE'S TO MOVE. Every unscoped search here matches real notes —
 // measured 2026-10-19: one run recorded reads against `he-never-wants-preemptive-rules…`,
@@ -93,11 +101,11 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
   if (!coined.ok) { console.error("FAIL could not coin the fixture concept: " + coined.why); process.exit(1); }
 
   // 1 — write to each scope
-  const a = await ctx.remember(scopes, { concept: CONCEPT, text: "Two colons on a file chip embeds the WHOLE file; one colon is a link.", title: "file chips: one colon links", scope: "project:smoketest-sys", pointer: "agents/chat.md" });
+  const a = await ctx.remember(scopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "Two colons on a file chip embeds the WHOLE file; one colon is a link.", title: "file chips: one colon links", scope: "project:smoketest-sys", pointer: "agents/chat.md" });
   ok(a.id && a.scope === "project:smoketest-sys", "system write files under system");
-  const b = await ctx.remember(scopes, { concept: CONCEPT, text: "The tab strip stores its open set per project in localStorage, versioned.", scope: "project:smoketest-b" });
+  const b = await ctx.remember(scopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "The tab strip stores its open set per project in localStorage, versioned.", scope: "project:smoketest-b" });
   ok(b.scope === "project:smoketest-b", "project write scoped");
-  const c = await ctx.remember(scopes, { concept: CONCEPT, text: "He never wants preemptive rules written for agents.", scope: "agent:smoketest" });
+  const c = await ctx.remember(scopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "He never wants preemptive rules written for agents.", scope: "agent:smoketest" });
   ok(c.scope === "agent:smoketest", "agent write scoped");
 
   // 2 — identity by construction: scope outside the closure refused
@@ -113,7 +121,7 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
   ok(ctx.place("project:..") === null && ctx.place("agent:...") === null, "dot-only scope names resolve nowhere");
 
   // 3 — similarity-on-write surfaces the near-dup
-  const dup = await ctx.remember(scopes, { concept: CONCEPT, text: "A single colon on a file chip makes a link; two colons embed the entire file.", scope: "project:smoketest-sys" });
+  const dup = await ctx.remember(scopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "A single colon on a file chip makes a link; two colons embed the entire file.", scope: "project:smoketest-sys" });
   ok(dup.near && dup.near.id === a.id, "near-dup returns the existing note: " + (dup.near && dup.near.score.toFixed(2)));
 
   // 4 — merged cross-scope search, ranked, with scope labels
@@ -124,10 +132,18 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
   const aimed = await ctx.search(scopes, { question: "rules about writing rules", scope: "agent:smoketest" });
   ok(aimed.every((h) => h.scope === "agent:smoketest"), "aimed search stays in scope");
 
-  // 6 — markdown is truth: note exists on disk with frontmatter
-  const noteFile = path.join(ctx.obsPlace("project:smoketest-sys").dir, a.id + ".md"); // RFC-092: the write lands on the observation shelf
-  const raw = fs.readFileSync(noteFile, "utf8");
-  ok(raw.includes("pointer: agents/chat.md") && raw.includes("title:"), "note on disk with frontmatter+pointer");
+  // 6 — THE REGISTRY IS TRUTH, which is where RFC-099 slice 4 moved it from markdown. The same
+  // property is being checked and it is the one that matters: what the agent wrote survives on disk
+  // in a form a human can read, independently of the vector space, carrying its title and its
+  // pointer. It is now a record in concepts.json rather than a file with frontmatter — one store
+  // instead of a registry plus a directory per scope — and the record is read back off disk here
+  // rather than out of the writer's return value, or this would assert the writer agrees with itself.
+  const onDisk = JSON.parse(fs.readFileSync(concepts.FILE(), "utf8")).concepts
+    .find((r) => r.id === a.id && r.scope === "project:smoketest-sys");
+  ok(!!onDisk, "the record is on disk in the registry");
+  ok(onDisk.pointer === "agents/chat.md", "carrying its pointer");
+  ok(!!onDisk.label && onDisk.kind === "memory", "its title, and the kind that says what it is");
+  ok((onDisk.relations || []).some((e) => e.verb === "filed-under"), "and the edge filing it under its concept");
 
   // 7 — usage sidecar bumped by search
   // usage is APPEND-ONLY jsonl now — aggregate the log the way readUsage does
@@ -135,14 +151,21 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
   ok(lines.some((l) => l.id === a.id), "usage recorded for retrieved note");
 
   // 8 — supersede: replacement leaves, replacement's text found instead
-  const sup = await ctx.remember(scopes, { concept: CONCEPT, text: "File chips: ONE colon renders a link chip; TWO embeds the whole file inline. project= names another repo.", title: "file chips: full rule", scope: "project:smoketest-sys", supersedes: a.id });
+  const sup = await ctx.remember(scopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "File chips: ONE colon renders a link chip; TWO embeds the whole file inline. project= names another repo.", title: "file chips: full rule", scope: "project:smoketest-sys", supersedes: a.id });
   const after = await ctx.search(scopes, { question: "file chip colon rule", scope: "project:smoketest-sys", k: 3 });
   ok(!after.some((h) => h.id === a.id) && after.some((h) => h.id === sup.id), "supersede removes old record, new one found");
 
   // 9 — decay: a note stamped 8 months stale sinks below a fresh twin
-  const oldId = "stale-note-test";
+  // THE ID IS UNIQUE PER RUN, and that is a repair rather than a style choice. It was the fixed string
+  // "stale-note-test", and `usage.jsonl` lives in the REAL context root and is APPEND-ONLY — so every
+  // previous run of this suite left a retrieval stamp under that id, and `freshness` takes
+  // max(last retrieval, created). Measured 2026-12-25: 114 stamps, the most recent two months old,
+  // which put `touched` inside the quiet quarter and returned freshness 1 — the stale twin was never
+  // decayed and this check was reading the suite's own history instead of the decay curve. It passed
+  // anyway on a raw-score accident, which is the worst version of a green.
+  const oldId = `stale-note-test-${Date.now().toString(36)}`;
   await vectors.upsert("ctx-project-smoketest-sys", [{ id: oldId, text: "deploy ritual: build, verify artifact, swap", meta: { kind: "note", scope: "project:smoketest-sys", title: "deploy ritual", created: new Date(Date.now() - 8 * 30 * 24 * 3600 * 1000).toISOString() } }]);
-  const fresh = await ctx.remember(scopes, { concept: CONCEPT, text: "deploy ritual: build, verify artifact, swap", title: "deploy ritual fresh", scope: "project:smoketest-sys" });
+  const fresh = await ctx.remember(scopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "deploy ritual: build, verify artifact, swap", title: "deploy ritual fresh", scope: "project:smoketest-sys" });
   const ranked = await ctx.search(scopes, { question: "what is the deploy ritual", scope: "project:smoketest-sys", k: 3 });
   const iOld = ranked.findIndex((h) => h.id === oldId), iNew = ranked.findIndex((h) => h.id === fresh.id);
   ok(iNew !== -1 && (iOld === -1 || iNew < iOld), "stale twin ranks below fresh twin");
@@ -268,7 +291,7 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
       "The delivery wholeness fixture: retrieval must hand back the entire body the score was computed over. " +
       "Filler so the body clears the old cap by a margin: " + "lorem ipsum dolor sit amet ".repeat(12) +
       "and the part that used to be amputated arrives last: TAIL-MARKER-WHOLE-NOTE";
-    const longNote = await ctx.remember(subScopes, { concept: CONCEPT, text: longBody, scope: AG, title: "delivery wholeness fixture" });
+    const longNote = await ctx.remember(subScopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: longBody, scope: AG, title: "delivery wholeness fixture" });
     const noteAns = await tools.context.handler({ question: "delivery wholeness fixture — retrieval hands back the entire body", scope: AG, kind: "notes" }, {});
     ok(/TAIL-MARKER-WHOLE-NOTE/.test(said(noteAns)),
       "a note longer than the old 300-char cap comes back WHOLE — the tail is in the answer");
@@ -360,9 +383,9 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
     const subScopes = { ...scopes, slot: "smoketest", by: "smoketest" };
     defs.save({ id: "smoketest", name: "smoketest", description: "throwaway for context smoke" });
 
-    const noteA = await ctx.remember(subScopes, { concept: CONCEPT, text: "After a compaction, verify against real state before acting.", scope: AG, title: "verify after boundary" });
-    const noteB = await ctx.remember(subScopes, { concept: CONCEPT, text: "turn note one", scope: AG });
-    const noteC = await ctx.remember(subScopes, { concept: CONCEPT, text: "turn note two", scope: AG });
+    const noteA = await ctx.remember(subScopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "After a compaction, verify against real state before acting.", scope: AG, title: "verify after boundary" });
+    const noteB = await ctx.remember(subScopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "turn note one", scope: AG });
+    const noteC = await ctx.remember(subScopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "turn note two", scope: AG });
 
     // gates at the door
     let bad = false;
@@ -378,15 +401,22 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
     try { ctx.subscribe(subScopes, { what: `note:not-a-real-note@${AG}`, when: "post-compaction" }); } catch (e) { ghost = /must exist/.test(e.message); }
     ok(ghost, "subscribing to a target that does not exist refuses");
     let big = false;
-    const noteBig = await ctx.remember(subScopes, { concept: CONCEPT, text: "y".repeat(800), scope: AG });
+    const noteBig = await ctx.remember(subScopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "y".repeat(800), scope: AG });
     try { ctx.subscribe(subScopes, { what: `note:${noteBig.id}@${AG}`, when: "post-compaction" }); } catch (e) { big = /capped at 700/.test(e.message); }
     ok(big, "an over-sized target refuses and names the cap");
 
     // a real subscription: multi-moment, content untouched
     const s1 = ctx.subscribe(subScopes, { what: `note:${noteA.id}@${AG}`, when: ["post-compaction", "session-start"], until: { ttl: "2d" } });
     ok(s1.when.length === 2 && s1.until.untilTs > Date.now(), "one subscription, two moments, clock gate");
-    const rawA = fs.readFileSync(path.join(ctx.obsPlace(AG).dir, noteA.id + ".md"), "utf8");
-    ok(!/inject/.test(rawA), "the note file is UNTOUCHED — the preference lives with the subscriber");
+    // RFC-099 SLICE 4 — THE RECORD IS UNTOUCHED, read out of the registry rather than off a file.
+    // The property is the one that matters and it has not changed: subscribing writes nothing into the
+    // thing subscribed to, because the preference belongs to the SUBSCRIBER. Checked against the
+    // stored record whole, so a stray field would show up as plainly as a stray frontmatter line did.
+    const rawA = JSON.stringify(
+      JSON.parse(fs.readFileSync(concepts.FILE(), "utf8")).concepts.find((r) => r.id === noteA.id && r.scope === AG) || {}
+    );
+    ok(rawA !== "{}", "the subscribed record is in the registry");
+    ok(!/inject|subscri/i.test(rawA), "and it is UNTOUCHED — the preference lives with the subscriber");
 
     // delivery at both subscribed moments, silence at the third
     ok(/verify against real state/.test(ctx.injectedFor({ slot: "smoketest" }, "post-compaction")), "delivers at post-compaction");
@@ -397,7 +427,7 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
     ctx.subscribe(subScopes, { what: `note:${noteB.id}@${AG}`, when: "every-turn" });
     ctx.subscribe(subScopes, { what: `note:${noteC.id}@${AG}`, when: "every-turn" });
     let full = null;
-    const noteD = await ctx.remember(subScopes, { concept: CONCEPT, text: "turn note three", scope: AG });
+    const noteD = await ctx.remember(subScopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "turn note three", scope: AG });
     try { ctx.subscribe(subScopes, { what: `note:${noteD.id}@${AG}`, when: "every-turn" }); } catch (e) { full = e.message; }
     ok(full && /every-turn shelf is full/.test(full) && full.includes(noteB.id), "a full shelf refuses and names the holders");
 
@@ -460,7 +490,7 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
     ok(pc && pc.type === "user" && /verify against real state/.test(pc.message.content[0].text), "post-compaction queues a turn");
 
     // turns countdown: 1 delivery then dead AND DELETED
-    const noteT = await ctx.remember(subScopes, { concept: CONCEPT, text: "three turns only", scope: AG });
+    const noteT = await ctx.remember(subScopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "three turns only", scope: AG });
     ctx.subscribe(subScopes, { what: `note:${noteT.id}@${AG}`, when: "post-compaction", until: { turns: 1 } });
     ok(/three turns only/.test(ctx.injectedFor({ slot: "smoketest" }, "post-compaction")), "count-gated delivery happens");
     const after = ctx.injectedFor({ slot: "smoketest" }, "post-compaction");
@@ -496,7 +526,7 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
     // fingerprint stats its mtime, so a def write per subscribe rang "re-init me" every time.
     const defFile = path.join(defs.DIR, "smoketest.json");
     const mtBefore = fs.statSync(defFile).mtimeMs;
-    const noteS = await ctx.remember(subScopes, { concept: CONCEPT, text: "sidecar check", scope: AG });
+    const noteS = await ctx.remember(subScopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "sidecar check", scope: AG });
     ctx.subscribe(subScopes, { what: `note:${noteS.id}@${AG}`, when: "post-compaction" });
     ok(fs.statSync(defFile).mtimeMs === mtBefore, "subscribing never touches the def file — no composition bell");
     ok(fs.existsSync(path.join(defs.DIR, "smoketest.subs.json")), "the rows live in the sidecar, same owner");
@@ -516,7 +546,7 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
       const forget = tools.find((t) => t.name === "forget");
       const said = (r) => (r && r.content && r.content[0] && r.content[0].text) || "";
 
-      const doomed = await ctx.remember(subScopes, { concept: CONCEPT, text: "a note written to be deleted by its short id", scope: AG });
+      const doomed = await ctx.remember(subScopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "a note written to be deleted by its short id", scope: AG });
       ctx.subscribe(subScopes, { what: `note:${doomed.id}@${AG}`, when: "post-compaction" });
       const short = doomed.id.slice(-4);
       const before = ctx.listNotes(AG).length;
@@ -564,14 +594,14 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
         "`subscribe` is a REQUIRED parameter on remember — no default answers for the agent");
 
       // "no" is a real answer, and the common one
-      const r1 = await rem.handler({ text: "findable only, no shelf", scope: AG, concept: CONCEPT, subscribe: "no" }, {});
+      const r1 = await rem.handler({ text: "findable only, no shelf", scope: AG, concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], subscribe: "no" }, {});
       const id1 = /Remembered as (\S+) in/.exec(r1.content[0].text)[1];
       ok(!/Subscribed/.test(r1.content[0].text), "\"no\" writes the note and sets no shelf");
       ok(!defs.subscriptionsOf("smoketest").some((x) => x.what.includes(id1)), "and nothing landed in the def");
 
       // the object subscribes the note THIS call wrote — no id round-trip
       const r2 = await rem.handler(
-        { text: "verify the tree before believing a summary", scope: AG, concept: CONCEPT, subscribe: { when: "post-compaction", until: { ttl: "2d" } } },
+        { text: "verify the tree before believing a summary", scope: AG, concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], subscribe: { when: "post-compaction", until: { ttl: "2d" } } },
         {}
       );
       const id2 = /Remembered as (\S+) in/.exec(r2.content[0].text)[1];
@@ -588,7 +618,7 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
 
       // A REFUSED SHELF MUST NOT LOSE THE NOTE. The 700-char cap is a legitimate refusal; the write
       // already succeeded, so silence here would mean an agent believing it filed nothing.
-      const r4 = await rem.handler({ text: "z".repeat(800), scope: AG, concept: CONCEPT, subscribe: { when: "post-compaction" } }, {});
+      const r4 = await rem.handler({ text: "z".repeat(800), scope: AG, concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], subscribe: { when: "post-compaction" } }, {});
       ok(/Remembered as/.test(r4.content[0].text) && /NOT subscribed/.test(r4.content[0].text),
         "a refused subscription keeps the note and says so out loud — never swallowed");
       const id4 = /Remembered as (\S+) in/.exec(r4.content[0].text)[1];
@@ -620,7 +650,7 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
       sweepLedger();
 
       // ---- THE ROW READS AS A HOOK ----------------------------------------------------------
-      const noteIf = await ctx.remember(subScopes, { concept: CONCEPT, text: "only on an automatic compaction", scope: AG, title: "auto only" });
+      const noteIf = await ctx.remember(subScopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "only on an automatic compaction", scope: AG, title: "auto only" });
       const h = ctx.hookOf({ what: `note:${noteIf.id}@${AG}`, when: ["post-compaction"], if: { trigger: "auto" }, rate: "once-per-day" });
       ok(h.on.length === 1 && h.on[0] === "compaction.after", "a subscription row's moment reads back as the hook event it is: " + h.on[0]);
       ok(h.do === `note:${noteIf.id}@${AG}` && hooks.isContent(h), "...and its target reads as a content pointer through the same `do` grammar a job uses");
@@ -647,7 +677,7 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
       // ---- `rate` NOW LIMITS ONE (also new) -------------------------------------------------
       clear();
       sweepLedger();
-      const noteRate = await ctx.remember(subScopes, { concept: CONCEPT, text: "paid for once a day, not once a turn", scope: AG, title: "rate limited" });
+      const noteRate = await ctx.remember(subScopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "paid for once a day, not once a turn", scope: AG, title: "rate limited" });
       ctx.subscribe(subScopes, { what: `note:${noteRate.id}@${AG}`, when: "every-turn", rate: "once-per-day", until: { ttl: "2d" } });
       ok(/paid for once a day/.test(ctx.injectedFor({ slot: "smoketest" }, "every-turn")), "a rated item is delivered the first time its moment comes");
       ok(ctx.injectedFor({ slot: "smoketest" }, "every-turn") === "", "...and NOT the second time, inside the same period");
@@ -668,7 +698,7 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
       // ---- `every-turn` CARRIES THE HUMAN'S TEXT, so a condition can read it ----------------
       clear();
       sweepLedger();
-      const noteWord = await ctx.remember(subScopes, { concept: CONCEPT, text: "check the migration before you deploy", scope: AG, title: "deploy reminder" });
+      const noteWord = await ctx.remember(subScopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "check the migration before you deploy", scope: AG, title: "deploy reminder" });
       ctx.subscribe(subScopes, { what: `note:${noteWord.id}@${AG}`, when: "every-turn", if: { text: { contains: "deploy" } }, until: { ttl: "2d" } });
       const hit = sessions.sendContent({ slot: "smoketest" }, "can we deploy this tonight?");
       const miss = sessions.sendContent({ slot: "smoketest" }, "what changed in the renderer?");
@@ -716,7 +746,7 @@ let n = 0; const ok = (b, what) => { n++; if (!b) { console.error("FAIL", what);
       // Written BY HAND in the exact shape of the rows in ~/.autobot/agents/*.subs.json — a clock
       // gate, no condition, no cadence — because a fixture built by the writer the reader trusts
       // proves nothing about the files that were already there.
-      const noteOld = await ctx.remember(subScopes, { concept: CONCEPT, text: "written before any of this existed", scope: AG, title: "legacy row" });
+      const noteOld = await ctx.remember(subScopes, { concept: CONCEPT, relations: [{ verb: "relates-to", to: `concept:${CONCEPT}`, relationship: "the fixture every write in this suite is about" }], text: "written before any of this existed", scope: AG, title: "legacy row" });
       fs.writeFileSync(path.join(defs.DIR, "smoketest.subs.json"), JSON.stringify([
         { what: `note:${noteOld.id}@${AG}`, when: ["post-compaction"], until: { untilTs: Date.now() + 864e5 }, addedAt: Date.now() - 864e5 },
       ], null, 2));

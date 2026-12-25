@@ -89,14 +89,33 @@ console.log("  ..  tying three memories to one subject, which is the pinned boun
 for (const i of [1, 2, 3])
   await save(`memory-${i}`, { kind: "memory", relations: [{ verb: "relates-to", to: "concept:stanza-reader" }] });
 
-assert.equal(concepts.memoryEdgesOn({ id: "stanza-reader", scope: SCOPE }), 3, "counted BY EDGE, not by filing home");
+assert.equal(concepts.memoryEdgesOn({ id: "stanza-reader", scope: SCOPE }), 3, "counted by the TIE, not by filing home");
 ok("the count is of the memories whose stated edges POINT AT the subject — the tie is what is measured");
+
+// AND IT COUNTS DISTINCT RECORDS, NEVER EDGES — the case slice 4 made ordinary. `incoming` returns one
+// hit per EDGE by design, so a record naming one subject twice used to count twice; after the fold every
+// memory carries a `filed-under` edge to its home, so an agent that ALSO states a `relates-to` to that
+// same concept would have driven the cap to fire at half the bound. Measured here rather than reasoned:
+// one extra record naming `stanza-reader` from both sides must move the count by exactly one.
+await save("memory-doubled", {
+  kind: "memory",
+  relations: [
+    { verb: "relates-to", to: "concept:stanza-reader" },
+    { verb: "filed-under", to: "concept:stanza-reader" },
+  ],
+});
+assert.equal(
+  concepts.memoryEdgesOn({ id: "stanza-reader", scope: SCOPE }),
+  4,
+  "a record naming one subject on two edges counts ONCE — the cap bounds memories, not mentions",
+);
+ok("TWO EDGES TO ONE SUBJECT COUNT ONCE — the bound is on records about a thing, not on mentions of it");
 
 const capped = concepts.capLaw({ scope: SCOPE, relations: [{ verb: "relates-to", to: "concept:stanza-reader" }] });
 assert.ok(capped, "the next one is refused");
 assert.equal(capped.law, "cap");
 assert.equal(capped.subject, "concept:project:spec:stanza-reader", "the refusal names WHICH subject");
-assert.equal(capped.tied, 3, "and how much is tied to it");
+assert.equal(capped.tied, 4, "and how much is tied to it — four records now, the doubled one counted once");
 assert.equal(capped.cap, 3, "and the bound it crossed, so the number is not a mystery");
 assert.match(capped.why, /nothing has been written up/, "no document yet — so the next thing owed is the write-up");
 assert.match(capped.accepts, /write the chapter/, "and the refusal says so in those words");
@@ -139,24 +158,48 @@ ok("REFUSALS ARE RECORDED — his approval makes the first week of them the evid
 // Its absence is invisible from outside, so the body below genuinely names two other concepts by id,
 // boundary-matched the way the old scan matched them — "chunk-cutter." wearing a full stop was exactly
 // the case that scan was written to catch. If anything still infers, this is where it shows.
+//
+// AND SLICE 4 MOVED WHAT THIS FIXTURE HAS TO DO, which is worth stating rather than silently editing.
+// Before the fold a save stating no edge SUCCEEDED (the laws applied only to a declared memory shape)
+// and the scan filed its guessed edges onto the SUBJECT, so the assertion belonged on the subject's
+// out-edges. Now silence means memory, so the save must state a tie to land at all — and the record
+// it writes carries its own edges, so the claim's words ("exactly the ties it declared") are checked
+// where they actually live: on the memory. The subject-side assertion STAYS beside it, because that is
+// still where a resurrected scan would put its edges.
+//
+// It files under `chunk-cutter` rather than `stanza-reader` for a mechanical reason: this suite pinned
+// the cap to three and already tied three memories to `stanza-reader`, so a fourth would be refused by
+// the CAP and the red would say nothing about inference.
 const ctx = require("../electron/agents/context.cjs");
 const scopes = { default: SCOPE, allowed: [SCOPE], by: "memory-laws" };
-const before = concepts.relations({ id: "stanza-reader", scope: SCOPE }).out.length;
+const before = concepts.relations({ id: "chunk-cutter", scope: SCOPE }).out.length;
 const saved = await ctx.remember(scopes, {
-  concept: "stanza-reader",
+  concept: "chunk-cutter",
   title: "a note naming other concepts in its prose",
   text: "This mentions chunk-cutter. It also mentions span-aligner, and written-up-thing besides.",
   scope: SCOPE,
+  relations: [{ verb: "relates-to", to: "concept:span-aligner", relationship: "the one tie this record states" }],
 });
 assert.ok(saved && saved.id, `the save succeeded: ${JSON.stringify(saved).slice(0, 200)}`);
-const after = concepts.relations({ id: "stanza-reader", scope: SCOPE }).out;
+
+// THE MEMORY'S OWN EDGES ARE EXACTLY THE TWO THAT WERE DECLARED — the stated tie, and the home the
+// `concept` parameter named. The body names three concepts by id and not one of them became an edge.
+const mine = concepts.relations({ id: saved.id, scope: SCOPE }).out;
+assert.deepEqual(
+  mine.map((e) => `${e.verb}:${e.to ? e.to.id : e.ref}`).sort(),
+  ["filed-under:chunk-cutter", "relates-to:span-aligner"],
+  `exactly the ties it declared, and no others: ${JSON.stringify(mine.map((e) => e.verb + ":" + (e.to && e.to.id)))}`,
+);
+assert.ok(!mine.some((e) => e.verb === "mentions"), "and not one `mentions` edge on the record itself");
+
+const after = concepts.relations({ id: "chunk-cutter", scope: SCOPE }).out;
 assert.equal(
   after.length,
   before,
-  `NO TIE WAS GUESSED — the body names three concepts and the record gained none: ${JSON.stringify(after.map((e) => e.ref))}`,
+  `and the SUBJECT gained nothing either — where a resurrected scan would file: ${JSON.stringify(after.map((e) => e.ref))}`,
 );
-assert.ok(!after.some((e) => e.verb === "mentions"), "and not one `mentions` edge anywhere on it");
-ok("NO TIE IS EVER GUESSED FOR AN AGENT — three names in the prose, zero inferred edges, measured through the real verb");
+assert.ok(!after.some((e) => e.verb === "mentions"), "no `mentions` edge anywhere on the subject");
+ok("NO TIE IS EVER GUESSED FOR AN AGENT — three names in the prose, exactly the two declared edges, measured through the real verb");
 
 console.log(`\n${n} assertions, all green — RFC-099 slice 2: the gate's two laws, and the scan that no longer guesses`);
 try { vectors.drop(concepts.COLLECTION()); } catch {}

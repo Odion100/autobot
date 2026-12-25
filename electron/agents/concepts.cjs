@@ -184,6 +184,21 @@ function normalize(input, at) {
     // `kind` and is vocabulary, which is what it should read as — so the default is what makes this
     // land without a migration pass over the store.
     kind: input.kind === "memory" ? "memory" : "concept",
+    // RFC-099 §6 (slice 4) — WHO OBSERVED IT, AND WHERE TO LOOK. A memory is a record somebody wrote
+    // down, so it carries its author and the pointer at what it came from; a curated concept is a
+    // definition and carries null for both, because a definition is not somebody's observation.
+    //
+    // IN THE WHITELIST FOR THE SAME REASON AS `observations` AND `kind`, and the comment above says
+    // why in those words: normalize is the one gate every stored record passes, `replaceFrom`
+    // included, so a field named anywhere else is silently dropped from every record the indexing
+    // write stores. When the note shelf folded into this layer these were the two fields a note had
+    // that a concept did not, and losing them would have meant a memory that nobody can attribute and
+    // no way back to its source.
+    //
+    // `by` IS STAMPED BY THE CALLER FROM SESSION IDENTITY AND NEVER SENT BY THE MODEL — the same rule
+    // `logDial` states for its own `by`, and the same one the note store applied before the fold.
+    by: typeof input.by === "string" && input.by.trim() ? input.by.trim() : null,
+    pointer: typeof input.pointer === "string" && input.pointer.trim() ? input.pointer.trim() : null,
   };
 
   // A relation lives on the SOURCE record and nowhere else. The reverse direction is derived by
@@ -574,7 +589,20 @@ function relations({ id, scope } = {}) {
 // match what an agent can see hanging off the subject, which is precisely where it would show up.
 function memoryEdgesOn({ id, scope } = {}, rows = null) {
   const all = rows || read();
-  return incoming(all, { id, scope }).filter((h) => h.from && h.from.kind === "memory").length;
+  // DISTINCT RECORDS, NEVER EDGES — and the difference only became reachable at slice 4. `incoming`
+  // pushes one hit PER EDGE by design (a reader standing at a concept wants to see each tie), so a
+  // memory naming the same subject twice was counted twice here. Before the fold that took a writer
+  // stating one subject in both `relations` and `uses`; after it, EVERY memory carries a `filed-under`
+  // edge to its home, so any agent that also states a `relates-to` to that same concept — which is
+  // the natural thing to write, and exactly what §2's own control does — made the cap fire at six
+  // instead of twelve.
+  //
+  // The cap's own sentence is the authority: "a concept carries a BOUNDED number of MEMORIES". It
+  // counts records about a subject, not mentions of it.
+  const seen = new Set();
+  for (const h of incoming(all, { id, scope }))
+    if (h.from && h.from.kind === "memory") seen.add(`${h.from.scope}|${h.from.id}`);
+  return seen.size;
 }
 
 /**
@@ -740,6 +768,47 @@ function collect({ gone = [], rows = [] } = {}) {
   });
 
   return { rows: keep, collected, count: collected.length };
+}
+
+/**
+ * REMOVE ONE RECORD OUTRIGHT — the third door a concept leaves by (RFC-099 slice 4).
+ *
+ * `replaceFrom` removes what a document stopped declaring and `merge` MOVES a name onto a survivor.
+ * Neither covers the case the fold introduced: a memory superseded by the record that replaces it,
+ * which genuinely leaves and has no survivor to alias onto.
+ *
+ * THE SWEEP RUNS HERE TOO, and that is §2.5's rule applied rather than a new behaviour — "the sweep
+ * runs where a concept is REMOVED". One pass, no second hop, exactly as `replaceFrom` calls it: a
+ * memory whose last subject was the record being retired is collected in the same write.
+ *
+ * It does NOT alias, it does NOT cascade, and it refuses to remove something that is not there rather
+ * than reporting a removal it did not make.
+ */
+async function retire({ id, scope } = {}) {
+  if (!isId(id)) return { ok: false, why: `id must be a plain identifier — got ${JSON.stringify(id)}` };
+  if (!isScope(scope)) return { ok: false, why: `scope must be system, project:<code> or agent:<slot> — got ${JSON.stringify(scope)}` };
+  const rows = readForWrite();
+  const i = rows.findIndex((r) => r && r.id === id && r.scope === scope);
+  if (i < 0) return { ok: false, why: `no concept ${addressOf({ id, scope })} to retire` };
+  const [gone] = rows.splice(i, 1);
+  const swept = collect({ gone: [{ id: gone.id, scope: gone.scope }], rows });
+  write(swept.rows);
+
+  let indexed = { ok: true, why: null };
+  try {
+    await vectors.replaceWhere(COLLECTION(), { concept: gone.id, scope: gone.scope }, []);
+    for (const m of swept.collected) await vectors.replaceWhere(COLLECTION(), { concept: m.id, scope: m.scope }, []);
+  } catch (e) {
+    indexed = { ok: false, why: e && e.message ? e.message : String(e) };
+  }
+  return {
+    ok: true,
+    retired: addressOf(gone),
+    kind: gone.kind,
+    memoriesCollected: swept.count,
+    collected: swept.collected.map((m) => addressOf(m)).sort(),
+    indexed,
+  };
 }
 
 /**
@@ -1389,4 +1458,5 @@ module.exports = {
   capLaw,
   memoryLaws,
   collect,
+  retire,
 };

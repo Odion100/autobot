@@ -72,6 +72,10 @@ const ECHO_FLOOR = 0.62;
 // earns a concept, dialable verbatim.
 const DOCTRINE = "corpus:meta-ontology:the-concept-grammar.md#What a concept is";
 
+// RFC-099 slice 4 — THE VERB A MEMORY'S HOME RIDES. One name, exported, so the writer and every
+// reader that groups by home are reading the same string rather than two copies of it.
+const HOME_VERB = "filed-under";
+
 // scope string -> { collection, dir }. Collections are namespaced ctx-* so they can
 // never collide with mcp-tools in the same store.
 function place(scope) {
@@ -280,6 +284,16 @@ function resolveWhat(what, allowedScopes) {
     if (allowedScopes && !allowedScopes.includes(scope)) return { denied: scope };
     // BOTH SHELVES (RFC-092): new notes are observations; a subscription must reach a note
     // wherever it lives — observation shelf first (where every new save lands), legacy behind it.
+    //
+    // RFC-099 SLICE 4 — AND THE MEMORY SHELF FIRST OF ALL, because that is where every save lands
+    // now. `note:<id>@<scope>` stays the address form rather than gaining a sibling: the id grammar
+    // did not change across the fold, so every subscription already written keeps resolving, and an
+    // agent subscribing to what it just saved does not have to know which store it went to. That
+    // sameness is the whole point of the id keeping the note's shape.
+    const concepts = require("./concepts.cjs");
+    const asMemory = concepts.lookup({ id, scope });
+    if (asMemory && asMemory.found && asMemory.via === "id" && asMemory.concept.kind === "memory")
+      return { title: asMemory.concept.label || id, body: asMemory.concept.body || "" };
     const p = place(scope);
     const op = obsPlace(scope);
     const n = (op && readNoteFile(op.dir, id)) || (p && readNoteFile(p.dir, id));
@@ -785,19 +799,62 @@ function listNotes(scope) {
       return { id, scope: p.scope, shelf, concept: cm ? { scope: cm[1], id: cm[2] } : null, title: n.title || id, body: n.body || "", created: n.created || null, by: n.by || null, pointer: n.pointer || null, hits: (usage[id] && usage[id].hits) || 0, lastHit: (usage[id] && usage[id].last) || null };
     });
   };
+  // RFC-099 SLICE 4 — AND THE MEMORY SHELF, which is where every save lands now. It is not a
+  // directory of files: a memory is a concept record, so the rows are read out of the registry and
+  // shaped into the same row this function has always returned. That sameness is the point — `list`,
+  // `context()` and every surface above them keep one row shape across the fold, which is what
+  // `c-one-store-answers-what-two-did` promises in the words "it never has to know whether a thing
+  // was written as a memory or as a concept".
+  //
+  // THE HOME COMES OFF THE `filed-under` EDGE, by verb and not by position or prose, so grouping is
+  // exact. A memory with no such edge (none exists today; a hand-declared `kind="memory"` could have
+  // one) groups as unfiled rather than crashing, which is the same thing a legacy note with no
+  // concept has always done.
+  const concepts = require("./concepts.cjs");
+  const memoryRows = () =>
+    concepts.read()
+      .filter((r) => r && r.scope === p.scope && r.kind === "memory")
+      .map((r) => {
+        const fu = (Array.isArray(r.relations) ? r.relations : []).find((e) => e && e.verb === HOME_VERB);
+        const at = fu ? concepts.resolveRef(fu.to, r.scope) : null;
+        return {
+          id: r.id,
+          scope: r.scope,
+          shelf: "memory",
+          concept: at ? { scope: at.scope, id: at.id } : null,
+          title: r.label || r.id,
+          body: r.body || "",
+          created: Number.isFinite(r.at) ? new Date(r.at).toISOString() : null,
+          by: r.by || null,
+          pointer: r.pointer || null,
+          hits: (usage[r.id] && usage[r.id].hits) || 0,
+          lastHit: (usage[r.id] && usage[r.id].last) || null,
+        };
+      });
+
   const op = obsPlace(scope);
-  return shelfRows(p.dir, "note").concat(op ? shelfRows(op.dir, "observation") : [])
+  return shelfRows(p.dir, "note")
+    .concat(op ? shelfRows(op.dir, "observation") : [])
+    .concat(memoryRows())
     .sort((a, b) => String(b.created || "").localeCompare(String(a.created || "")));
 }
 
 // RFC-092 — a note id resolves against whichever shelf holds it: the observation store first (the
 // living shelf), then the legacy notes. The pair is what every by-id verb below reads through.
+// RFC-099 SLICE 4 — THE PAIR IS A TRIO, and the memory shelf is asked FIRST because it is the only
+// one anything writes to now. `memory: true` is what tells a by-id verb it is holding a concept record
+// rather than a file, which matters because those verbs edit and delete through different doors —
+// there is no `dir` to read and no `.md` to unlink.
 function shelfOf(scope, id) {
   const p = place(scope);
   if (!p) return null;
+  const concepts = require("./concepts.cjs");
+  const hit = concepts.lookup({ id, scope: p.scope });
+  if (hit && hit.found && hit.via === "id" && hit.concept.kind === "memory")
+    return { scope: p.scope, collection: concepts.COLLECTION(), dir: null, memory: true, legacy: false };
   const op = obsPlace(scope);
-  if (op && readNoteFile(op.dir, id)) return { ...op, legacy: false };
-  if (readNoteFile(p.dir, id)) return { ...p, legacy: true };
+  if (op && readNoteFile(op.dir, id)) return { ...op, memory: false, legacy: false };
+  if (readNoteFile(p.dir, id)) return { ...p, memory: false, legacy: true };
   return null;
 }
 
@@ -805,6 +862,26 @@ async function saveNote(scope, id, { title, body, pointer } = {}) {
   const sh = shelfOf(scope, id);
   const p = sh || place(scope);
   if (!p) throw new Error(`bad scope "${scope}"`);
+  // RFC-099 SLICE 4 — EDITING A MEMORY EDITS A RECORD, not a file. Everything authored stays exactly
+  // as it was: the stated edges, the author, the home. Only the label, the body and the pointer move,
+  // which is the same contract this verb has always had — a correction in place, never a re-save that
+  // silently drops what the record was tied to.
+  if (sh && sh.memory) {
+    const concepts = require("./concepts.cjs");
+    const hit = concepts.lookup({ id, scope: p.scope });
+    if (!hit || !hit.found) throw new Error(`no memory ${id} in ${scope}`);
+    const t = String(title || hit.concept.label || id).slice(0, 120);
+    const b = String(body != null ? body : hit.concept.body).trim();
+    if (!b) throw new Error("a record cannot be emptied — delete it instead");
+    const w = await concepts.save({
+      ...hit.concept,
+      label: t,
+      body: b,
+      pointer: pointer != null ? pointer : hit.concept.pointer,
+    });
+    if (!w || !w.ok) throw new Error(`the edit could not be written: ${(w && w.why) || "unknown"}`);
+    return { id, scope: p.scope, title: t };
+  }
   const existing = readNoteFile(p.dir, id);
   if (!existing) throw new Error(`no note ${id} in ${scope}`);
   const t = String(title || existing.title || id).slice(0, 120);
@@ -866,6 +943,39 @@ function resolveNoteId(dir, id) {
 async function deleteNote(scope, id) {
   const p = place(scope);
   if (!p) throw new Error(`bad scope "${scope}"`);
+  // RFC-099 SLICE 4 — A MEMORY IS DELETED THROUGH `retire`, the concept store's own removal door, and
+  // it is tried first because it is the only shelf anything writes to. Routing it there rather than
+  // unlinking by hand is what carries the SWEEP with it (§2.5 — the sweep runs where a concept is
+  // removed), so deleting the last record a subject was known by does the collection in the same
+  // write. There is no `observations[]` to clean up: the home is an edge on the record being removed.
+  const concepts = require("./concepts.cjs");
+  // AND THE SHORT ID RESOLVES HERE TOO, by the same rule `resolveNoteId` applies to a directory:
+  // exactly one match proceeds, anything else refuses BY NAME. Every surface prints the short id in
+  // brackets, so that is what an agent copies — and a `forget` that answered "Forgot <id>" while
+  // deleting nothing is a measured failure of this exact shape (fifteen calls, all reporting success,
+  // the store unchanged). Losing it at the fold would have reintroduced it for every record written
+  // from now on, which is why it is mirrored rather than left to the directory scan that no longer
+  // has a directory.
+  const memoryIds = concepts
+    .read()
+    .filter((r) => r && r.scope === p.scope && r.kind === "memory")
+    .map((r) => r.id);
+  const exact = memoryIds.includes(id);
+  const partial = exact ? [id] : memoryIds.filter((x) => x.includes(id));
+  if (!exact && partial.length > 1)
+    throw new Error(`"${id}" matches ${partial.length} records here (${partial.join(" · ")}) — name one, nothing was deleted`);
+  const hitId = exact ? id : partial[0];
+  if (hitId) {
+    const r = await concepts.retire({ id: hitId, scope: p.scope });
+    if (!r || !r.ok) throw new Error(`${(r && r.why) || "could not retire"} — nothing was deleted`);
+    return {
+      id: hitId,
+      scope: p.scope,
+      asked: exact ? null : id,
+      memoriesCollected: r.memoriesCollected,
+      collected: r.collected,
+    };
+  }
   // RFC-092 — resolve on the observation shelf first, then legacy; the delete removes file and
   // vector from the SAME shelf, and an observation's id also leaves its concept's observations[].
   const op = obsPlace(scope);
@@ -945,7 +1055,17 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
     if (!nearest.length) {
       try {
         const asked = await concepts.ask({ question: `${t}\n${body}`, scopes: scopes.allowed, k: 3, min: FLOOR });
-        nearest = (asked && asked.ok && Array.isArray(asked.results) ? asked.results : []).map((r) => ({ id: r.id, scope: r.scope }));
+        nearest = (asked && asked.ok && Array.isArray(asked.results) ? asked.results : [])
+          // RFC-099 §3 — THE VOCABULARY ONLY, and this fallback was the half slice 1 did not cover.
+          // `nearest` answers "which concept could this file under", so offering a MEMORY proposes
+          // filing a definition under somebody's dated observation — the exact thing slice 1 filtered
+          // `lookup().near` to prevent, and its claim says in those words. The LEXICAL path was
+          // filtered there; this VECTOR path was not, because at slice 1 the store held no memories
+          // for it to return. Slice 4 makes every save one, so the fallback started offering them
+          // routinely — measured in the gate suite, which showed a refusal naming the observation
+          // saved two tests earlier as a concept to file under.
+          .filter((r) => r.kind !== "memory")
+          .map((r) => ({ id: r.id, scope: r.scope }));
       } catch { /* a dead space refuses with an empty nearest rather than not refusing */ }
     }
     return {
@@ -981,7 +1101,18 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
   // early, which is the behaviour his approval expects to begin at the FOLD ("it will refuse real
   // saves in its first week") and not before it. So the laws are live and reachable through the real
   // verb now, and what changes at slice 4 is which saves have to satisfy them — not whether they exist.
-  const memoryShaped = kind === "memory" || Array.isArray(relations) || Array.isArray(uses);
+  // RFC-099 SLICE 4 — THE MEMORY SHAPE IS NOW THE DEFAULT, so both laws apply to EVERY save. Slice 2
+  // gated this on the shape being declared and said why in its own comment: the laws were live and
+  // reachable through the real verb from the moment they were built, and what changes HERE is which
+  // saves have to satisfy them. His approval expects the first week's refusals to begin at the FOLD —
+  // "it will refuse real saves in its first week" — and refusing a slice early would have made that
+  // week's log unreadable, because the refusals would have come from saves nobody had told yet.
+  //
+  // `kind="concept"` IS THE ONE WAY OUT AND IT IS NOT A BACK DOOR: it says the writer is declaring a
+  // DEFINITION rather than recording an observation, which is a different act with a different gate
+  // (a definition stands alone; a memory is held in place by what it is tied to). An agent cannot
+  // reach it by accident, because silence now means memory.
+  const memoryShaped = kind !== "concept";
   if (memoryShaped) {
     const broke = concepts.memoryLaws({ scope: p.scope, relations, uses });
     if (broke) {
@@ -1004,17 +1135,74 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
     }
   }
 
-  // THE WRITE LANDS IN THE OBSERVATION STORE — the legacy dir takes no new note (read-only is
-  // structural). The record keeps its own id, file and place in list/forget/edit; the filing
-  // changes, not the object.
-  const op = obsPlace(p.scope);
-  const near = (await vectors.search(op.collection, `${t}\n${body}`, { k: 1, min: NEAR_DUP }).catch(() => [])).filter(
-    (h) => h.id !== supersedes
-  );
+  // ── RFC-099 SLICE 4 — THE WRITE LANDS IN THE CONCEPT LAYER AS A MEMORY ───────────────────────
+  //
+  // There is no note any more. The verb writes a concept record carrying `kind="memory"`, its stated
+  // edges, its author and its pointer — one store, one shape, one set of instruments.
+  //
+  // THE ID KEEPS THE NOTE'S OWN SHAPE on purpose: `slug(title)-xxxx` satisfies the concept id rule
+  // (`[A-Za-z0-9][A-Za-z0-9_.-]*`), so every id an agent already holds is still a valid address after
+  // the fold and nothing downstream has to learn a second id grammar. The deterministic PREFIX is
+  // still what a saved spec can know; the random suffix is still the part it cannot.
+  //
+  // AND THE CONCEPT IT FILES UNDER BECOMES A STATED EDGE, which is the one real decision in this
+  // slice — recorded here rather than escalated, because it is an execution detail the plan left open.
+  // Before the fold the home was `observations[]` on the concept; a memory needs it as a RELATION for
+  // a reason that is mechanical rather than aesthetic: the sweep (§2.5) decides what to collect by
+  // reading `relations`/`uses`, so a home that is not an edge is a home the sweep cannot see — and
+  // every memory this verb writes would survive its own subject leaving, which is slice 3 silently not
+  // applying to slice 4's writes.
+  //
+  // IT IS APPENDED AFTER THE LAWS RAN, and that order is load-bearing: the laws count what the AGENT
+  // stated, and four met claims from slice 2 rest on a save that names a resolving concept and no
+  // edges being refused. Appending the home before them would satisfy the edge law on every save and
+  // quietly retire the law those claims describe. The home is stated rather than inferred — the agent
+  // named it — so this is not the guessed edge §2 deletes; it is the named one, written down once.
+  //
+  // AND IT CARRIES ITS OWN VERB, `filed-under`, rather than a `relates-to` wearing an explanatory
+  // relationship string. The first version did the latter and it was wrong for a reason worth keeping:
+  // `list` GROUPS observations under their concept, so something has to be able to ask which edge is
+  // the home — and asking that of a prose string means grouping by substring match, which breaks the
+  // first time somebody rewords it. A verb is structural and greppable, and the grammar's lateral set
+  // is explicitly extensible, so this costs nothing it was not designed for.
+  //
+  // WHY AN EDGE AT ALL RATHER THAN A FIELD, settled on mechanical ground: every instrument slices 1-3
+  // built reads EDGES — the sweep, `relations` in both directions, `incoming`, `memoryEdgesOn`, the
+  // cap. A home kept as a field would need each of them to learn about it; as an edge, not one of them
+  // changes. The singularity "one home is structural" is untouched, because it was never enforced by
+  // the storage shape — it is enforced at the `concept` parameter, which still takes exactly one name
+  // and is still refused as a list.
+  // THE NEAR-DUP HIT IS RESHAPED LIKE EVERY OTHER, and this is the second place it was owed. The
+  // handler renders `r.near.meta.title`, and a concept vector's meta carries `label` — so the reply
+  // read: a similar note already exists — "undefined". The id was right, the score was right, and the
+  // one word a reader needs to decide whether to supersede was the word that broke. Same lesson as the
+  // search leg, met twice because the reshaping lives in two places rather than one.
+  //
+  // IT IS ALSO FILTERED TO MEMORIES. This question is "have I written this down before", and a
+  // CONCEPT scoring highly is not a duplicate of an observation — it is the thing the observation is
+  // about, which is what the echo below is for.
+  const near = (await vectors.search(concepts.COLLECTION(), `${t}\n${body}`, { k: 3, min: NEAR_DUP }).catch(() => []))
+    .filter((h) => h.meta && h.meta.kind === "memory")
+    .map((h) => ({ ...h, id: String(h.id || "").split("|").pop(), meta: { ...h.meta, title: h.meta.label } }))
+    .filter((h) => h.id !== supersedes);
   const id = `${slug(t)}-${Math.random().toString(36).slice(2, 6)}`;
   const home = { id: hit.concept.id, scope: hit.concept.scope };
-  writeNote(op.dir, { id, title: t, body, pointer, supersedes, by: scopes.by, concept: home });
-  await indexNote(op.collection, p.scope, { id, title: t, body, pointer, concept: home });
+  const stated = (Array.isArray(relations) ? relations : []).concat(
+    [{ verb: HOME_VERB, to: concepts.addressOf(home), relationship: "the concept this observation is filed under" }],
+  );
+  const wrote = await concepts.save({
+    id,
+    scope: p.scope,
+    kind: "memory",
+    label: t,
+    body,
+    relations: stated,
+    uses: Array.isArray(uses) ? uses : [],
+    by: scopes.by,
+    pointer,
+  });
+  if (!wrote || !wrote.ok)
+    return { refused: true, why: `the memory could not be written: ${(wrote && wrote.why) || "unknown"}`, doctrine: DOCTRINE };
   if (supersedes) {
     // G-115 — A SUPERSEDE REPLACES A RECORD, SO THE OLD RECORD LEAVES. Two `vectors.remove` calls
     // used to stand here under a comment saying "both are cleared": true of the two COLLECTIONS and
@@ -1029,18 +1217,34 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
     // is still holding it and it dies with the store at the drop, so deleting it would quietly take
     // what the sunset window is there to preserve. A caller that had to pass the right flag for that
     // is a caller that will one day pass the wrong one.
-    const sh = shelfOf(p.scope, supersedes);
-    if (sh && !sh.legacy) {
-      try { await deleteNote(p.scope, supersedes); } catch {}
+    //
+    // SLICE 4 ADDS A THIRD SHELF TO THAT RULE AND KEEPS ITS SHAPE: a superseded MEMORY is a concept
+    // record now, so it leaves through the concept store — and it is tried FIRST, because that is
+    // where every new save lands. The two older arms stay exactly as they were, which is the point of
+    // routing by shelf rather than by flag: a record written before the fold is still superseded the
+    // way its own shelf supersedes.
+    const asMemory = concepts.lookup({ id: supersedes, scope: p.scope });
+    if (asMemory && asMemory.found && asMemory.concept.kind === "memory") {
+      try { await concepts.retire({ id: supersedes, scope: p.scope }); } catch {}
     } else {
-      // Legacy, or already gone: clear the vector so the superseded body stops ANSWERING, and leave
-      // the file where the harvest can still find it.
-      try { await vectors.remove(p.collection, [supersedes]); } catch {}
-      try { await vectors.remove(op.collection, [supersedes]); } catch {}
+      const sh = shelfOf(p.scope, supersedes);
+      if (sh && !sh.legacy) {
+        try { await deleteNote(p.scope, supersedes); } catch {}
+      } else {
+        // Legacy, or already gone: clear the vector so the superseded body stops ANSWERING, and leave
+        // the file where the harvest can still find it.
+        try { await vectors.remove(p.collection, [supersedes]); } catch {}
+        const op = obsPlace(p.scope);
+        if (op) try { await vectors.remove(op.collection, [supersedes]); } catch {}
+      }
     }
   }
-  // The fourth observation lands UNDER the concept — one home, one addressable record.
-  concepts.observe({ id: home.id, scope: home.scope, noteId: id });
+  // AND `observe` IS GONE FROM THIS PATH. It appended the note's id to the concept's `observations[]`
+  // because the record lived on another shelf and the concept needed a pointer at it. A memory IS a
+  // record in the same store with a stated edge to that concept, so the walk already reaches it from
+  // both ends (§1's claim) — keeping the pointer would be a second copy of the same fact, drifting.
+  // `concepts.observe` stays exported: the rows written before the fold still carry their arrays, and
+  // the harvest is what reads them.
 
   // RFC-099 §2 — THE `mentions` SCAN IS DELETED HERE, NOT LEFT BESIDE THE NEW LAW. It scanned the
   // body against every id and alias in every visible scope and filed an authorless `mentions` edge
@@ -1061,9 +1265,17 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
   // clean save reads as it always read. Also the geometry instrument at save grain.
   let echo = [];
   try {
-    const asked = await concepts.ask({ question: `${t}\n${body}`, scopes: scopes.allowed, k: 3, min: ECHO_FLOOR });
+    const asked = await concepts.ask({ question: `${t}\n${body}`, scopes: scopes.allowed, k: 4, min: ECHO_FLOOR });
     echo = (asked && asked.ok && Array.isArray(asked.results) ? asked.results : [])
-      .filter((a) => !(a.id === home.id && a.scope === home.scope));
+      .filter((a) => !(a.id === home.id && a.scope === home.scope))
+      // AND NOT THE RECORD THAT WAS JUST WRITTEN. Before the fold the save landed on another shelf, so
+      // it could not possibly come back as its own neighbour; now it is a record in the very space this
+      // asks, and it matches ITSELF at 0.94 — the echo told an agent "a near-duplicate exists, yours to
+      // undo" and pointed at the thing it had just saved. Measured through the real handler on the
+      // first probe after the write moved. `k` is raised by one so excluding it does not cost a real
+      // neighbour its place.
+      .filter((a) => !(a.id === id && a.scope === p.scope))
+      .slice(0, 3);
   } catch { /* a dead space must never cost the save; reindex() puts the echo back */ }
 
   // THE BEHAVIOURAL LINE: a save landing under a behavioural concept — itself, or one is-a hop —
@@ -1097,8 +1309,21 @@ async function search(scopes, { question, scope, k = 5, by = null, sunset } = {}
   // touching his live store.
   const sunsetOn = sunset === undefined ? sunsetAt() : sunset;
   const silenced = legacySilenced(scope, sunsetOn);
-  const shelves = bases.map((b) => obsPlace(b.scope)).filter(Boolean);
-  const targets = silenced ? shelves : bases.concat(shelves);
+  // ── RFC-099 SLICE 4 — THE FOLD ────────────────────────────────────────────────────────────────
+  //
+  // THE OBSERVATION SHELF LEAVES THE RANKING. §6 says the fold reuses the legacy shelf's sunset
+  // shape rather than inventing one, and this is that shape with one difference that matters: the
+  // legacy shelf went quiet on HIS PRESS, and this one goes quiet STRUCTURALLY, the same way the
+  // legacy dirs became read-only. The reason is in §1's own correction — every observation written
+  // before this landing states no edge, so keeping them findable would mean exempting them from the
+  // second law forever, which is the fallback §2 refuses wearing a kindness as a disguise.
+  //
+  // PRESERVED IS NOT THE SAME AS ANSWERING, and the claim says both halves: the files sit exactly
+  // where they are and `listNotes` still returns them, so the harvest reads them whenever somebody
+  // sizes it — what they stop being is a working alternative to the new shape. Nothing is deleted
+  // here and nothing in this plan deletes them.
+  const fileShelves = silenced ? [] : bases;
+  const targets = fileShelves;
   // "COULD NOT SEARCH" IS NOT "NO HITS" — autobot's pre-relaunch catch. Swallowing a dead
   // embedder to [] hands the agent "nothing matches", whose tool description says PROCEED AND
   // remember() — a confident zero instructing the model to re-derive things we already know.
@@ -1113,7 +1338,72 @@ async function search(scopes, { question, scope, k = 5, by = null, sunset } = {}
       )
     )
   );
-  if (failed === targets.length) throw new Error("the context store is unavailable (embedder not responding) — this is NOT an empty result; do not treat it as nothing recorded");
+
+  // THE MEMORY LEG — one collection for every scope, so it is ONE query filtered rather than one per
+  // scope. Three filters and each is load-bearing: `kind === "memory"` keeps the curated vocabulary
+  // out of an answer about what somebody LEARNED (the concept layer answers that question, above this
+  // one, and answering it twice is the "ask twice" this slice's claim forbids); the scope filter is
+  // the same identity-on-read guard the file shelves get, because one shared collection would
+  // otherwise let any session read any agent's memories by naming the slot; and the id is mapped back
+  // off `scope|id`, because a vector id is not a record id and every surface above expects the record's.
+  //
+  // AND THE META IS RESHAPED TO THE ROW EVERY CONSUMER ALREADY READS — `title`, `body`, `pointer`,
+  // `created`, and `concept` as the "scope|id" of its HOME. A concept vector carries none of those
+  // under those names: it has `label`, `at`, and a `concept` field holding THE RECORD'S OWN ID. Handed
+  // through unreshaped, the renderer prints `under <the memory itself>`, the decay function reads an
+  // undefined `created`, and the body line comes back empty — three surfaces wrong in three different
+  // ways, each of them quietly. The registry is read ONCE outside the map, not per hit.
+  const conceptsMod = require("./concepts.cjs");
+  const wantScopes = new Set(bases.map((b) => b.scope));
+  let memFailed = false;
+  const memories = await vectors
+    .search(conceptsMod.COLLECTION(), question, { k: k * 4, min: FLOOR })
+    .then(
+      (raw) => {
+        const rows = conceptsMod.read();
+        return raw
+          .filter((h) => h.meta && h.meta.kind === "memory" && wantScopes.has(h.meta.scope))
+          .map((h) => {
+            const rid = String(h.id || "").split("|").pop();
+            const rec = rows.find((r) => r && r.id === rid && r.scope === h.meta.scope);
+            const fu = rec && (Array.isArray(rec.relations) ? rec.relations : []).find((e) => e && e.verb === HOME_VERB);
+            const at = fu ? conceptsMod.resolveRef(fu.to, rec.scope) : null;
+            const label = (rec && rec.label) || h.meta.label || rid;
+            return {
+              ...h,
+              id: rid,
+              scope: h.meta.scope,
+              shelf: "memory",
+              // AND `text` CARRIES THE TITLE LINE, because the renderer reads `h.text` and DROPS its
+              // first line — a note's embedded text has always been "title\nbody", so the slice was
+              // removing the title. A memory's embedded text is the body ALONE (`bodyText`), so handed
+              // through untouched the slice amputated the body's own first line instead: a one-line
+              // record rendered as nothing at all, under a correct title, with a correct score. One
+              // row shape means this field too, not just `meta`.
+              text: `${label}\n${(rec && rec.body) || h.text || ""}`,
+              meta: {
+                ...h.meta,
+                title: (rec && rec.label) || h.meta.label || rid,
+                body: (rec && rec.body) || "",
+                pointer: (rec && rec.pointer) || null,
+                created: Number.isFinite(h.meta.at) ? new Date(h.meta.at).toISOString() : null,
+                concept: at ? `${at.scope}|${at.id}` : null,
+              },
+            };
+          });
+      },
+      () => { memFailed = true; return null; },
+    );
+  per.push(memories);
+
+  // ALL-FAILED NOW HAS TO COUNT THE MEMORY LEG, and after the fold it is usually the ONLY leg — the
+  // file shelves are empty once the legacy press has landed. Reading `failed === targets.length`
+  // against an empty `targets` would make 0 === 0 true and throw "the store is unavailable" on every
+  // healthy search; it would also, before that, have reported a dead embedder as an empty store on
+  // exactly the path whose tool description tells the model to proceed and re-derive.
+  const legs = targets.length + 1;
+  if (failed + (memFailed ? 1 : 0) === legs)
+    throw new Error("the context store is unavailable (embedder not responding) — this is NOT an empty result; do not treat it as nothing recorded");
   // DECAY — aging is machinery, not his janitorial duty. rank = similarity × freshness,
   // where freshness only starts dropping after a QUIET QUARTER (no write, no retrieval),
   // then ×0.95 per quiet month, FLOOR 0.7. The floor is the rare-but-vital guarantee: the
@@ -1263,11 +1553,17 @@ function toolsFor(identity = {}) {
         "Write one small piece of knowledge to the shared context store so every future session " +
           "can find it. Use it the moment you learn something a future agent would otherwise " +
           "rediscover: a correction from the user, a convention, a gotcha, what a command really " +
-          "does. One concept per note. If the response says a similar note already exists, update " +
-          "that one (pass supersedes) instead of piling on near-duplicates. `subscribe` is " +
-          "REQUIRED and has no default: every note forces the one decision only you can make here " +
+          "does. One concept per record. If the response says a similar one already exists, update " +
+          "that one (pass supersedes) instead of piling on near-duplicates. WHAT YOU WRITE IS A " +
+          "MEMORY \u2014 a dated thing somebody learned, filed under the `concept` it is about and TIED " +
+          "to what it touches. State those ties in `relations`: one or more, never exactly one, and " +
+          "a record that names nothing is refused, because a record about nothing cannot be found " +
+          "through the model and cannot be collected when its subject goes. The bar is low on " +
+          "purpose \u2014 an edge to anything that already exists is enough and `relates-to` is a real " +
+          "answer. `subscribe` is " +
+          "REQUIRED and has no default: every record forces the one decision only you can make here " +
           "\u2014 does a future session need this DELIVERED, or merely findable? Answer \"no\" freely; " +
-          "most notes are findable. But a state to verify after a compaction, or a rule a cold " +
+          "most are findable. But a state to verify after a compaction, or a rule a cold " +
           "start keeps missing, is worth a shelf, and this is the moment you know it.",
         {
           text: z.string().describe("the knowledge itself — a few sentences, one concept"),
@@ -1298,6 +1594,54 @@ function toolsFor(identity = {}) {
             .boolean()
             .optional()
             .describe("mint the named concept as NEW (its first observation stands as its body). Coining and naming are separate acts — a typo'd name refuses instead of minting a drawer"),
+          // ── RFC-099 §2 + SLICE 4 — THE THREE FIELDS A MEMORY STATES, AND THEY WERE MISSING ──────
+          //
+          // Slice 2 added `kind`, `relations` and `uses` to the `remember` FUNCTION and never to this
+          // schema, and the hole was invisible because of how it was proved: `gateSay` calls the
+          // registered handler DIRECTLY, so the spec that proved the laws went through the handler and
+          // never through the SDK's schema validation. A real agent's call does go through it, and a
+          // field the schema does not name does not survive — so the laws were reachable by my spec
+          // and unreachable by the agents they are for.
+          //
+          // IT WOULD HAVE BROKEN EVERY SAVE IN THE HARNESS AT THIS SLICE, not merely gone unused:
+          // silence now means memory, so every save is held to the edge law, and an agent with no
+          // parameter to state an edge with would be refused with a way forward it cannot take. Found
+          // by reading the schema while writing the doctrine string, not by a test — which is why the
+          // suite is extended below to assert these three by name.
+          relations: z
+            .array(
+              z.object({
+                verb: z.string().describe("the direction verb — `relates-to` is the permitted weak one and always enough"),
+                to: z.string().describe("the concept this touches — `concept:<id>`, or `concept:<scope>:<id>` across the ladder"),
+                relationship: z.string().optional().describe("what the tie IS, in a few words — read aloud with the verb it is a sentence"),
+              }),
+            )
+            .optional()
+            .describe(
+              "WHAT THIS RECORD IS ABOUT, beyond the concept it files under — one or more, never " +
+                "exactly one, and a record stating none is refused. The bar is deliberately low: an " +
+                "edge to anything that already exists is enough, and `relates-to` is a real answer " +
+                "rather than a placeholder. They are what hold the record in place — when the last " +
+                "thing it names leaves the store, it goes with it",
+            ),
+          uses: z
+            .array(
+              z.object({
+                ref: z.string().describe("the concept this record leans on — same address forms as `to`"),
+                relationship: z.string().optional().describe("what the reference is for"),
+              }),
+            )
+            .optional()
+            .describe("the UNTYPED reference — weaker than a relation, for a connection that is real but not yet sayable as a verb. Counts toward the edge requirement exactly as a relation does"),
+          kind: z
+            .enum(["memory", "concept"])
+            .optional()
+            .describe(
+              "omit it. Silence means MEMORY — a dated thing somebody learned, held in place by what " +
+                "it names. Pass \"concept\" only when you are declaring a DEFINITION rather than " +
+                "recording an observation: a definition stands on its own and states no edges, which " +
+                "is a different act with a different bar, not a way around the one above",
+            ),
           supersedes: z.string().optional().describe("id of the note this replaces"),
           id: z.string().optional().describe("id of an existing note to EDIT in place — use when you got a note wrong and want to correct it, not add a duplicate"),
           // REQUIRED, AND THE REQUIREMENT IS THE FEATURE (his call, 2026-10-04). Subscribing used to
@@ -1533,8 +1877,26 @@ ${target.title ? `${target.title}
             let dead = null; // a layer that DIED, as opposed to one that answered empty
             try {
               const concepts = require("./concepts.cjs");
-              const asked = await concepts.ask({ question, scopes: scopes.allowed, k: 2, min: FLOOR });
-              conceptHits = (asked && asked.ok && Array.isArray(asked.results)) ? asked.results : [];
+              // RFC-099 SLICE 4 — THIS LAYER READS THE VOCABULARY, and the filter belongs HERE rather
+              // than in `ask`. The heading says what the layer is for in its own words — "the set knows
+              // what this IS" — and a memory is not what a thing is, it is something somebody learned
+              // about it. After the fold those observations live in the same space, and the NOTES layer
+              // below is exactly where they now answer, so letting them answer here too is the "ask
+              // twice" this slice's own claim forbids.
+              //
+              // IT WAS CROWDING, NOT JUST MIXING, which is why it had to be fixed rather than noted:
+              // the ask was `k: 2`, so two observations ABOUT a subject pushed the subject's own
+              // definition out of its layer entirely. Measured in the gate suite — a question about the
+              // fixture stopped returning the fixture's concept at all.
+              //
+              // `ask` ITSELF STAYS INCLUSIVE. Slice 1's claim is about that primitive and asserts a
+              // question still answers out of memories while naming which hits are definitions; this is
+              // the LAYER choosing what it composes, which is the thing §3's table was always about.
+              // So the over-fetch is deliberate: ask wide, filter, keep two.
+              const asked = await concepts.ask({ question, scopes: scopes.allowed, k: 8, min: FLOOR });
+              conceptHits = ((asked && asked.ok && Array.isArray(asked.results)) ? asked.results : [])
+                .filter((r) => r.kind !== "memory")
+                .slice(0, 2);
             } catch (e) { dead = e; /* other layers may still answer; the empty branch below refuses to */ }
             const hits = wantNotes ? await search(scopes, { question, scope, k }) : [];
             let sections = [];
