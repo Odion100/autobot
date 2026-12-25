@@ -117,6 +117,7 @@
     "smoke:loop-context-announced": "node tests/loop-context-announced.js",
     "smoke:refused-scope": "node tests/refused-scope.js",
     "smoke:memory-kind": "node tests/memory-kind.js",
+    "smoke:memory-laws": "node tests/memory-laws.js",
     "smoke:concept-front": "node tests/concept-front.js"
   },
   "repository": {

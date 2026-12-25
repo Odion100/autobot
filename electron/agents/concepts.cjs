@@ -556,6 +556,124 @@ function relations({ id, scope } = {}) {
   };
 }
 
+// ---------------------------------------------------------------------------------------------
+// RFC-099 §2 AND §3.5 — THE WRITE GATE'S SECOND AND THIRD LAWS, as pure predicates over the store.
+//
+// THEY LIVE HERE AND NOT IN THE GATE because both are questions about the REGISTRY: how many memory
+// edges already land on a concept, and whether that concept's `docs=` resolves. The gate owns the
+// refusal's delivery; the store owns the facts it refuses on.
+//
+// EACH RETURNS A REFUSAL OR NULL — never a boolean. A law that answered true/false would make the
+// caller compose the sentence, and the sentence is the whole point: every refusal in this gate is
+// CONSTRUCTIVE, naming what would be accepted, in the shape `remember`'s existing three already use.
+// ---------------------------------------------------------------------------------------------
+
+// HOW MANY MEMORIES ARE TIED TO ONE SUBJECT, COUNTED BY EDGE AND NOT BY FILING HOME. The tie is the
+// thing being measured: a memory names what it is about, so the count that matters is of the records
+// whose stated edges POINT AT this concept. Counting by home would answer with a number that does not
+// match what an agent can see hanging off the subject, which is precisely where it would show up.
+function memoryEdgesOn({ id, scope } = {}, rows = null) {
+  const all = rows || read();
+  return incoming(all, { id, scope }).filter((h) => h.from && h.from.kind === "memory").length;
+}
+
+/**
+ * THE SECOND LAW — a memory names ONE OR MORE EDGES, and they are what hold it in place.
+ *
+ * ONE OR MORE, AND THE WORDING IS LOAD-BEARING: the law is *at least one*, never *one*. A rule
+ * written as "the required edge" reads as a cap sitting on a floor, and a floor read as a cap is how
+ * a record that genuinely ties three subjects together arrives naming one of them.
+ *
+ * THE BAR IS DELIBERATELY LOW — an edge to something that ALREADY EXISTS is enough, and `relates-to`
+ * is the permitted weak verb. You are asked to say what the thing touches, not to promote its
+ * subject. That is why this refuses on the COUNT and never on the verb.
+ */
+function edgeLaw(record = {}) {
+  const stated = list2(record.relations).length + list2(record.uses).length;
+  if (stated > 0) return null;
+  return {
+    law: "edge",
+    why:
+      "a memory states ONE OR MORE edges to things that already exist — at least one, never exactly " +
+      "one — and they are what hold it in place: a memory is a thing learned ABOUT something, so an " +
+      "edgeless memory is the observation it replaces",
+    accepts:
+      'any verb to any concept that already exists, `relates-to` included — e.g. relations: ' +
+      '[{ verb: "relates-to", to: "concept:<id>" }]. The bar is what the record TOUCHES, not a claim ' +
+      "about its subject",
+  };
+}
+
+/**
+ * THE THIRD LAW — a concept carries a BOUNDED number of memories, and the cap is a CLUE not a quota.
+ *
+ * THE REFUSAL IS THE FINDING. It arrives at the one moment somebody is already looking at the
+ * subject, holding what they just learned about it, rather than waiting for a maintenance pass to
+ * notice a number nobody asked for.
+ *
+ * AND THE QUESTION IT ASKS IS *DOES THE DOCUMENT EXIST YET*, because that decides what the thing in
+ * the agent's hand actually IS:
+ *   · no document — the memory is the TRIGGER, and the next thing owed is the chapter
+ *   · a document  — it was never a memory; it is an UPDATE to that chapter, and the refusal hands
+ *                   back the address rather than saying no
+ * The second branch is the one a bare cap would miss and it is most of the traffic once a subject
+ * has been written up.
+ *
+ * THE BOUND ITSELF IS A DECISION THE DESIGN LEFT OPEN, and this is the call — recorded here rather
+ * than escalated. TWELVE, because the cap has to fire while a subject is still *writable up* and not
+ * after it has drowned: the live `system` scope carries ~56 concepts, so twelve memories on one of
+ * them is already a fifth of the vocabulary's worth of observation about a single subject, which is
+ * the point at which "this wants to be a chapter" is true rather than premature. It is env-overridable
+ * for exactly one reason — his approval makes the first week's refusals the evidence deciding whether
+ * these laws are law or default, and a bound nobody can move cannot be measured against.
+ */
+const MEMORY_CAP = Number(process.env.AUTOBOT_MEMORY_CAP) || 12;
+
+function capLaw(record = {}, { cap = MEMORY_CAP } = {}) {
+  const rows = read();
+  const targets = list2(record.relations)
+    .map((r) => resolveRef(r.to, record.scope))
+    .concat(list2(record.uses).map((u) => resolveRef(u.ref, record.scope)))
+    .filter(Boolean);
+
+  for (const t of targets) {
+    const tied = memoryEdgesOn(t, rows);
+    if (tied < cap) continue;
+    const hit = lookup({ id: t.id, scope: t.scope });
+    const docs = hit.found ? list(hit.concept.docs) : [];
+    return {
+      law: "cap",
+      subject: addressOf(t),
+      tied,
+      cap,
+      // THE BRANCH, and it is the whole difference between a clue and a rate limit.
+      ...(docs.length
+        ? {
+            why:
+              `${tied} memories are already tied to ${addressOf(t)} and that subject has been WRITTEN UP — ` +
+              "so what you are holding was never a memory, it is an update to that chapter",
+            document: docs[0],
+            accepts: `amend ${docs[0]} — it is reachable verbatim through context(), and the concept's docs= already points at it`,
+          }
+        : {
+            why:
+              `${tied} memories are already tied to ${addressOf(t)} and nothing has been written up about it — ` +
+              "so that subject is being learned about faster than it is being recorded, and this record is the " +
+              "TRIGGER rather than the hundredth after it",
+            accepts:
+              "write the chapter: fold what is tied to that subject into a corpus document and point the " +
+              "concept's docs= at it, and this becomes the last memory before the fold",
+          }),
+    };
+  }
+  return null;
+}
+
+/** Both laws, in the order a reader would ask them: is it about anything, and is that too much? */
+function memoryLaws(record = {}, opts = {}) {
+  return edgeLaw(record) || capLaw(record, opts);
+}
+
 /**
  * Retire one concept into another. The retired name lands on the survivor's alias list rather than
  * dying, so somebody reaching for it still arrives.
@@ -616,6 +734,8 @@ async function merge({ from, into, scope } = {}) {
 // nothing at all to touch history (`d-held-joins-the-dial-vocabulary`).
 const HOW = ["lookup", "search", "traverse", "held"];
 const USAGE = () => path.join(ROOT(), "concept-usage.jsonl");
+// Beside the dial log and under the same pinnable root, so a suite that pins the root gets both.
+const REFUSALS = () => path.join(ROOT(), "memory-refusals.jsonl");
 
 function logDial({ id, scope, how, by, session, contextTokens, at = Date.now() } = {}) {
   if (!isId(id) || !isScope(scope) || !HOW.includes(how)) return { ok: false, why: `a dial is {id, scope, how} with how one of ${HOW.join(" | ")}` };
@@ -656,6 +776,57 @@ function logDial({ id, scope, how, by, session, contextTokens, at = Date.now() }
     // A dial that cannot be recorded must never cost the dial itself — telemetry is not the work.
     return { ok: false, why: String((err && err.message) || err).slice(0, 200) };
   }
+}
+
+// RFC-099 — THE REFUSALS, RECORDED, BECAUSE THE FIRST WEEK OF THEM IS THE EVIDENCE. His approval on
+// RFC-099 names §2 as the piece most worth rejecting: *"the required edge with no fallback will refuse
+// real saves in its first week, and the bet is that a refused save is cheaper than a guessed edge. If
+// that is wrong… then the edge requirement is not a law but a default, and §2, the gate, and the fold
+// of the notes shelf all change shape together."*
+//
+// THAT MAKES THE LOG INSTRUMENTATION RATHER THAN TELEMETRY. The decision it feeds cannot be made from
+// memory — "it refused a few times and they felt legitimate" is the shape of an answer nobody can
+// check — and the window to collect it opens the moment the laws go live, which is now, not when
+// somebody thinks to look. Each line carries WHICH LAW, the concept the save was filing under and the
+// save's own title, so a reader can tell a refusal that taught somebody something from one that cost
+// them a real save with nowhere to hang it.
+//
+// WHAT IT DELIBERATELY DOES NOT CARRY IS THE BODY. The refused text is the agent's content and the
+// question being measured is about the LAW, not about what anybody wrote; a title and a concept are
+// enough to go back and ask.
+function logRefusal({ law, scope, concept, title, why, at = Date.now() } = {}) {
+  const line = JSON.stringify({
+    law: String(law || "unknown"),
+    scope: scope || null,
+    concept: concept || null,
+    title: String(title || "").slice(0, 120),
+    why: String(why || "").slice(0, 300),
+    ts: at,
+  }) + "\n";
+  try {
+    fs.mkdirSync(ROOT(), { recursive: true });
+    fs.appendFileSync(REFUSALS(), line);
+    return { ok: true };
+  } catch (err) {
+    // A refusal that cannot be recorded must never cost the refusal — the same rule as the dial above.
+    return { ok: false, why: String((err && err.message) || err).slice(0, 200) };
+  }
+}
+
+/** Every refusal, newest last. The reading his approval's decision rests on. */
+function refusals({ law, since } = {}) {
+  let text = "";
+  try { text = fs.readFileSync(REFUSALS(), "utf8"); } catch { return []; }
+  const out = [];
+  for (const line of text.split("\n")) {
+    if (!line.trim()) continue;
+    let row;
+    try { row = JSON.parse(line); } catch { continue; }
+    if (law && row.law !== law) continue;
+    if (since && !(row.ts >= since)) continue;
+    out.push(row);
+  }
+  return out;
 }
 
 /** Every dial, newest last, as it was written. A corrupt line is skipped rather than ending the read. */
@@ -1118,4 +1289,12 @@ module.exports = {
   HOW,
   isScope,
   isId,
+  MEMORY_CAP,
+  REFUSALS,
+  logRefusal,
+  refusals,
+  memoryEdgesOn,
+  edgeLaw,
+  capLaw,
+  memoryLaws,
 };

@@ -920,7 +920,7 @@ function resolveConcept(name, saveScope, allowed) {
 // with their scopes, the doctrine's dialable address, and the coining path. The verb never blocks
 // on SIMILARITY — refusal is for structure the machine can verify (no name, a list, a miss);
 // judgment about near-duplicates stays with the writer, who gets the echo instead.
-async function remember(scopes, { text, title, scope, pointer, supersedes, concept, coin }) {
+async function remember(scopes, { text, title, scope, pointer, supersedes, concept, coin, kind, relations, uses }) {
   const concepts = require("./concepts.cjs");
   const p = place(scope || scopes.default);
   if (!p) throw new Error(`bad scope "${scope}" — use system, project:<code>, or agent:<slot>`);
@@ -971,6 +971,28 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
     coined = true;
   }
 
+  // RFC-099 §2/§3.5 — THE GATE'S SECOND AND THIRD LAWS. A save that declares EDGES, or declares
+  // itself a memory, is held to both: one or more edges, and a bound on how much is tied to any one
+  // subject. Both refusals are constructive and both come from the store, which owns the facts.
+  //
+  // IT IS GATED ON THE MEMORY SHAPE RATHER THAN APPLIED TO EVERY SAVE, AND THAT IS A CALL — recorded
+  // here rather than escalated. Slice 4 is the one that makes the memory shape the DEFAULT and folds
+  // the notes shelf; applying the law to every save now would start refusing today's notes a slice
+  // early, which is the behaviour his approval expects to begin at the FOLD ("it will refuse real
+  // saves in its first week") and not before it. So the laws are live and reachable through the real
+  // verb now, and what changes at slice 4 is which saves have to satisfy them — not whether they exist.
+  const memoryShaped = kind === "memory" || Array.isArray(relations) || Array.isArray(uses);
+  if (memoryShaped) {
+    const broke = concepts.memoryLaws({ scope: p.scope, relations, uses });
+    if (broke) {
+      // THE REFUSAL IS LOGGED BEFORE IT IS RETURNED, because his approval makes the first week's
+      // refusals the evidence that decides whether the required edge is a law or a default — and a
+      // refusal nobody recorded is a week nobody can read. It must never cost the refusal itself.
+      try { concepts.logRefusal({ law: broke.law, scope: p.scope, concept: name, title: t, why: broke.why }); } catch {}
+      return { refused: true, ...broke, doctrine: DOCTRINE };
+    }
+  }
+
   // THE WRITE LANDS IN THE OBSERVATION STORE — the legacy dir takes no new note (read-only is
   // structural). The record keeps its own id, file and place in list/forget/edit; the filing
   // changes, not the object.
@@ -1009,31 +1031,20 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
   // The fourth observation lands UNDER the concept — one home, one addressable record.
   concepts.observe({ id: home.id, scope: home.scope, noteId: id });
 
-  // BARE MENTIONS BECOME EDGES: the body is scanned for ids and aliases of concepts in the scopes
-  // this session can see; each match becomes a `mentions` relation on the saved-under concept,
-  // stored once on the source. <uses> stays the authored form; this is the inferred one.
-  try {
-    const lower = body.toLowerCase();
-    // Boundary-matched, not space-delimited: "…names gate-door." mentions gate-door, and the first
-    // version of this scan missed exactly that — a name at a sentence's end, wearing punctuation.
-    const esc = (n) => String(n).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    // The boundary class EXCLUDES hyphen and underscore, or a hyphen-separated prefix of another
-    // concept's id mentions itself from inside the longer name — measured by autobot-92's
-    // countersign fixture: with `span` and `span-part` both registered, "Each span-part is
-    // numbered" produced a spurious `span` edge beside the correct `span-part` one.
-    const mentions = (n) => n && new RegExp(`(^|[^a-z0-9_-])${esc(n)}([^a-z0-9_-]|$)`).test(lower);
-    for (const sc of scopes.allowed) {
-      const en = concepts.enumerate({ scope: sc });
-      if (!en.ok) continue;
-      for (const c of en.concepts) {
-        if (c.id === home.id && sc === home.scope) continue;
-        const names = [c.id].concat(c.aliases || []);
-        if (names.some(mentions))
-          concepts.mention({ id: home.id, scope: home.scope, to: `concept:${sc}:${c.id}` });
-      }
-    }
-  } catch { /* an edge scan must never cost the save */ }
-
+  // RFC-099 §2 — THE `mentions` SCAN IS DELETED HERE, NOT LEFT BESIDE THE NEW LAW. It scanned the
+  // body against every id and alias in every visible scope and filed an authorless `mentions` edge
+  // per hit, carrying a fixed sentence and no author — and `concepts({scope})` folded those into the
+  // same `[N out]` count as authored edges, so a concept read well-connected while carrying zero
+  // modelled relationships. Measured over `system` on 2026-12-24: by the printed count six of
+  // eighteen concepts were edgeless and BY VERB it was nine, `claim` printing 9 out with all nine
+  // inferred.
+  //
+  // KEEPING BOTH WOULD BE THE DEFECT WEARING THE FIX AS A HAT: a save that states one edge and
+  // silently acquires nine guessed ones has not stated its tie, it has had it inferred alongside.
+  // `concepts.mention` stays exported — `replaceFrom` still carries existing mentions edges forward
+  // across an authored replace, so the rows already in the store are untouched and only new
+  // inference stops. What removes them is their source being re-declared, which is the one motion
+  // that should.
   // THE ECHO: the nearest concepts to what was just saved, across every scope the session can
   // see — which is exactly where the near-dup check stops short. Silent below ECHO_FLOOR so a
   // clean save reads as it always read. Also the geometry instrument at save grain.
