@@ -674,19 +674,38 @@ constraint by name.
 built.** The paragraph above says `Autobot.Test.concept*` retires. **It does not — five of the sixteen
 chips keep a Test door permanently, and that is the design working rather than debt left behind.**
 
-| | |
-|---|---|
-| **11 reach the published front** | nine were already served; `resolve` and `space` were absent by omission and have been added |
-| **4 can NEVER move** | `declare`, `merge`, `reindex`, `dials` — every writer is off that face by construction |
-| **1 was never a concept verb** | `vectorsWhereSelect` reads a spec-only collection; it belongs to the vector store's list-valued `where`, beneath the concept set entirely |
+**Eleven reach the published front** — nine were already served, and `resolve` and `space` were absent
+by omission rather than by decision, so they have been added. **Five stay, and they do NOT stay for one
+reason.** Corrected 2026-12-25 after the five were read off `systemview/modules/Test.js` rather than off
+a summary of them:
 
-**The four writers are excluded by the answer to G-109's own other claim**, and the front says it in as
-many words: *"READ-ONLY BY CONSTRUCTION, and that is the whole answer to the identity constraint the
-gap names… the honest move is not to make identity assertable here: it is to put nothing on this face
-that needs one."* On the agent face `by=` and the scope ladder are stamped by the harness from the
-SESSION — the verb's schema has no `by` parameter at all. A service face takes identity as explicit
-input, so a published `declare` would have to accept one, which is exactly what
-`c-identity-is-still-stamped` forbids.
+| door | what it actually is | why it stays |
+|---|---|---|
+| `conceptsDeclare` | → `concepts.save` | a WRITE, and the face has no caller to attribute it to |
+| `conceptsMerge` | → `concepts.merge` | the same |
+| `conceptsReindex` | drops the space and rebuilds it from the registry | NOT AN AGENT VERB — there is no `concepts` tool it could be a twin of |
+| `conceptsDials` | a measuring READ of the dial log | NOT AN AGENT VERB — it takes no identity at all, and it answers about PER-AGENT state |
+| `vectorsWhereSelect` | reads a spec-only collection | beneath the concept set entirely — the vector store's list-valued `where` |
+
+**The first grouping of these was wrong and the error is worth keeping visible, because it is the shape
+this document warns about elsewhere.** All four were first written up as *writers excluded by the
+identity constraint*. `conceptsDials` is a READ and takes no identity; `conceptsReindex` writes nothing
+an agent owns. A single reason covering five doors is a title asserting something its body does not
+check — the same fault named at `conceptsDialStorm` — and a carve-out built on it would have read as
+fixed while three of the five still fell outside it.
+
+**And the identity reason, stated properly, is not about parameters.** The front says *"READ-ONLY BY
+CONSTRUCTION, and that is the whole answer to the identity constraint the gap names… the honest move is
+not to make identity assertable here: it is to put nothing on this face that needs one."* The temptation
+is to read that as *a published write would need a `by` parameter, which `c-identity-is-still-stamped`
+forbids* — and then to rescue it by stamping `by` from a spec's `signIn` actor, which satisfies that
+claim literally. **That route does not work, and the reason is one rung lower: this face is
+unauthenticated.** Its own comment says so — *"an HTTP endpoint has no session behind it, so an
+unauthenticated door must…"* — and `Plugin.saveDoc` beside it is *"one localhost POST away from writing
+anywhere this user can write… any local process can."* A `signIn` step makes the SPEC's calls
+attributable; it does nothing about a door that accepts callers carrying no identity whatever. So the
+objection is not where identity comes from. It is that a published writer here is an unauthenticated
+writer into the concept registry.
 
 **So G-109's `c-the-twin-retires` cannot be met as written.** *A search for a test-only transcription
 of the concept verbs finds nothing* is incompatible with `c-identity-is-still-stamped` as satisfied by
