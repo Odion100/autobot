@@ -174,6 +174,16 @@ function normalize(input, at) {
     // passes (replaceFrom included): a field named anywhere else is silently dropped from every
     // concept the indexing write stores — the laqr failure shape, measured twice.
     observations: list(input.observations),
+    // RFC-099 §1 — THE KIND, and the one field that makes a record ROT. A memory is a concept
+    // record carrying `kind="memory"`; everything else is the curated vocabulary and reads
+    // "concept". IN THE WHITELIST for the same reason `observations` is — this is the one gate
+    // every stored record passes, `replaceFrom` included, so a field named anywhere else is
+    // silently dropped from every record the indexing write stores (the laqr shape, measured twice).
+    //
+    // SILENCE IS "concept", NOT A THIRD STATE. Every row written before this landing carries no
+    // `kind` and is vocabulary, which is what it should read as — so the default is what makes this
+    // land without a migration pass over the store.
+    kind: input.kind === "memory" ? "memory" : "concept",
   };
 
   // A relation lives on the SOURCE record and nowhere else. The reverse direction is derived by
@@ -270,9 +280,22 @@ const bodyText = (rec) => [rec.body, rec.why].filter(Boolean).join("\n\n");
 const vecId = (rec, kind, i) => (kind === "alias" ? `${rec.scope}|${rec.id}|alias|${i}` : `${rec.scope}|${rec.id}`);
 
 function docsFor(rec) {
+  // RFC-099 §3 — THE STAMP IS THE WHOLE FILTER, and it is the strongest argument for a kind over a
+  // sibling `<memory>` block. `converging` already asks the space for `{ kind: "concept" }` (that is
+  // how alias vectors are told from body vectors), so embedding a memory's body as `kind: "memory"`
+  // excludes it from the duplicate engine through a filter that exists and is already load-bearing.
+  // Nothing new watches anything.
+  const memory = rec.kind === "memory";
   const base = { concept: rec.id, scope: rec.scope, label: rec.label, at: rec.at, home: rec.home || null };
-  const out = [{ id: vecId(rec, "body"), text: bodyText(rec), meta: { ...base, kind: "concept" } }];
-  rec.aliases.forEach((a, i) => out.push({ id: vecId(rec, "alias", i), text: a, meta: { ...base, kind: "alias", alias: a } }));
+  const out = [{ id: vecId(rec, "body"), text: bodyText(rec), meta: { ...base, kind: memory ? "memory" : "concept" } }];
+  // THE KIND IS NAMED BY THE RECORD, NOT BY THE VECTOR — a call made here rather than escalated,
+  // because the design says which reads include memories and not which vectors. Nothing authors an
+  // alias onto a memory (`remember` writes none), but a memory that ever carried one would put a
+  // way-IN into the space stamped `alias`, and every alias read would then be answering a vocabulary
+  // question out of the remembered half. One rule, applied to the whole record.
+  rec.aliases.forEach((a, i) =>
+    out.push({ id: vecId(rec, "alias", i), text: a, meta: { ...base, kind: memory ? "memory-alias" : "alias", alias: a } }),
+  );
   return out;
 }
 
@@ -340,10 +363,16 @@ async function ask({ question, scope, scopes, ladder = false, k = 5, min = 0 } =
       scope: m.scope,
       label: m.label || m.concept,
       at: m.at || null,
-      via: m.kind === "alias" ? "alias" : "body",
-      matched: m.kind === "alias" ? m.alias : null,
+      // RFC-099 §3 — AN ASK INCLUDES MEMORIES AND SAYS WHICH ONES THEY ARE. It filters nothing (the
+      // `where` above carries scope and nothing else), because retrieval is exactly what the
+      // remembered half is for. What it owes the reader is the DISTINCTION: §3.5's whole point is
+      // that a memory is not a fact — one dated observation by one agent against prose somebody
+      // synthesized — and an answer that cannot tell them apart hands both over as equally settled.
+      kind: m.kind === "memory" || m.kind === "memory-alias" ? "memory" : "concept",
+      via: m.kind === "alias" || m.kind === "memory-alias" ? "alias" : "body",
+      matched: m.kind === "alias" || m.kind === "memory-alias" ? m.alias : null,
       score: h.score,
-      text: m.kind === "alias" ? null : h.text,
+      text: m.kind === "alias" || m.kind === "memory-alias" ? null : h.text,
     };
     // THE BEST-SCORING VECTOR IS WHAT `via` REPORTS, and nothing overrides that. A first pass
     // preferred the body wherever both landed, on the reasoning that a body is the honest account of
@@ -388,6 +417,12 @@ function nearest(rows, id, scope, cap = 5) {
   for (const r of rows) {
     if (!r || !r.id) continue;
     if (r.id === id && r.scope === scope) continue;
+    // RFC-099 §3 — NEAREST IS A VOCABULARY SUGGESTION, and the design's table does not name it, so
+    // this is a call: every caller of `nearest` is answering *which concept did you mean* — the
+    // miss text, and §2's constructive refusal naming the nearest existing concepts and the coining
+    // path. Offering a memory as the answer to that would propose filing a definition under
+    // somebody's dated observation, which is the one direction the split exists to prevent.
+    if (r.kind === "memory") continue;
     const names = [r.id].concat(list(r.aliases));
     let best = Infinity;
     let how = null;
@@ -418,6 +453,12 @@ function nearest(rows, id, scope, cap = 5) {
 /**
  * Does this concept exist? A definite answer or a definite no — never a ranked list with a score,
  * and never a bare empty answer.
+ *
+ * RFC-099 §3 — THIS ONE IS NOT FILTERED, and the reason is the listing/walk split. An address is not
+ * a listing: `lookup` answers *is there a record at this address*, and a memory at that address
+ * exists. It is also the door `relations()` and the traversal go through, so filtering here would
+ * break the walk that `c-a-memory-is-reachable-from-its-subject` is about. What a reader gets to
+ * tell them apart is the record itself, which now carries `kind`.
  */
 function lookup({ id, scope } = {}) {
   if (!isId(id)) return { found: false, why: `id must be a plain identifier — got ${JSON.stringify(id)}`, near: [], scopes: [] };
@@ -433,10 +474,15 @@ function lookup({ id, scope } = {}) {
 
   const near = nearest(rows, id, scope);
   const scopes = Array.from(new Set(near.map((n) => n.scope)));
+  // RFC-099 §3 — THE SENTENCE COUNTS WHAT `nearest` ACTUALLY COMPARED. It skips memories (above), so
+  // reporting `rows.length` here said "3 concept(s) were compared" where two were — the miniature of
+  // the disease this whole document is about, a read reporting clean about a field it never entered.
+  // Caught by reading the probe's answer rather than the code.
+  const vocabulary = rows.filter((r) => r && r.kind !== "memory");
   const said = near.length
     ? `no concept "${id}" in ${scope}. Nearest: ${near.map((n) => `${n.id} (${n.scope})`).join(", ")}`
-    : `no concept "${id}" in ${scope}, and nothing in the set is near that name — ${rows.length} concept(s) across ${
-        new Set(rows.map((r) => r && r.scope).filter(Boolean)).size
+    : `no concept "${id}" in ${scope}, and nothing in the set is near that name — ${vocabulary.length} concept(s) across ${
+        new Set(vocabulary.map((r) => r && r.scope).filter(Boolean)).size
       } scope(s) were compared`;
   return { found: false, asked: { id, scope }, near, scopes, said };
 }
@@ -445,7 +491,16 @@ function lookup({ id, scope } = {}) {
 function enumerate({ scope } = {}) {
   if (!isScope(scope)) return { ok: false, why: `scope must be system, project:<code> or agent:<slot> — got ${JSON.stringify(scope)}` };
   const rows = read();
-  const mine = rows.filter((r) => r && r.scope === scope);
+  // RFC-099 §3 — THE FILTER IS ON THE LISTING, NEVER ON THE WALK. A scope LISTING answers *what does
+  // this scope define*, and a vocabulary with ten thousand observations in it has stopped answering
+  // that question. `relations()` below is the walk and stays inclusive in both directions, which is
+  // what `c-a-memory-is-reachable-from-its-subject` promises — the two claims only looked like they
+  // contradicted each other because the design's table never said what a walk does.
+  const mine = rows.filter((r) => r && r.scope === scope && r.kind !== "memory");
+  // AND IT SAYS THE FILTER RAN. A reader who lists a scope and sees eighteen rows cannot otherwise
+  // tell a small vocabulary from a filtered one, and silent exclusion reads as absence — the same
+  // disease as a checker reporting clean because it never entered the field.
+  const held = rows.filter((r) => r && r.scope === scope && r.kind === "memory").length;
   const concepts = mine
     .map((r) => ({
       id: r.id,
@@ -455,7 +510,7 @@ function enumerate({ scope } = {}) {
       aliases: list(r.aliases),
     }))
     .sort((a, b) => a.id.localeCompare(b.id));
-  return { ok: true, scope, count: concepts.length, concepts };
+  return { ok: true, scope, count: concepts.length, memories: held, concepts };
 }
 
 const list2 = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
@@ -469,7 +524,12 @@ function incoming(rows, target) {
     for (const rel of list2(r.relations)) {
       const t = resolveRef(rel.to, r.scope);
       if (t && t.id === target.id && t.scope === target.scope)
-        hits.push({ verb: rel.verb, relationship: rel.relationship, why: rel.why, from: { id: r.id, scope: r.scope } });
+        // RFC-099 §3 — THE WALK CARRIES THE KIND IN BOTH DIRECTIONS. The incoming side is how a
+        // memory is reached FROM its subject, which is half of what
+        // `c-a-memory-is-reachable-from-its-subject` promises — and a reader standing on a concept
+        // looking at nine things pointing at it is owed which of them are definitions and which are
+        // somebody's dated observations. Nothing is filtered here; the kind is reported.
+        hits.push({ verb: rel.verb, relationship: rel.relationship, why: rel.why, from: { id: r.id, scope: r.scope, kind: r.kind === "memory" ? "memory" : "concept" } });
     }
     for (const u of list2(r.uses)) {
       const t = resolveRef(u.ref, r.scope);
@@ -488,7 +548,12 @@ function relations({ id, scope } = {}) {
   const out = list2(r.relations)
     .map((rel) => ({ verb: rel.verb, relationship: rel.relationship, why: rel.why, to: resolveRef(rel.to, r.scope), ref: rel.to }))
     .concat(list2(r.uses).map((u) => ({ verb: "uses", relationship: u.relationship, why: null, to: resolveRef(u.ref, r.scope), ref: u.ref })));
-  return { ok: true, concept: { id: r.id, scope: r.scope, label: r.label }, out, in: incoming(read(), { id: r.id, scope: r.scope }) };
+  return {
+    ok: true,
+    concept: { id: r.id, scope: r.scope, label: r.label, kind: r.kind === "memory" ? "memory" : "concept" },
+    out,
+    in: incoming(read(), { id: r.id, scope: r.scope }),
+  };
 }
 
 /**

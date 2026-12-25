@@ -234,7 +234,17 @@ function findings({ scope, scopes, min = DUPLICATE_AT, store = concepts } = {}) 
 
   const resolveRef = store.resolveRef;
   const inScope = (s) => (scopes ? scopes.includes(s) : scope ? s === scope : true);
-  const rows = store.read().filter((r) => r && r.id && r.scope && inScope(r.scope));
+  // RFC-099 §3 — THE FINDINGS PASS IS A VOCABULARY READ AND BOTH HALVES OF IT HAD TO LEARN THAT.
+  // `converging` above excludes memories for free, because it asks the space for `{ kind: "concept" }`
+  // and a memory embeds as `kind: "memory"` — but the NAME-COLLISION half below reads the registry
+  // rows directly, so without this filter the one half would have been clean and the other would have
+  // reported every memory sharing a head with a concept as a collision. Two halves of one instrument
+  // disagreeing about what the set is, which is exactly the shape that reads as a finding.
+  //
+  // AND §3.6 INVERTS OVER THE REMEMBERED HALF rather than extending this one: two memories arriving at
+  // the same conclusion are CORROBORATION, not duplicates, so they get their own finding in slice 6
+  // and must not arrive here as duplicate suspects in the meantime.
+  const rows = store.read().filter((r) => r && r.id && r.scope && r.kind !== "memory" && inScope(r.scope));
   const byKey = new Map(rows.map((r) => [key(r), r]));
 
   const out = [];

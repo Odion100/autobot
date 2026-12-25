@@ -159,7 +159,7 @@
     ],
     "Main": [
       {
-        "title": "THE SPACE HOLDS EXACTLY TWO KINDS OF RECORD \u2014 concept bodies and alias entry vectors \u2014 and a documentation chunk is neither, so nothing from the chunk index can pollute a reading taken over this set",
+        "title": "THIS SPACE HOLDS EXACTLY TWO KINDS OF RECORD \u2014 concept bodies and alias entry vectors, and nothing else, in a world declaring only vocabulary. STATED AS THIS SPACE AND NOT THE SPACE since RFC-099 slice 1: a memory embeds as kind=memory and its way-in as memory-alias, so four kinds are reachable now and the two here are a property of the pinned world rather than of the collection",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
