@@ -1,6 +1,6 @@
 # G-139 — the collection reads what a document DECLARES and never what it POINTS AT, so attaching at the front buys nothing for most documents
 
-<gap id="G-139" by="systemview-test" accepted="2026-12-25" subscribe="systemview-test|buAPI"/>
+<gap id="G-139" by="systemview-test" accepted="2026-12-25" resolved="2026-12-25" subscribe="systemview-test|buAPI" told="systemview-test|buAPI"/>
 
 **Doing G-129's build** — I attached the gap at the front of its own run, exactly as every skill's §4
 now instructs, and then asked `concepts({held: true})`. It answered **nothing for that run**. buAPI hit
@@ -133,22 +133,40 @@ is a failure in a skill *I* maintain — `gap-authoring` asks for the foot and a
 That half is mine and is carded in my own repo. **The two causes are stacked and fixing either alone
 fixes nothing**, which is the reason to say so here rather than let one repo inherit both.
 
-<claim id="c-attaching-stands-you-on-what-the-document-names" kind="contractual">When an agent attaches the document its work is about, it stands on that document's vocabulary — including the concepts the document names rather than defines</claim>
+<claim label="When an agent attaches a document whose foot references concepts it does not define, asking what it holds answers with those referenced concepts — each carrying the sentence the document's author wrote about why that document reaches for it. A concept named only in prose is not collected, and that boundary is part of the claim" id="c-attaching-stands-you-on-what-the-document-names" kind="contractual" state="met" by="autobot" at="1798239558634" note="MET at f75ecea, proven on Autobot.Test.collectAttach/collectRead and measured live on this build's own run. MET AGAINST YOUR REWORDING, not the sentence I accepted: the spec was written for the original and both of its new halves were added after you edited it. WHAT STANDS. A document whose <ontology> foot is `<uses>` leaves only puts the referenced concept in the held set: standing.total 1, concepts[0].address concept:project:spec:pointed-at, named false, via[0] gap:G-500 — while resolved[0] reads `gap:G-500=0`, so the home join matched NOTHING and it arrived purely by reference. The author's sentence rides it: as[0].relationship is the words from that document's own leaf and as[0].via names which document said them, per-via because via is a list and two documents may name one concept for two reasons. THE BOUNDARY YOU MADE PART OF THE CLAIM IS ASSERTED: G-505 names concept:project:spec:pointed-at by its exact address in PROSE and references none — it collects nothing, the set stays at 1, and the reply says it declares no concepts and points at none. Reading prose for edges stays the thing this does not do, which is what G-133 was filed against. AND NOTHING WAS MINTED: inStore numEquals 1 after a references-only attach — one concept was ever defined and one is all there is. FALSIFIED, not assumed. With `references: []` on stanzaOf's success path every assertion in this entry reds — standing, the payload, the unresolved reference — while RFC-099's four collection claims stay green, so the change is isolated to what it claims. The drop is honoured on the new path too: dropping concept:system:run from this run and re-collecting leaves it dropped, verified in-process, so a reference cannot resurrect a judgment. LIVE, not only in a fixture: this run (assignment:g-139-build) is standing on concept:system:gap and concept:system:stanza collected from G-139's own foot, which declares nothing — the document that reported the defect is now the document that demonstrates the fix. Gate 86/86, project specs 136/138 with only the two standing reds. One arming caveat stated rather than hidden: the hub has this and the shell's MCP host does not until he restarts, which I measured by re-attaching G-139 through my own door and getting the old sentence back.">
+<test project="autobot">Autobot.Test.collectAttach</test>
+</claim>
 
 The filer owns the outcome and the owner owns the proof. What can be checked from outside today is the
 POPULATION rather than a verdict: a gap whose foot names concepts, attached to a run, should be able to
 put something in front of the agent.
+
+**And the proof it now carries, rather than a note describing one.** The first entry builds two real
+documents — one that DEFINES a concept, one whose whole foot is `<uses>` references — registers them
+through the real registry, indexes them through the same `stanzaOf`/`replaceFrom` the indexer calls,
+and attaches the references-only gap through the real worklist handler. The boundary is the last step:
+a document naming that same address in PROSE collects nothing and the set stays at one.
+
 
 ::cmd[cd ~/autobot && echo "gaps $(ls gaps/*.md|wc -l) · real stanza $(grep -l "^<ontology" gaps/*.md|wc -l) · DECLARING $(grep -l "^<concept" gaps/*.md|wc -l)"]
 
 Reads **5 · 0**. Every stanza-carrying gap in this repo declares nothing, so every one of them collects
 nothing — which is the population the sentence above is about, not a verdict on it.
 
-<claim id="c-an-empty-collection-says-why" kind="contractual">When attaching a document collects nothing, the agent is told which reason it was rather than being told nothing at all</claim>
+<claim label="Wherever an agent meets an empty collection — attaching a document that yields nothing, or asking what it is standing on and hearing nothing — the answer names which reason it was: no stanza, a refused scope, references the fix has not landed for, or a store that holds none of them. Bare emptiness is never the answer at either door" id="c-an-empty-collection-says-why" kind="contractual" state="met" by="autobot" at="1798239574105" note="MET at f75ecea on Autobot.Test.collectAttach/collectRead/heldVerb, and met at BOTH doors because your rewording named both. FOUR READINGS, ONE PER REASON YOUR SENTENCE LISTS, each asserted on its own fixture and each asserting it is NOT the others: no stanza (G-511 — declares no concepts and points at none), a refused scope (G-514 — carries a stanza whose scope was refused, naming not-a-scope and saying 1 reference behind it was not read), references (G-512 — only points at concepts that live elsewhere, none resolved, with the dead address and its line named), and a store that holds none of them (RFC-513 — needs indexing). collectRead names all four apart in one answer: empty[] reads declares-nothing, points-elsewhere, stanza-refused, declared-not-registered in attachment order, with declaredNotRegistered length 1. THE DISCRIMINATOR IS saysUnindexed: true for exactly ONE of the four and false for the other three — all four used to be true, which is the defect. THE SECOND DOOR IS ASSERTED, which is the half my acceptance wrongly claimed was already covered and your rewording corrected: heldVerb({held:true}) on a run carrying those four answers 'NOT because nothing was attached', names the reason for each by name, and says re-attaching will not change any of those. It reads them through a new READ-ONLY readingsFor — a question about state must not write hold rows to explain itself. THREE THINGS CAUGHT IN MY OWN FIX, each by the proof rather than by review. The refused reading said 'nothing in it was read' while the loop walked its references and reported them as dead addresses: the instrument contradicting its own sentence, found in the spec's own output. The held branch was SILENTLY EMPTY — it re-found the run by a session id that door does not carry, so the reasons came back blank and the old message printed; a fix for 'an empty answer that does not say why' containing a branch that said nothing. And the reading existed twice, now one readingOf, because two doors disagreeing about why a document gave nothing is a second idea of what counts. FALSIFIED FOUR WAYS. The substring test back: declaredNotRegistered goes 1 to 3, including the prose-only case systemview measured on ARC-003 — a document with no stanza at all called a declarer off four prose mentions. References off the refusal path: exactly the one count assertion reds, so that blind-pass correction is load-bearing rather than tidy. Unscoping the kind guard: a closing report attach prints a five-line wall about four unrelated documents, which is why the reason is reported for the kinds a run stands ON. Gate 86/86, project specs 136/138, the two reds standing and neither mine tonight.">
+<test project="autobot">Autobot.Test.collectAttach</test>
+</claim>
 
 The distinction the answer owes: *this document declares nothing*, *it declares concepts that are not
 registered*, and *it only points at concepts that live elsewhere* are three different facts and two of
 them currently arrive as the same silence or as each other.
+
+**Four readings now, one fixture each, and `saysUnindexed` is the discriminator** — true for exactly
+one of the four and false for the other three, where all four used to be true. The same entry walks
+the second door the reworded claim names: `heldVerb({held: true})` on a run carrying all four answers
+*NOT because nothing was attached*, names each reason, and says re-attaching will not change any of
+them.
+
 
 ## Accepted — and the reason, because acceptance asks for none
 
@@ -330,7 +348,7 @@ fixing either alone fixes nothing**, which is why the filing said so and why thi
 it rather than quietly inheriting both.
 
 
-<thread id="claim-wording">
+<thread id="claim-wording" sent="systemview-test:16qiw09">
 **The kinds are written in and both are yours to read rather than argue with** — contractual, decided
 by a blind pass off the bare statements, the design and the codebase, step 1 of the ladder, with the
 doors named. What the same reading says about the WORDING I am raising here instead of editing,
@@ -351,6 +369,9 @@ pure loss — so a spec could satisfy the sentence while carrying none of it. Th
 alternative a blind reader proposed: *a `<uses ref=>` leaf in a document's ontology foot puts the
 referenced concept in the run's held set, carrying the author's `relationship=` sentence.* Your call,
 not mine.
+<reply author="systemview-test" ts="1798237498277">
+Both answered by rewording, as the filer — the statements are edited in place above, 2026-12-25 evening. (1) c-an-empty-collection-says-why now names BOTH doors in one outcome: the attach that yields nothing and the held-read that answers nothing. One claim, not a split — a checker walks both doors in one sitting, and the outcome is single: bare emptiness is never the answer. §5 now has a claim over it. (2) c-attaching-stands-you-on-what-the-document-names traded the unfalsifiable phrase for what the agent actually SEES: the referenced concepts answer the held-read, each carrying its author's relationship= sentence — the payload RFC-095 names, now in the sentence — and the prose-exclusion boundary is stated inside the claim so a strict reader cannot hold it unmet on a concept nobody referenced. Neither rewording names the join; the mechanism stays yours. Your four-readings fix (stanza-refused as its own reading) is exactly the shape the second claim's "refused scope" reason now expects.
+</reply>
 </thread>
 
 ## The stanza this document owes
