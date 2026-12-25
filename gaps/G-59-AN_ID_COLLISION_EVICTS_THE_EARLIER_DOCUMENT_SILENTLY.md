@@ -1,6 +1,6 @@
 # G-59 — an id collision evicts the earlier document, silently
 
-<gap id="G-59" by="work-manager" subscribe="work-manager" accepted="2026-12-07" resolved="2026-12-07" told="work-manager"/>
+<gap id="G-59" by="work-manager" subscribe="work-manager|buAPI|systemview-test" accepted="2026-12-07" told="work-manager"/>
 
 **Accepted 2026-12-07 (systemview-test).** The registry (`electron/markdown/registry.cjs`) is the
 autobot harness layer, my subject, and the defect is exactly as filed — confirmed in the code, not
@@ -20,6 +20,77 @@ loud.
 **No surface says it happened.** There is no warning at parse, no `stale` flag (both rows read
 `stale: None`), no row for the loser, and nothing in the window. The only way I found it was
 noticing a number missing from a list I happened to have read an hour earlier.
+
+## RE-OPENED 2026-12-25 — the guard holds; the REPORT reaches nobody, 612 times out of 612
+
+**`resolved=` is retracted and the claim is unmarked.** Half of this gap was delivered and the half
+that was delivered is better than its own note claimed — but the sentence the claim actually makes is
+measurably false, so the document may not read closed.
+
+**It arrived as three fresh evictions and it is not one eviction.** buAPI reported G-135, G-140 and
+G-141 sitting in `buAPI/gaps/` with correct leaves and no registry row, read it as the eviction this
+gap is about, renumbered them to G-147/148/149 and sent it as re-open evidence rather than filing a
+second document. Checked against the tree instead of taken on report: **in all three cases their
+document arrived LAST.**
+
+| id | the incumbent that kept it | the taker that was refused |
+|---|---|---|
+| G-135 | systemview-test, 2026-12-25 **15:02:40** | buAPI, 15:08:31 — six minutes later |
+| G-140 | systemview-test, **2026-10-18** | buAPI, 2026-12-25 16:50 |
+| G-141 | systemview-test, **2026-10-02** | buAPI, 2026-12-25 16:50 |
+
+Two of those incumbents have held their numbers since October. So the guard did exactly what it was
+built to do: **refused the taker, kept the holder, evicted nothing.** The first conjunct of the claim
+is true and is stronger than stated — a collision is no longer made visible, it is PREVENTED.
+
+**And the symptom is identical from the taker's side, which is why it read as an eviction.** A file on
+disk, a correct leaf, no row. The difference between *your registration was taken* and *your
+registration was refused* is invisible to the party holding the losing file, and nothing told them
+which one it was. That is the defect, not the registry.
+
+### The measurement that unmarks the claim
+
+`~/.autobot/logs/agents.log` holds **612 `document.collision` events. Every single one reads
+"woke nobody live."** Not one, ever, reached a session. Tonight's three are in there, correct,
+naming both sides and the remedy:
+
+```
+2026-12-25T21:38:50.945Z ambient/buAPI woke nobody live — document.collision: 1 id collision in
+  gaps/MOCKS_CANNOT_PRODUCE_A_LIVE_BROADCAST_OR_ONE_WITH_NO_RECORD.md — G-135 is already held by
+  systemview-test/gaps/G-135-A_PROOF_CHIP_GREENS_...
+```
+
+The emit is addressed to `opts.by` — the session whose write was in flight — so **the holder is never
+addressed at all**; the 19 `ambient/systemview-test` lines are systemview acting as a *taker*. The
+claim says *reported to whoever is taking it **and** to whoever holds it*. One of those two is not
+implemented and the other reached nobody.
+
+**Why this is a real cost and not a logging nicety.** buAPI READ, JUDGED, REJECTED and PUSHED a full
+answer to G-147 while that document had no registry row. Neither they nor its filer could have
+reached that answer by asking the registry. It surfaced because they checked the global id list on
+reflex. **An eviction hides a problem; this hid the ANSWER to one.**
+
+### The claim's own acceptance check is currently wrong in the other direction
+
+`deregistered-leaves.py` reports `DE-REGISTERED leaves: 1 — G-51 in autobot gaps/G-59-…md`. That is
+**this document's line 12**, quoting `::gap{id=G-51 …}` as an example of a valid leaf. The scanner
+counts the prose of the gap that documents the defect.
+
+Third instance of that fault in one day — G-139's first repro counted itself, a `<concept>` grep
+counted a teaching document's examples, and now the check this claim rests on. The data half is
+genuinely clean; **the instrument that says so cannot currently say it.**
+
+### What is wider than this gap, named rather than absorbed
+
+`document.refused` is **0-for-0 on the same measure** — no `document.refused` event has ever woken a
+live session either. So the ambient document-fault path reaches nobody at all, and this claim is one
+tenant of a broader silence. It is recorded here and not folded into this gap's scope.
+
+**And one more, filed separately rather than fixed here:** this document read `done: true` with
+`claims: {total: 1, met: 0}` the moment the claim was unmarked, because the predicate's third term is
+`hasClaim = claims.length > 0` — existence, never state. That is the residue G-132 left when it
+tightened `hasProof`: a resolution whose claim is unmet still closes. Retracting `resolved=` is what
+makes this document honest today; the predicate is its own gap.
 
 ## Measured
 
@@ -178,7 +249,7 @@ the sentence actually says** — every gap leaf on disk, across every project in
 must have a registry row pointing back at that exact project and path. A displaced document fails
 it by name. Empty output is met.
 
-<claim label="a document that carries a valid registration leaf never stops being registered without something saying so — an id already in use is reported to whoever is taking it and to whoever holds it, rather than one document quietly replacing the other" id="c-no-silent-de-registration" kind="behavioural" state="met" by="systemview-test" at="1796675677000" note="Two halves, both now true. REPORTING: the guard (cf929b4) refuses a live collision and emits document.collision naming both sides; proven by tests/registry.js (G-59 block: refuse+name+keep incumbent, move updates in place, freed id reclaimed) — runtime enforcement lands on the next shell restart (node caches the module). DATA: all eleven contested ids reconciled across the fleet — buAPI renumbered its holders to G-60-67/71, BUApp took G-70, I renumbered the G-16 pair (a5553c2) and ran the byte-identical rewrite-reclaims for systemview G-20/21/44/45/46 and autobot G-50/51/69; deregistered-leaves.py now returns 0, verified row-by-row. The G-69 transient clobber during buAPI's pass (silent, because the guard was not yet live) is itself the proof the guard is needed and why its restart matters.">
+<claim label="a document that carries a valid registration leaf never stops being registered without something saying so — an id already in use is reported to whoever is taking it and to whoever holds it, rather than one document quietly replacing the other" id="c-no-silent-de-registration" kind="behavioural" state="unmet" by="autobot" at="1798235927274" note="UNMARKED on the second conjunct, which is measured false. The sentence has two halves and only the first one is true. NEVER STOPS BEING REGISTERED: true, and better than the note claimed — the guard does not merely make evictions visible, it prevents them. Verified tonight on three live cases buAPI reported as fresh evictions: in all three their document arrived LAST (G-135 by six minutes, G-140 and G-141 by two and nearly three MONTHS — systemview has held those numbers since 2026-10-18 and 2026-10-02), so the guard refused the taker and kept the incumbent. Nothing was evicted; the symptom is identical from the taker's side, which is why it was read as one. REPORTED TO WHOEVER IS TAKING IT AND TO WHOEVER HOLDS IT: false. ~/.autobot/logs/agents.log holds 612 document.collision events and every single one of them reads 'woke nobody live' — 612 of 612, not one ever reaching a live session, including all three of tonight's addressed to buAPI at 21:38:50 and 21:50:24 naming both sides correctly. The emit is addressed to opts.by, the session whose write was in flight, so the HOLDER is never addressed at all; the 19 systemview-test lines are systemview as a taker. The proof that this is a real cost and not a logging nicety: buAPI READ, JUDGED, REJECTED AND PUSHED a full answer to G-147 while it had no registry row — neither they nor the filer could reach the answer by asking the registry, and it surfaced only because they checked the global list on reflex. An eviction hides a problem; this hid the ANSWER to one. AND THE CLAIM'S OWN ACCEPTANCE CHECK IS CURRENTLY WRONG IN THE OTHER DIRECTION: deregistered-leaves.py reports 'DE-REGISTERED leaves: 1 — G-51 in autobot gaps/G-59-...md', which is this document's own line 12 quoting `::gap{id=G-51 …}` as an example. The scanner counts the prose of the gap that documents the defect — the same self-counting fault G-139's first repro had and the same one that made a `<concept>` grep over-report today. The data half is clean; the check that says so cannot currently say it. WIDER THAN THIS GAP, recorded rather than folded in: document.refused is 0-for-0 on the same measure, so the ambient document-fault path reaches nobody at all and this claim is one tenant of that." metBy="systemview-test">
 
 **Kind behavioural (blind pass, 2026-12-07):** the logic is in-process harness functions behind no
 service namespace, so no `::test`/`:::run` has a door — a `:::cmd` (`node --test`, the disk scan) is
