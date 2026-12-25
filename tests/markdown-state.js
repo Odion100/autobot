@@ -564,6 +564,43 @@ console.log("\nas=spec owes a RUNNABLE block — the kind consumed by being run,
   ok("a gap's claim starts unmarked, and `done` does not ask it to be met — evidence is what closes a gap");
 }
 
+{
+  // AN EMPTY PROOF BLOCK PAYS NOTHING — the sibling of this file's every-of-nothing floor above.
+  //
+  // `claimProved` tested a block's NAME alone, so `<test></test>` and `<run></run>` satisfied a
+  // claim: marked met, fold apparently defended, nothing in it to run. Reported by a blind pass of
+  // systemview-test's and reproduced before being believed. Zero of 980 live claims across five
+  // repos changed when the floor landed — so this guards forward rather than repairing a mess, and
+  // this suite is the only thing that will notice if somebody takes it out again.
+  //
+  // THE SPLIT BY `kind` IS WHAT IS ACTUALLY ON TRIAL HERE, because the obvious fix is catastrophic:
+  // a LEAF carries its content in `label` or `attrs` and its `src` is always empty, so a plain
+  // body check marks every `<test>ns</test>` and every `<image src=…/>` in the system unproved.
+  // The leaf cases below are not padding — they are the regression that fix would have shipped.
+  const claim = (id, kind, fold) =>
+    `# a gap\n\n::gap{id=G-999}\n\n::::claim[a statement]{id=${id}${kind ? ` kind=${kind}` : ""} state=met by=autobot note="an account"}\n${fold}\n::::\n`;
+  const provedIn = async (id, kind, fold) => {
+    const src = claim(id, kind, fold);
+    const st = deriveState(await parse(src), "gap", src);
+    return (st.claims || {}).met === 1;
+  };
+
+  assert.equal(await provedIn("c1", null, "::test[Autobot.Test.ping]"), true);
+  assert.equal(await provedIn("c2", null, "::test[]"), false);
+  ok("a test chip pays only when it names something — an empty one is not a proof");
+
+  assert.equal(await provedIn("c3", null, ":::run{project=autobot}\nAutobot.Test.ping\n:::"), true);
+  assert.equal(await provedIn("c4", null, ":::run{project=autobot}\n:::"), false);
+  ok("and an empty run does not become proof by naming a project — metadata is not content");
+
+  // THE LEAF HALF, which a body-only floor would have broken.
+  assert.equal(await provedIn("c5", "experiential", "::image{src=shot.png}"), true);
+  assert.equal(await provedIn("c6", "experiential", "::image"), false);
+  assert.equal(await provedIn("c7", "experiential", "::file[electron/markdown/blocks.cjs]"), true);
+  assert.equal(await provedIn("c8", "experiential", "::branch[ElementLocator]"), true);
+  ok("a leaf pays from its label OR its attributes — the shown kinds keep working, which a body-only floor would have broken");
+}
+
 console.log(`\n${n} assertions held — what a row says about a decision, and what a mark rests on`);
 
 console.log("\na gap's accepted — the owner taking it on, carried onto the row");

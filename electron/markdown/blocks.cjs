@@ -293,9 +293,15 @@ function insideOf(blocks, owner) {
   return (blocks || []).filter((b) => b !== owner && Number(b.line) > from && Number(b.end || b.line) <= to);
 }
 
-/** Every proof block sitting INSIDE a container's own body, counted by half. */
+/**
+ * Every proof block sitting INSIDE a container's own body, counted by half — and an EMPTY one is
+ * not counted, for the same reason `claimProved` does not accept one. Three places in this file
+ * asked this question by NAME alone and all three read an empty block as proof; the comment on
+ * `specd` below already names the principle — one vocabulary, not a second idea of what counts —
+ * and an empty block counting here while paying nothing there would be exactly that second idea.
+ */
 function proofInside(blocks, owner) {
-  const inside = insideOf(blocks, owner);
+  const inside = insideOf(blocks, owner).filter(proofBearing);
   return {
     spec: inside.filter((b) => PROOF_KINDS.spec.includes(b.name)).length,
     shown: inside.filter((b) => PROOF_KINDS.shown.includes(b.name)).length,
@@ -362,10 +368,47 @@ function proofOwed(claim) {
   return kindOf((claim.attrs || {}).kind).defended ? "spec" : "shown";
 }
 
+/**
+ * True when a proof block actually CARRIES something — so an empty one cannot pay a claim.
+ *
+ * `claimProved` used to test a block's NAME alone, which meant an empty `<run></run>` or a bare
+ * `<test></test>` satisfied a claim: the mark said met, the fold looked defended, and there was
+ * nothing in it to run. Reported by a blind pass of systemview-test's reading this file, and
+ * reproduced here before being believed — all four of `<test></test>`, `<run></run>`,
+ * `<run project="autobot"></run>` and `<image/>` read proved.
+ *
+ * WHY THIS IS THE STRUCTURAL QUESTION AND NOT THE OUTCOME ONE, which is the line that keeps the
+ * fix honest: whether a block is empty is readable from the document alone. Whether its proof
+ * PASSED is not — this host holds no results (`parse.cjs` yields no result field on any path), and
+ * answering that here would mean retyping systemview's own rule, which is exactly the duplication
+ * that once had the window reading 4/7 met while the row said 2. Empty stays here; outcome does not
+ * live in this file at all.
+ *
+ * AND THE SPLIT BY `kind` IS LOAD-BEARING — a "non-empty body" test would have been catastrophic.
+ * Measured: a LEAF carries its content in `label` (`<test>Autobot.Test.ping</test>`,
+ * `<file>path</file>`, `<branch>name</branch>`) or in `attrs` (`<image src="shot.png"/>`), and its
+ * `src` is ALWAYS empty — so a body check would have marked every leaf proof in the system unproved.
+ * A CONTAINER carries its content in the body, and `project=` is metadata rather than content, so an
+ * empty `<run>` does not become proof by naming a project.
+ *
+ * Consistent with `insideOf` above rather than new policy: a leaf claim has no body and so cannot be
+ * met until somebody grows it. This says the same thing one level in.
+ */
+function proofBearing(b) {
+  if (b.kind === "container") {
+    return !!String(b.src || "")
+      .replace(/^<[^>]*>/, "")
+      .replace(/<\/[^>]*>\s*$/, "")
+      .trim();
+  }
+  if (String(b.label || "").trim()) return true;
+  return Object.values(b.attrs || {}).some((v) => String(v == null ? "" : v).trim());
+}
+
 /** True when this claim carries the proof its kind owes. */
 function claimProved(claim, blocks) {
   const accepts = kindOf((claim.attrs || {}).kind).proof;
-  return insideOf(blocks, claim).some((b) => accepts.includes(b.name));
+  return insideOf(blocks, claim).some((b) => accepts.includes(b.name) && proofBearing(b));
 }
 
 /**
@@ -629,7 +672,7 @@ function deriveState(blocks, kind, source) {
   if (kind === "rfc" && claims.length) {
     const owesSpec = claims.filter((c) => proofOwed(c) === "spec");
     const specd = owesSpec.filter((c) =>
-      insideOf(all, c).some((b) => SPECS.includes(b.name)),
+      insideOf(all, c).some((b) => SPECS.includes(b.name) && proofBearing(b)),
     ).length;
     state.claims = { total: claims.length, met: claimsMet };
     if (claimsMarked !== claimsMet) state.claims.unproved = claimsMarked - claimsMet;
@@ -783,6 +826,7 @@ module.exports = {
   proofInside,
   proofOwed,
   claimProved,
+  proofBearing,
   isMarkedMet,
   metClaims,
 };
