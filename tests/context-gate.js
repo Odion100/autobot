@@ -104,24 +104,32 @@ test("the fourth observation lands UNDER the concept — appended, its own id ke
   assert.strictEqual(mine.length, 2, "list shows both observations grouped under their concept");
 });
 
-test("a bare mention becomes an edge on the saved-under concept — nothing extra passed", async () => {
+// INVERTED BY RFC-099 §2, AND THE FIXTURES ARE KEPT ON PURPOSE. This asserted the `mentions` scan —
+// that a name appearing in a body became an edge — and that scan is DELETED by slice 2, which also
+// retired RFC-092's `c-mentions-read-as-edges` (marked unmet, superseded by press rather than broken).
+// The honest move is not to delete the case: it is to assert its inverse against the SAME world, so
+// the names the scan was tuned to catch are still in the prose. `gate-smoke-neighbour` is named plainly,
+// and `part` / `part-two` are the hyphen-prefix pair autobot-92's countersign fixture was built from —
+// the exact boundary case the scan existed for. If anything ever starts inferring again, these are the
+// words it will infer from, and this is where it shows.
+test("a bare mention becomes NO edge — the scan that guessed for an agent is gone", async () => {
   await concepts.save({ id: "gate-smoke-neighbour", scope: SCOPE, body: "a second fixture concept, distinct subject." });
-  const r = await ctx.remember(scopes, { text: "in passing, this names gate-smoke-neighbour.", concept: "gate-smoke-thing" });
-  assert.ok(!r.refused);
-  const lk = concepts.lookup({ id: "gate-smoke-thing", scope: SCOPE });
-  assert.ok(
-    lk.concept.relations.some((rel) => rel.verb === "mentions" && rel.to === `concept:${SCOPE}:gate-smoke-neighbour`),
-    "the mention reads as an edge from the saved concept"
-  );
-  // A HYPHEN-SEPARATED PREFIX IS NOT A MENTION (autobot-92's countersign fixture): with `part`
-  // and `part-two` both registered, a body naming only the longer must produce exactly ONE edge.
   await concepts.save({ id: "part", scope: SCOPE, body: "the shorter fixture, a prefix of its sibling." });
   await concepts.save({ id: "part-two", scope: SCOPE, body: "the longer fixture, sharing its prefix on purpose." });
+  const before = concepts.lookup({ id: "gate-smoke-thing", scope: SCOPE }).concept.relations.length;
+
+  const r = await ctx.remember(scopes, { text: "in passing, this names gate-smoke-neighbour.", concept: "gate-smoke-thing" });
+  assert.ok(!r.refused);
   const r2 = await ctx.remember(scopes, { text: "the fixture body names only part-two, wearing its hyphen.", concept: "gate-smoke-thing" });
   assert.ok(!r2.refused);
-  const lk2 = concepts.lookup({ id: "gate-smoke-thing", scope: SCOPE });
-  const partEdges = lk2.concept.relations.filter((rel) => rel.verb === "mentions" && /:part(-two)?$/.test(rel.to));
-  assert.deepStrictEqual(partEdges.map((rel) => rel.to), [`concept:${SCOPE}:part-two`], "the longer name edges; its prefix does not");
+
+  const lk = concepts.lookup({ id: "gate-smoke-thing", scope: SCOPE });
+  assert.strictEqual(lk.concept.relations.length, before, "two saves naming three concepts in prose added no edge at all");
+  assert.strictEqual(
+    lk.concept.relations.filter((rel) => rel.verb === "mentions").length,
+    0,
+    "and not one `mentions` edge anywhere on it"
+  );
 });
 
 test("the ladder resolves a bare id upward, and a scope-qualified name pins it", async () => {
