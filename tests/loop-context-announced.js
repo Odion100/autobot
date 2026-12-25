@@ -98,6 +98,15 @@ ok("verbatim — the characters the agent received, which is the only thing a su
 assert.equal(loop.chars, composed.length, "`chars` counts the text it shipped beside it");
 ok("`chars` agrees with its own `text` — a length a reader can trust without measuring");
 
+// AND THE FIELDS A CONSUMER ACTUALLY READS THAT THIS SUITE WAS SILENT ABOUT. RFC-097's drawer
+// renders the block's `at` from `e.ts` and scopes the feed by `e.sessionId`; both are stamped by
+// `emit()` for every event rather than by this call site, so they are guaranteed by construction —
+// which is precisely why they were untested. Clean-by-construction and untested read identically
+// from outside, and only the second one degrades silently when somebody reworks the envelope.
+assert.ok(Number.isFinite(loop.ts), "the announcement carries a `ts` — the drawer's `at` is derived from it");
+assert.equal(loop.sessionId, s.sessionId, "and the session that was handed the block, so a feed can be scoped to one conversation");
+ok("`ts` and `sessionId` are on it — the envelope a consuming surface reads, asserted rather than assumed");
+
 // THE TWO LAYERS STAY APART. The gap's filer corrected exactly this mistake in the other direction,
 // reading a NAME MATCH as an IDENTITY MATCH between the subscribed-notes shelf and this block: both
 // stand every turn, and they are different context. A single `moment` for both would have made them
