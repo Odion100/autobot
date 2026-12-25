@@ -450,6 +450,35 @@ function current(sessionKey, { session, deps } = {}) {
   return [entry.block, notes, reminder].filter(Boolean).join("\n");
 }
 
+// AN ABANDONED RUN IS STILL OPEN, AND ITS MATERIAL IS FINISHED WORK — found by a reviewer reading
+// the wiring rather than the note (systemview-ff, 2026-12-25). The moments scope on `openRunsFor`,
+// and `abandoned` STOPS THE CHASE WITHOUT CLOSING THE RECORD (note `dz2i`: twelve runs reading
+// "abandoned — <account>" with every one of them still an open row a hold can ride). So a run
+// somebody accounted for and walked away from was being handed back at every compaction as material
+// to stand on, forever.
+//
+// EXCLUDED FROM THE DELIVERY, NOT FROM THE RECORD, and the difference is the whole of it. The run
+// stays open, its set stays standing, `concepts({held:true})` still shows it — because an
+// abandoned run can be REOPENED by writing its list again under the same source, and a delivery
+// that had deleted its set would have silently cost the agent the material it comes back to.
+//
+// AND THE COUNT IS REPORTED RATHER THAN THE SET SILENTLY SHRINKING. A moment that drops a whole run
+// without saying so reads as "this is everything you are standing on", which is the same disease
+// §5's third claim exists to refuse one layer down.
+const declaredEnded = (run) => /^abandon/i.test(String(((run && run.status) || {}).text || "").trim());
+
+function partitionEnded(runs) {
+  const all = (runs || []).filter(Boolean);
+  return { live: all.filter((r) => !declaredEnded(r)), ended: all.filter(declaredEnded) };
+}
+
+const endedNote = (ended) =>
+  !ended || !ended.length
+    ? ""
+    : `\n\nNot shown: ${ended.length} run${ended.length === 1 ? "" : "s"} you declared abandoned (${ended
+        .map((r) => r.source)
+        .join(", ")}) — still open, still standing on whatever ${ended.length === 1 ? "it" : "they"} collected, and deliberately left out of this moment because the work ended. Ask \`concepts({held:true})\` to see ${ended.length === 1 ? "it" : "them"}, or write the list again under the same source to pick the work back up.`;
+
 /**
  * THE COMPACTION BOUNDARY (RFC-099 §5) — what an agent is handed when it comes out holding a summary
  * instead of its reasoning.
@@ -467,7 +496,8 @@ function current(sessionKey, { session, deps } = {}) {
  * what it is for on an ordinary turn.
  */
 function compactionBlock({ runs, by, store, now = Date.now(), budget = COMPACTION_BUDGET } = {}) {
-  const set = conceptNotes(runs, { store, by, now, budget });
+  const { live, ended } = partitionEnded(runs);
+  const set = conceptNotes(live, { store, by, now, budget });
   if (!set) return "";
   return (
     "WHAT YOUR OPEN RUNS ARE STANDING ON — the concepts collected from the documents each run " +
@@ -475,7 +505,8 @@ function compactionBlock({ runs, by, store, now = Date.now(), budget = COMPACTIO
     "it, because a compaction takes the knowledge of what to ask for: every other record here " +
     "survives as something you could go and read, and this one survives as something you would " +
     "have to already know existed. Dial any address verbatim for the whole body.\n\n" +
-    set
+    set +
+    endedNote(ended)
   );
 }
 
@@ -487,9 +518,10 @@ function compactionBlock({ runs, by, store, now = Date.now(), budget = COMPACTIO
  * is the point of it, and a block larger than the message it is attached to buries that instruction.
  */
 function decisionBlock({ runs, by, store, now = Date.now(), budget = DECISION_BUDGET } = {}) {
-  const set = conceptNotes(runs, { store, by, now, budget });
-  if (!set) return "";
-  return `WHAT THIS RUN IS STANDING ON, since you are about to decide something about it:\n\n${set}`;
+  const { live, ended } = partitionEnded(runs);
+  const set = conceptNotes(live, { store, by, now, budget });
+  if (!set) return endedNote(ended).trim();
+  return `WHAT THIS RUN IS STANDING ON, since you are about to decide something about it:\n\n${set}${endedNote(ended)}`;
 }
 
 const _reset = () => _cache.clear();

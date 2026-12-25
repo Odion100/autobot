@@ -1213,8 +1213,15 @@ export default {
 
   // (measuring read) WHAT A COMPACTION HANDS BACK, and the per-turn channel beside it in one answer —
   // because the claim that the cost moved is only answerable by reading both at once.
-  async momentBlocks({ budget, decisionBudget } = {}) {
+  async momentBlocks({ budget, decisionBudget, abandon } = {}) {
     const wl = require("../../electron/agents/worklist.cjs");
+    // (world, when asked) DECLARE A RUN ABANDONED THROUGH THE REAL VERB — the status write the chase
+    // reads, not a hand-built row, because the thing under test is whether the moments agree with
+    // what the chase already treats as ended.
+    if (abandon) {
+      const hit = (wl.openRunsFor(HELD_SESSION) || []).find((r) => r.source === abandon);
+      if (hit) wl.markStatus(hit.owner.slice(4), { text: "abandoned — nothing further to attach", by: HELD_PLACE });
+    }
     const runs = wl.openRunsFor(HELD_SESSION) || [];
     const at = (t) => ({
       chars: t.length,
@@ -1240,6 +1247,11 @@ export default {
       compactionSaysWhy: /a compaction takes the knowledge of what to ask for/.test(compaction),
       decision: at(decision),
       decisionSaysWhy: /about to decide something about it/.test(decision),
+      // AN ABANDONED RUN IS STILL OPEN AND STILL STANDING — reported so a spec can read that the
+      // delivery excluded it WITHOUT the record having been touched.
+      abandonedOpen: runs.filter((r) => /^abandon/i.test(String((r.status || {}).text || ""))).map((r) => r.source),
+      compactionNamesEnded: /Not shown: \d+ run/.test(compaction),
+      decisionNamesEnded: /Not shown: \d+ run/.test(decision),
       perTurnChars: perTurn.length,
       perTurnCarriesConcepts: /type="concepts"/.test(perTurn),
       perTurnCarriesSkill: /type="skill"/.test(perTurn),
