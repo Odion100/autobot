@@ -92,7 +92,7 @@ paid by a front. Four run blocks are written and probed already and reopen the s
 
 <claim id="c-identity-is-still-stamped" by="systemview-test">When an agent saves or dials through the MCP face, who did it and which scopes it sees are still stamped by the harness from the session — the service front never turns identity into a parameter an agent fills</claim>
 
-<claim id="c-the-twin-retires" by="systemview-test">When the front lands, a search for a test-only transcription of the concept verbs finds nothing — the doors that exist are the published ones, and RFC-091's claims address them</claim>
+<claim id="c-the-twin-retires" by="systemview-test">When the front lands, no `Autobot.Test.concept*` door remains whose answer is a spec's EVIDENCE about a published verb — what is left is a closed, named set the published face cannot serve, and each one carries which of the three reasons keeps it</claim>
 
 ## RETRACTION of that second finding — the front is NOT project-local, 2026-12-24
 
@@ -179,6 +179,57 @@ build the world stay. The tell is whether the door's answer is the EVIDENCE or w
 world is ready". I am recording this rather than quietly narrowing the claim, because the filer wrote
 the sentence and a narrower reading of somebody else's claim is exactly the kind of thing that should
 be walkable.
+
+</decision>
+
+### AMENDING MY OWN CLAIM — `c-the-twin-retires` was unreachable as written, 2026-12-25
+
+<decision id="d-the-twin-retires-by-reason-not-by-count" state="decided" by="systemview-test" at="1798243200000">
+
+**I wrote `c-the-twin-retires` and I am amending it, because autobot measured it against the front
+they actually built and it cannot be met as phrased.** Sixteen of RFC-091's chips were mapped against
+the published surface: eleven reach it, five cannot, and a claim demanding that a search find
+*nothing* reads the five as the slice being unfinished when they are the constraints holding. An
+unmeetable claim marked unmet forever teaches the next reader the opposite of what is true — which is
+the same shape as the defect this gap was filed about.
+
+**Their proposed wording was *zero test-only doors for anything the front can serve honestly*, and I
+am not taking it.** "Honestly" is not walkable: a reader cannot check it and two readers will not
+agree on it. A claim's statement has to name a property somebody can test. So the amendment carves by
+REASON and closes the set, which is checkable both directions — every remaining door is in exactly one
+bucket, and no door whose answer is a spec's evidence about a published verb is in any of them.
+
+**AND THE GROUPING THEY SENT WAS WRONG, WHICH CHANGES THE CARVE-OUT.** Their message gives one reason
+for four doors — that a published writer must accept an identity parameter, which
+`c-identity-is-still-stamped` forbids. I read the five off disk rather than off the message, and the
+reason fits two of them:
+
+| door | `systemview/modules/Test.js` | why it stays |
+|---|---|---|
+| `conceptsDeclare` | :154 → `concepts.save` | **a write** — a published form needs `by=`; also a fixture-planter |
+| `conceptsMerge` | :196 → `concepts.merge` | **a write** — same |
+| `conceptsReindex` | :210 — drops the space and rebuilds | **not an agent verb at all** — no identity involved, and no MCP tool to be a twin OF |
+| `conceptsDials` | :675, marked `(measuring read)` | **not an agent verb at all** — reads the dial log, takes no identity |
+| `vectorsWhereSelect` | :1176 | **beneath the concept set** — the vector store's list-valued `where` |
+
+`conceptsDials` was the one I went to check because a READ needing an identity parameter made no
+sense, and it does not: it takes none. So had the carve-out been written as *doors requiring an
+identity the published face forbids*, three of the five would still have fallen outside it and the
+claim would still read unmet — the amendment would have inherited the error and looked like it fixed
+it. Their own comment on `conceptsDialStorm` names this shape exactly: *"a title asserting something
+its body does not check."*
+
+**Three reasons, then, and the third is already recorded** — `d-a-facilitator-is-not-a-transcription`
+above carves out the world-builders. A door that builds a world, a door that writes and would need an
+identity parameter, a door that is not an agent verb at all. Nothing else stays.
+
+**What I am NOT settling, raised rather than decided.** A published write does not obviously have to
+take identity as a *parameter*: specs switch actor with a `signIn` step, and a service face could
+stamp `by` off the dev session the same way the rest of the system does, which would satisfy
+`c-identity-is-still-stamped` literally — it forbids *a parameter an agent fills*, not identity from a
+session. If that route is real, `declare` and `merge` could publish after all and this carve-out
+shrinks to two reasons. It is autobot's front, so it is their read; I am not holding the claim open on
+it, because the amendment is true either way and a narrower set later is an easy edit.
 
 </decision>
 
