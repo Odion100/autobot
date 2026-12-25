@@ -657,6 +657,12 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
   let changed = 0;
   let spanned = 0;
   let retired = 0;
+  // RFC-099 §2.5 — WHAT THE SWEEP TOOK, carried up beside what was retired. The store collects a
+  // memory whose last subject left, and `replaceFrom` hands back the count; a pass that retired
+  // concepts and did not say how many memories went with them leaves the author to find a smaller
+  // number later, which is the one thing `c-nothing-disappears-silently` forbids.
+  let memoriesCollected = 0;
+  const memoriesGone = [];
   // Taken BEFORE phase 1 so "did this source declare anything last time" is answerable after the
   // phase has started rewriting the store. Safe to snapshot: `replaceFrom` only ever touches rows
   // homed to the source it was called for, so no other source's write can invalidate this question.
@@ -716,6 +722,8 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
     if (stanza.scope) {
       const w = await concepts.replaceFrom(source, stanza.concepts);
       conceptsWritten += (w.wrote || []).length;
+      memoriesCollected += w.memoriesCollected || 0;
+      memoriesGone.push(...(w.collected || []));
       if (w.indexed && !w.indexed.ok) conceptFailures.push({ source, why: w.indexed.why });
     } else if (stanza.refused) {
       // G-123 — A REFUSAL IS NOT A REMOVAL, and the arm below exists for a removal. Falling through
@@ -741,6 +749,8 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
       // pay a registry write on every edit.
       const gone = await concepts.replaceFrom(source, []);
       retired += gone.removed || 0;
+      memoriesCollected += gone.memoriesCollected || 0;
+      memoriesGone.push(...(gone.collected || []));
     }
   }
 
@@ -762,6 +772,8 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
     removed += known.ids.length;
     const gone = await concepts.replaceFrom(source, []);
     retired += gone.removed || 0;
+    memoriesCollected += gone.memoriesCollected || 0;
+    memoriesGone.push(...(gone.collected || []));
   }
 
   // PHASE 3 — CUT, against a store that is now whole. One read of it for the corpus, not one per file.
@@ -831,11 +843,17 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
     spanned,
     concepts: conceptsWritten,
     conceptsRetired: retired,
+    // ALWAYS PRESENT, never spread conditionally. A count that is absent when it is zero cannot be
+    // asserted on — a typed check against a missing path is a loud red that says nothing about the
+    // sweep — and this is the field a reader checks to learn that nothing went. The ADDRESSES are
+    // spread, because a list is only meaningful when it has something in it.
+    memoriesCollected,
     // G-112 — `concepts: 0` reads two ways and they are opposite: nothing was owed, or something was
     // owed and skipped. `conceptsHeld` names the documents that declare and were passed over because
     // their concepts are already in the store, so the zero is readable.
     ...(conceptsHeld.length ? { conceptsHeld } : {}),
     ...(conceptFailures.length ? { conceptFailures } : {}),
+    ...(memoriesGone.length ? { memoriesGone: memoriesGone.slice().sort() } : {}),
     at: new Date().toISOString(),
   };
 }

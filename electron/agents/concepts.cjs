@@ -675,6 +675,74 @@ function memoryLaws(record = {}, opts = {}) {
 }
 
 /**
+ * ── THE SWEEP (RFC-099 §2.5) — A MEMORY GOES WHEN ITS LAST SUBJECT GOES ───────────────────────
+ *
+ * NOT A CLOCK, AND THAT IS THE WHOLE RETENTION ANSWER. Age is never evidence that a measurement
+ * stopped being true, so nothing here reads a timestamp. A memory is dropped when it stops being
+ * ABOUT anything — when the last concept it named leaves the store.
+ *
+ * IT RUNS WHERE A CONCEPT IS REMOVED, never on a cadence of its own, so collection is a consequence
+ * of the removal rather than a second process that can disagree with the store about what exists.
+ *
+ * THREE THINGS IT DELIBERATELY DOES NOT DO, each one a way this goes wrong quietly:
+ *
+ *   · NO CASCADE. One pass over the rows as they stand after the removal. The memories this sweep
+ *     collects are never themselves added to `gone`, so a removal cannot travel on through the graph
+ *     taking records whose subjects are alive. The design says memories are leaves and nothing is
+ *     defined in terms of one; this is the line that makes that true rather than merely intended.
+ *   · NO GARBAGE COLLECTION. A memory is collected only if one of its edges pointed at something in
+ *     THIS removal. A memory left dangling by some earlier cause is not swept up here — tidying it
+ *     would make the sweep a general collector whose trigger nobody can name, and the claim being
+ *     kept is that the only thing which removes a record is its subject going.
+ *   · NO EDGELESS MEMORY IS TOUCHED. It never pointed at this removal, so it is not its business.
+ *     The edge law refuses new ones at the gate; an old one is a harvest question, not a sweep's.
+ *
+ * AND AN ALIAS IS NOT A DEPARTURE. `merge` retires a concept by putting its name on the survivor's
+ * alias list, so a memory tied to the retired name still RESOLVES — its subject moved rather than
+ * left, and sweeping there would delete a record about a subject that is still in the store under
+ * another name. That is why existence is checked the way `lookup` checks it, aliases included, and
+ * why `merge` does not call this. Recorded here rather than escalated: the design names "maintenance
+ * retires a cluster" as a trigger and that fold is §4's, which is where a genuine departure happens.
+ *
+ * Takes the concepts that just LEFT and the rows as they stand AFTER the removal; hands back the
+ * rows to write and what it collected. It decides, it does not write — the caller owns the file.
+ */
+const edgeTargetsOf = (rec) =>
+  list2(rec && rec.relations)
+    .map((r) => r && r.to)
+    .concat(list2(rec && rec.uses).map((u) => u && u.ref))
+    .filter((x) => typeof x === "string" && x.trim());
+
+const existsIn = (rows, at) =>
+  !!at &&
+  rows.some(
+    (r) => r && r.scope === at.scope && (r.id === at.id || list(r.aliases).includes(at.id)),
+  );
+
+function collect({ gone = [], rows = [] } = {}) {
+  const left = new Set(list2(gone).map((g) => `${g.scope}|${g.id}`));
+  if (!left.size) return { rows, collected: [], count: 0 };
+
+  const collected = [];
+  const keep = rows.filter((rec) => {
+    if (!rec || rec.kind !== "memory") return true;
+    const refs = edgeTargetsOf(rec);
+    if (!refs.length) return true;
+    const at = refs.map((ref) => resolveRef(ref, rec.scope));
+    // Did this removal take one of its subjects, and is there a surviving subject left? The first
+    // question is what makes the sweep a consequence; the second is what makes the LAST edge the one
+    // that collects — a memory about two subjects losing one still resolves the other and stands.
+    const touched = at.some((a) => a && left.has(`${a.scope}|${a.id}`));
+    if (!touched) return true;
+    if (at.some((a) => existsIn(rows, a))) return true;
+    collected.push({ id: rec.id, scope: rec.scope });
+    return false;
+  });
+
+  return { rows: keep, collected, count: collected.length };
+}
+
+/**
  * Retire one concept into another. The retired name lands on the survivor's alias list rather than
  * dying, so somebody reaching for it still arrives.
  */
@@ -1194,23 +1262,46 @@ async function replaceFrom(source, incoming = []) {
     recs.push(rec);
     wrote.push(`${rec.scope}:${rec.id}`);
   }
-  write(keep);
+  // RFC-099 §2.5 — THE SWEEP RUNS HERE, where concepts genuinely leave the store, and it runs BEFORE
+  // the write so one `write` lands the removal and its consequence together. A second write would be
+  // a window in which the memories outlive their subjects, which is the state the sweep exists to
+  // prevent — and it is on disk, so a crash between the two is not hypothetical.
+  //
+  // `live` is computed here rather than inside the try below, where it used to live, because the
+  // record half now needs it too: a concept this source no longer declares is exactly what left.
+  const live = new Set(wrote);
+  const gone = rows.filter((r) => r && String(r.home || "") === home && !live.has(`${r.scope}:${r.id}`));
+  const swept = collect({ gone, rows: keep });
+  write(swept.rows);
 
   // The derived half, after the record. Vectors for concepts this source no longer declares are
   // dropped by id, and every current one is re-indexed — the registry is truth and the space is
   // derived, so a rebuild losing nothing is the property being preserved here.
   const indexed = { ok: true, why: null };
   try {
-    const live = new Set(wrote);
-    for (const r of rows)
-      if (String(r.home || "") === home && !live.has(`${r.scope}:${r.id}`))
-        await vectors.replaceWhere(COLLECTION(), { concept: r.id, scope: r.scope }, []);
+    for (const r of gone) await vectors.replaceWhere(COLLECTION(), { concept: r.id, scope: r.scope }, []);
+    // A COLLECTED MEMORY LEAVES THE SPACE TOO. Without this its body keeps answering questions after
+    // its subject is gone — the registry is truth and the space is derived, so a derived row that
+    // outlives its record is a search hit pointing at nothing.
+    for (const m of swept.collected) await vectors.replaceWhere(COLLECTION(), { concept: m.id, scope: m.scope }, []);
     for (const rec of recs) await indexOne(rec);
   } catch (e) {
     indexed.ok = false;
     indexed.why = e && e.message ? e.message : String(e);
   }
-  return { ok: true, source: home, wrote: wrote.sort(), removed, indexed };
+  // AND THE REMOVAL TELLS. Whoever retired the concept learns how many memories went in the SAME
+  // answer rather than finding a smaller number later — the count and the addresses both, because a
+  // number alone cannot be checked by the person reading it.
+  return {
+    ok: true,
+    source: home,
+    wrote: wrote.sort(),
+    removed,
+    retired: gone.map((r) => addressOf(r)).sort(),
+    memoriesCollected: swept.count,
+    collected: swept.collected.map((m) => addressOf(m)).sort(),
+    indexed,
+  };
 }
 
 /**
@@ -1297,4 +1388,5 @@ module.exports = {
   edgeLaw,
   capLaw,
   memoryLaws,
+  collect,
 };
