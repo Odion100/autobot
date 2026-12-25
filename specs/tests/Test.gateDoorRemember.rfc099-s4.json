@@ -1,0 +1,1124 @@
+[
+  {
+    "title": "`c-a-memory-keeps-every-tie-it-states` — an agent remembers one thing that touches FOUR subjects and says so, and all four ties are kept: standing at EACH of the four the record is there, carrying the words the agent wrote for that particular tie and named a memory rather than left to be guessed at — so nothing anywhere has quietly picked one of them as the real one, and the one stated as a mere `uses` is as reachable as the one it was filed under",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorRemember"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope, both file shelves and the scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `stanza-reader` so there is a real thing for a record to be about",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "stanza-reader",
+              "scope": "agent:spec-gate",
+              "label": "stanza-reader",
+              "body": "stanza-reader is a subject this walk is about, stated at enough length to clear the writer's floor and to give the derived space something with real shape in it."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `chunk-cutter` so there is a real thing for a record to be about",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "chunk-cutter",
+              "scope": "agent:spec-gate",
+              "label": "chunk-cutter",
+              "body": "chunk-cutter is a subject this walk is about, stated at enough length to clear the writer's floor and to give the derived space something with real shape in it."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `span-aligner` so there is a real thing for a record to be about",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "span-aligner",
+              "scope": "agent:spec-gate",
+              "label": "span-aligner",
+              "body": "span-aligner is a subject this walk is about, stated at enough length to clear the writer's floor and to give the derived space something with real shape in it."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `the-fourth` so there is a real thing for a record to be about",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "the-fourth",
+              "scope": "agent:spec-gate",
+              "label": "the-fourth",
+              "body": "the-fourth is a subject this walk is about, stated at enough length to clear the writer's floor and to give the derived space something with real shape in it."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the agent remembers it, naming its home, two more subjects as relations, and the fourth as a use",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "concept": "stanza-reader",
+              "title": "one thing learned about four subjects at once",
+              "text": "The indexing pass, the chunker and the span aligner disagree about where a heading ends, and the fourth record is what settles which of them a reader should believe.",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:chunk-cutter",
+                  "relationship": "the second of the four"
+                },
+                {
+                  "verb": "relates-to",
+                  "to": "concept:span-aligner",
+                  "relationship": "the third of the four"
+                }
+              ],
+              "uses": [
+                {
+                  "ref": "concept:the-fourth",
+                  "relationship": "the fourth, stated as a use rather than a relation"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Remembered as"
+              },
+              {
+                "name": "isLike",
+                "value": "Filed under agent:spec-gate:stanza-reader"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the record is reachable FROM `stanza-reader`, by the filed-under edge the agent stated, and the walk names it a memory",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "stanza-reader",
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in[0].verb",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "filed-under"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in[0].relationship",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "the concept this observation is filed under"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in[0].from.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "memory"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the record is reachable FROM `chunk-cutter`, by the relates-to edge the agent stated, and the walk names it a memory",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "chunk-cutter",
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in[0].verb",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "relates-to"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in[0].relationship",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "the second of the four"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in[0].from.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "memory"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the record is reachable FROM `span-aligner`, by the relates-to edge the agent stated, and the walk names it a memory",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "span-aligner",
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in[0].verb",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "relates-to"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in[0].relationship",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "the third of the four"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in[0].from.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "memory"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the record is reachable FROM `the-fourth`, by the uses edge the agent stated, and the walk names it a memory",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "the-fourth",
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in[0].verb",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "uses"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in[0].relationship",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "the fourth, stated as a use rather than a relation"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.in[0].from.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "memory"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope, both file shelves and the scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-the-old-shelf-is-not-deleted-and-not-carried-forward` — a record written before the fold is still ON DISK and still LISTED afterwards, so a harvest can read it whenever somebody sizes one — and a search whose question matches its body almost exactly returns nothing, so it is not being kept working as an alternative to the new shape",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateSearch"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope, both file shelves and the scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) write a record onto the OBSERVATION shelf in the pre-fold shape, through the pair that wrote every one of them",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedObservationNote"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "observation-seed",
+              "title": "an observation from before the fold",
+              "text": "The zylphium reactor coupling is calibrated by torquing the flange bolts in a star pattern, which is the thing this pre-fold record remembers."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.observations",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.memories",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE PROBE: a question that all but quotes that record's body comes back with NOTHING — the shelf is no longer a working alternative",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSearch"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "how is the zylphium reactor coupling calibrated by torquing its flange bolts"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.ids",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "AND IT IS NOT DELETED — the file is where it was, which is what a harvest reads",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateNoteShelves"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.observations",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.legacy",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the LIST still offers it, so preserved means reachable rather than merely present on a disk nobody reads",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorList"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "an observation from before the fold"
+              },
+              {
+                "name": "isLike",
+                "value": "observation-seed"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope, both file shelves and the scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-one-store-answers-what-two-did` — an agent asks the store one question and gets ONE answer carrying every layer that knew something, each naming itself: the concept that says what the thing IS, and beneath it the dated record somebody learned about it, under its home and with its pointer — so nobody has to know which store a thing went to, or ask twice",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorContext"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope, both file shelves and the scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `stanza-reader` so there is a real thing for a record to be about",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "stanza-reader",
+              "scope": "agent:spec-gate",
+              "label": "stanza-reader",
+              "body": "stanza-reader is a subject this walk is about, stated at enough length to clear the writer's floor and to give the derived space something with real shape in it."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) an agent remembers something about that subject — the half that used to live on a different shelf entirely",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "concept": "stanza-reader",
+              "title": "what the stanza reader does with a refused scope",
+              "text": "The stanza reader treats a refused scope as a third state rather than as no stanza at all, which is what stopped a refusal deleting what a document had registered.",
+              "pointer": "autobot d9b0426",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:stanza-reader",
+                  "relationship": "the subject this was learned about"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Remembered as"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE PROBE: one question, one answer — the definition and the observation both in it, each layer named, the record under its home with its pointer",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorContext"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "what does the stanza reader do with a refused scope",
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "LAYER: CONCEPT"
+              },
+              {
+                "name": "isLike",
+                "value": "concept:agent:spec-gate:stanza-reader"
+              },
+              {
+                "name": "isLike",
+                "value": "LAYER: NOTES"
+              },
+              {
+                "name": "isLike",
+                "value": "what the stanza reader does with a refused scope"
+              },
+              {
+                "name": "isLike",
+                "value": "under agent:spec-gate:stanza-reader"
+              },
+              {
+                "name": "isLike",
+                "value": "see: autobot d9b0426"
+              },
+              {
+                "name": "isLike",
+                "value": "treats a refused scope as a third state"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope, both file shelves and the scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

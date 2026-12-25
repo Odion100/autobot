@@ -250,7 +250,14 @@
               "text": "A checkable statement written where the work lives, carrying its proof inside itself — met is derived from the mark and the evidence in its body, and unmet is the valuable outcome rather than the embarrassing one.",
               "concept": "seed-echo-probe",
               "coin": true,
-              "reach": "system"
+              "reach": "system",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:seed-echo-probe",
+                  "relationship": "the subject this record is about — stated, because silence means memory"
+                }
+              ]
             },
             "input_type": "object",
             "data_type": "",

@@ -88,7 +88,14 @@
             "name": "arg1",
             "input": {
               "text": "an observation on the gate fixture subject",
-              "concept": "gate-fixture"
+              "concept": "gate-fixture",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:gate-fixture",
+                  "relationship": "the subject this record is about — stated, because silence means memory"
+                }
+              ]
             },
             "input_type": "object",
             "data_type": "",

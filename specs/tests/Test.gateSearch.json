@@ -364,7 +364,14 @@
               "text": "A change under api/ is dead until the hub restarts — node holds the old file, so the window self-updates while the hub serves yesterday's code.",
               "title": "an api change is dead until the hub restarts",
               "concept": "the-hub",
-              "coin": "the-hub"
+              "coin": "the-hub",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:the-hub",
+                  "relationship": "the subject this record is about — stated, because silence means memory"
+                }
+              ]
             },
             "input_type": "object",
             "data_type": "",
@@ -712,7 +719,14 @@
               "text": "A change under api/ is dead until the hub restarts — node holds the old file, so the window self-updates while the hub serves yesterday's code.",
               "title": "an api change is dead until the hub restarts",
               "concept": "the-hub",
-              "coin": "the-hub"
+              "coin": "the-hub",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:the-hub",
+                  "relationship": "the subject this record is about — stated, because silence means memory"
+                }
+              ]
             },
             "input_type": "object",
             "data_type": "",

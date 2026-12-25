@@ -1198,11 +1198,20 @@ export default {
   // scopes.allowed) without moving where it FILES — the save still lands in the gate scope. It is
   // how a spec exercises "collisions echo against the seeded store": the seed registers at
   // `system`, and a gate save that cannot see `system` cannot collide with it by construction.
-  async gateRemember({ text, title, concept, coin, supersedes, reach } = {}) {
+  //
+  // RFC-099 SLICE 4 — AND IT FORWARDS `relations`, `uses`, `kind` AND `pointer`, which it did not.
+  // A six-field destructure in a pass-through is where optional parameters go to die: the fields were
+  // added to `remember` by slice 2 and to the tool schema by slice 4, and this door silently dropped
+  // every one of them — so once silence meant memory, every spec driving the MODULE door was refused by
+  // the edge law with no way to satisfy it, while the args sat right there in the saved JSON. Third
+  // instance of this exact shape in one slice (the tool schema, `gateDoorRemember`'s spread, this).
+  // Named explicitly rather than spread, because the two that follow it are deliberately NOT forwarded:
+  // `scope` is pinned to the throwaway scope and `reach` is this door's own parameter.
+  async gateRemember({ text, title, concept, coin, supersedes, reach, relations, uses, kind, pointer } = {}) {
     const scopes = reach
       ? { ...GATE_SCOPES, allowed: [GATE_SCOPE, ...(Array.isArray(reach) ? reach : [reach])] }
       : GATE_SCOPES;
-    return ctx.remember(scopes, { text, title, concept, coin, supersedes, scope: GATE_SCOPE });
+    return ctx.remember(scopes, { text, title, concept, coin, supersedes, relations, uses, kind, pointer, scope: GATE_SCOPE });
   },
 
   // The MCP doors — the registered tool handlers, their text handed back whole. What the claim
@@ -1352,6 +1361,25 @@ export default {
     const p = ctx.place(GATE_SCOPE);
     const op = ctx.obsPlace(GATE_SCOPE);
     const count = (dir) => { try { return readdirSync(dir).filter((f) => f.endsWith(".md")).length; } catch { return 0; } };
-    return { legacy: count(p.dir), observations: count(op.dir) };
+    // RFC-099 slice 4 — THE THIRD SHELF, counted beside the two file ones so a spec reads the whole
+    // split in a single call. Without it a reader of this answer learns where records are NOT and has
+    // to go somewhere else to learn where they are, which is the shape of a count that proves nothing.
+    const memories = concepts.read().filter((r) => r && r.scope === GATE_SCOPE && r.kind === "memory").length;
+    return { legacy: count(p.dir), observations: count(op.dir), memories };
+  },
+
+  // WORLD ONLY (RFC-099 slice 4) — write a record onto the OBSERVATION shelf in the pre-fold shape,
+  // through the very pair that wrote every one of them (`writeNote` + `indexNote`, exported for this).
+  // The sibling above does the same for the legacy shelf and exists for the same reason: a claim about
+  // whether a shelf still ANSWERS needs something on it to answer with, and after the fold nothing in
+  // production composes one any more.
+  //
+  // IT BUILDS AND IT DOES NOT MEASURE — it hands back the shelf counts so a spec can see the world is
+  // ready, and every assertion about what that record does lives on the real search and list doors.
+  async gateSeedObservationNote({ id = "observation-seed", title = "an observation from before the fold", text = "" } = {}) {
+    const op = ctx.obsPlace(GATE_SCOPE);
+    ctx.writeNote(op.dir, { id, title, body: text, by: "spec-gate" });
+    await ctx.indexNote(op.collection, op.scope, { id, title, body: text });
+    return this.gateNoteShelves();
   },
 };

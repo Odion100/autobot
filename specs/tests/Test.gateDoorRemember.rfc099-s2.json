@@ -401,7 +401,14 @@
             "input": {
               "concept": "stanza-reader",
               "title": "a note naming other subjects in its prose",
-              "text": "This mentions chunk-cutter. It also mentions span-aligner, each written as a bare id wearing a full stop — exactly the case the deleted scan was written to catch."
+              "text": "This mentions chunk-cutter. It also mentions span-aligner, each written as a bare id wearing a full stop — exactly the case the deleted scan was written to catch.",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:stanza-reader",
+                  "relationship": "the subject this record is about — stated, because silence means memory"
+                }
+              ]
             },
             "input_type": "object",
             "data_type": "",

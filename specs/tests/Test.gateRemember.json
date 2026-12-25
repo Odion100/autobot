@@ -403,7 +403,14 @@
               "text": "The minted thing is a deliberate fixture standing as its own first body.",
               "title": "minted thing",
               "concept": "minted-thing",
-              "coin": true
+              "coin": true,
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:minted-thing",
+                  "relationship": "the subject this record is about — stated, because silence means memory"
+                }
+              ]
             },
             "input_type": "object",
             "data_type": "",
@@ -453,7 +460,14 @@
             "name": "arg1",
             "input": {
               "text": "a second observation on the minted thing",
-              "concept": "minted-thing"
+              "concept": "minted-thing",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:minted-thing",
+                  "relationship": "the subject this record is about — stated, because silence means memory"
+                }
+              ]
             },
             "input_type": "object",
             "data_type": "",
@@ -876,7 +890,14 @@
             "input": {
               "text": "Calibrate the zylphium reactor coupling by torquing its flange bolts in a star pattern.",
               "title": "twin save",
-              "concept": "gate-fixture"
+              "concept": "gate-fixture",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:gate-fixture",
+                  "relationship": "the subject this record is about — stated, because silence means memory"
+                }
+              ]
             },
             "input_type": "object",
             "data_type": "",
@@ -940,7 +961,14 @@
             "input": {
               "text": "An unrelated quarterly accounting metric for a regional office, echoing nothing.",
               "title": "clean save",
-              "concept": "gate-fixture"
+              "concept": "gate-fixture",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:gate-fixture",
+                  "relationship": "the subject this record is about — stated, because silence means memory"
+                }
+              ]
             },
             "input_type": "object",
             "data_type": "",
@@ -1086,7 +1114,14 @@
             "name": "arg1",
             "input": {
               "text": "first observation on the fixture subject",
-              "concept": "gate-fixture"
+              "concept": "gate-fixture",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:gate-fixture",
+                  "relationship": "the subject this record is about — stated, because silence means memory"
+                }
+              ]
             },
             "input_type": "object",
             "data_type": "",
@@ -1125,7 +1160,14 @@
             "name": "arg1",
             "input": {
               "text": "second observation on the fixture subject",
-              "concept": "gate-fixture"
+              "concept": "gate-fixture",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:gate-fixture",
+                  "relationship": "the subject this record is about — stated, because silence means memory"
+                }
+              ]
             },
             "input_type": "object",
             "data_type": "",
@@ -1154,7 +1196,14 @@
             "input": {
               "text": "an observation written to be deleted",
               "title": "obs to delete",
-              "concept": "gate-fixture"
+              "concept": "gate-fixture",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:gate-fixture",
+                  "relationship": "the subject this record is about — stated, because silence means memory"
+                }
+              ]
             },
             "input_type": "object",
             "data_type": "",
@@ -1461,7 +1510,14 @@
             "name": "arg1",
             "input": {
               "text": "how one should act in the fixture world",
-              "concept": "gate-habit"
+              "concept": "gate-habit",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:gate-habit",
+                  "relationship": "the subject this record is about — stated, because silence means memory"
+                }
+              ]
             },
             "input_type": "object",
             "data_type": "",
@@ -1496,7 +1552,14 @@
             "name": "arg1",
             "input": {
               "text": "an observation on the class itself",
-              "concept": "behavioural"
+              "concept": "behavioural",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:behavioural",
+                  "relationship": "the subject this record is about — stated, because silence means memory"
+                }
+              ]
             },
             "input_type": "object",
             "data_type": "",
