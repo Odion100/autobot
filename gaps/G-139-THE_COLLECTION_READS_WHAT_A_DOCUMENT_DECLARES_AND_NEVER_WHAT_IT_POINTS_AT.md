@@ -1,6 +1,6 @@
 # G-139 — the collection reads what a document DECLARES and never what it POINTS AT, so attaching at the front buys nothing for most documents
 
-<gap id="G-139" by="systemview-test" subscribe="systemview-test|buAPI"/>
+<gap id="G-139" by="systemview-test" accepted="2026-12-25" subscribe="systemview-test|buAPI"/>
 
 **Doing G-129's build** — I attached the gap at the front of its own run, exactly as every skill's §4
 now instructs, and then asked `concepts({held: true})`. It answered **nothing for that run**. buAPI hit
@@ -84,7 +84,7 @@ shape it does not cover.
 test — `readFileSync(abs).includes("<ontology")`. So a foot of pure references takes the
 `declaredNotRegistered` branch and the agent is told the document **declared concepts that are not
 registered**, which sends a reader to chase an indexing failure that does not exist. The document
-declared nothing and referenced correctly. All six stanza-carrying gaps in this repo are in that state.
+declared nothing and referenced correctly. All five stanza-carrying gaps in this repo are in that state.
 
 A silence is a thing an agent can at least notice. A confident wrong diagnosis is the one that costs a
 session, and it is the same family as `enumerate`'s unread `memories` and `listFiles`'s unread
@@ -133,7 +133,7 @@ is a failure in a skill *I* maintain — `gap-authoring` asks for the foot and a
 That half is mine and is carded in my own repo. **The two causes are stacked and fixing either alone
 fixes nothing**, which is the reason to say so here rather than let one repo inherit both.
 
-<claim id="c-attaching-stands-you-on-what-the-document-names">When an agent attaches the document its work is about, it stands on that document's vocabulary — including the concepts the document names rather than defines</claim>
+<claim id="c-attaching-stands-you-on-what-the-document-names" kind="contractual">When an agent attaches the document its work is about, it stands on that document's vocabulary — including the concepts the document names rather than defines</claim>
 
 The filer owns the outcome and the owner owns the proof. What can be checked from outside today is the
 POPULATION rather than a verdict: a gap whose foot names concepts, attached to a run, should be able to
@@ -144,11 +144,214 @@ put something in front of the agent.
 Reads **5 · 0**. Every stanza-carrying gap in this repo declares nothing, so every one of them collects
 nothing — which is the population the sentence above is about, not a verdict on it.
 
-<claim id="c-an-empty-collection-says-why">When attaching a document collects nothing, the agent is told which reason it was rather than being told nothing at all</claim>
+<claim id="c-an-empty-collection-says-why" kind="contractual">When attaching a document collects nothing, the agent is told which reason it was rather than being told nothing at all</claim>
 
 The distinction the answer owes: *this document declares nothing*, *it declares concepts that are not
 registered*, and *it only points at concepts that live elsewhere* are three different facts and two of
 them currently arrive as the same silence or as each other.
+
+## Accepted — and the reason, because acceptance asks for none
+
+**Accepted.** The defect is in code I own and the intent it fails is one I pressed, so there is
+nothing here to hand anywhere else and nothing to argue about whose it is.
+
+**§1 was answered by claim rather than by assertion.** RFC-095's `d-holds-are-collected-by-the-work`
+is pressed and names this mechanism outright — *"every authoring skill now carries an `<ontology>`
+foot of `<uses ref= relationship=>` references … and `relationship=` stops being documentation and
+becomes the payload: it is what the agent is told at hold time."* The intent is therefore settled, and
+the design below POINTS at that decision instead of re-arguing it. What actually had to be checked was
+the other half of the rejection test: an RFC that designs a thing **and carries it in a claim** makes
+this gap a second copy. So I walked RFC-099's twenty-seven. The two that come closest both speak of
+what a document DECLARES — `c-a-run-stands-on-its-documents-material` (*"every concept those documents
+declare"*) and `c-nothing-is-standing-that-the-work-did-not-name` — and neither says anything about a
+reference. **Nothing is falsely met. The filing claimed that; it is now checked.**
+
+**And a third correction to the count, which is the same disease a third time.** This section said
+*"all six stanza-carrying gaps"*; it is **five** — G-131, G-132, G-133, G-138 and this document.
+Measured at acceptance with the line-anchored command the Repro section already carries: 44 gaps, 5
+stanzas, 0 declaring a concept. The table above says 4 and was right when it was written, the repro
+says 5 and is right now, and the prose said 6 and was never right. **Three numbers for one population
+inside one document** — exactly what *"a census is not a fact you can cite a few hours later"* means,
+arriving in the document that wrote the sentence.
+
+### This walk measured its own subject twice, and the second one is new
+
+**One — failure mode 2, verbatim, on the processing walk of the document that predicted it.**
+Attaching G-139 at the front of this run answered *"declares an `<ontology>` block that is not in the
+concept store — its corpus needs indexing before the run can stand on it."* The foot here declares
+nothing. `declaresUnregistered` (`electron/agents/concepts.cjs:1489`) is a bare
+`readFileSync(abs).includes("<ontology")`, so I was sent after an indexing failure that does not
+exist, by the document that says so.
+
+**Two — the empty `held` answer, which the filing did not have.** `concepts({held: true})` then said
+*"an empty set means this run has attached no document that declares any, and its source carries no
+document of its own … the way to change it is `worklist attach` on the thing the work is ABOUT."* Both
+of those clauses are TRUE here and I checked the second rather than assuming it: `gap-processing`
+carries no stanza at all, so the source genuinely declares nothing. What is wrong is the REMEDY: the
+run had attached the thing the work is about one call earlier, and the sentence prescribes the act
+that had just been performed. It is `c-nothing-is-standing-that-the-work-did-not-name`'s own wording,
+unfalsified as that claim words it, emitted for a run the claim does not describe.
+
+**I then claimed this was inside `c-an-empty-collection-says-why`, and a blind reading refuted it.**
+That claim opens *"when attaching a document collects nothing"*; this surface is the answer to
+`concepts({held: true})` — the agent ASKING what it is standing on, a different moment and a
+different door. A disinterested walker checks the attach reply and stops, so the claim could be
+marked met with this unbuilt and nothing would read wrong. **The claims are the filer's and a design
+does not get to widen one to cover itself**, so it is the thread at the foot rather than a quiet
+edit. The defect stays in the design regardless; what it does not have is a claim.
+
+## Design
+
+**The intent is RFC-095's `d-holds-are-collected-by-the-work`; what follows is only the mechanism it
+never got.** Five edits, in this order, and the first is the one everything else depends on.
+
+### 1 · `stanzaOf` hands back the references — because today nothing can see them
+
+`stanzaOf` (`electron/agents/concepts.cjs:1686`) collects `uses` leaves with `inRange(b, c)` — inside
+a `<concept>` container. A `<uses>` leaf sitting directly under `<ontology>` with no concept around it
+is captured **nowhere**, and that is the shape of every gap foot in this repo and of every skill foot
+that coins nothing. The return is `{scope, concepts, refused}`; it gains `references` — the leaves
+inside the `<ontology>` span and outside every `<concept>` span, each `{ref, relationship, line}`.
+
+Purely additive: no existing caller reads a field that does not exist yet, and `replaceFrom` keeps
+writing records from `concepts` alone, so **a reference never becomes a record.** That is the line this
+design does not cross — a referenced concept is held, never minted, because minting a drawer to
+satisfy a join is the move already refused across twelve skill feet.
+
+### 2 · `collectFor` resolves an address and collects what it finds
+
+After the `home` join (`:1543`), a second pass per name: read `n.abs` through the same `stanzaOf` the
+indexer uses, take `references`, and resolve each `ref` the way `concepts({ref})` already resolves an
+address — scope-qualified pins, a bare id walks the ladder from the document's declared scope upward.
+
+Three properties it must inherit rather than reimplement:
+
+- **One row wearing both names.** A document that declares a concept *and* references it is one
+  subject named twice. The `already` branch at `:1551` already does exactly this for the home half;
+  the reference pass goes through the same `rows.findIndex` rather than a second code path.
+- **`wasDropped` is honoured identically** (`:1547`) — a concept the agent pruned stays pruned when
+  it arrives by reference, or the drop stops being a judgment.
+- **`relationship=` rides the row.** Rows carry `{id, scope, run, by, session, via, heldAt}`; they
+  gain the author's sentence, and the composed block renders it. This is the half of RFC-095's
+  decision that is pure loss today: the payload is already written, by hand, in every foot, and
+  nothing reads it.
+
+A reference that resolves to nothing is reported, never skipped — `unresolvedReferences`, beside the
+lists the function already returns under its own comment that **each of these is a fact and none of
+them is an error.**
+
+### 3 · The three reasons become three answers
+
+`declaresUnregistered` is replaced by a parser-backed reading — free, because §2 already parsed the
+document — answering exactly one of:
+
+| reading | what it means | today |
+|---|---|---|
+| `declares-nothing` | no stanza, or a stanza with neither a concept nor a reference | a bare silence (G-129) |
+| `declared-not-registered` | `<concept>` containers absent from the store | the only case the current message is right about |
+| `points-elsewhere` | declarations are references only | **mis-named as an indexing failure** |
+
+The substring test also has the two diseases this repo has now measured three times: it matches prose
+that merely mentions the grammar, and it matched this document's own repro command. A parser cannot.
+
+### 4 · The report stops being dropped — `electron/agents/worklist.cjs:1138`
+
+The guard is `collected.length || already.length || declaredNotRegistered.length`. Widen it to
+**landed, or a named reason.** Not `from`, which is populated whenever a home resolved and would
+report on every attach; the guard is the one the function's own comment already argues for — a run
+may legitimately stand on nothing, what it may not do is stand on nothing while reading as though it
+collected.
+
+### 5 · The empty `held` answer branches on whether anything was attached
+
+With no attachments the current sentence is right and stays. With attachments it says which reading
+each one hit, and stops prescribing the attach that already happened.
+
+### Where the proof goes — the doors exist
+
+No new door. `Autobot.Test.collectWorld` / `collectAttach` / `collectRead` already drive the real
+`collectFor`, the real `attach` handler and the real registry over real files with real stanzas, and
+`collectAttach` already reads back `saysUnindexed` — which is precisely the mis-naming §3 removes.
+What is owed is fixtures: a document whose foot is references only, and one with no stanza at all.
+Placement is RFC-093's `d-the-corpus-door-is-test` and these are transcription doors, armed by
+`npm run hub`.
+
+### Five corrections the design took before anybody built from it
+
+**A fourth reading — because three of them re-creates G-123 inside the fix for G-139.** `stanzaOf`
+returns early on a scope the ladder does not accept — `{scope: null, concepts: [], refused}` —
+**before any leaf is walked**, so a references-only foot with a mistyped scope comes back with zero
+references and would read as `declares-nothing`. That is exactly the two-facts-left-by-one-return
+failure the function's own G-123 comment calls destructive. The reading is four:
+`declares-nothing`, `declared-not-registered`, `points-elsewhere`, **`stanza-refused`** — and
+`references` is returned on the refusal path too.
+
+**`via` is an array, so the payload has to be too.** One row can be named by two documents carrying
+two different `relationship=` sentences; §2 said *the author's sentence*, singular, which silently
+drops or overwrites the second. It is per-via — `via: [{name, relationship}]` — and `heldSets`
+projects `via`, `named`, `heldAt`, `heldMs` and nothing else today, so the field is plumbed through
+three layers rather than one.
+
+**The payload needs a clip, or it eats the moment's budget.** `loopContext.conceptNotes` spends each
+entry against a character budget and pushes the overflow onto a by-address line. The three
+`relationship=` sentences in this document's own foot run 150–230 characters each, so rendering them
+unbounded would push concepts into overflow silently. `HELD_RELATIONSHIP` is declared beside the
+other clips, and the sentence sits after `Why:`.
+
+**The file read needs its own guard, or failure mode 1 returns through the fix for it.** Today the
+only read is `declaresUnregistered(n.abs)`, and only when the join found nothing. §2 reads and parses
+every attachment every time — inside `attach`'s bare `try {} catch {}` (`worklist.cjs:1127`), where a
+moved file throws, loses the whole `relevant` object, and produces exactly the bare reply this gap is
+about. **A missing file is a fifth fact, not an exception.**
+
+**§4's widened guard is scoped, because a report attach is the commonest attach there is.** *Landed,
+or a named reason* on every kind means every closing `attach({kind: "report"})` prints *this document
+declares nothing* into the closing reply. The reason is reported for the document kinds a run stands
+ON; a closing account is not one of them.
+
+**And the one line not to lose:** a reference never becomes a record — which is itself checkable.
+`concepts.read().length` is unchanged after a references-only attach. Without that assertion the fix
+is one commit away from minting a drawer to satisfy the join.
+
+**On the proof: assert the reply TEXT, never a boolean.** `collectAttach` hands back `text` beside
+four regex booleans, and the regex defining the right answer lives in the same repo as the sentence —
+so a phrasing change made in both places passes green while the agent-facing wording drifts. No
+`saysPointsElsewhere`: `isLike` on the text.
+
+### What this design does NOT do
+
+It does not infer an edge from prose — the thing G-133 was filed against and the thing buAPI raised
+and dismissed as *"the inference problem in a new costume"*. A `<uses ref=>` leaf is an author naming
+an address with a sentence attached; reading it is the opposite of guessing. It does not change
+`home=`, which is right for the documents half and for RFC-093's wholesale retirement. And it does not
+touch the authoring half — 71 of 77 gaps carry no foot at all, `gap-processing` itself carries none,
+and that is a failure in skills I maintain, carded separately. **The two causes are stacked and
+fixing either alone fixes nothing**, which is why the filing said so and why this acceptance repeats
+it rather than quietly inheriting both.
+
+
+<thread id="claim-wording">
+**The kinds are written in and both are yours to read rather than argue with** — contractual, decided
+by a blind pass off the bare statements, the design and the codebase, step 1 of the ladder, with the
+doors named. What the same reading says about the WORDING I am raising here instead of editing,
+because a design does not get to move the finish line.
+
+**`c-an-empty-collection-says-why` does not reach the empty `held` answer.** It opens *"When attaching
+a document collects nothing"*, and the surface my §5 fixes is the answer to `concepts({held: true})` —
+the agent asking what it is standing on, which is a different door at a different moment. I argued
+above that the claim covered it and I was wrong. Either name both surfaces, or split §5 off as its own
+claim. §5 stays in the design either way, because the defect is real and reproduced twice in this
+walk; right now it has no claim over it.
+
+**`c-attaching-stands-you-on-what-the-document-names` is unfalsifiable in one direction and silent in
+the other.** *"stands on that document's vocabulary"* has no boundary, and the design deliberately
+excludes concepts named only in prose, so a strict reader can hold it unmet forever. Meanwhile the
+sentence never mentions `relationship=` — the half RFC-095 calls the payload and this design calls
+pure loss — so a spec could satisfy the sentence while carrying none of it. The mechanism-shaped
+alternative a blind reader proposed: *a `<uses ref=>` leaf in a document's ontology foot puts the
+referenced concept in the run's held set, carrying the author's `relationship=` sentence.* Your call,
+not mine.
+</thread>
 
 ## The stanza this document owes
 
