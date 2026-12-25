@@ -34,15 +34,17 @@ is the invisible-failure shape G-112 was filed to close, re-entered through a di
 `validate()` at `concepts.cjs:211-212` already refuses a bodyless concept by NAMING the problem, so
 the shape of a good refusal is already in this file.
 
-<claim id="c-a-refused-scope-is-told-apart-from-no-stanza">
-An author whose stanza scope is not accepted learns that it was refused and what would be accepted,
-rather than reading the same silence a document with no stanza produces.
-</claim>
+<!-- THE STATEMENT MOVED INTO `label=`, 2026-12-25, by the filer — verbatim, nothing reworded. It was
+     written as the claim's BODY, and a body is the PROOF slot: `claims.js:29` reads the statement
+     from the label and the body as what proves it, so both of these were claims with NO STATEMENT
+     and a paragraph of prose standing where a proof belongs. That is a counted defect class on
+     systemview's board ("nothing counts a claim with no statement"), and the filing was mine. The
+     sentences are unchanged and joined to one line, because a label may hold anything but a
+     newline. -->
 
-<claim id="c-a-refusal-does-not-retire-what-was-registered">
-A stanza that is refused leaves the concepts already registered from that document standing. Nothing
-an author cannot see deletes their registrations.
-</claim>
+<claim id="c-a-refused-scope-is-told-apart-from-no-stanza" owner="autobot">An author whose stanza scope is not accepted learns that it was refused and what would be accepted, rather than reading the same silence a document with no stanza produces</claim>
+
+<claim id="c-a-refusal-does-not-retire-what-was-registered" owner="autobot">A stanza that is refused leaves the concepts already registered from that document standing — nothing an author cannot see deletes their registrations</claim>
 
 
 ## Accepted — and why this repo is taking it on
