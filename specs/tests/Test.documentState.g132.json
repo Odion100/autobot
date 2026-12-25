@@ -1,0 +1,486 @@
+[
+  {
+    "title": "`c-a-close-rests-on-evidence-somebody-can-run` — G-132 — AN EMPTY BLOCK IS NOT EVIDENCE AND DOES NOT CLOSE A GAP: a gap declaring itself resolved with an empty `<cmd>` in it does not read closed, while the same gap with a command actually in that block does — and the empty one's claim is paid nothing either, which is the sentence read twice in one document instead of two different answers to one question",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "documentState"
+    },
+    "Before": [
+      {
+        "title": "(control) the baseline — resolved declared, a claim present, nothing runnable anywhere: not closed, and that much always worked",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "documentState"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "kind": "gap",
+              "text": "# a gap carrying a resolution and a claim\n\n<gap id=\"G-SPEC-132\" by=\"spec-g132\" accepted=\"2026-12-25\" resolved=\"2026-12-25\"/>\n\n<claim id=\"c-spec\" owner=\"autobot\">When somebody reads this gap, they can tell whether it is closed</claim>\n"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.done",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.hasProof",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.claimsTotal",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "AN EMPTY `<cmd>` DOES NOT CLOSE IT — the block is there, registered, and carries nothing a person could run",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "documentState"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "kind": "gap",
+              "text": "# a gap carrying a resolution and a claim\n\n<gap id=\"G-SPEC-132\" by=\"spec-g132\" accepted=\"2026-12-25\" resolved=\"2026-12-25\"/>\n\n<claim id=\"c-spec\" owner=\"autobot\">When somebody reads this gap, they can tell whether it is closed</claim>\n\n<cmd>\n</cmd>\n"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.done",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.hasProof",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.byKind.cmd:container",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.claimsMet",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "AND THE SAME GAP WITH A REAL COMMAND IN THAT BLOCK DOES CLOSE IT — the companion that stops this passing on a predicate which refuses everything",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "documentState"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "kind": "gap",
+              "text": "# a gap carrying a resolution and a claim\n\n<gap id=\"G-SPEC-132\" by=\"spec-g132\" accepted=\"2026-12-25\" resolved=\"2026-12-25\"/>\n\n<claim id=\"c-spec\" owner=\"autobot\">When somebody reads this gap, they can tell whether it is closed</claim>\n\n<cmd title=\"the suite\">\nnpm run smoke:markdown-state\n</cmd>\n"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.done",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.hasProof",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.byKind.cmd:container",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-mentioning-a-command-is-not-closing-a-gap` — G-132 — A SENTENCE THAT MENTIONS A COMMAND POINTS AT SOMETHING AND SHOWS NOTHING: both shapes of a chip written mid-prose leave the gap open, a command inside a code fence leaves it open, and a chip written as its own block still closes it — so what changed is whether a POINTER counts, never which blocks may be evidence",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "documentState"
+    },
+    "Main": [
+      {
+        "title": "A COMPLETE TAG PAIR IN A SENTENCE DOES NOT CLOSE IT — it parses as a `cmd`, which is why a name test accepted it, and it arrives as kind `inline` because position decides embed versus link",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "documentState"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "kind": "gap",
+              "text": "# a gap carrying a resolution and a claim\n\n<gap id=\"G-SPEC-132\" by=\"spec-g132\" accepted=\"2026-12-25\" resolved=\"2026-12-25\"/>\n\n<claim id=\"c-spec\" owner=\"autobot\">When somebody reads this gap, they can tell whether it is closed</claim>\n\nI ran <cmd>yarn test</cmd> and it passed.\n"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.done",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.hasProof",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.byKind.cmd:inline",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "NOR DOES THE SELF-CLOSING SHAPE — same pointer, no body at all, and it used to close a gap on the strength of its title attribute",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "documentState"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "kind": "gap",
+              "text": "# a gap carrying a resolution and a claim\n\n<gap id=\"G-SPEC-132\" by=\"spec-g132\" accepted=\"2026-12-25\" resolved=\"2026-12-25\"/>\n\n<claim id=\"c-spec\" owner=\"autobot\">When somebody reads this gap, they can tell whether it is closed</claim>\n\nI ran <cmd title=\"x\" />. Done.\n"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.done",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.hasProof",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.byKind.cmd:inline",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(control) a command inside a code FENCE was never a block and still is not — the gap stays open and nothing named `cmd` is in the document at all",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "documentState"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "kind": "gap",
+              "text": "# a gap carrying a resolution and a claim\n\n<gap id=\"G-SPEC-132\" by=\"spec-g132\" accepted=\"2026-12-25\" resolved=\"2026-12-25\"/>\n\n<claim id=\"c-spec\" owner=\"autobot\">When somebody reads this gap, they can tell whether it is closed</claim>\n\n```\n<cmd>yarn test</cmd>\n```\n"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.done",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.hasProof",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "AND A CHIP WRITTEN AS ITS OWN BLOCK STILL CLOSES IT — a `<test/>` leaf on its own line, which is the discriminating companion: the change is about a pointer in prose and not about leaves, and a guard written against `kind` alone would have broken this",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "documentState"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "kind": "gap",
+              "text": "# a gap carrying a resolution and a claim\n\n<gap id=\"G-SPEC-132\" by=\"spec-g132\" accepted=\"2026-12-25\" resolved=\"2026-12-25\"/>\n\n<claim id=\"c-spec\" owner=\"autobot\">When somebody reads this gap, they can tell whether it is closed</claim>\n\n<test project=\"autobot\">Autobot.Test.documentState</test>\n"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.done",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.hasProof",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.byKind.test:leaf",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

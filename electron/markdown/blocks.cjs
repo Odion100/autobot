@@ -395,6 +395,17 @@ function proofOwed(claim) {
  * met until somebody grows it. This says the same thing one level in.
  */
 function proofBearing(b) {
+  // A CHIP IN A SENTENCE IS A POINTER, AND A POINTER IS NOT EVIDENCE (G-132). `parse.cjs` maps a
+  // textDirective to kind `inline`, and position deciding embed-versus-link is the whole design of a
+  // chip — so a complete tag pair written mid-prose is a LINK to something, which is exactly what
+  // cannot discharge a proof. `I ran <cmd>yarn test</cmd> and it passed.` parses as a `cmd` carrying
+  // its sentence as a label, which satisfied every name test in this file: it closed a gap, and it
+  // paid a behavioural claim whose only other evidence was nothing.
+  //
+  // THIS BELONGS HERE AND NOT IN THE TWO CALLERS, because neither of them has ever asked `kind` —
+  // the emptiness floor was a second idea of what counts and this is a FIRST one, missing from both.
+  // One line here reaches the document's close predicate and every claim's fold at once.
+  if (b.kind === "inline") return false;
   if (b.kind === "container") {
     return !!String(b.src || "")
       .replace(/^<[^>]*>/, "")
@@ -534,7 +545,14 @@ function deriveState(blocks, kind, source) {
   // READS THE ONE VOCABULARY (PROOF_KINDS), not a private list of three names. A gap's evidence is
   // the whole DOCUMENT's rather than one block's body, which is the only difference — a gap is
   // closed by what is in it, a claim by what is in itself.
-  const hasProof = all.some((b) => PROOF_KINDS.spec.includes(b.name));
+  // READS `proofBearing` AND NOT ONLY THE NAME (G-132). This was a bare name test, so two things
+  // nobody can run closed a gap: an EMPTY block, which `proofInside` had already floored for a claim
+  // three hundred lines above under a comment stating the principle — *one vocabulary, not a second
+  // idea of what counts* — and an inline CHIP, which neither reader had ever floored. Measured on
+  // G-132's own text: `done=true` beside `met=0, unproved=1`, one empty `<cmd>` closing the document
+  // and paying its claim nothing. The sentence the nudge on a proofless gap already says out loud —
+  // *a resolution nobody can run is a claim, not a close* — is now what the predicate enforces.
+  const hasProof = all.some((b) => PROOF_KINDS.spec.includes(b.name) && proofBearing(b));
   const resolvedDeclared = !!(leaf && String((leaf.attrs || {}).resolved || "").trim());
   // THE SECOND ENDING, AND IT IS A FORK RATHER THAN A STEP. `rejected` shares no term with
   // `resolved`: declined on purpose, carrying its reason in `why=`. Without the reason a rejected

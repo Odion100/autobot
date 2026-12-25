@@ -330,6 +330,43 @@ export default {
     return { root: FIXTURE_ROOT, written: written.sort(), count: written.length };
   },
 
+  // (transcription) G-132 — THE DERIVED ROW OFF A DOCUMENT'S OWN TEXT. The subject of G-132's two
+  // claims is what a READER of a gap is shown — `done`, `hasProof`, the claim counts — and until this
+  // door existed the only thing that exercised `deriveState` outside the harness was a node suite
+  // behind `npm run smoke:markdown-state`: a command somebody runs, with no address, which is the
+  // behavioural tier wearing a contractual claim's clothes.
+  //
+  // IT PARSES AND HANDS BACK AND DECIDES NOTHING. `state` is the module's own answer, untouched, so a
+  // reader can see for themselves. Beside it sits one flattened READING, and the reason it is needed
+  // is an asymmetry in the row: `deriveState` only puts `hasProof` on the object when it is TRUE, so
+  // false and "this document is not a gap" arrive as the same `undefined` — an evaluation cannot
+  // assert an absence, and a spec that tried would be asserting the wrong thing. Counting an absence
+  // is transcription; judging whether the answer is right is the spec's, and stays there.
+  async documentState({ text = "", kind = "gap" } = {}) {
+    const parse = require("../../electron/markdown/parse.cjs");
+    const blocks = require("../../electron/markdown/blocks.cjs");
+    let bs = [];
+    try {
+      bs = (await parse.parse(String(text == null ? "" : text))) || [];
+    } catch (err) {
+      return { ok: false, threw: true, why: String((err && err.message) || err) };
+    }
+    const state = blocks.deriveState(bs, String(kind || "gap"));
+    const names = {};
+    for (const b of bs) names[`${b.name}:${b.kind}`] = (names[`${b.name}:${b.kind}`] || 0) + 1;
+    return {
+      ok: true,
+      state,
+      // the reading, named so nobody mistakes it for the module's answer
+      done: state.done === true,
+      hasProof: state.hasProof === true,
+      claimsTotal: (state.claims && state.claims.total) || 0,
+      claimsMet: (state.claims && state.claims.met) || 0,
+      blocks: bs.length,
+      byKind: names,
+    };
+  },
+
   // THE GRAMMAR TWINS, compared as files — RFC-085 c-one-grammar-two-twins. The harness twin is
   // required (its export IS the surface); the window twin is ESM in a CRA tree, so its NAMES array
   // is read off the file text by the same literal shape both files share. Transcription: both
