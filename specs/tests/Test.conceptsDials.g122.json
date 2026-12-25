@@ -507,5 +507,230 @@
         ]
       }
     ]
+  },
+  {
+    "title": "`c-a-rows-age-is-readable-in-context-not-only-in-minutes` — G-122 — A MIXED RECORD IS LABELLED ROW BY ROW, AND A POSITION ELSEWHERE IN THE FILE SAYS NOTHING ABOUT THIS ROW: after the restart the log holds pre-fix rows beside armed ones, so any reader asking whether the record carries positions AT ALL hands half the file the wrong reason — the three shapes sit in one log here and each is counted on its own, with the session as the only discriminator whose absence has a single cause",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "conceptsDials"
+    },
+    "Before": [
+      {
+        "title": "(world) clear the scratch concept store and its dial log — the log lives for the PROCESS, so a count of positions needs a built world rather than an added-to one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the subject) a PRE-FIX row — no session and no position, the shape every one of the 90 live rows has today",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsLogDial"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "how": "lookup",
+              "by": "agent-one"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the subject) an ARMED row whose reader gave nothing — a session but no position, which is legitimate and is why the position cannot tell armed from pre-fix",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsLogDial"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "how": "lookup",
+              "by": "agent-one",
+              "session": "conv-alpha"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the subject) an ARMED row carrying its position — the only one of the three a global `does this record have positions` test would be right about",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsLogDial"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "how": "lookup",
+              "by": "agent-one",
+              "session": "conv-alpha",
+              "contextTokens": 125000
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(the reader) ask the log what it holds — three shapes in one file, each labelled from its own row",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDials"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.positioned",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.unpositioned",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.positions",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.positions[0]",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 125000
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.attributed",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.unattributed",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.keys",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 7
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
   }
 ]
