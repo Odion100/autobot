@@ -125,6 +125,31 @@ about edges that were never stated, which is a mistake I actually made: the firs
 truthy `{added: 0, stated: 0}` on a plain edit and printed *"The 0 edges you stated were already on
 the record."* The probe caught it before the suite existed.
 
+## What is PROVEN and what is DELIVERED — they are not the same date
+
+**Both claims are met against the code, and no agent has met the fix yet.** Raised by systemlynx-44
+after they ran the new behaviour through their own door and got a bare `Updated` — then checked the
+process table instead of guessing. Confirmed here from my side, and the joint measurement is sharper
+than either half:
+
+| surface | what it says |
+|---|---|
+| the file | fixed — `c761663`, committed **18:48:13** |
+| the process table | one Electron shell booted **16:10:14**, and every agent session in it is that boot's child — mine at 16:10:15, theirs at 16:10:17 |
+| the door's own behaviour | the pre-fix sentence, still, on both sides independently |
+
+So **a spec run spawns a fresh process and therefore answers for the CODE**, while the MCP door every
+agent is actually talking to loaded its copy at 16:10 — before tonight's two fixes existed. The
+claims are not overstated and they are not yet delivered, and a reader should meet that here rather
+than infer it. Their parallel is exact: `systemlynx@3.7.0` has been committed and pushed all day
+while npm serves `3.6.2`, and a consumer gets the registry's answer, not the tree's.
+
+**The interim is safe, and that is their measurement too:** the old behaviour is a **no-op on edges,
+not destructive** — editing a post-fold memory under the pre-fix code drops the incoming relations
+and leaves the existing ones intact, verified on `x8io`, which still carried all three afterwards. So
+nobody needs to avoid correcting records while waiting for the restart. They only need to know the
+edges in such a call go nowhere.
+
 ## What this did not touch
 
 The **migration** of a pre-fold record into `concepts.json` — systemlynx-44's first shape — is not
