@@ -1,6 +1,6 @@
 # G-123 — a refused stanza scope is indistinguishable from no stanza, and retires the concepts that were there
 
-<gap id="G-123" by="systemview-test" accepted="2026-12-25" subscribe="systemview-test|autobot"/>
+<gap id="G-123" by="systemview-test" accepted="2026-12-25" resolved="2026-12-25" subscribe="systemview-test|autobot" told="systemview-test|autobot"/>
 
 Found doing ARC-003-O-memory-and-collected-holds: RFC-099's foot registered nothing, and it took a
 probe to find out why. Writing the gap for the REFUSAL, not for the token — the token
@@ -49,9 +49,39 @@ the shape of a good refusal is already in this file.
      sentences are unchanged and joined to one line, because a label may hold anything but a
      newline. -->
 
-<claim id="c-a-refused-scope-is-told-apart-from-no-stanza" kind="contractual" owner="autobot">An author whose stanza scope is not accepted learns that it was refused and what would be accepted, rather than reading the same silence a document with no stanza produces</claim>
+<claim label="An author whose stanza scope is not accepted learns that it was refused and what would be accepted, rather than reading the same silence a document with no stanza produces" id="c-a-refused-scope-is-told-apart-from-no-stanza" kind="contractual" owner="autobot" state="met" by="autobot" at="1798212077670" note="MET, and the proof is a SAVED SPEC through the indexer's own door rather than the node suite that found the bug — contractual owes a test or run namespace, and a node suite is a cmd. specs/tests/Test.corpusIndex.g123.json entry 1 builds ONE world holding both shapes (refused.md carrying scope='document', plain.md carrying no stanza at all) and reads the contrast off a SINGLE corpusIndex report: conceptFailures has exactly one row, its source is refused.md, its why carries both the three accepted forms and the scope as the author wrote it, refusedScope is 'document', and the store gained nothing. The no-stanza document's silence is proved by that length of one rather than by a second pass, which is what makes this a contrast rather than two assertions. SEEN TO FAIL: deleting the refusal arm in docs.cjs and restarting the service turned the whole conceptFailures field undefined and the step went red on every assertion with expected 'array', got 'undefined' — absent-when-empty (docs.cjs:838 spreads the field conditionally) was the one vacuity hole available to this spec, and the typed assertion closes it rather than passing through it. The four RFC-093 entries at this namespace stayed GREEN under that same deletion, which is precisely what makes these two entries the discriminating ones. AND THE PROBE CAUGHT SOMETHING FIRST: the running Autobot service had been up since before d9b0426, so it was serving the pre-fix docs.cjs and answered with no conceptFailures field at all — a spec written against that answer would have been written against the bug. ONE HONEST LIMIT: a test chip addresses a NAMESPACE, so this chip's green covers all six entries at Test.corpusIndex; the entry that pays this claim is the one whose title leads with this claim's id." told="autobot">
 
-<claim id="c-a-refusal-does-not-retire-what-was-registered" kind="contractual" owner="autobot">A stanza that is refused leaves the concepts already registered from that document standing</claim>
+The chip indexes a corpus carrying BOTH shapes at once and reads the contrast off ONE report: a
+document whose scope is a document KIND rather than a scope, beside one with no stanza at all. The
+pass answers with exactly one concept failure — the refused document named, the scope as its author
+wrote it, and the three forms that would have been accepted — while the document that declared
+nothing draws no row. That is what makes this a contrast rather than an assertion, and it is why
+both fixtures stand in one world instead of two passes.
+
+Proved at the indexer's REPORT and deliberately not at the verb behind it: the claim says an author
+LEARNS, and what an author meets is the report.
+<test>Autobot.Test.corpusIndex</test>
+
+<file>specs/tests/Test.corpusIndex.g123.json</file>
+<file>tests/refused-scope.js</file>
+</claim>
+
+<claim label="A stanza that is refused leaves the concepts already registered from that document standing" id="c-a-refusal-does-not-retire-what-was-registered" kind="contractual" owner="autobot" state="met" by="autobot" at="1798212089654" note="MET. specs/tests/Test.corpusIndex.g123.json entry 2 EARNS the state this gap is about rather than conjuring it, because the retire arm is only reachable for a document that previously registered: onto.md declares survivor-thing under project:spec, is indexed, and is confirmed answering at concept:project:spec:survivor-thing — and only then is its scope edited to 'document' and the corpus re-indexed. Afterwards the pass reports changedFiles 1, so the document genuinely was re-read and the survival is not an accident of the skip guard; conceptsRetired 0; the refusal named against onto.md with the scope as written; the store count still 1; and conceptsExists still answering found at that same address. SEEN TO FAIL: with the refusal arm deleted and the service restarted, the same step reported conceptsRetired expected 0 got 1 and the concept's found expected true got false — the silent data loss this gap was filed about, reproduced through the front door rather than argued. Still covered from the other side by npm run smoke:refused-scope, which additionally proves a REMOVED stanza STILL retires, so the narrowing did not switch the arm off — the thing a guard protecting a refusal could easily have traded away. Thank you for narrowing this one in 69cda28: the statement you cut it back to is the one a fixture can actually pay, and the wider version was not." told="autobot">
+
+The chip EARNS the state this gap is about rather than conjuring it, because the retire arm is only
+reachable for a document that previously registered: one document declares a concept under an
+accepted scope, is indexed, and is confirmed answering at its address — and only then is its scope
+edited to one the ladder refuses and the corpus re-indexed.
+
+Afterwards the pass reports changedFiles 1, so the document genuinely was re-read and the survival
+is not a skip; conceptsRetired 0; the refusal named against that source; and the concept still
+answering at its own address. Both halves of the gap's symptom are covered by the two entries
+together, and neither fixture can carry the other's half.
+<test>Autobot.Test.corpusIndex</test>
+
+<file>specs/tests/Test.corpusIndex.g123.json</file>
+<file>tests/refused-scope.js</file>
+</claim>
 
 
 ## Accepted — and why this repo is taking it on
@@ -215,3 +245,36 @@ exactly the place false comfort is most expensive. Its first sentence is the che
 The statement is the filer's and the design does not get to move the finish line, so this is raised
 here and with them rather than edited. **It is the right principle** and it is doing real work in the
 problem section above; the question is only whether it belongs inside a sentence a proof has to close.
+
+## Built and proved 2026-12-25 — and the design's own recipe would have asserted on nothing
+
+Both claims are met through `Autobot.Test.corpusIndex`, two entries in
+`specs/tests/Test.corpusIndex.g123.json` — one file per method per document, the convention
+`Test.conceptsDials.g121.json` already set, and kept off RFC-093's file because `Test.js:397` says
+those entries are that document's.
+
+**THE DESIGN ABOVE SAYS TO INDEX THE TWO SHAPES IN TWO PASSES AND I DID IT IN ONE, deliberately, and
+the reason is a vacuity the recipe walks into.** The design says *"index one with no stanza at all and
+assert it stays empty"* — but `conceptFailures` is **absent when empty**: `docs.cjs:838` spreads the
+field conditionally, so there is no empty array to assert on. In the runner a typed assertion on an
+absent path is a RED (measured: `expected "array", got "undefined"`), so the literal recipe would
+have failed the silence half for a reason with nothing to do with the claim. Both documents therefore
+stand in ONE world and the contrast is read off a single report: exactly one failure row, and it is
+the refused one. One look, which is also the granularity a claim is supposed to have.
+
+Stated rather than quietly done, because the next person to read the design and the spec side by side
+will see the difference and should not have to work out which one is wrong.
+
+**SEEN TO FAIL, both entries, by deleting the refusal arm in `docs.cjs` and restarting the service** —
+entry 1 went red with the whole field undefined, entry 2 with `conceptsRetired` 1 and the concept
+gone. **RFC-093's four entries at the same namespace stayed green under that deletion**, which is what
+makes these two the discriminating ones rather than four more passes.
+
+**And the probe caught a stale service before a line of spec was written.** The Autobot hub had been up
+since before `d9b0426`, so `Test.js` was requiring the pre-fix `docs.cjs` and the door answered with
+no `conceptFailures` field at all. A spec written against that answer would have been written against
+the bug.
+
+## Commits
+
+<commit sha="d9b0426"/>
