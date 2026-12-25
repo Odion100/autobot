@@ -1,0 +1,482 @@
+[
+  {
+    "title": "`c-a-rows-age-is-readable-in-context-not-only-in-minutes` — G-122 — A ROW'S AGE IS READABLE IN CONTEXT: two dials in one conversation carry their token positions, so a reader can state how much context went past between them rather than only how many minutes — which is the measure that actually decays",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "conceptsDials"
+    },
+    "Before": [
+      {
+        "title": "(world) clear the scratch concept store and its dial log — the log lives for the PROCESS, so a count of positions needs a built world rather than an added-to one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the subject) one dial at context position 40000",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsLogDial"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "how": "lookup",
+              "by": "agent-one",
+              "session": "conv-alpha",
+              "contextTokens": 40000
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the subject) one dial at context position 160000",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsLogDial"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "how": "lookup",
+              "by": "agent-one",
+              "session": "conv-alpha",
+              "contextTokens": 160000
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(the reader) ask the dial log what it holds — the positions in the order they were written",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDials"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.positioned",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.unpositioned",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.positions",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.positions[0]",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 40000
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.positions[1]",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 160000
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-a-rows-age-is-readable-in-context-not-only-in-minutes` — G-122 — AND POSITION ZERO IS A POSITION WHILE AN ABSENT READING IS NOT: a dial at the very start of a conversation reads 0 and counts as positioned, while a caller with no usage reader writes no key at all — so a line from before this field is an unknown position rather than the start of the conversation",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "conceptsDials"
+    },
+    "Before": [
+      {
+        "title": "(world) clear the scratch concept store and its dial log — the log lives for the PROCESS, so a count of positions needs a built world rather than an added-to one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the subject) one dial at context position 0",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsLogDial"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "how": "lookup",
+              "by": "agent-one",
+              "session": "conv-alpha",
+              "contextTokens": 0
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the subject) one dial from a caller with NO usage reader — the shape every line written before this field existed has",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsLogDial"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "how": "lookup",
+              "by": "agent-one",
+              "session": "conv-alpha"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(the reader) one dial at position zero and one with no reading, in the same log",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDials"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system"
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.positioned",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.unpositioned",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.positions",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.positions[0]",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-a-rows-age-is-readable-in-context-not-only-in-minutes` — G-122 — THE POSITION ARRIVES THROUGH THE REAL HANDLER, CLOSED OVER AS A READER: the production concepts tool is pressed with a usage getter in its identity the way sessions.cjs closes one over, and the line it leaves carries the reading — a value closed over instead would stamp every dial of a session with its first turn's number",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "conceptsDialThroughHandler"
+    },
+    "Before": [
+      {
+        "title": "(world) clear the scratch concept store and its dial log — the log lives for the PROCESS, so a count of positions needs a built world rather than an added-to one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare one concept at system for the handler to find — a dial is recorded for a HIT, so a lookup of nothing would dial nothing and the counts below would mean something else",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "label": "run",
+              "body": "Work in flight. A worklist written with a source opens one, and the nudge it earns is the only thing that keeps a task alive past the sentence that started it."
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "(the subject) press the production handler with session AND a context reading in its identity",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDialThroughHandler"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "session": "conv-alpha",
+              "slot": "spec-dial",
+              "contextTokens": 87500
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.dialsMade",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.positions",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.positions[0]",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 87500
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.sessions[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "conv-alpha"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.keys",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 7
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

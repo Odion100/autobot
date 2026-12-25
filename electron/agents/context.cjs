@@ -1227,6 +1227,12 @@ function toolsFor(identity = {}) {
     // and without this a per-session reading of what it absorbed could only be rounded up to the
     // agent. A session that is not an agent still has one, which is why it is not derived from slot.
     session: identity.session || null,
+    // G-122 — WHERE IN THE CONVERSATION. A FUNCTION and not a number, which is the whole of the care
+    // here: `serverFor` is called once when the session opens and this quantity changes on every
+    // assistant message, so closing over a value would stamp every dial of the session with the
+    // reading from its first turn — a field that looks measured and is a constant. Closed over like
+    // `by` and `session` for the same reason: the model cannot say where in its own context it is.
+    contextAt: typeof identity.contextTokens === "function" ? identity.contextTokens : () => null,
   };
 
   return [
@@ -1814,7 +1820,11 @@ ${target.title ? `${target.title}
             // EVERY REACH GOES IN THE RECORD, and `by` comes off the session's identity — never from
             // the model, the same rule as `by:` on a note. Append-only, so two agents dialling at the
             // same moment cannot lose each other's line.
-            const dial = (c, how) => conceptStore.logDial({ id: c.id, scope: c.scope, how, by: scopes.by, session: scopes.session });
+            const dial = (c, how) => {
+              let contextTokens;
+              try { contextTokens = scopes.contextAt(); } catch { contextTokens = null; }
+              return conceptStore.logDial({ id: c.id, scope: c.scope, how, by: scopes.by, session: scopes.session, contextTokens });
+            };
             const full = (c) =>
               [
                 `${addr(c)}${c.label && c.label !== c.id ? ` — ${c.label}` : ""}`,

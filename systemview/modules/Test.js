@@ -496,8 +496,8 @@ export default {
   // it — in the live path both are closed over from session identity at `context.cjs`'s `scopes` and
   // the model cannot send either. A spec needs to be able to say which conversation it is pretending
   // to be, which is the one thing the production path deliberately refuses the caller.
-  async conceptsLogDial({ id, scope, how, by, session } = {}) {
-    return concepts.logDial({ id, scope, how, by, session });
+  async conceptsLogDial({ id, scope, how, by, session, contextTokens } = {}) {
+    return concepts.logDial({ id, scope, how, by, session, contextTokens });
   },
 
   // (transcription) G-121 — THE DIAL AS LIFE MAKES ONE. Presses the PRODUCTION `concepts` tool
@@ -516,8 +516,17 @@ export default {
   // the field is spread conditionally a dial through them records it ABSENT — a red that is ambiguous
   // between "never plumbed" and "this facilitator passed nothing", which is the one thing a
   // facilitator may not introduce. This door's identity is its own and says what it carries.
-  async conceptsDialThroughHandler({ id = "run", scope = "system", session = null, slot = "spec-dial" } = {}) {
-    const tools = ctx.toolsFor({ slot, projectCode: null, ...(session ? { session } : {}) });
+  async conceptsDialThroughHandler({ id = "run", scope = "system", session = null, slot = "spec-dial", contextTokens } = {}) {
+    // `contextTokens` arrives as a NUMBER here and is handed to the identity as a FUNCTION, which is
+    // the shape the production path uses (G-122): the reading changes every assistant message, so the
+    // identity closes over a getter. A spec needs to be able to say what the reading IS; the
+    // production caller needs it to be live. Wrapping here is what keeps both true at once.
+    const tools = ctx.toolsFor({
+      slot,
+      projectCode: null,
+      ...(session ? { session } : {}),
+      ...(contextTokens === undefined ? {} : { contextTokens: () => contextTokens }),
+    });
     const t = tools.find((x) => (x.name || (x.def && x.def.name)) === "concepts");
     const h = t && (t.handler || t.callback || t.run || (t.def && t.def.handler));
     if (typeof h !== "function") return { ok: false, why: "no callable handler on the concepts tool" };
@@ -538,6 +547,7 @@ export default {
       dialsMade: made.length,
       sessions: Array.from(new Set(made.map((r) => r.session || "unknown"))).sort(),
       whos: Array.from(new Set(made.map((r) => r.by || "null"))).sort(),
+      positions: made.filter((r) => "contextTokens" in r).map((r) => r.contextTokens),
       keys: Array.from(new Set(made.flatMap((r) => Object.keys(r)))).sort(),
     };
   },
@@ -584,8 +594,18 @@ export default {
     // spec's assertion.
     const bySession = {};
     for (const r of rows) bySession[r.session || "unknown"] = (bySession[r.session || "unknown"] || 0) + 1;
+    // G-122 — WHERE IN THE CONVERSATION. Read with `in` and never with truthiness: a dial at
+    // contextTokens 0 is a real position at the very start of a conversation, and `r.contextTokens ||
+    // "unknown"` would file it under unknown — an absence passing for a value, which is the one thing
+    // the conditional spread exists to prevent at the other end of the same field.
+    const positioned = rows.filter((r) => "contextTokens" in r);
     return {
       count: rows.length,
+      positioned: positioned.length,
+      unpositioned: rows.length - positioned.length,
+      // the readings themselves, in the order they were written, so a spec can assert the DELTA
+      // between two dials rather than only that a number is present
+      positions: positioned.map((r) => r.contextTokens),
       byWho,
       bySession,
       attributed: rows.filter((r) => r.session).length,

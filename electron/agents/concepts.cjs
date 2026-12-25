@@ -552,7 +552,7 @@ async function merge({ from, into, scope } = {}) {
 const HOW = ["lookup", "search", "traverse", "held"];
 const USAGE = () => path.join(ROOT(), "concept-usage.jsonl");
 
-function logDial({ id, scope, how, by, session, at = Date.now() } = {}) {
+function logDial({ id, scope, how, by, session, contextTokens, at = Date.now() } = {}) {
   if (!isId(id) || !isScope(scope) || !HOW.includes(how)) return { ok: false, why: `a dial is {id, scope, how} with how one of ${HOW.join(" | ")}` };
   // G-121 — WHICH CONVERSATION, not only which agent. `by` is the agent SLOT, so every reading of
   // what an agent absorbed was rounded up to per-AGENT: an agent running two sessions at once had
@@ -564,7 +564,25 @@ function logDial({ id, scope, how, by, session, at = Date.now() } = {}) {
   // and read by at least one surface today, so a line written before this reads as UNKNOWN session
   // rather than as a wrong one, and a reader can tell those apart. Never a null — `Number(null)` and
   // `"" == false` are how an absence starts passing for a value.
-  const line = JSON.stringify({ id, scope, ts: at, by: by || null, how, ...(session ? { session } : {}) }) + "\n";
+  // G-122 — WHERE IN THE CONVERSATION, not only when. `ts` says when a concept entered a context and
+  // can never say how much context has gone past since, which is the measure that actually decays: a
+  // concept dialled forty minutes ago in a quiet session is fresher than one dialled five minutes ago
+  // in a session that has pushed two hundred thousand tokens past it. Wall-clock age is the wrong
+  // ruler and it was the only one on the record.
+  //
+  // `contextTokens` is the session's live reading at the moment of the dial — the same quantity the
+  // `usage` event publishes, named the same way on purpose so a reader can subtract one from the
+  // other without wondering whether they measure the same thing.
+  //
+  // CONDITIONALLY SPREAD, like `session` beside it and the compaction row's two scalars one file
+  // over: a dial from a caller with no usage reader writes no key at all, so a line from before this
+  // reads as an unknown POSITION rather than as position zero — and `Number(null)` is 0, which is
+  // exactly how an absence starts passing for "right at the start of the conversation".
+  const line = JSON.stringify({
+    id, scope, ts: at, by: by || null, how,
+    ...(session ? { session } : {}),
+    ...(Number.isFinite(contextTokens) ? { contextTokens } : {}),
+  }) + "\n";
   try {
     fs.mkdirSync(ROOT(), { recursive: true });
     fs.appendFileSync(USAGE(), line);

@@ -3923,7 +3923,15 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
   // compaction row — and a dial stamped with a different identifier for the same conversation would
   // be attributable in principle and joinable to nothing, which answers the letter of the ask and
   // none of it.
-  const contextServer = context.serverFor({ projectCode, slot: agent ? agent.id : null, session: sessionId || null });
+  const contextServer = context.serverFor({ projectCode, slot: agent ? agent.id : null, session: sessionId || null,
+    // G-122 — the live context reading, as a GETTER off the session record rather than a value, so
+    // every dial is stamped with where the conversation actually was and not where it opened.
+    // `lastCtxSnapshot` is the same number the `usage` event publishes as `contextTokens`.
+    contextTokens: () => {
+      const live = sessions.get(key);
+      return live && Number.isFinite(live.lastCtxSnapshot) ? live.lastCtxSnapshot : null;
+    },
+  });
 
   // SYSTEMVIEW — the agent face of the hub (RFC-056): tests, probe-grade calls, logs, stats, the
   // TV, the window-driving verbs — as tools with THIS session's identity, replacing the CLI door.
