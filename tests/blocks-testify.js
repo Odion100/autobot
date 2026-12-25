@@ -109,9 +109,17 @@ const projects = (() => {
  */
 async function inspect(src) {
   const out = [];
-  const translated = tagGrammar.tagsToFences(src);
+  // HAND `parse` THE SOURCE, NOT A PRE-TRANSLATION OF IT — this checker used to translate first and
+  // the comment below claimed it read the document "the way the parser does". It did not. `parse`
+  // applies `quoteAngledBagValues` BEFORE `tagsToFences`, and that guard exists precisely to protect
+  // an angle bracket inside a bag value (G-78); handing it already-fenced text means the guard never
+  // sees the tag form, so a legitimate `<claim label="… <code> …">` parses here and not there.
+  // Measured 2026-12-25 on systemview RFC-073:772 — `parse(src)` finds the claim, `parse(tagsToFences(src))`
+  // does not, and this suite reported a readable document as a dropped block in two project codes.
+  // A checker holding its own opinion of what a block is reports a false finding for the same reason
+  // one holding a DOTALL regex reports a false clean (note 83yn).
   let parsed = [];
-  try { parsed = await parse(translated); } catch (e) {
+  try { parsed = await parse(src); } catch (e) {
     return { blocks: 0, dropped: [{ line: 0, cause: `the document did not parse at all: ${e.message}` }] };
   }
   const held = new Set(parsed.map((b) => b.line));
