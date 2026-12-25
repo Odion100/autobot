@@ -55,9 +55,13 @@ async function main() {
   // SESSION, and a service face takes identity as explicit input. The answer is not to make identity
   // assertable here — it is to put nothing on this face that needs one. So the check is not "does it
   // stamp correctly", it is "is there anything here that would have to".
+  // RFC-099's four: `retire` and `collect` (slice 3's sweep), `fork` and `logFork` (slice 5's
+  // judgment). The list is HAND-MAINTAINED, which is the weakness this run found — see the same
+  // note in tests/geometry.js and the gap filed from it.
   const WRITERS = [
     "save", "write", "replaceFrom", "merge", "indexOne", "reindex", "observe", "mention",
     "logDial", "readForWrite", "hold", "drop", "releaseRun",
+    "retire", "collect", "fork", "logFork",
   ];
   const offered = Object.keys(C).sort();
   for (const w of WRITERS) {

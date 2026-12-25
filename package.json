@@ -119,6 +119,7 @@
     "smoke:memory-kind": "node tests/memory-kind.js",
     "smoke:memory-laws": "node tests/memory-laws.js",
     "smoke:memory-sweep": "node tests/memory-sweep.js",
+    "smoke:memory-fork": "node tests/memory-fork.js",
     "smoke:concept-front": "node tests/concept-front.js"
   },
   "repository": {

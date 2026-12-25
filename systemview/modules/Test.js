@@ -192,6 +192,13 @@ export default {
     return { resolved: !!at, ref, scope: scope || null, at: at || null, address: at ? concepts.addressOf(at) : null };
   },
 
+  // RFC-099 §2.5 — THE THIRD REMOVAL DOOR, which slice 3 built and which had no namespace of its
+  // own: the stanza arm and the merge each reach the sweep through their own path, and this is the
+  // bare one. A transcription — it removes and hands back what the store reported, deciding nothing.
+  async conceptsRetire({ id, scope } = {}) {
+    return concepts.retire({ id, scope });
+  },
+
   // Retire one concept into another.
   async conceptsMerge({ from, into, scope } = {}) {
     try {
@@ -1189,8 +1196,18 @@ export default {
     try { if (op) rmSync(op.dir, { recursive: true, force: true }); } catch {}
     try { vectors.drop("obs-agent-spec-gate"); } catch {}
     try { vectors.drop("ctx-agent-spec-gate"); } catch {}
+    // RFC-099 SLICE 5 — AND THE APPEND-ONLY LOGS, which a reset that only purges RECORDS leaves
+    // standing. The dial log and the fork log are keyed by record id and the gate's ids are
+    // deterministic, so a second run in the same hub process reads the first run's dials as this
+    // run's demand and the first run's verdict as this run's judgment. Measured as a latent defect
+    // in tests/context.js the same day, from the same shape: 114 stale stamps in an append-only
+    // ledger put a fresh fixture inside the quiet quarter. Cleared here rather than worked around
+    // in each entry, because the only honest fixture is an empty ledger.
+    try { rmSync(path.join(CONCEPT_SCRATCH, "concept-usage.jsonl"), { force: true }); } catch {}
+    try { rmSync(path.join(CONCEPT_SCRATCH, "memory-forks.jsonl"), { force: true }); } catch {}
+    try { rmSync(path.join(CONCEPT_SCRATCH, "memory-refusals.jsonl"), { force: true }); } catch {}
     const r = await this.conceptsReset();
-    return { concepts: r.concepts, scope: GATE_SCOPE };
+    return { concepts: r.concepts, scope: GATE_SCOPE, logs: "cleared" };
   },
 
   // remember() through the module — the verb's raw return, decided by nothing here.
@@ -1224,6 +1241,134 @@ export default {
   },
   async gateDoorList(args = {}) {
     return gateSay("list", { scope: GATE_SCOPE, limit: 50, ...args });
+  },
+
+  // ── RFC-099 SLICE 5 — THE FORK'S DOORS ─────────────────────────────────────────────────────────
+
+  // The real `fork` tool, through its registered handler. BOUND, and it is the same one note `qevk`
+  // names: `gateSay` resolves the tool and calls its HANDLER, which skips the SDK's zod validation —
+  // so a green here proves the function and not the agent's call. That is why `gateToolSchema` below
+  // exists beside it: slice 4 found three fields that were never in the `remember` schema at all,
+  // provable only by reading the door's declared shape rather than by pressing its handler.
+  async gateDoorFork(args = {}) {
+    return gateSay("fork", { scope: GATE_SCOPE, ...args });
+  },
+  async gateDoorSubscribe(args = {}) {
+    return gateSay("subscribe", args);
+  },
+  async gateDoorForget(args = {}) {
+    return gateSay("forget", { scope: GATE_SCOPE, ...args });
+  },
+
+  // WHAT A DOOR DECLARES IT TAKES, read off the registered tool rather than off the source. A
+  // transcription: it lists the parameter names and nothing about whether they are the right ones.
+  async gateToolSchema({ name } = {}) {
+    const t = gateTool(name);
+    if (!t) return { found: false, name, params: [] };
+    const schema = t.inputSchema || (t.def && t.def.inputSchema) || t.parameters || (t.def && t.def.parameters) || {};
+    const shape = schema.shape || (schema._def && schema._def.shape && schema._def.shape()) || schema.properties || schema;
+    return { found: true, name, params: Object.keys(shape || {}).sort() };
+  },
+
+  // (the real composer) DELIVERY, at a moment — `injectedFor` is the production function the harness
+  // calls to compose a moment's standing context, and this presses it with the gate's own identity.
+  // It is never a facilitator: the subscription was made at the real door, the record was written at
+  // the real door, and what comes back is the block an agent would actually have been handed.
+  async gateDeliver({ moment = "session-start", session } = {}) {
+    const text = ctx.injectedFor({ slot: "spec-gate", projectCode: null }, moment, session ? { session } : {});
+    return { moment, delivered: !!text, chars: String(text || "").length, text: String(text || "") };
+  },
+
+  // (the real composer, the LIBRARY arm) A CONTENT HOOK'S DELIVERY. `contentDelivery` is the
+  // production function the hook runner calls when a hook's `do` names content rather than a skill,
+  // and it takes the hook as an ARGUMENT — it reads no definition file — so pressing it here is
+  // pressing the real delivery without writing a throwaway agent into his roster.
+  //
+  // THE HOOK IS THE WORLD AND THE DELIVERY IS THE ACT. A library hook is "a file somebody wrote";
+  // handing one in is handing in what somebody wrote, exactly as `gateSeedLegacyNote` hands in a note.
+  // Everything the claim is about — resolving the address to the record, composing the block, and
+  // recording that the record was reached — happens inside production code this door does not touch.
+  //
+  // THE SUBSCRIPTION ARM is the other half and it is NOT reachable from here: `subscribe` writes into
+  // the agent definition directory, which is his and is not redirected by the scratch pin, and the
+  // gate deliberately has no definition there. Probing that refusal is what found the subscribe
+  // verb discarding `saveSubscriptions`'s `{ok:false}` — reported as subscribed, written nowhere.
+  async gateDeliverHook({ id, scope, note } = {}) {
+    const sc = scope || GATE_SCOPE;
+    // The short id resolves here, the same measuring read every other by-id door in this file
+    // makes: a saved spec can know the deterministic slug and never the random suffix. The
+    // ADDRESS handed to the real delivery is the full one, because a subscription address is exact
+    // by design — `resolveWhat` requires `via === "id"`, and so does production.
+    const ids = concepts.read().filter((r) => r && r.scope === sc && r.kind === "memory").map((r) => r.id);
+    const hit = ids.includes(id) ? id : ids.filter((x) => x.includes(id))[0] || id;
+    const what = `note:${hit}@${sc}`;
+    const text = ctx.contentDelivery(
+      { do: what, on: "compaction.after", ...(note ? { note } : {}) },
+      { kind: "compaction.after" },
+      { slot: "spec-gate", projectCode: null },
+    );
+    return { what, id: hit, asked: id, delivered: !!text, chars: String(text || "").length, text: String(text || "") };
+  },
+
+  // (measuring read) one record's dial history, as the fork's demand reading composes it.
+  async gateDials({ id, scope } = {}) {
+    const sc = scope || GATE_SCOPE;
+    // The short id resolves the same way every by-id verb here resolves one, so a spec can hand in
+    // the deterministic prefix and never the random suffix it cannot know.
+    const ids = concepts.read().filter((r) => r && r.scope === sc && r.kind === "memory").map((r) => r.id);
+    const hit = ids.includes(id) ? id : ids.filter((x) => x.includes(id))[0] || id;
+    return { id: hit, asked: id, ...concepts.demandOn({ id: hit, scope: sc }) };
+  },
+
+  // WORLD ONLY — dial a record through named doors so a candidate has a demand history to arrive
+  // with. It writes through the real `logDial`, which refuses an unknown `how`, so a vocabulary that
+  // did not carry `delivered` would make this refuse rather than silently write nothing.
+  async gateSeedDials({ id, scope, how = "lookup", count = 1, by = "spec-gate" } = {}) {
+    const sc = scope || GATE_SCOPE;
+    // THE SHORT ID RESOLVES, like every other by-id door here. Without it this wrote its lines
+    // against the slug it was handed while the record carries a random suffix — `wrote: 3` true and
+    // the dial log pointing at nothing, which passed its own assertion and left the probe empty.
+    // `logDial` cannot catch it: an id that matches no record is still a well-formed id.
+    const ids = concepts.read().filter((r) => r && r.scope === sc && r.kind === "memory").map((r) => r.id);
+    const hit = ids.includes(id) ? id : ids.filter((x) => x.includes(id))[0] || null;
+    if (!hit) return { id, asked: count, wrote: 0, resolved: false, why: `no memory matching "${id}" in ${sc} — nothing was dialled` };
+    let wrote = 0;
+    for (let i = 0; i < count; i += 1) {
+      const r = concepts.logDial({ id: hit, scope: sc, how, by });
+      if (r && r.ok) wrote += 1;
+    }
+    return { id: hit, asked: id, scope: sc, how, resolved: true, asked_count: count, wrote };
+  },
+
+  // WORLD ONLY — an AGED memory nobody has ever read, which is the one world
+  // `c-no-record-is-ever-dropped-by-a-clock` needs and the only one a live run cannot produce: a
+  // record written months ago. `at` is in the normalize whitelist, so the age is real rather than
+  // mocked — the ranking and the sweep read exactly the field they read in production.
+  //
+  // IT BUILDS AND IT DOES NOT MEASURE. No dial is written for it on purpose: never-read is half of
+  // what the claim is about, and the probes are the real search and the real shelf count.
+  async gateSeedAgedMemory({ id = "the-aged-record", subject, days = 300, text } = {}) {
+    if (!subject) return { ok: false, why: "a subject is required — a memory states one or more edges" };
+    const at = Date.now() - days * 24 * 3600 * 1000;
+    await concepts.save({
+      id, scope: GATE_SCOPE, kind: "memory", label: id.replace(/-/g, " "), at,
+      body: text || `An aged observation about ${subject}, written long enough ago that any clock would have fired on it, and long enough to be a real record rather than a stub.`,
+      relations: [{ verb: "relates-to", to: `concept:${subject}`, relationship: "what this record is about" }],
+    });
+    const hit = concepts.lookup({ id, scope: GATE_SCOPE });
+    return { ok: !!(hit && hit.found), id, at, days, kind: hit && hit.found ? hit.concept.kind : null, ...(await this.gateNoteShelves()) };
+  },
+
+  // (measuring read) the fork's own reading, at the module. The DOOR an agent meets is `list`, which
+  // is what the claim's spec asserts; this is here so a suite can read the structure behind it.
+  async gateCandidates(args = {}) {
+    return concepts.candidates({ scope: GATE_SCOPE, ...args });
+  },
+
+  // (measuring read) every verdict recorded against one record, newest last.
+  async gateForks({ id, scope } = {}) {
+    const rows = concepts.forks({ id, scope: scope || GATE_SCOPE });
+    return { count: rows.length, rows, last: rows.length ? rows[rows.length - 1] : null };
   },
 
   // WORLD ONLY (RFC-099 §3.5) — tie `count` memories to one subject so the cap is REACHED, and

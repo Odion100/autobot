@@ -54,7 +54,7 @@ const SERVER = "context";
 // separation at all. So `context` answers with both halves, labelled, and takes `kind` to narrow.
 // What remains here is MANAGEMENT — listing, planning cuts, indexing, dropping — which is not
 // retrieval and has no context-store equivalent to merge with.
-const TOOL_NAMES = ["remember", "context", "list", "concepts", "forget", "subscribe", "unsubscribe", "subscriptions", "docsList", "docsPlan", "docsIndex", "docsDrop", "hooksList", "hooksWrite", "hooksDrop", "hooksCarry", "jobsList", "jobsLoad", "jobsWrite", "chores", "roster"]
+const TOOL_NAMES = ["remember", "context", "list", "concepts", "forget", "fork", "subscribe", "unsubscribe", "subscriptions", "docsList", "docsPlan", "docsIndex", "docsDrop", "hooksList", "hooksWrite", "hooksDrop", "hooksCarry", "jobsList", "jobsLoad", "jobsWrite", "chores", "roster"]
   .map((t) => `mcp__${SERVER}__${t}`);
 const ROOT = path.join(os.homedir(), ".autobot", "context");
 
@@ -292,8 +292,17 @@ function resolveWhat(what, allowedScopes) {
     // sameness is the whole point of the id keeping the note's shape.
     const concepts = require("./concepts.cjs");
     const asMemory = concepts.lookup({ id, scope });
+    // RFC-099 SLICE 5 — AND IT CARRIES WHICH RECORD ANSWERED, not only its words. A delivery is a
+    // READ, and the fork's demand reading has to be able to see it; a resolver that hands back a
+    // title and a body has made that read unrecordable at every caller downstream of it. Mechanism
+    // (a) of note 7xh6, caught here before it shipped rather than after: the two callers that
+    // deliver (injectedFor and contentDelivery) now log a `delivered` dial off this field.
     if (asMemory && asMemory.found && asMemory.via === "id" && asMemory.concept.kind === "memory")
-      return { title: asMemory.concept.label || id, body: asMemory.concept.body || "" };
+      return {
+        title: asMemory.concept.label || id,
+        body: asMemory.concept.body || "",
+        memory: { id: asMemory.concept.id, scope: asMemory.concept.scope },
+      };
     const p = place(scope);
     const op = obsPlace(scope);
     const n = (op && readNoteFile(op.dir, id)) || (p && readNoteFile(p.dir, id));
@@ -509,7 +518,13 @@ function subscribe(scopes, { what, when, until, if: cond, rate } = {}) {
     ...(cond && Object.keys(cond).length ? { if: cond } : {}),
     ...(rateIn ? { rate: rateIn } : {}),
   };
-  defs.saveSubscriptions(slot, [...subs, row]);
+  // THE SAVE'S ANSWER IS READ, and before this it was not. `saveSubscriptions` refuses an unknown
+  // slot with `{ok:false, error}` — so a subscription for a slot with no definition was reported as
+  // made and delivered nothing, forever, with the agent believing it had a shelf. Found by probing
+  // the real delivery path while building RFC-099 slice 5; the same mechanism as note 7xh6's (a),
+  // and the fourth instance in this file. A write whose refusal nobody reads is a write nobody made.
+  const wrote = defs.saveSubscriptions(slot, [...subs, row]);
+  if (!wrote || !wrote.ok) throw new Error(`${(wrote && wrote.error) || "the subscription was not saved"} — nothing is subscribed`);
   return { ...row, title: target.title, chars: target.body.length };
 }
 
@@ -520,7 +535,10 @@ function unsubscribe(scopes, { what } = {}) {
   const subs = defs.subscriptionsOf(slot);
   const keep = subs.filter((r) => r.what !== String(what));
   if (keep.length === subs.length) throw new Error(`no subscription to "${what}"`);
-  defs.saveSubscriptions(slot, keep);
+  // THE SAME ANSWER, READ — an unsubscribe reported as done while the row stood would leave an agent
+  // believing a delivery had stopped.
+  const dropped = defs.saveSubscriptions(slot, keep);
+  if (!dropped || !dropped.ok) throw new Error(`${(dropped && dropped.error) || "the subscription was not saved"} — nothing was unsubscribed`);
   const st = readSubsState();
   delete st[`${slot}|${what}`];
   writeSubsState(st);
@@ -625,6 +643,19 @@ function injectedFor(identity = {}, type, ctx = {}) {
   // own note): a row that matched and was then dropped has not spent the agent's once-a-day. Here
   // "delivered" is this line — everything above it could still have returned "".
   for (const { h } of out) if (h.rate) { try { hooks.recordFired(h, { agentId: slot }); } catch {} }
+  // RFC-099 SLICE 5 — A DELIVERED MEMORY IS A READ, AND IT IS RECORDED HERE because this line is
+  // where delivery actually happens (everything above it could still have returned ""). Without it a
+  // subscribed memory's dial count is zero forever, and zero at the fork means either nobody needed
+  // it or it worked exactly as designed — the same number with opposite verdicts, read at the one
+  // moment somebody is deciding whether the record earns its place.
+  //
+  // IT MUST NEVER COST THE DELIVERY, the rule every other log in this family keeps.
+  for (const { target } of out) {
+    if (!target || !target.memory) continue;
+    try {
+      conceptStore.logDial({ id: target.memory.id, scope: target.memory.scope, how: "delivered", by: slot, session: ctx.session || undefined });
+    } catch {}
+  }
   for (const { h } of out) fired.set(h.name, { ts: Date.now(), firstTs: Date.now(), count: ((fired.get(h.name) || {}).count || 0) + 1 });
   const lines = out.map(({ target }) => `• ${target.title}\n${target.body}`);
   const obit = died.length ? `\n(ended and removed: ${died.join("; ")})` : "";
@@ -677,6 +708,15 @@ function contentDelivery(hook = {}, event = {}, identity = {}) {
   if (target.body.length > INJECT_NOTE_MAX) return ""; // the write door refuses these; this is the belt for anything already on disk
   const moment = String(event.kind || hook.on || "");
   const note = hook.note ? `\n${String(hook.note).trim()}` : "";
+  // THE SAME DELIVERY RECORD AS THE SUBSCRIPTION ARM. A library hook whose `do` names a memory
+  // reaches an agent by exactly the mechanism `delivered` exists to measure, and leaving this arm
+  // out would make a memory's demand depend on which door carried it — which is the information the
+  // vocabulary entry was added to keep.
+  if (target.memory) {
+    try {
+      conceptStore.logDial({ id: target.memory.id, scope: target.memory.scope, how: "delivered", by: identity.slot || null });
+    } catch {}
+  }
   return wrapInjection(moment, [`• ${target.title}\n${target.body}`], note);
 }
 
@@ -811,6 +851,10 @@ function listNotes(scope) {
   // one) groups as unfiled rather than crashing, which is the same thing a legacy note with no
   // concept has always done.
   const concepts = require("./concepts.cjs");
+  // ONE PASS OVER THE DIAL LOG for the whole listing. `stats()` one screen down carries the same
+  // note in its own words: re-reading an append-only log once per row is cost that grows with the
+  // store on a surface whose entire job is to be opened and looked at.
+  const dialRows = concepts.dials({});
   const memoryRows = () =>
     concepts.read()
       .filter((r) => r && r.scope === p.scope && r.kind === "memory")
@@ -829,6 +873,22 @@ function listNotes(scope) {
           pointer: r.pointer || null,
           hits: (usage[r.id] && usage[r.id].hits) || 0,
           lastHit: (usage[r.id] && usage[r.id].last) || null,
+          // RFC-099 SLICE 5 — THE EVIDENCE RIDES THE ROW, and it has to, because `hits` above
+          // counts ONE of the five doors. `bumpUsage` stamps the note ledger on SEARCH hits only;
+          // a lookup, a traverse, a released hold and a delivery all go to the DIAL log, so a
+          // memory dialled by address every week reads `read 0×` on this surface and sorts to the
+          // head of the stale list as though nobody had ever wanted it. That is the number the
+          // fork's judgment would have rested on.
+          //
+          // AND THE DOOR BREAKDOWN IS THE PART A COUNT CANNOT CARRY. `c-a-record-at-its-fork-arrives-with-its-evidence`
+          // promises how often, by whom, THROUGH WHICH DOOR, and when it was last reached at all —
+          // four readings, and only the dial log holds the third.
+          demand: concepts.demandOn({ id: r.id, scope: r.scope }, dialRows),
+          // The verdict, when one has been recorded — so a pass over a stale shelf reads a
+          // judgment somebody already made instead of making it again (§3.5's "so a keep is not
+          // re-litigated"). `graduating` is the one verdict that leaves a record standing, and it
+          // owes a chapter; the reading says which.
+          verdict: concepts.verdictOn({ id: r.id, scope: r.scope }),
         };
       });
 
@@ -2116,7 +2176,12 @@ ${target.title ? `${target.title}
           "already thought to ask, which is exactly the wrong tool for finding the note you " +
           "forgot you wrote. Each line carries age, how many times it has been read, and when it " +
           "was last read. `order: \"stale\"` puts the oldest, least-read notes first — the " +
-          "deletion candidates. Old and unread is a signal, never a verdict: read it and decide.",
+          "deletion candidates. Old and unread is a signal, never a verdict: read it and decide. " +
+          "A MEMORY ROW CARRIES ITS WHOLE DEMAND — how often it was reached, by whom and through " +
+          "which door (lookup, search, traverse, held, delivered), because a read count alone " +
+          "counts searches and a record delivered at a moment is one nobody looked up. That is the " +
+          "evidence a graduate-or-go judgment rests on, and a verdict already recorded is shown so " +
+          "you read somebody's decision rather than making it twice.",
         {
           scope: z.string().optional().describe(`"system", "project:<code>", or "agent:<slot>"; defaults to every scope you can see`),
           order: z.enum(["recent", "stale"]).optional().describe(`"recent" (default) = newest first. "stale" = least recently read first, never-read before read.`),
@@ -2144,7 +2209,17 @@ ${target.title ? `${target.title}
             // floats the thing actually worth looking at: written months ago, never once pulled.
             // Deliberately NOT ranked by hit count either — a note read once last week is doing
             // more good than one read twice a year, and raw totals hide that.
-            const touched = (r) => r.lastHit || r.created || "";
+            // RFC-099 SLICE 5 — AND A MEMORY'S LAST TOUCH IS THE LATER OF TWO LEDGERS. `lastHit` is
+            // the note sidecar, which only SEARCH stamps; a lookup, a traverse, a released hold and
+            // a delivery land in the dial log. Ranking on `lastHit` alone puts a memory dialled this
+            // morning at the head of the quietest-first list, which is the one surface where that
+            // number decides whether somebody deletes it.
+            const touched = (r) => {
+              const base = r.lastHit || r.created || "";
+              if (!r.demand || !r.demand.last) return base;
+              const dialed = new Date(r.demand.last).toISOString();
+              return dialed > base ? dialed : base;
+            };
             // A note whose history predates the log is not evidence of neglect — it is missing
             // evidence. Rank it by when tracking started rather than by its own age, so it sits
             // with its peers instead of heading the deletion list on a technicality.
@@ -2165,6 +2240,28 @@ ${target.title ? `${target.title}
                   : since && r.created && r.created < since
                   ? " — none since tracking began, earlier unknown"
                   : " — never"
+              }` +
+              // RFC-099 SLICE 5 — THE DOORS, ON A MEMORY ROW. The line above says `read N×` off the
+              // note ledger, which counts searches; this says through which doors the record was
+              // actually reached, which is the reading `delivered` was added to keep honest — a
+              // subscribed memory's zero search count means either nobody needed it or it worked
+              // exactly as designed, and only the breakdown tells those apart.
+              `${
+                r.demand && r.demand.count
+                  ? `\n  reached ${r.demand.count}× — ${Object.entries(r.demand.how).map(([h, n]) => `${h} ${n}`).join(", ")}` +
+                    `${r.demand.by.length ? ` · by ${r.demand.by.join(", ")}` : ""}` +
+                    `${r.demand.last ? `, last ${age(new Date(r.demand.last).toISOString())} ago` : ""}`
+                  : r.shelf === "memory"
+                  ? "\n  reached 0× through every door — never looked up, never traversed, never delivered"
+                  : ""
+              }` +
+              // THE VERDICT, when one exists — the whole of "so a keep is not re-litigated". Without
+              // it this surface re-presents a record somebody already judged as though nobody had.
+              `${
+                r.verdict
+                  ? `\n  VERDICT ${r.verdict.verdict}${r.verdict.into ? ` → ${r.verdict.into}` : ""}` +
+                    `${r.verdict.by ? ` (${r.verdict.by})` : ""}${r.verdict.verdict === "graduating" ? " — the chapter is owed" : ""}`
+                  : ""
               }` +
               `${r.pointer ? `\n  see: ${r.pointer}` : ""}`;
             // RFC-092 — observations are GROUPED under their concepts when anyone lists: rows that
@@ -2589,10 +2686,85 @@ ${target.title ? `${target.title}
               unsubscribe(scopes, { what: `note:${gone.id}@${p.scope}` });
               shelf = " Its subscription went with it.";
             } catch {}
+            // RFC-099 — AND WHAT WENT WITH IT. `deleteNote` routes a memory through `retire`, which
+            // runs the SWEEP, and it reports `memoriesCollected` — this reply dropped it, so an agent
+            // forgetting a concept's last record was told one thing was deleted while several were.
+            // Mechanism (a) of note 7xh6, the third instance in this file.
+            const swept = Number(gone.memoriesCollected || 0)
+              ? ` ${gone.memoriesCollected} memor${gone.memoriesCollected === 1 ? "y" : "ies"} went with it: ${(gone.collected || []).join(" · ")}.`
+              : "";
             return {
               content: [{ type: "text", text:
-                `Forgot ${gone.id} from ${p.scope}.${gone.asked ? ` ("${gone.asked}" resolved to it.)` : ""}${shelf}` }],
+                `Forgot ${gone.id} from ${p.scope}.${gone.asked ? ` ("${gone.asked}" resolved to it.)` : ""}${swept}${shelf}` }],
             };
+          } catch (e) {
+            return { content: [{ type: "text", text: e.message }], isError: true };
+          }
+        },
+        { alwaysLoad: true }
+      ),
+      // RFC-099 §3.5 — THE FORK. A memory is a record in transit by construction: it graduates into
+      // a document or it goes away, and THERE IS NO THIRD DOOR where it simply stays a memory. This
+      // is where that judgment is RECORDED, which is what stops the next pass over the same stale
+      // shelf re-litigating a decision somebody already made.
+      //
+      // IT IS NOT `forget` AND THE DIFFERENCE IS NOT CEREMONY. `forget` is for a record that was
+      // WRONG — a correction, where nothing was learned and nothing is owed. A fork is for a record
+      // that did its job: the question is whether what it says is durable enough to be written up,
+      // and the answer is worth keeping whichever way it goes.
+      tool(
+        "fork",
+        "SETTLE AN AGED MEMORY'S FORK — graduate it into a document, or let it go — and record the " +
+          "verdict so nobody judges it twice. A memory is a record in transit: it is one dated " +
+          "observation, and a FACT is what gets composed from a cluster of them, so the only two " +
+          "outcomes are the chapter and the drop. `graduating` is the one verdict that leaves the " +
+          "record standing and it OWES the chapter it named; `graduated` retires it once that " +
+          "chapter exists; `dropped` retires it now. A graduation with no `into` is refused — a " +
+          "keep by another name is the third door this does not have. NOT the same verb as " +
+          "`forget`: that one is for a record that was WRONG, where nothing was learned and nothing " +
+          "is owed. Age is what OPENS this question and never what answers it — `list` with " +
+          "`order: \"stale\"` hands you each candidate's whole demand to answer it from.",
+        {
+          id: z.string().describe("the memory's id — the short one a surface printed is enough"),
+          verdict: z.enum(["graduating", "graduated", "dropped"]).describe("graduating = the chapter is owed and the record stands · graduated = the chapter exists, retire it · dropped = it goes now"),
+          into: z.string().optional().describe("the chapter this graduates into — a corpus address or a document. REQUIRED for both graduate verdicts"),
+          why: z.string().optional().describe("the reasoning, for whoever reads this verdict later — what the evidence actually said"),
+          scope: z.string().optional().describe("the memory's scope; defaults to your agent scope"),
+        },
+        async ({ id, verdict, into, why, scope }) => {
+          try {
+            const p = place(scope || scopes.default);
+            if (!p || !scopes.allowed.includes(p.scope)) throw new Error(`scope not available to this session`);
+            // THE SHORT ID RESOLVES, by the same rule every other by-id verb here applies: exactly
+            // one match proceeds, anything else refuses BY NAME. Every surface prints the short id
+            // in brackets, so that is what an agent copies — and a verb that answered "done" while
+            // addressing nothing is a measured failure of this exact shape.
+            const memoryIds = conceptStore.read()
+              .filter((r) => r && r.scope === p.scope && r.kind === "memory")
+              .map((r) => r.id);
+            const exact = memoryIds.includes(id);
+            const partial = exact ? [id] : memoryIds.filter((x) => x.includes(id));
+            if (!exact && partial.length > 1)
+              throw new Error(`"${id}" matches ${partial.length} records here (${partial.join(" · ")}) — name one, no verdict was recorded`);
+            if (!partial.length)
+              throw new Error(`no memory "${id}" in ${p.scope} — a verdict addresses a record, and nothing was recorded`);
+            const r = await conceptStore.fork({ id: partial[0], scope: p.scope, verdict, into, why, by: scopes.by });
+            if (!r || !r.ok) throw new Error((r && r.why) || "the verdict was not recorded");
+            if (verdict === "graduating")
+              return { content: [{ type: "text", text:
+                `Recorded: ${r.id} is GRADUATING into ${r.into}. The record stands and the chapter is owed — ` +
+                `nobody will re-litigate it, and \`list\` shows the commitment beside it. ` +
+                `Call fork again with graduated once ${r.into} exists.` }] };
+            // AND THE SWEEP'S OWN COUNT, in the same answer rather than found smaller later —
+            // c-nothing-disappears-silently applies to a removal however it was decided.
+            const swept = Number(r.memoriesCollected || 0)
+              ? ` ${r.memoriesCollected} further memor${r.memoriesCollected === 1 ? "y" : "ies"} went with it: ${(r.collected || []).join(" · ")}.`
+              : "";
+            let shelf = "";
+            try { unsubscribe(scopes, { what: `note:${r.id}@${p.scope}` }); shelf = " Its subscription went with it."; } catch {}
+            return { content: [{ type: "text", text:
+              `Recorded: ${r.id} ${verdict === "graduated" ? `GRADUATED into ${r.into} and was retired` : "DROPPED"} from ${p.scope}.` +
+              `${swept}${shelf} The verdict is on the record, so this judgment is not made twice.` }] };
           } catch (e) {
             return { content: [{ type: "text", text: e.message }], isError: true };
           }

@@ -875,10 +875,22 @@ async function merge({ from, into, scope } = {}) {
 // trusting it — `logDial` refuses an unknown `how` with a well-formed `{ok:false}`, so a release
 // passing "held" against the old vocabulary would have reported every entry released while writing
 // nothing at all to touch history (`d-held-joins-the-dial-vocabulary`).
-const HOW = ["lookup", "search", "traverse", "held"];
+//
+// RFC-099 SLICE 5 — `delivered` IS THE FIFTH, AND IT EXISTS TO STOP A NUMBER LYING IN ONE DIRECTION.
+// A subscribed memory meets an agent at a moment without being dialled at all, so before this a count
+// of zero meant either *nobody needed it* or *it worked exactly as designed* — the same number with
+// opposite verdicts, read at the one moment somebody is deciding whether the record earns its place.
+// §3.5 weighed the cheaper build (exclude subscribed memories from the demand reading) and rejected
+// it in its own words: that answers the zero problem by refusing to measure the population at all, so
+// a delivered memory carrying its weight becomes indistinguishable from one nothing ever uses, and
+// the fork loses its evidence for exactly the records whose delivery somebody deliberately CHOSE.
+const HOW = ["lookup", "search", "traverse", "held", "delivered"];
 const USAGE = () => path.join(ROOT(), "concept-usage.jsonl");
 // Beside the dial log and under the same pinnable root, so a suite that pins the root gets both.
 const REFUSALS = () => path.join(ROOT(), "memory-refusals.jsonl");
+// The fork's own record (RFC-099 §3.5) — one line per verdict, so a judgment is not re-litigated by
+// the next pass over the same stale shelf.
+const FORKS = () => path.join(ROOT(), "memory-forks.jsonl");
 
 function logDial({ id, scope, how, by, session, contextTokens, at = Date.now() } = {}) {
   if (!isId(id) || !isScope(scope) || !HOW.includes(how)) return { ok: false, why: `a dial is {id, scope, how} with how one of ${HOW.join(" | ")}` };
@@ -970,6 +982,202 @@ function refusals({ law, since } = {}) {
     out.push(row);
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// RFC-099 §3.5 — THE FORK: graduate or go away, and THERE IS NO THIRD DOOR where a record simply
+// stays a memory. What lives here is the two halves a judgment needs and neither of them judges:
+// the EVIDENCE a candidate arrives with, and the VERDICT once somebody has made one.
+//
+// WHY THE READING AND NOT A TIMER. Age is not evidence that a thing stopped being true — a record
+// untouched for eight months and one dialled every week for eight months are the same age and are
+// not the same record. So age only OPENS the question; what answers it is what the record has
+// actually done, which is why every candidate arrives carrying its dial history rather than its
+// birthday. Nothing in here deletes on a clock, and `c-no-record-is-ever-dropped-by-a-clock` is
+// the claim that says so.
+//
+// AND THE VERDICT IS RECORDED SO A JUDGMENT IS MADE ONCE. `graduating` is the one verdict that
+// leaves the record standing, and it is a COMMITMENT rather than a third door: the chapter is owed,
+// the reading says so, and the next pass over the same stale shelf reads the commitment instead of
+// re-litigating a decision somebody already made. `graduated` and `dropped` both retire the record.
+// ---------------------------------------------------------------------------------------------
+
+const VERDICTS = ["graduating", "graduated", "dropped"];
+
+/** One verdict, appended. Never read-modify-write, for the dial log's own reason. */
+function logFork({ id, scope, verdict, into, why, by, at = Date.now() } = {}) {
+  if (!isId(id) || !isScope(scope) || !VERDICTS.includes(verdict))
+    return { ok: false, why: `a verdict is {id, scope, verdict} with verdict one of ${VERDICTS.join(" | ")}` };
+  const line = JSON.stringify({
+    id, scope, verdict, ts: at, by: by || null,
+    // CONDITIONALLY SPREAD, the discipline this file settled twice over: a line written without a
+    // chapter reads as "no chapter named" rather than as a chapter called null.
+    ...(into ? { into: String(into).slice(0, 300) } : {}),
+    ...(why ? { why: String(why).slice(0, 500) } : {}),
+  }) + "\n";
+  try {
+    fs.mkdirSync(ROOT(), { recursive: true });
+    fs.appendFileSync(FORKS(), line);
+    return { ok: true };
+  } catch (err) {
+    // A verdict that cannot be recorded must never cost the verdict — the dial log's rule.
+    return { ok: false, why: String((err && err.message) || err).slice(0, 200) };
+  }
+}
+
+/** Every verdict, newest last. The reading that keeps a judgment from being made twice. */
+function forks({ id, scope, verdict, since } = {}) {
+  let text = "";
+  try { text = fs.readFileSync(FORKS(), "utf8"); } catch { return []; }
+  const out = [];
+  for (const line of text.split("\n")) {
+    if (!line.trim()) continue;
+    let row;
+    try { row = JSON.parse(line); } catch { continue; }
+    if (id && row.id !== id) continue;
+    if (scope && row.scope !== scope) continue;
+    if (verdict && row.verdict !== verdict) continue;
+    if (since && !(row.ts >= since)) continue;
+    out.push(row);
+  }
+  return out;
+}
+
+/** The LAST verdict on one record, or null. Append-only means the newest line wins. */
+function verdictOn({ id, scope } = {}) {
+  const rows = forks({ id, scope });
+  return rows.length ? rows[rows.length - 1] : null;
+}
+
+// THE DEMAND READING, off the dial log. Returns the count, who reached it, through which doors and
+// when it was last reached at ALL — which is the set `c-a-record-at-its-fork-arrives-with-its-evidence`
+// names, and `delivered` is one of the doors precisely so a subscribed record's zero is not a lie.
+function demandOn({ id, scope } = {}, rows = null) {
+  const hits = rows ? rows.filter((r) => r.id === id && r.scope === scope) : dials({ id, scope });
+  const by = [];
+  const how = {};
+  let last = null;
+  for (const h of hits) {
+    if (h.by && !by.includes(h.by)) by.push(h.by);
+    if (h.how) how[h.how] = (how[h.how] || 0) + 1;
+    if (!last || h.ts > last) last = h.ts;
+  }
+  // ALWAYS PRESENT, ZERO INCLUDED — a field spread conditionally is ABSENT, and a typed assertion
+  // on a missing path is a loud red that proves nothing. `last` is null when nothing ever reached it,
+  // which is the one honest answer and is readable as "never" rather than as the epoch.
+  return { count: hits.length, by, how, last, delivered: how.delivered || 0 };
+}
+
+/**
+ * THE FORK'S READING — aged memories with their evidence attached, oldest first.
+ *
+ * IT SURFACES AND IT DOES NOT DECIDE. Every candidate carries what a judgment needs and no field
+ * anywhere says what the answer is: the four readings §3.5 names are a person's or an agent's to
+ * make, and three of them (does it still describe the world, is it durable, is it reproducible)
+ * cannot be read off a log at all. What a log CAN answer is demand, and what the registry can
+ * answer is where a graduation would go — so those two arrive, and the rest is the reader's.
+ *
+ * `olderThan` IS A CUTOFF ON WHAT COMES UP FOR JUDGMENT, NEVER ON WHAT SURVIVES. Nothing here
+ * removes anything; the only removal in this file is the sweep's, and it fires on a subject leaving.
+ */
+function candidates({ scope, olderThan, limit = 20, includeJudged = false } = {}) {
+  const rows = read();
+  const dialRows = dials({});
+  const out = [];
+  for (const r of rows) {
+    if (!r || r.kind !== "memory") continue;
+    if (scope && r.scope !== scope) continue;
+    if (Number.isFinite(olderThan) && !(Number(r.at || 0) <= olderThan)) continue;
+    const verdict = verdictOn({ id: r.id, scope: r.scope });
+    // A RECORD ALREADY JUDGED IS HELD BACK BY DEFAULT, which is the whole of "so a keep is not
+    // re-litigated" — and it is REPORTED rather than silently filtered, because a surfacing that
+    // quietly drops rows reads as "nothing to judge" when the truth is "already judged".
+    if (verdict && !includeJudged) continue;
+    // WHERE A GRADUATION WOULD GO. Each subject this record states, with whether that subject has
+    // been written up — the same `docs=` read the cap law branches on, because it answers the same
+    // question from the other end: the cap asks it of a save, the fork asks it of a record.
+    // DISTINCT SUBJECTS, NOT EDGES — a record reaches its home by two edges since the fold (the tie
+    // the agent stated and the `filed-under` appended after the laws), so an un-deduped list shows a
+    // reader ONE subject twice at the moment they are judging how many things the record is about.
+    // The same distinction `memoryEdgesOn` had to make, from the other end.
+    const seenSubject = new Set();
+    const subjects = list2(r.relations)
+      .map((rel) => resolveRef(rel.to, r.scope))
+      .concat(list2(r.uses).map((u) => resolveRef(u.ref, r.scope)))
+      .filter(Boolean)
+      .filter((t) => {
+        const k = `${t.scope}|${t.id}`;
+        if (seenSubject.has(k)) return false;
+        seenSubject.add(k);
+        return true;
+      })
+      .map((t) => {
+        const hit = lookup({ id: t.id, scope: t.scope });
+        const docs = hit.found ? list(hit.concept.docs) : [];
+        return { address: addressOf(t), docs, tied: memoryEdgesOn(t, rows) };
+      });
+    out.push({
+      id: r.id,
+      scope: r.scope,
+      label: r.label || r.id,
+      at: Number(r.at || 0),
+      by: r.by || null,
+      pointer: r.pointer || null,
+      subjects,
+      demand: demandOn({ id: r.id, scope: r.scope }, dialRows),
+      // `docs` on the candidate itself: the chapter a graduation would amend, when any subject has
+      // one. Named here so a reader is not left joining two lists by hand at the moment of judgment.
+      graduatesInto: [...new Set(subjects.map((sj) => sj.docs[0]).filter(Boolean))],
+      verdict: verdict || null,
+    });
+  }
+  out.sort((a, b) => a.at - b.at);
+  const total = out.length;
+  const held = out.slice(limit);
+  return {
+    ok: true,
+    scope: scope || null,
+    olderThan: Number.isFinite(olderThan) ? olderThan : null,
+    total,
+    candidates: out.slice(0, limit),
+    // NO SILENT CAP: what the limit left out is counted and named, because a reading that truncates
+    // without saying so reads as "that is all of them".
+    heldBack: held.length,
+    heldBackIds: held.map((c) => `${c.scope}:${c.id}`),
+  };
+}
+
+/**
+ * RECORD A VERDICT, and for the two terminal ones RETIRE the record in the same call.
+ *
+ * THE RETIREMENT GOES THROUGH `retire` and not through an unlink, so the SWEEP runs with it: a
+ * subject whose last memory this was is handled by the same door every other removal goes through.
+ */
+async function fork({ id, scope, verdict, into, why, by } = {}) {
+  if (!VERDICTS.includes(verdict))
+    return { ok: false, why: `a verdict is one of ${VERDICTS.join(" | ")} — there is no door where a record simply stays a memory` };
+  const hit = lookup({ id, scope });
+  if (!hit.found || hit.concept.kind !== "memory")
+    return { ok: false, why: `no memory ${scope ? `${scope}:` : ""}${id} — a verdict addresses a record, and nothing was recorded` };
+  // GRADUATING INTO NOTHING IS NOT A GRADUATION. The whole point of the verdict is that somebody
+  // reading it later knows which chapter took the record; without the address it is a keep wearing
+  // a graduation's name, which is the third door this design does not have.
+  if ((verdict === "graduating" || verdict === "graduated") && !into)
+    return { ok: false, why: "a graduation names the chapter it goes into — `into` is the document or corpus address, and a graduation with no address is a keep by another name" };
+  const logged = logFork({ id, scope, verdict, into, why, by });
+  if (verdict === "graduating")
+    // THE ONE VERDICT THAT LEAVES THE RECORD STANDING, and it owes a chapter. Reported as such so
+    // nobody reads the still-present record as an outcome.
+    return { ok: true, verdict, id, scope, into, retired: false, owes: `the chapter at ${into}`, logged: !!(logged && logged.ok) };
+  const r = await retire({ id, scope });
+  return {
+    ok: !!(r && r.ok),
+    verdict, id, scope, ...(into ? { into } : {}),
+    retired: !!(r && r.ok),
+    memoriesCollected: (r && r.memoriesCollected) || 0,
+    collected: (r && r.collected) || [],
+    logged: !!(logged && logged.ok),
+  };
 }
 
 /** Every dial, newest last, as it was written. A corrupt line is skipped rather than ending the read. */
@@ -1442,6 +1650,14 @@ module.exports = {
   ladderFor,
   logDial,
   dials,
+  // RFC-099 slice 5 — the fork: the reading, the verdict record, and the demand it rests on
+  candidates,
+  fork,
+  forks,
+  verdictOn,
+  demandOn,
+  logFork,
+  VERDICTS,
   converging,
   hold,
   drop,

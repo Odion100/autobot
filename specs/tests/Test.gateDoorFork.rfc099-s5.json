@@ -1,0 +1,2445 @@
+[
+  {
+    "title": "`c-a-record-at-its-fork-arrives-with-its-evidence` \u2014 a record comes up for judgment carrying what it has ACTUALLY DONE: how often it was reached, by whom, and through which of the five doors \u2014 read off the surface an agent meets rather than off the store, because a count computed and never printed is evidence nobody is handed",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorList"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world \u2014 the throwaway scope, every shelf, the scratch registry, and the append-only dial and fork logs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.logs",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "cleared"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `the-judged-subject` so there is a real thing for a record to be about",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "the-judged-subject",
+              "scope": "agent:spec-gate",
+              "label": "the judged subject",
+              "body": "The subject this world is about, written at enough length to clear the writer's floor and give the derived space something with real shape in it."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the act) an agent remembers it at the REAL door, stating the tie the laws count",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "A record about the judged subject, written so that something real is standing there when the demand reading is asked what this record has done.",
+              "title": "a record with a history",
+              "concept": "the-judged-subject",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:the-judged-subject",
+                  "relationship": "what this record is about"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Remembered as"
+              },
+              {
+                "name": "isLike",
+                "value": "a-record-with-a-history"
+              },
+              {
+                "name": "isLike",
+                "value": "Filed under agent:spec-gate:the-judged-subject"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) reach it three times by LOOKUP \u2014 through the real logDial, which refuses an unknown door, so a vocabulary missing an entry makes this write nothing rather than lie",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedDials"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-record-with-a-history",
+              "how": "lookup",
+              "count": 3
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.wrote",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.asked_count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) and twice by DELIVERY \u2014 the door added by this slice, and the one a read count cannot see",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedDials"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-record-with-a-history",
+              "how": "delivered",
+              "count": 2
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.wrote",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.asked_count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a door that does not exist writes NOTHING and is refused by the real verb \u2014 so the five above are the vocabulary and not a list this fixture made up",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedDials"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-record-with-a-history",
+              "how": "clairvoyance",
+              "count": 3
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.wrote",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.asked_count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE PROBE: the agent asks what is in the store, quietest first, and the row hands back the WHOLE demand \u2014 the count, every door by name with its tally, and who reached it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorList"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "order": "stale"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "a record with a history"
+              },
+              {
+                "name": "isLike",
+                "value": "reached 5\u00d7"
+              },
+              {
+                "name": "isLike",
+                "value": "lookup 3"
+              },
+              {
+                "name": "isLike",
+                "value": "delivered 2"
+              },
+              {
+                "name": "isLike",
+                "value": "by spec-gate"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(measuring read) and the store's own reading agrees with what the door printed \u2014 five reaches, two doors, one reader",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDials"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-record-with-a-history"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 5
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.how.lookup",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.how.delivered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.by",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.last",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the gate's world \u2014 the throwaway scope, every shelf, the scratch registry, and the append-only dial and fork logs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.logs",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "cleared"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-a-delivered-memory-is-not-read-as-unwanted` \u2014 a record that reaches an agent by being DELIVERED at a moment, never looked up, counts: the search ledger still says never and the door breakdown says delivered once, and the two readings sit side by side on the row a judgment is made from",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDeliverHook"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world \u2014 the throwaway scope, every shelf, the scratch registry, and the append-only dial and fork logs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.logs",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "cleared"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `the-quiet-subject` so there is a real thing for a record to be about",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "the-quiet-subject",
+              "scope": "agent:spec-gate",
+              "label": "the quiet subject",
+              "body": "The subject this world is about, written at enough length to clear the writer's floor and give the derived space something with real shape in it."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the act) an agent remembers it at the REAL door, stating the tie the laws count",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "A delivered memory is reached at a moment and never looked up, so its search count stays at zero while it does exactly the job somebody chose for it.",
+              "title": "delivered is not unwanted",
+              "concept": "the-quiet-subject",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:the-quiet-subject",
+                  "relationship": "what this record is about"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Remembered as"
+              },
+              {
+                "name": "isLike",
+                "value": "delivered-is-not-unwanted"
+              },
+              {
+                "name": "isLike",
+                "value": "Filed under agent:spec-gate:the-quiet-subject"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) BEFORE the delivery nothing has reached it through any door \u2014 which is the state this claim exists to stop being read as a verdict",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDials"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "delivered-is-not-unwanted"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.delivered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.by",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE ACT, at the REAL composer: `contentDelivery` is the production function the hook runner calls when a hook's `do` names content, and the agent is handed the composed block with the record's own words in it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDeliverHook"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "delivered-is-not-unwanted",
+              "note": "the moment this meets you"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.delivered",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "injected-context"
+              },
+              {
+                "name": "isLike",
+                "value": "delivered is not unwanted"
+              },
+              {
+                "name": "isLike",
+                "value": "never looked up"
+              },
+              {
+                "name": "isLike",
+                "value": "the moment this meets you"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.asked",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "delivered-is-not-unwanted"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "^delivered-is-not-unwanted-[a-z0-9]{4}$"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(the probe) THE ARRIVAL COUNTED \u2014 one reach, through `delivered` and no other door, by the agent it was delivered to",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDials"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "delivered-is-not-unwanted"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.delivered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.how.delivered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.by",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.by[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "spec-gate"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      },
+      {
+        "title": "(the probe, the half that matters) AND THE TWO READINGS SIT SIDE BY SIDE on the row a judgment is made from: the search ledger says never, the doors say delivered once \u2014 a surface printing only the first would read this record as one nobody wanted",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorList"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "order": "stale"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "read 0\u00d7 \u2014 never"
+              },
+              {
+                "name": "isLike",
+                "value": "reached 1\u00d7 \u2014 delivered 1"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the gate's world \u2014 the throwaway scope, every shelf, the scratch registry, and the append-only dial and fork logs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.logs",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "cleared"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-nothing-stays-a-memory-indefinitely` \u2014 THE GRADUATE ARM: a record reaching its fork LEAVES. A graduation naming no chapter is refused as a keep by another name; naming one records a commitment the record stands under and the listing shows; and once the chapter exists the record is retired into it, with both verdicts readable afterwards so nobody judges it twice",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorFork"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world \u2014 the throwaway scope, every shelf, the scratch registry, and the append-only dial and fork logs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.logs",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "cleared"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `the-forked-subject`, with the chapter a graduation would go into already on its docs=",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "the-forked-subject",
+              "scope": "agent:spec-gate",
+              "label": "the forked subject",
+              "body": "The subject this world is about, written at enough length to clear the writer's floor and give the derived space something with real shape in it.",
+              "docs": [
+                "corpus:how-we-work:claims.md#What a claim is"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the act) an agent remembers something about it at the REAL door",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "The first record about the forked subject, written to be judged rather than to be right about anything in particular.",
+              "title": "first forked record",
+              "concept": "the-forked-subject",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:the-forked-subject",
+                  "relationship": "what this record is about"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Remembered as"
+              },
+              {
+                "name": "isLike",
+                "value": "first-forked-record"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) it comes up for judgment, carrying the chapter a graduation would go into \u2014 read off the subject's own docs=, which is the same field the cap law branches on",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateCandidates"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.candidates",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.candidates[0].subjects",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.candidates[0].graduatesInto",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE REFUSAL FIRST: a graduation that names no chapter is refused BY NAME \u2014 a keep by another name is the third door this design does not have",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorFork"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "first-forked-record",
+              "verdict": "graduating"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "a graduation names the chapter it goes into"
+              },
+              {
+                "name": "isLike",
+                "value": "a keep by another name"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "THE COMMITMENT: naming the chapter records a verdict the record now stands under, and the answer says the chapter is OWED rather than reading as an outcome",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorFork"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "first-forked-record",
+              "verdict": "graduating",
+              "into": "corpus:how-we-work:claims.md#What a claim is",
+              "why": "durable, and the subject already has a chapter to amend"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "is GRADUATING into"
+              },
+              {
+                "name": "isLike",
+                "value": "the chapter is owed"
+              },
+              {
+                "name": "isLike",
+                "value": "nobody will re-litigate it"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(the probe) AND IT IS NOT RE-LITIGATED \u2014 the reading holds a judged record back, and says so by count rather than by silently shortening its list",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateCandidates"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.candidates",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the probe) and the AGENT'S OWN SURFACE carries the commitment beside the record, with the chapter it named \u2014 so somebody meeting this row reads a decision instead of making one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorList"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "order": "stale"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "VERDICT graduating"
+              },
+              {
+                "name": "isLike",
+                "value": "What a claim is"
+              },
+              {
+                "name": "isLike",
+                "value": "the chapter is owed"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "THE RECORD LEAVES once the chapter exists \u2014 graduated retires it into the address it was committed to",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorFork"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "first-forked-record",
+              "verdict": "graduated",
+              "into": "corpus:how-we-work:claims.md#What a claim is"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "GRADUATED into"
+              },
+              {
+                "name": "isLike",
+                "value": "and was retired"
+              },
+              {
+                "name": "isLike",
+                "value": "not made twice"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the probe) GONE FROM EVERY SHELF \u2014 no record is sitting in the remembered set being neither written up nor let go",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateNoteShelves"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.memories",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.observations",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.legacy",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) and BOTH verdicts are on the record, newest last, each carrying the chapter and who decided \u2014 the judgment is readable after the record is gone",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateForks"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.rows[0].verdict",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "graduating"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.rows[0].why",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "durable"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.last.verdict",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "graduated"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.last.into",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "What a claim is"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.last.by",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "spec-gate"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the gate's world \u2014 the throwaway scope, every shelf, the scratch registry, and the append-only dial and fork logs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.logs",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "cleared"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-nothing-stays-a-memory-indefinitely` \u2014 THE GO ARM: a record judged not worth writing up is dropped and the verdict is kept, so the reading afterwards holds neither the record nor the question \u2014 and the drop reports what the SWEEP took with it rather than leaving it to be found smaller later",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorFork"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world \u2014 the throwaway scope, every shelf, the scratch registry, and the append-only dial and fork logs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.logs",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "cleared"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `the-dropped-subject`, with the chapter a graduation would go into already on its docs=",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "the-dropped-subject",
+              "scope": "agent:spec-gate",
+              "label": "the dropped subject",
+              "body": "The subject this world is about, written at enough length to clear the writer's floor and give the derived space something with real shape in it."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the act) an agent remembers something about it at the REAL door",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "text": "A record about the dropped subject that nobody ever reached for, written to be let go rather than written up.",
+              "title": "a record nobody needed",
+              "concept": "the-dropped-subject",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:the-dropped-subject",
+                  "relationship": "what this record is about"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Remembered as"
+              },
+              {
+                "name": "isLike",
+                "value": "a-record-nobody-needed"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) nothing has reached it through any door \u2014 the sharpest case for the go arm, and the one that asks why it was a memory at all",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDials"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-record-nobody-needed"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.delivered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE DROP: the verdict is recorded and the record goes, in one call, through the same `retire` door every other removal here goes through \u2014 so the sweep runs with it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorFork"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-record-nobody-needed",
+              "verdict": "dropped",
+              "why": "reached zero times through every door, and what it says is not durable"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "DROPPED from agent:spec-gate"
+              },
+              {
+                "name": "isLike",
+                "value": "not made twice"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(the probe) GONE \u2014 nothing on any shelf",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateNoteShelves"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.memories",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the probe) AND THE QUESTION IS GONE TOO \u2014 the reading surfaces nothing, because a record that reached its fork has left rather than come back round",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateCandidates"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.heldBack",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) the verdict survives the record, with the reasoning whoever reads it next needs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateForks"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.last.verdict",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "dropped"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.last.why",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "zero times through every door"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the door's declared shape) AND THE FIELDS ARE IN THE SCHEMA, not only in the handler \u2014 slice 4 found three parameters that existed in the verb and in no tool schema, provable only by reading what the door DECLARES rather than by pressing it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateToolSchema"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "name": "fork"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.params",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 5
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.params[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "id"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.params[1]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "into"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.params[3]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "verdict"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the gate's world \u2014 the throwaway scope, every shelf, the scratch registry, and the append-only dial and fork logs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.logs",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "cleared"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-no-record-is-ever-dropped-by-a-clock` \u2014 an aged record nobody has EVER read is put in front of the ranking and the retention sweep, and it is still there afterwards: age moves it down the order and the only thing that removes a record is its subject going",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateSearch"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world \u2014 the throwaway scope, every shelf, the scratch registry, and the append-only dial and fork logs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.logs",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "cleared"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `the-aged-subject`, with the chapter a graduation would go into already on its docs=",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "the-aged-subject",
+              "scope": "agent:spec-gate",
+              "label": "the aged subject",
+              "body": "The subject this world is about, written at enough length to clear the writer's floor and give the derived space something with real shape in it."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a record written TEN MONTHS ago with no dial history at all \u2014 the one world a live run cannot produce, and the only thing mocked about it is the clock",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedAgedMemory"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "subject": "the-aged-subject",
+              "days": 300,
+              "text": "An observation about the aged subject written ten months ago that nobody has ever reached for, and which is still exactly as true as it was the day it was written."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "memory"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.memories",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.days",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 300
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE PROBE: the real search \u2014 the only age mechanism on the remembered half \u2014 still ANSWERS with it. Decay ranks it down and the floor keeps it in: the record asked for twice a year still clears the search floor",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSearch"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "question": "an observation about the aged subject written ten months ago",
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.ids[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "the-aged-record"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(the probe) AND IT IS STILL ON THE SHELF \u2014 nothing in the store expires on a clock, and the sweep did not fire because its subject never left",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateNoteShelves"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.memories",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the probe, the contrast that makes it mean something) THE ONLY THING THAT REMOVES IT IS ITS SUBJECT GOING \u2014 retire the subject and the same record is collected in that write, reported by count",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsRetire"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "the-aged-subject",
+              "scope": "agent:spec-gate"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.memoriesCollected",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.collected",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the probe) gone WITH its subject and not before it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateNoteShelves"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.memories",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the gate's world \u2014 the throwaway scope, every shelf, the scratch registry, and the append-only dial and fork logs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.logs",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "cleared"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

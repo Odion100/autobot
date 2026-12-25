@@ -256,7 +256,13 @@ async function main() {
   // A store double whose every mutating method throws. Reads delegate to the real module, so the
   // instrument does the whole of its real work — a write path cannot hide from this, and no later
   // edit can add one quietly without turning this red.
-  const WRITERS = ["save", "write", "replaceFrom", "merge", "indexOne", "reindex", "observe", "mention", "logDial", "readForWrite"];
+  // RFC-099 added four more mutating doors — `retire` and `collect` with the sweep (slice 3),
+  // `fork` and `logFork` with the judgment (slice 5) — and this list is HAND-MAINTAINED, so the
+  // comment above overstates itself: a new writer does not turn this red by existing, it turns it
+  // red only once somebody adds it here. Both of RFC-099's additions were found by reading the
+  // list rather than by it failing. Filed as a gap; kept complete in the meantime.
+  const WRITERS = ["save", "write", "replaceFrom", "merge", "indexOne", "reindex", "observe", "mention", "logDial", "readForWrite",
+    "retire", "collect", "fork", "logFork"];
   const attempted = [];
   const double = { ...concepts };
   for (const w of WRITERS)
@@ -268,7 +274,7 @@ async function main() {
   assert.ok(readOnly.ok, `the instrument did not complete against a read-only store: ${JSON.stringify(readOnly).slice(0, 200)}`);
   assert.ok(readOnly.count > 0, "it completed but emitted nothing, so completing proves little");
   assert.strictEqual(attempted.length, 0, `it reached for ${attempted.join(", ")}`);
-  ok(`handed a store whose ten mutating doors all throw, the instrument finished and emitted ${readOnly.count} findings — none of them touched`);
+  ok(`handed a store whose ${WRITERS.length} mutating doors all throw, the instrument finished and emitted ${readOnly.count} findings — none of them touched`);
 
   // And the registry itself, byte for byte, across every call above. The double proves the code
   // path; this proves the whole run, which is the other valid proof the claim's fold names.

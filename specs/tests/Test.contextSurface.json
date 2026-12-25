@@ -1,6 +1,6 @@
 [
   {
-    "title": "`c-no-separate-registration-door` — RFC-093 — THERE IS NO STEP ANYBODY COULD FORGET: an agent reading the context tools it is offered and the module's own exports finds no verb that registers a concept on its own, so registering cannot be skipped because there is nothing to skip",
+    "title": "`c-no-separate-registration-door` \u2014 RFC-093 \u2014 THERE IS NO STEP ANYBODY COULD FORGET: an agent reading the context tools it is offered and the module's own exports finds no verb that registers a concept on its own, so registering cannot be skipped because there is nothing to skip",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -9,7 +9,7 @@
     "Before": [],
     "Main": [
       {
-        "title": "the surface an agent actually meets",
+        "title": "the surface an agent actually meets \u2014 22 since RFC-099 slice 5 added `fork`, which is the one new verb on this surface and is a FORK rather than a registration",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -23,7 +23,7 @@
             "validations": [
               {
                 "name": "numEquals",
-                "value": 21
+                "value": 22
               }
             ],
             "save": true
