@@ -989,6 +989,17 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
       // refusals the evidence that decides whether the required edge is a law or a default — and a
       // refusal nobody recorded is a week nobody can read. It must never cost the refusal itself.
       try { concepts.logRefusal({ law: broke.law, scope: p.scope, concept: name, title: t, why: broke.why }); } catch {}
+      // AND THE EDGE REFUSAL WEARS THE CONCEPT REFUSAL'S SHAPE, which is what §2 asked for in those
+      // words — "constructive in the shape the concept refusal already uses: it names the nearest
+      // existing concepts and the coining path". The first build named the law, the bar and the weak
+      // verb and stopped there, so the claim promising those two was unmet by the thing it described.
+      // For an edge refusal the nearest concepts ARE the way forward: they are what this record could
+      // be tied to, and the coining path is what to do when none of them is the subject.
+      //
+      // THE CAP REFUSAL IS DELIBERATELY NOT GIVEN THEM. Its way forward is the chapter — write it, or
+      // amend the one that exists — and a list of adjacent concepts there is noise pointing away from
+      // the only two things that resolve it. §3.5 names its own shape and this keeps to it.
+      if (broke.law === "edge") return { ...(await refusal(broke.why)), ...broke };
       return { refused: true, ...broke, doctrine: DOCTRINE };
     }
   }
@@ -1343,11 +1354,34 @@ function toolsFor(identity = {}) {
               // the nearest concepts with their scopes, the doctrine's dialable address, and the
               // coining path. A handler that hand-picks fields off a refusal is the measured way
               // an advisory disappears without a trace.
+              //
+              // AND "WHOLE" USED TO MEAN THREE FIELDS, three lines under a comment forbidding exactly
+              // that. RFC-099 §2/§3.5 gave the memory laws five more — `accepts`, `subject`, `tied`,
+              // `cap`, `document` — and an agent met none of them: both laws were correct in the store
+              // and their advisory died here. Three of slice 2's four claims promise those very fields
+              // to the agent, so the door, not the law, was what left them unmet.
+              //
+              // So the fields are LABELLED where a label reads better than a key, and everything else
+              // is relayed generically rather than enumerated. That is the part that matters: a field
+              // added to a refusal upstream now reaches the agent whether or not anybody remembered
+              // this handler existed, which is the only version of this comment that stays true.
               if (r && r.refused) {
+                const LABEL = {
+                  accepts: "WHAT WOULD SATISFY IT",
+                  subject: "The subject",
+                  tied: "Memories already tied to it",
+                  cap: "The bound it crossed",
+                  document: "The chapter to amend",
+                };
+                const HEADLINE = new Set(["refused", "why", "law", "nearest", "doctrine", "coin"]);
                 const near = (r.nearest || []).map((n) => `${n.id} (${n.scope})`).join(" · ");
+                const rest = Object.keys(r)
+                  .filter((k) => !HEADLINE.has(k) && r[k] !== undefined && r[k] !== null && r[k] !== "")
+                  .map((k) => `${LABEL[k] || k}: ${r[k]}`);
                 return { content: [{ type: "text", text:
-                  `NOT saved — ${r.why}.` +
+                  `NOT saved${r.law ? ` — the ${r.law} law` : ""} — ${r.why}.` +
                   (near ? `\nNearest existing concepts: ${near}.` : "") +
+                  (rest.length ? `\n${rest.join("\n")}` : "") +
                   `\nWhat earns a concept: ${r.doctrine}` +
                   (r.coin ? `\n${r.coin}` : "") }] };
               }
