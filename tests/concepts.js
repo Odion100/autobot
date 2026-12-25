@@ -208,8 +208,13 @@ console.log("an edge is written once and read from both ends");
   assert.ok(far.ok);
   assert.strictEqual(far.in.length, 1);
   assert.strictEqual(far.in[0].verb, "loaded-by");
-  assert.deepStrictEqual(far.in[0].from, { id: "service", scope: "project:systemlynx" });
-  ok("standing at the target, the edge reads back — and it is stored on the source alone");
+  // RFC-099 §1 — THE INBOUND END NAMES ITS KIND, so a reader standing at a concept can tell a
+  // definition pointing at it from somebody's dated observation without a second lookup. This
+  // assertion was a deepStrictEqual on `{id, scope}` and went red the moment slice 1 landed (671aac1),
+  // which I did not notice until slice 3 ran the suite — the kind is the POINT of that slice, so it is
+  // asserted here rather than loosened away.
+  assert.deepStrictEqual(far.in[0].from, { id: "service", scope: "project:systemlynx", kind: "concept" });
+  ok("standing at the target, the edge reads back — naming its kind — and it is stored on the source alone");
 
   // A CROSS-SCOPE edge answers from the other side of the ladder through the same scan. The far
   // concept has to EXIST to be stood at — an edge pointing at nothing is a dangling pointer, which
