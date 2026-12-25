@@ -669,6 +669,41 @@ state is G-109: the context verbs grow a SystemLynx service front (the dual-face
 already ships for the Automation tools), the `<test>` chips re-aim at the published namespace, and
 `Autobot.Test.concept*` retires. Identity stays stamped on the agent face — G-109 carries that
 constraint by name.
+
+**Amended again 2026-12-25, from measuring the sixteen chips against the front G-109 slice 1 actually
+built.** The paragraph above says `Autobot.Test.concept*` retires. **It does not — five of the sixteen
+chips keep a Test door permanently, and that is the design working rather than debt left behind.**
+
+| | |
+|---|---|
+| **11 reach the published front** | nine were already served; `resolve` and `space` were absent by omission and have been added |
+| **4 can NEVER move** | `declare`, `merge`, `reindex`, `dials` — every writer is off that face by construction |
+| **1 was never a concept verb** | `vectorsWhereSelect` reads a spec-only collection; it belongs to the vector store's list-valued `where`, beneath the concept set entirely |
+
+**The four writers are excluded by the answer to G-109's own other claim**, and the front says it in as
+many words: *"READ-ONLY BY CONSTRUCTION, and that is the whole answer to the identity constraint the
+gap names… the honest move is not to make identity assertable here: it is to put nothing on this face
+that needs one."* On the agent face `by=` and the scope ladder are stamped by the harness from the
+SESSION — the verb's schema has no `by` parameter at all. A service face takes identity as explicit
+input, so a published `declare` would have to accept one, which is exactly what
+`c-identity-is-still-stamped` forbids.
+
+**So G-109's `c-the-twin-retires` cannot be met as written.** *A search for a test-only transcription
+of the concept verbs finds nothing* is incompatible with `c-identity-is-still-stamped` as satisfied by
+the face slice 1 built — the two claims are in the same gap and the second one excludes the first for
+the writer half. That claim is the filer's, so it is raised with them rather than narrowed here.
+
+**The honest end state is therefore not zero Test doors — it is zero Test doors for anything the front
+can serve honestly.** A future reader finding `Autobot.Test.conceptsDeclare` alive should read it as
+the identity constraint holding, not as this amendment left unfinished.
+
+**And one correction to the published door itself, recorded because the claims walk will meet it.**
+`Concepts.resolve` carries no `resolved` field. Its first draft reported `resolved` from `resolveRef`
+alone — and `resolveRef` is an address PARSER that never touches the registry, so the door answered
+true for a well-formed address naming nothing. It now reports `parsed` and `found` apart. This does not
+weaken `c-one-address-shape`, which is about the address GRAMMAR being uniform across slots and rungs
+and is paid exactly by its spec; when that chip re-aims, its assertions move from `results.resolved` to
+`results.parsed`, which reads truer to the claim than the old name did.
 </decision>
 
 ### Files
