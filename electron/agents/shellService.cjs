@@ -102,13 +102,15 @@ const Concepts = {
       // body: a dead pointer wearing a hit, which is the exact failure the address grammar exists to
       // make impossible. Caught by writing this method's own proof, which is the third time in this
       // arc a claim's spec has turned up the defect the claim was about.
-      const addr = concepts.resolveRef(given);
-      if (!addr) return { ok: true, resolved: false, ref: given, said: "that is not a concept address" };
-      const hit = concepts.lookup(addr);
-      if (!hit || !hit.found || !hit.concept)
-        return { ok: true, resolved: false, ref: given, address: concepts.addressOf(addr), said: hit && hit.said ? hit.said : "that address names no concept", nearest: (hit && hit.nearest) || [] };
-      const rels = concepts.relations(addr);
-      return { ok: true, resolved: true, ref: given, address: concepts.addressOf(addr), concept: hit.concept, out: rels.out || [], in: rels.in || [] };
+      // `resolveConcept`, not `resolveRef` — the two-step is STRUCTURAL now rather than remembered.
+      // This method is where the distinction was learned the expensive way, and a consumer's reading
+      // of the same root is why it moved into the store: `resolveRef` had produced a false RED at
+      // `pointers.cjs` and a false CLEAN here, from one fact that was written down in a comment and
+      // did not reach the next caller. A caller that wants a CONCEPT now asks for one.
+      const r = concepts.resolveConcept(given);
+      if (!r.found) return { ok: true, resolved: false, ref: given, ...(r.address ? { address: r.address } : {}), said: r.said, nearest: r.nearest || [] };
+      const rels = concepts.relations(r.at);
+      return { ok: true, resolved: true, ref: given, address: r.address, concept: r.concept, out: rels.out || [], in: rels.in || [] };
     } catch (err) {
       return { ok: false, ref: given, error: String((err && err.message) || err).slice(0, 300) };
     }

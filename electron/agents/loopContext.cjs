@@ -390,4 +390,10 @@ function current(sessionKey, { session, deps } = {}) {
 
 const _reset = () => _cache.clear();
 
-module.exports = { current, configFor, renderBlock, objectiveReminder, skillNotes, conceptNotes, loopContextKey, MAX_HELD, HELD_BODY, HELD_WHY, _reset };
+// `clipTo` IS EXPORTED FOR THE CHECKERS, and that is not a convenience. A checker that holds its own
+// notion of where the cut lands reports a FALSE CLEAN — the worst answer a checker can give — and the
+// measurement that settled the clip had to be run twice for exactly that reason: the first pass
+// re-implemented this function and got 2-of-18 where the answer is 17. A consumer measuring the same
+// property had to pull the body out of this module's SOURCE TEXT to avoid repeating it. Anything that
+// wants to know whether a clip is honest calls this, never a copy of it.
+module.exports = { current, configFor, renderBlock, objectiveReminder, skillNotes, conceptNotes, loopContextKey, clipTo, CLIP_FLOOR, MAX_HELD, HELD_BODY, HELD_WHY, _reset };

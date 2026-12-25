@@ -122,6 +122,37 @@ function resolveRef(ref, fromScope) {
 
 const addressOf = ({ id, scope }) => (scope === "system" ? `concept:system:${id}` : `concept:${scope}:${id}`);
 
+/**
+ * RESOLVE AND LOOK UP IN ONE MOTION, because `resolveRef` above PARSES and says nothing whatever
+ * about existence — and that fact, already written down in a comment in a sibling file, has now
+ * produced OPPOSITE failures at two call sites.
+ *
+ * - `pointers.cjs` calls it and then looks up, correctly. Its own comment records what happened when
+ *   that lookup was once called POSITIONALLY: `{found:false}` for every concept in the store and 44
+ *   false `target-missing` findings on a corpus whose concepts were all present — a false RED,
+ *   reported as a true count before the signature was read.
+ * - `shellService.cjs`'s `at` called it and did NOT look up, so `concept:system:no-such-thing` came
+ *   back carrying an id, a scope and no body — a false CLEAN, a dead pointer wearing a hit, in the
+ *   door whose entire subject is addresses.
+ *
+ * So the knowledge existed, in a comment, and did not reach the next caller. A comment doing a
+ * mechanism's job is a thing that reads as the answer and is narrower than the question. This is the
+ * mechanism: a caller that wants a CONCEPT asks for one, and `resolveRef` is left to the callers who
+ * genuinely want a parsed address and nothing more (the edge walkers, which want exactly that).
+ *
+ * Returns the parsed address either way, so a reader can see it was understood and still found
+ * nothing — the distinction between "that is not an address" and "that address names no concept",
+ * which `found` alone cannot carry.
+ */
+function resolveConcept(ref, fromScope) {
+  const address = resolveRef(ref, fromScope);
+  if (!address) return { ok: true, parsed: false, found: false, ref: String(ref == null ? "" : ref), said: "that is not a concept address" };
+  const hit = lookup(address);
+  if (!hit || !hit.found || !hit.concept)
+    return { ok: true, parsed: true, found: false, ref: String(ref == null ? "" : ref), address: addressOf(address), at: address, said: (hit && hit.said) || "that address names no concept", nearest: (hit && hit.nearest) || [] };
+  return { ok: true, parsed: true, found: true, ref: String(ref == null ? "" : ref), address: addressOf(address), at: address, concept: hit.concept };
+}
+
 // ── records ────────────────────────────────────────────────────────────────────────────────────
 
 function normalize(input, at) {
@@ -957,6 +988,7 @@ module.exports = {
   relations,
   merge,
   resolveRef,
+  resolveConcept,
   addressOf,
   COLLECTION,
   ask,
