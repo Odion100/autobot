@@ -608,6 +608,12 @@ export default {
       positions: positioned.map((r) => r.contextTokens),
       byWho,
       bySession,
+      // AND THESE TWO READ `session` BY TRUTHINESS WHILE `positioned` ABOVE READS BY `in` — the
+      // asymmetry is deliberate, so do not unify them. A position of 0 is a real reading, which is
+      // why that one must use `in`; a session has no meaningful falsy value, and `logDial` spreads
+      // it only when truthy, so truthiness is the STRICTER predicate here — it reads a hypothetical
+      // `session: null` as unattributed where `in` would count it attributed and name the agent's
+      // rows after a conversation that does not exist.
       attributed: rows.filter((r) => r.session).length,
       unattributed: rows.filter((r) => !r.session).length,
       // the field names each line actually carries, so a spec can see an absent key as ABSENT
