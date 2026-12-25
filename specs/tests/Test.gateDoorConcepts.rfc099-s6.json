@@ -1,0 +1,1005 @@
+[
+  {
+    "title": "`c-two-agents-reaching-one-fact-reads-as-evidence` \u2014 two agents write down the same thing and the findings pass shows it as CORROBORATION with the addresses and the dates, never as a duplicate to go and delete. The control is the whole proof: the SAME TWO BODIES declared as concepts come back as a duplicate suspect at the same score in the same answer, so the inversion is decided by what a record IS and not by how close the words are",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorConcepts"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world \u2014 the throwaway scope, every shelf, the scratch registry, and the append-only dial and fork logs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.logs",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "cleared"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare the subject both records are about",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "the-ahead-count",
+              "scope": "agent:spec-gate",
+              "label": "the ahead count",
+              "body": "What git status prints as ahead N, and which ref it is counted against \u2014 written long enough to clear the writer's floor and give the space real shape."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) TWO MEMORIES OF ONE FACT, saved two days apart by different authors \u2014 the world this claim is about, with `at` and `by` real rather than mocked because both are in the store's normalize whitelist",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedTwinMemories"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "subject": "the-ahead-count",
+              "fact": "git says the branch is ahead by N commits and that number measures a ref nobody ever pushes to, so the commits are not unpushed at all"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.memories",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.first.by",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent-a"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.second.by",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent-b"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE PROBE, at the door an agent actually meets: the pass names it CORROBORATION, carries both addresses, says it was observed twice and ON WHICH DATES, and says in the answer itself that closeness here is evidence",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorConcepts"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "findings": true
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "CORROBORATION"
+              },
+              {
+                "name": "isLike",
+                "value": "both records are true"
+              },
+              {
+                "name": "isLike",
+                "value": "concept:agent:spec-gate:first-arrival"
+              },
+              {
+                "name": "isLike",
+                "value": "concept:agent:spec-gate:second-arrival"
+              },
+              {
+                "name": "isLike",
+                "value": "observed 2"
+              },
+              {
+                "name": "isLike",
+                "value": "2026-12-23 and 2026-12-25"
+              },
+              {
+                "name": "isLike",
+                "value": "1 corroboration"
+              },
+              {
+                "name": "isLike",
+                "value": "2 memories compared, corroboration at 0.8"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) THE CONTROL \u2014 the SAME TWO BODIES, declared as CONCEPTS this time. One of two",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "ahead-read-one",
+              "scope": "agent:spec-gate",
+              "label": "ahead read one",
+              "body": "git says the branch is ahead by N commits and that number measures a ref nobody ever pushes to, so the commits are not unpushed at all \u2014 reached from one side."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) and the other of two",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "ahead-read-two",
+              "scope": "agent:spec-gate",
+              "label": "ahead read two",
+              "body": "git says the branch is ahead by N commits and that number measures a ref nobody ever pushes to, so the commits are not unpushed at all \u2014 reached from the other side."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the probe, the half that proves it) ONE ANSWER, TWO OPPOSITE FINDINGS, IDENTICAL BODIES \u2014 the concept pair is a DUPLICATE SUSPECT and the memory pair is CORROBORATION, at the same score, so the inversion rests on what a record IS rather than on how close the words are",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorConcepts"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "findings": true
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "DUPLICATE SUSPECT"
+              },
+              {
+                "name": "isLike",
+                "value": "ahead-read-one"
+              },
+              {
+                "name": "isLike",
+                "value": "ahead-read-two"
+              },
+              {
+                "name": "isLike",
+                "value": "CORROBORATION"
+              },
+              {
+                "name": "isLike",
+                "value": "first-arrival"
+              },
+              {
+                "name": "isLike",
+                "value": "1 duplicate-suspect, 1 corroboration"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) and the instrument counts the two halves SEPARATELY, because an empty concept pass and an empty memory pass are different facts",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateFindings"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.compared",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.comparedMemories",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.counts.corroboration",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.counts.duplicate-suspect",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.thresholds.corroborationAt",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0.8
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.thresholds.duplicateAt",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0.88
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the gate's world \u2014 the throwaway scope, every shelf, the scratch registry, and the append-only dial and fork logs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.logs",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "cleared"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-a-restatement-is-told-apart-from-an-arrival` \u2014 the same geometry, read twice: with no dial between the two records the pass says INDEPENDENT ARRIVAL, and once the later author has READ the earlier one before writing their own it says RESTATEMENT and names them. Provenance separates the two, never closeness \u2014 and a read made AFTER the save does not count, because that is an author re-reading their own neighbour",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorConcepts"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world \u2014 the throwaway scope, every shelf, the scratch registry, and the append-only dial and fork logs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.logs",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "cleared"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare the subject both records are about",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "the-ahead-count",
+              "scope": "agent:spec-gate",
+              "label": "the ahead count",
+              "body": "What git status prints as ahead N, and which ref it is counted against \u2014 written long enough to clear the writer's floor and give the space real shape."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) TWO MEMORIES OF ONE FACT, saved two days apart by different authors \u2014 the world this claim is about, with `at` and `by` real rather than mocked because both are in the store's normalize whitelist",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedTwinMemories"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "subject": "the-ahead-count",
+              "fact": "git says the branch is ahead by N commits and that number measures a ref nobody ever pushes to, so the commits are not unpushed at all"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.memories",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.first.by",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent-a"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.second.by",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent-b"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE FIRST READING: nothing has been dialled, so the pass says the two authors reached it separately \u2014 and says WHO, so the sentence is checkable rather than a label",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorConcepts"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "findings": true
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "INDEPENDENT ARRIVAL"
+              },
+              {
+                "name": "isLike",
+                "value": "agent-b had not read"
+              },
+              {
+                "name": "isLike",
+                "value": "two authors reached this separately"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) the later author READ the earlier record before writing their own \u2014 through the real logDial, stamped BEFORE the second save",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedPriorRead"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.by",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent-b"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.at",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1798000060000
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "THE SECOND READING, SAME PAIR, SAME SCORE: now the pass says RESTATEMENT, names the author, counts the reads and calls it a repetition rather than a second arrival \u2014 one fact off the dial log, not a heuristic over the words",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorConcepts"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "findings": true
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "RESTATEMENT"
+              },
+              {
+                "name": "isLike",
+                "value": "agent-b read agent:spec-gate\\|first-arrival 1"
+              },
+              {
+                "name": "isLike",
+                "value": "a repetition rather than a second arrival"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) a read made LONG AFTER the second save \u2014 an author re-reading their own neighbour, which is ordinary and the opposite of evidence that they were copying it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedPriorRead"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "at": 1798200000000,
+              "how": "lookup"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.at",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1798200000000
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(the probe) AND IT DOES NOT COUNT \u2014 still one read, still a restatement on the strength of the one that pre-dated the save",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateFindings"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.findings",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.findings[0].provenance.reading",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "restatement"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.findings[0].provenance.reads",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.findings[0].provenance.author",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent-b"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.findings[0].observed",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the gate's world \u2014 the throwaway scope, every shelf, the scratch registry, and the append-only dial and fork logs",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.logs",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "cleared"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -75,6 +75,11 @@ const concepts = require("./concepts.cjs");
 // concepts failing equally is not a boundary. The bar is the note store's own ECHO_FLOOR, borrowed
 // for the reason `converging` borrows its threshold: it is the same judgement about the same model.
 const DUPLICATE_AT = 0.88;
+// RFC-099 §3.6 — THE CORROBORATION FLOOR, deliberately LOOSER than the duplicate line and matching
+// the store's own `CONVERGING`. The asymmetry is the design: a defect-hunt wants a tight net because
+// a false duplicate sends somebody to delete something, and corroboration wants a wide one because a
+// missed pair is a chapter nobody learns is owed. Two numbers for two meanings of the same closeness.
+const CORROBORATION_AT = 0.8;
 const BOUNDARY_GAP = 0.05;
 const ANSWERING_AT = 0.62;
 
@@ -159,6 +164,77 @@ const pair = (a, b) => [
   { id: b.id, scope: b.scope, label: b.label || b.id },
 ];
 
+// ── RFC-099 §3.6 — CORROBORATION, the inversion over the remembered half ───────────────────────
+//
+// Two concepts carrying one idea is a defect. Two MEMORIES of one fact, saved at different times,
+// are BOTH TRUE — the closeness is evidence, not drift. So the remembered half gets its own finding
+// rather than being fed to the one above, and the difference is not cosmetic: running the duplicate
+// hunt unchanged over memories would drown the real concept duplicates in false ones.
+//
+// AND PROVENANCE SEPARATES CORROBORATION FROM RESTATEMENT, NOT GEOMETRY. Two agents independently
+// reaching one fact and two agents each restating something half-remembered produce the SAME
+// closeness at 0.8. What tells them apart is a fact rather than a heuristic: the dial log records
+// one line per READ, so if the later author had DIALLED the earlier record before writing their own,
+// that is a restatement wearing corroboration's clothes.
+//
+// THIS IS THE HALF THAT COULD NOT EXIST BEFORE SLICE 1. Reads are only logged against memories
+// because a memory became a concept record; before that, "written independently" was testimony, and
+// this plan's own problem section says what testimony is worth here.
+
+/**
+ * Which of the two records is the later one, and whether its author had already read the earlier.
+ *
+ * IT REPORTS, IT DOES NOT JUDGE. `restatement` is a fact about the record — a dial by that author,
+ * of that record, before that save — and the finding carries it so a reader can tell the two cases
+ * apart. Nothing here decides what to do about either.
+ *
+ * UNKNOWN IS ITS OWN ANSWER AND IS NOT FOLDED INTO EITHER. A record with no author, or a pair whose
+ * saves cannot be ordered, cannot be read for independence — and calling that "independent" would
+ * manufacture the strongest signal in the design out of missing data.
+ */
+function provenanceOf(a, b, rows, dialRows) {
+  const at = (c) => {
+    const r = rows.find((x) => x && x.id === c.id && x.scope === c.scope);
+    return r && Number.isFinite(Number(r.at)) ? Number(r.at) : null;
+  };
+  const by = (c) => {
+    const r = rows.find((x) => x && x.id === c.id && x.scope === c.scope);
+    return (r && r.by) || null;
+  };
+  const aAt = at(a);
+  const bAt = at(b);
+  const dates = { [key(a)]: aAt, [key(b)]: bAt };
+  if (aAt == null || bAt == null) return { reading: "unknown", why: "one of the records carries no save time, so the pair cannot be ordered", dates };
+
+  const [first, second] = aAt <= bAt ? [a, b] : [b, a];
+  const secondBy = by(second);
+  const secondAt = Math.max(aAt, bAt);
+  if (!secondBy) return { reading: "unknown", why: "the later record names no author, so nothing can be said about what that author had read", dates };
+
+  // THE READ HAS TO PRE-DATE THE SAVE. A dial AFTER the save is the author re-reading their own
+  // neighbour — ordinary, and the opposite of evidence that they were copying it.
+  const sawIt = dialRows.filter(
+    (d) => d && d.id === first.id && d.scope === first.scope && d.by === secondBy && Number(d.ts) < secondAt,
+  );
+  if (!sawIt.length)
+    return {
+      reading: "independent-arrival",
+      why: `${secondBy} had not read ${key(first)} before writing ${key(second)} — two authors reached this separately`,
+      dates,
+      later: key(second),
+      author: secondBy,
+    };
+  return {
+    reading: "restatement",
+    why: `${secondBy} read ${key(first)} ${sawIt.length}× before writing ${key(second)} — a repetition rather than a second arrival`,
+    dates,
+    later: key(second),
+    author: secondBy,
+    reads: sawIt.length,
+    lastRead: Math.max(...sawIt.map((d) => Number(d.ts))),
+  };
+}
+
 // ── the two readings that need a question (slice 3) ────────────────────────────────────────────
 //
 // The three kinds above read the SET and need nothing from an asker. These two read a QUERY, which
@@ -228,7 +304,7 @@ function coverageOf(sections, { question = null } = {}) {
  * `{ scope }` or `{ scopes }` narrows; neither reads everything. `min` overrides DUPLICATE_AT, and is
  * reported back on the answer so a reader never has to guess which line produced the findings.
  */
-function findings({ scope, scopes, min = DUPLICATE_AT, store = concepts } = {}) {
+function findings({ scope, scopes, min = DUPLICATE_AT, memoryMin = CORROBORATION_AT, store = concepts } = {}) {
   const conv = store.converging({ scope, scopes, min });
   if (!conv.ok) return conv;
 
@@ -300,6 +376,43 @@ function findings({ scope, scopes, min = DUPLICATE_AT, store = concepts } = {}) 
       }
   }
 
+  // ── RFC-099 §3.6 — THE REMEMBERED HALF, read as CORROBORATION ────────────────────────────────
+  //
+  // A SECOND CALL, NOT A WIDENED FIRST. `converging` above asked the space for concepts; this asks
+  // for memories, at the LOOSER floor — corroboration wants the wide net a defect-hunt wants tight,
+  // because a pair that is merely similar is still two people having noticed the same thing, while a
+  // pair that is merely similar among DEFINITIONS is noise.
+  //
+  // AND IT CARRIES THE ADDRESSES AND THE DATES AND NEVER A VERDICT. The sentence the claim promises
+  // is *this has been observed N times, across these dates* — so the dates are the payload, not
+  // decoration, and nothing in the finding says delete, merge or keep.
+  const memConv = store.converging({ scope, scopes, min: memoryMin, kind: "memory" });
+  const memRows = memConv.ok ? store.read().filter((r) => r && r.kind === "memory" && inScope(r.scope)) : [];
+  // ONE PASS OVER THE DIAL LOG for the whole reading, the same discipline the listing keeps: this is
+  // append-only and read per pair otherwise, which is cost that grows with the store on an instrument
+  // whose entire job is to be run over the whole of it.
+  const dialRows = memConv.ok && typeof store.dials === "function" ? store.dials({}) : [];
+  const corroborations = [];
+  if (memConv.ok)
+    for (const p of memConv.pairs) {
+      const { a, b, score, crossScope } = p;
+      const prov = provenanceOf(a, b, memRows, dialRows);
+      corroborations.push({
+        kind: "corroboration",
+        ...findingScope(a, b),
+        memories: pair(a, b),
+        score,
+        crossScope,
+        observed: 2,
+        dates: prov.dates,
+        provenance: prov,
+      });
+    }
+  // THE CORROBORATIONS JOIN `findings` so one reader sees one list — a second array would make the
+  // remembered half something a caller has to know to look for, which is the shape `c-a-vocabulary-read-stays-a-vocabulary`
+  // already refused from the other direction.
+  out.push(...corroborations);
+
   const counts = {};
   for (const f of out) counts[f.kind] = (counts[f.kind] || 0) + 1;
 
@@ -308,7 +421,11 @@ function findings({ scope, scopes, min = DUPLICATE_AT, store = concepts } = {}) 
     scope: scope || null,
     scopes: scopes || null,
     compared: conv.compared,
-    thresholds: { duplicateAt: min, boundaryGap: BOUNDARY_GAP },
+    // BOTH HALVES COUNTED SEPARATELY, because an empty concept pass and an empty memory pass are
+    // different facts and only one of them is a clean vocabulary. A single `compared` number would
+    // make a store with no memories in it read exactly like one whose memories nobody compared.
+    comparedMemories: memConv.ok ? memConv.compared : 0,
+    thresholds: { duplicateAt: min, boundaryGap: BOUNDARY_GAP, corroborationAt: memoryMin },
     count: out.length,
     counts,
     findings: out,
@@ -320,9 +437,11 @@ module.exports = {
   boundaryFor,
   coverageOf,
   DUPLICATE_AT,
+  CORROBORATION_AT,
   BOUNDARY_GAP,
   ANSWERING_AT,
   READING_TABLE,
   headOf,
   declaredBetween,
+  provenanceOf,
 };

@@ -2315,7 +2315,7 @@ ${target.title ? `${target.title}
           drop: z.string().optional().describe("Put one down, by the same address. Dropping something you are not holding is not an error"),
           held: z.boolean().optional().describe("What you are holding right now, per run, and how long each has been held"),
           run: z.string().optional().describe("Which open run a hold or drop applies to, when you have more than one — defaults to the one you touched most recently"),
-          findings: z.boolean().optional().describe("THE INSTRUMENT — what the concept SET looks like, as named findings rather than pairs to interpret: duplicate suspects, pairs an author declared distinct on purpose, names that collide while the definitions do not, and cross-scope convergences carrying all three ways to read them. It decides nothing; the deciding is yours"),
+          findings: z.boolean().optional().describe("THE INSTRUMENT — what the SET looks like, as named findings rather than pairs to interpret: duplicate suspects, pairs an author declared distinct on purpose, names that collide while the definitions do not, and cross-scope convergences carrying all three ways to read them. AND OVER THE REMEMBERED HALF IT INVERTS — two memories of one fact saved at different times are both true, so they arrive as CORROBORATION carrying the dates and whether the later author had read the earlier record, never as a duplicate to go and delete. It decides nothing; the deciding is yours"),
           limit: z.number().optional().describe("how many concepts a question returns (default 5)"),
         },
         async ({ id, scope, ref, question, ladder = false, converging = false, findings = false, hold, drop, held = false, run, limit = 5 }) => {
@@ -2485,30 +2485,54 @@ ${target.title ? `${target.title}
               const geometry = require("./geometry.cjs");
               const read = scope ? geometry.findings({ scope }) : geometry.findings({ scopes: scopes.allowed });
               if (!read.ok) return { content: [{ type: "text", text: read.why }], isError: true };
-              const head = `${read.compared} concept bodies compared${scope ? ` in ${scope}` : ` across ${scopes.allowed.join(", ")}`}, duplicates at ${read.thresholds.duplicateAt}`;
+              // RFC-099 SLICE 6 — BOTH HALVES IN THE HEADLINE, because an empty CONCEPT pass and an
+              // empty MEMORY pass are different facts and only the first is a clean vocabulary. One
+              // number here would make a store holding no memories read exactly like one whose
+              // memories nobody compared, which is the reading this instrument exists to prevent.
+              const where = scope ? ` in ${scope}` : ` across ${scopes.allowed.join(", ")}`;
+              const head =
+                `${read.compared} concept bodies compared${where}, duplicates at ${read.thresholds.duplicateAt}` +
+                ` · ${read.comparedMemories} memories compared, corroboration at ${read.thresholds.corroborationAt}`;
               if (!read.count)
-                return { content: [{ type: "text", text: `${head} — nothing to report. No pair has drifted together, no two names collide, and nothing crosses a scope. Empty here means CHECKED, not skipped.` }] };
+                return { content: [{ type: "text", text: `${head} — nothing to report. No pair has drifted together, no two names collide, nothing crosses a scope, and nothing has been observed twice. Empty here means CHECKED, not skipped.` }] };
               const KIND = {
                 "duplicate-suspect": "DUPLICATE SUSPECT — close bodies, and nobody has said the closeness is intended",
                 "declared-distinct": "declared distinct — an author wrote the edge saying what the difference IS",
                 "name-collision": "NAMES COLLIDE — the definitions genuinely differ, so the convergence reading cannot see this",
                 "cross-scope-convergence": "ACROSS SCOPES — three ways to read it, and this does not decide which",
+                // THE INVERSION, and the label has to carry it. Over the remembered half closeness is
+                // EVIDENCE: two memories of one fact saved at different times are both true, so this
+                // is never a pair to go and delete.
+                corroboration: "CORROBORATION — observed more than once, and both records are true: closeness here is evidence, never a duplicate",
               };
+              const when = (ms) => (Number.isFinite(Number(ms)) ? new Date(Number(ms)).toISOString().slice(0, 10) : "—");
               const body = read.findings
                 .map((fnd) => {
-                  const ends = fnd.concepts.map((c) => conceptStore.addressOf(c)).join(" ≈ ");
+                  // A CORROBORATION'S ENDS ARE `memories`, NOT `concepts` — named for what they are,
+                  // and read here for the same reason. A renderer that only knew one field name would
+                  // have thrown on the first corroboration ever emitted.
+                  const ends = (fnd.concepts || fnd.memories || []).map((c) => conceptStore.addressOf(c)).join(" ≈ ");
                   const detail = [
                     fnd.score ? `${fnd.score.toFixed(3)}` : null,
                     fnd.head ? `shared name "${fnd.head}"` : null,
                     fnd.declared ? `${fnd.declared.verb} — ${fnd.declared.relationship || "no sentence on the edge"}` : null,
+                    // THE DATES ARE THE PAYLOAD. The claim's sentence is "observed N times, across
+                    // these dates" — a corroboration without them is a similarity score wearing the
+                    // word, and the dates are what let a reader see whether this is a fact that keeps
+                    // being rediscovered or two saves from one afternoon.
+                    fnd.dates ? `observed ${fnd.observed}×, ${Object.values(fnd.dates).map(when).sort().join(" and ")}` : null,
                   ].filter(Boolean).join("  ·  ");
+                  // AND THE PROVENANCE, which is the half that keeps the word honest: two authors
+                  // reaching one fact and one author restating something half-remembered produce the
+                  // SAME closeness, and only the dial log tells them apart.
+                  const prov = fnd.provenance ? `\n    ${fnd.provenance.reading.toUpperCase().replace(/-/g, " ")} — ${fnd.provenance.why}` : "";
                   const readings = fnd.readings ? "\n" + fnd.readings.map((r) => `      ${r.reading}: ${r.says}`).join("\n") : "";
-                  return `• ${KIND[fnd.kind] || fnd.kind}\n    ${ends}${detail ? `\n    ${detail}` : ""}${readings}`;
+                  return `• ${KIND[fnd.kind] || fnd.kind}\n    ${ends}${detail ? `\n    ${detail}` : ""}${prov}${readings}`;
                 })
                 .join("\n\n");
               const tally = Object.entries(read.counts).map(([k, v]) => `${v} ${k}`).join(", ");
               return {
-                content: [{ type: "text", text: `${head} — ${read.count} finding(s): ${tally}\n\n${body}\n\nNothing here is an instruction. A duplicate suspect is a pair worth reading, and the remedy for one that is correctly two concepts is to write the edge saying what the distinction is — which is work the ontology wanted anyway.` }],
+                content: [{ type: "text", text: `${head} — ${read.count} finding(s): ${tally}\n\n${body}\n\nNothing here is an instruction. A duplicate suspect is a pair worth reading, and the remedy for one that is correctly two concepts is to write the edge saying what the distinction is — which is work the ontology wanted anyway. A CORROBORATION is the opposite errand: independent arrivals at one fact are the strongest signal that the fact belongs in a chapter, so the move there is to WRITE IT UP and let the records graduate, never to delete one of them.` }],
               };
             }
 

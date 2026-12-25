@@ -1073,7 +1073,17 @@ export default {
   // `attempted` is empty AND that the run produced findings, because completing while emitting
   // nothing would satisfy the first half on its own.
   async geometryNoWriteProbe({ scope, scopes } = {}) {
-    const WRITERS = ["save", "write", "replaceFrom", "merge", "indexOne", "reindex", "observe", "mention", "logDial", "readForWrite"];
+    // RFC-099 COMPLETED THIS LIST, and until it did the claim above was green against a store whose
+    // four newest mutating doors were NOT stubbed — `retire` and `collect` (slice 3's sweep), `fork`
+    // and `logFork` (slice 5's judgment). The claim's sentence is "every mutating door throws", so
+    // completing the list makes it TRUE rather than changing what it says.
+    //
+    // THE LIST IS HAND-MAINTAINED AND THAT IS THE WEAKNESS: a new writer does not turn this red by
+    // existing, only once somebody adds it here. All four of RFC-099's were found by reading the list
+    // rather than by it failing, which is why slice 6 touched it at all — this slice added two store
+    // READS to an instrument whose whole claim is that it cannot write.
+    const WRITERS = ["save", "write", "replaceFrom", "merge", "indexOne", "reindex", "observe", "mention", "logDial", "readForWrite",
+      "retire", "collect", "fork", "logFork"];
     const attempted = [];
     const double = { ...concepts };
     for (const w of WRITERS)
@@ -1242,6 +1252,12 @@ export default {
   async gateDoorList(args = {}) {
     return gateSay("list", { scope: GATE_SCOPE, limit: 50, ...args });
   },
+  // RFC-099 SLICE 6 — the `concepts` tool, which is where the findings instrument is actually MET.
+  // Every existing findings claim is proved at `Test.geometryFindings`, the module; §3.6's two say
+  // "whoever runs the pass IS SHOWN it", and only this door can answer that.
+  async gateDoorConcepts(args = {}) {
+    return gateSay("concepts", { scope: GATE_SCOPE, ...args });
+  },
 
   // ── RFC-099 SLICE 5 — THE FORK'S DOORS ─────────────────────────────────────────────────────────
 
@@ -1363,6 +1379,49 @@ export default {
   // is what the claim's spec asserts; this is here so a suite can read the structure behind it.
   async gateCandidates(args = {}) {
     return concepts.candidates({ scope: GATE_SCOPE, ...args });
+  },
+
+  // WORLD ONLY (RFC-099 slice 6) — two memories of ONE fact, saved at different times by different
+  // authors, which is the world corroboration is about. `at` and `by` are in the normalize whitelist
+  // so both are real rather than mocked, and the bodies are near-twins on purpose: the whole claim is
+  // that a pair this close is EVIDENCE over the remembered half and a defect over the curated one.
+  //
+  // IT BUILDS AND IT DOES NOT MEASURE. Whether the pair reads as corroboration rather than as a
+  // duplicate is asserted on the real findings door, never on anything handed back here.
+  async gateSeedTwinMemories({ subject, fact, aBy = "agent-a", bBy = "agent-b", hours = 48 } = {}) {
+    // 48 HOURS BY DEFAULT, because the claim's own sentence is "across these DATES" and a pair saved
+    // an hour apart renders one date printed twice. Both cases are real and a caller can ask for
+    // either; the default is the one the claim is about.
+    if (!subject || !fact) return { ok: false, why: "a subject and a fact are required — corroboration is two records of ONE thing" };
+    const T = 1798000000000;
+    const second = T + hours * 3600000;
+    await concepts.save({
+      id: "first-arrival", scope: GATE_SCOPE, kind: "memory", by: aBy, at: T,
+      label: "first arrival", body: `${fact} — reached from one side.`,
+      relations: [{ verb: "relates-to", to: `concept:${subject}`, relationship: "what this record is about" }],
+    });
+    await concepts.save({
+      id: "second-arrival", scope: GATE_SCOPE, kind: "memory", by: bBy, at: second,
+      label: "second arrival", body: `${fact} — reached from the other side.`,
+      relations: [{ verb: "relates-to", to: `concept:${subject}`, relationship: "what this record is about" }],
+    });
+    return { ok: true, first: { id: "first-arrival", at: T, by: aBy }, second: { id: "second-arrival", at: second, by: bBy }, ...(await this.gateNoteShelves()) };
+  },
+
+  // WORLD ONLY — the later author READ the earlier record before writing their own, which is the one
+  // fact that separates a restatement from a second arrival. Written through the real `logDial`, at a
+  // stamp BEFORE the second save, because a read after it is an author re-reading their own neighbour.
+  async gateSeedPriorRead({ id = "first-arrival", by = "agent-b", at, how = "search" } = {}) {
+    const when = Number.isFinite(at) ? at : 1798000060000;
+    const r = concepts.logDial({ id, scope: GATE_SCOPE, how, by, at: when });
+    return { ok: !!(r && r.ok), id, by, at: when, how };
+  },
+
+  // (the real instrument) THE FINDINGS DOOR at the module, beside the agent-facing one the spec
+  // drives. A transcription — it hands back what geometry emitted and judges none of it.
+  async gateFindings({ scope } = {}) {
+    const geometry = require("../../electron/agents/geometry.cjs");
+    return geometry.findings({ scope: scope || GATE_SCOPE });
   },
 
   // (measuring read) every verdict recorded against one record, newest last.

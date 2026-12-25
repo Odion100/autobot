@@ -1359,11 +1359,23 @@ function releaseRun({ run, by, how = "held", now = Date.now() } = {}) {
 // body would otherwise read as a convergence between two concepts when it is one concept and a name.
 const CONVERGING = 0.8;
 
-function converging({ scope, scopes, min = CONVERGING } = {}) {
+function converging({ scope, scopes, min = CONVERGING, kind = "concept" } = {}) {
   if (scope !== undefined && !isScope(scope)) return { ok: false, why: `scope must be system, project:<code> or agent:<slot> — got ${JSON.stringify(scope)}` };
   if (scopes !== undefined && (!Array.isArray(scopes) || !scopes.every(isScope))) return { ok: false, why: `scopes must be a list of real scopes — got ${JSON.stringify(scopes)}` };
+  if (kind !== "concept" && kind !== "memory") return { ok: false, why: `kind must be "concept" or "memory" — got ${JSON.stringify(kind)}` };
 
-  const where = { kind: "concept" };
+  // RFC-099 SLICE 6 — ONE COMPARISON ENGINE, TWO READINGS, and `kind` is the whole of the difference.
+  // This filter was hard-coded to "concept" and that was correct for every caller it had: the findings
+  // pass is a VOCABULARY read, and a memory arriving in it would be a duplicate suspect for existing.
+  // §3.6 inverts over the remembered half rather than extending that one — two memories of one fact
+  // saved at different times are BOTH TRUE and their closeness is evidence — so the reading is a
+  // second call rather than a widened first, and the parameter defaults to the old value so no
+  // existing caller changes behaviour by one bit.
+  //
+  // AND IT IS A PARAMETER RATHER THAN A SECOND FUNCTION because the geometry is identical: pair every
+  // row against every other and keep what clears the floor. What differs is the FLOOR and what the
+  // closeness MEANS, and neither of those belongs in the comparison.
+  const where = { kind };
   if (scopes) where.scope = scopes;
   else if (scope) where.scope = scope;
 
@@ -1381,7 +1393,10 @@ function converging({ scope, scopes, min = CONVERGING } = {}) {
         });
     }
   pairs.sort((x, y) => y.score - x.score);
-  return { ok: true, compared: rows.length, threshold: min, scope: scope || null, scopes: scopes || null, count: pairs.length, pairs };
+  // `kind` is REPORTED, not only accepted. A reading that says "20 bodies compared" without saying
+  // WHICH HALF it compared is the shape `findings` already warns about one file over — an empty
+  // concept pass and an empty memory pass are different facts and only one of them is a clean store.
+  return { ok: true, kind, compared: rows.length, threshold: min, scope: scope || null, scopes: scopes || null, count: pairs.length, pairs };
 }
 
 // ---------------------------------------------------------------------------------------------

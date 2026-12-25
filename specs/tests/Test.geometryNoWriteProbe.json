@@ -1,6 +1,6 @@
 [
   {
-    "title": "`c-the-instrument-cannot-write` — RFC-094 — HANDED A STORE WHOSE EVERY MUTATING DOOR THROWS, THE INSTRUMENT STILL FINISHES AND REPORTS: ten writers offered, none reached, real findings emitted — so completing is not the whole of it",
+    "title": "`c-the-instrument-cannot-write` \u2014 RFC-094 \u2014 HANDED A STORE WHOSE EVERY MUTATING DOOR THROWS, THE INSTRUMENT STILL FINISHES AND REPORTS: fourteen writers offered, none reached, real findings emitted \u2014 so completing is not the whole of it",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -30,7 +30,7 @@
         ]
       },
       {
-        "title": "(world) register SystemLynx's real reference ontology from its own markup — 26 concepts, read through the stanza reader rather than copied in",
+        "title": "(world) register SystemLynx's real reference ontology from its own markup \u2014 26 concepts, read through the stanza reader rather than copied in",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -112,7 +112,7 @@
             "validations": [
               {
                 "name": "numEquals",
-                "value": 10
+                "value": 14
               }
             ],
             "save": true
@@ -142,7 +142,7 @@
         ]
       },
       {
-        "title": "and the registry is intact afterwards — the same 26 concepts, read back from the file the double would have been asked to rewrite",
+        "title": "and the registry is intact afterwards \u2014 the same 26 concepts, read back from the file the double would have been asked to rewrite",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
