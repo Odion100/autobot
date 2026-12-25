@@ -285,3 +285,10 @@ reason to think was special* — prose with a paragraph break in it is the most 
 writes. Any emitter that refuses or escapes `<` and says nothing about `\n` will keep producing this
 exact defect, so whatever satisfies claim two should be written against the general case: **if the
 value does not survive a round trip through the reader, it does not go to disk.**
+
+<ontology label="an angle bracket in a tag attribute deletes the whole block" scope="project:autobot" at="1798240000000">
+
+<uses ref="concept:system:block" relationship="the thing that disappears — one unclosed angle bracket inside an attribute takes the whole interactive unit with it, so the failure is not a mis-render but an absence, and a reader cannot tell an eaten block from one nobody wrote"/>
+<uses ref="concept:system:gap" relationship="what this document is: a parser defect filed into the repo that owns the parser, carrying the outcome rather than the fix"/>
+
+</ontology>
