@@ -283,6 +283,95 @@ export default {
     };
   },
 
+  // THE KINDS TABLE'S TWINS — the same question `grammarTwins` asks of the block vocabulary, asked
+  // of the thing that decides what proof a claim owes. `systemview-plugin/claimKinds` exists because
+  // that rule was typed twice and drifted (the window read `4/7 met` while the row said `2`), and its
+  // header states the premise: a definition two modules share belongs to neither, so it lives here.
+  //
+  // THE PREMISE HOLDS FOR A VERSION, NOT FOR A MOMENT. Autobot consumes that module as a PUBLISHED
+  // PACKAGE, so a change landing in systemview's tree is not the definition this host is reading.
+  // Measured 2026-12-25 on G-117: source at 2.24.3 carried a fixed `experiential.proof`, the registry
+  // and this install both held 2.24.2, and six live claims derived differently on the two sides — the
+  // module's own failure, inside the module built to end it, invisible to every suite in both repos.
+  //
+  // THE CONSUMER IS THE RIGHT PARTY TO ASSERT ITS COPY IS CURRENT, which is why this is autobot's and
+  // reads into systemview's tree rather than the other way round — the same direction `grammarTwins`
+  // already runs.
+  //
+  // AND IT REPORTS THE THREE VERSIONS, not only a diff of the accept sets, because a diff says they
+  // disagree while the versions say WHOSE WORK IT IS: installed behind source with the registry also
+  // behind means an UNPUBLISHED change (systemview's to publish); installed behind source with the
+  // registry level with source means a STALE INSTALL (autobot's to repair). Different work, and a
+  // reader of a bare diff cannot tell them apart. `registryVersion` is null when the registry cannot
+  // be reached, reported rather than defaulted — an unknown is not a match.
+  //
+  // TRANSCRIPTION ONLY, like its sibling: it reads, compares and hands back what it saw. The spec
+  // decides whether a difference is a failure, because a door that judges has moved the judgment
+  // inside the thing being judged.
+  async claimKindTwins({ source = "/Users/odionedwards/Systemly/systemview/systemview-plugin" } = {}) {
+    const read = (base) => {
+      try {
+        const kinds = require(`${base}/claimKinds`);
+        let version = null;
+        try { version = require(`${base}/package.json`).version || null; } catch {}
+        const names = ["contractual", "behavioural", "experiential"];
+        const table = {};
+        for (const n of names) {
+          const e = kinds.kindOf(n) || {};
+          table[n] = {
+            proof: [...(e.proof || [])].sort(),
+            owes: e.owes ? [...e.owes].sort() : null,
+            excludes: e.excludes ? [...e.excludes].sort() : null,
+            defended: !!e.defended,
+          };
+        }
+        return { ok: true, version, table };
+      } catch (e) {
+        return { ok: false, why: String((e && e.message) || e), version: null, table: null };
+      }
+    };
+
+    const installed = read("systemview-plugin");
+    const src = read(source);
+
+    let registryVersion = null;
+    try {
+      const out = require("child_process")
+        .execSync("npm view systemview-plugin version", { encoding: "utf8", timeout: 20000, stdio: ["ignore", "pipe", "ignore"] });
+      registryVersion = String(out).trim() || null;
+    } catch { registryVersion = null; }
+
+    const differences = [];
+    if (installed.ok && src.ok) {
+      for (const n of Object.keys(src.table)) {
+        const a = installed.table[n], b = src.table[n];
+        if (JSON.stringify(a) !== JSON.stringify(b)) differences.push({ kind: n, installed: a, source: b });
+      }
+    }
+
+    return {
+      installedVersion: installed.version,
+      sourceVersion: src.version,
+      registryVersion,
+      installedOk: installed.ok,
+      sourceOk: src.ok,
+      why: installed.why || src.why || null,
+      differences,
+      differingKinds: differences.map((d) => d.kind).sort(),
+      // AND THE ACCEPT SET SEPARATELY FROM THE RECORD, because they are two different facts and only
+      // one of them changes a derivation. Measured on the G-117 skew: all three kinds differed, but
+      // `contractual` and `behavioural` differed ONLY in `owes`/`excludes` — fields the older copy
+      // does not carry at all — while their `proof` arrays were identical. Just `experiential`
+      // differed in what it ACCEPTS, and that one alone is why six claims read two ways. A reader
+      // handed only `differingKinds` would price a harmless field addition the same as a live
+      // divergence in the gate.
+      differingProof: differences
+        .filter((d) => JSON.stringify(d.installed.proof) !== JSON.stringify(d.source.proof))
+        .map((d) => d.kind)
+        .sort(),
+    };
+  },
+
   // Ask the FIXTURE corpus a question through the real search — the asking half of
   // c-the-grammar-answers-for-itself, against whatever corpusImport/corpusIndex built. Transcription:
   // the hits with their source, heading path and score; the assertions live in the spec.

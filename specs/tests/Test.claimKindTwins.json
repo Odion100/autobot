@@ -1,0 +1,95 @@
+[
+  {
+    "title": "THE KINDS TABLE AUTOBOT DERIVES FROM IS THE ONE SYSTEMVIEW SHIPPED — A RED HERE IS NOT A REGRESSION, IT SAYS THE RECORD IS AHEAD OF THE INSTALL: `systemview-plugin/claimKinds` is the one definition of what proof a claim owes, read by the window's bar and by this host's registry row, and it reaches this host as a PUBLISHED PACKAGE — so a change landing in systemview's tree is not the definition autobot is reading. When this goes red, read the three versions before reading the diff: installed level with the registry and behind source means an UNPUBLISHED change and the work is systemview's; installed behind both means a STALE INSTALL and the work is autobot's. Measured 2026-12-25 on G-117, when experiential accepted a cmd on this side and shown-only on theirs, and six live claims derived two ways with no suite in either repo able to say so",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "claimKindTwins"
+    },
+    "Main": [
+      {
+        "title": "(the twins) read both copies of the one definition and compare the data, never the file — a version number says they differ, the accept sets say what derives differently",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "claimKindTwins"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.installedOk",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.sourceOk",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.differingProof",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "AND THE THREE VERSIONS ARE REPORTED, NOT ONLY THE DIFF — because a diff says the two copies disagree while the versions say WHOSE WORK IT IS, and those are different mornings: an unpublished change is systemview's to publish and a stale install is autobot's to repair. `registryVersion` is null when the registry cannot be reached, reported rather than defaulted, because an unknown is not a match",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "claimKindTwins"
+    },
+    "Main": [
+      {
+        "title": "(the ownership question) the installed copy is the version systemview's tree holds",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "claimKindTwins"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.installedVersion",
+            "expected_type": "string",
+            "validations": [],
+            "save": true
+          },
+          {
+            "namespace": "results.sourceVersion",
+            "expected_type": "string",
+            "validations": [],
+            "save": true
+          },
+          {
+            "namespace": "results.registryVersion",
+            "expected_type": "string",
+            "validations": [],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]
