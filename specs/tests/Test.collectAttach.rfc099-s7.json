@@ -846,6 +846,88 @@
         ]
       },
       {
+        "title": "and an UNREADABLE store does not render as \"nothing is standing\" \u2014 opposite facts, and only one of them is an answer; the steps and the brief survive it, because this door is the one thing built to survive a compaction",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectGetBroken"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "plan": [
+                {
+                  "id": "p",
+                  "text": "the session's own plan",
+                  "state": "active"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.saysUnreadable",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.saysNotTheSame",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.carriesRelevant",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.carriesSteps",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.carriesBrief",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
         "title": "and the agent's own judgment is the DROP \u2014 which is remembered, so re-attaching the document does not quietly undo it",
         "namespace": {
           "serviceId": "Autobot",

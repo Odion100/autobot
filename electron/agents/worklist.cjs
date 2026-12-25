@@ -1783,20 +1783,34 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
           const render = (items) => items.map((i) => `${mark(i.state)} ${i.text}`).join("\n");
           // Lazily required and guarded: this door is the one thing built to survive a compaction, so
           // a concept store that cannot be read must cost the set and never the list.
+          //
+          // AND SILENCE AND FAILURE ARE NOT THE SAME ANSWER — caught by a reviewer reading this proof
+          // rather than its sentence (systemview-ff, 2026-12-25), and it was this arc's own disease
+          // sitting in the fix for it. The first version returned `""` when the set was empty AND
+          // from a bare `catch {}`, so *this run is standing on nothing* and *I could not read what it
+          // is standing on* rendered identically — opposite facts, in the one place that reports the
+          // cure for the first. The sibling claim `c-nothing-is-standing-that-the-work-did-not-name`
+          // is proved by the concepts door saying it IN WORDS; this said it by absence.
+          //
+          // NOTHING-STANDING STAYS SILENT HERE, deliberately: a run that attached no document is the
+          // ordinary case and a line about it on every read would be noise on most runs. A FAILURE
+          // says so, because it is rare and it is the reading that changes what an agent does next.
           const relevantTail = (source) => {
             const src = sourceOf(source || "");
             if (!src) return "";
+            let sets = null;
             try {
-              const sets = require("./concepts.cjs").heldSets({ run: src });
-              const set = (sets.runs || []).find((x) => x.run === src);
-              if (!set || !set.count) return "";
-              const line = set.concepts
-                .map((c) => `  ${c.address}${c.via && c.via.length ? `  ← ${c.via.join(", ")}` : "  ← taken up"}`)
-                .join("\n");
-              return `\nrelevant concepts (${set.count} — ${set.collected} collected, ${set.takenUp} taken up):\n${line}`;
-            } catch {
-              return "";
+              sets = require("./concepts.cjs").heldSets({ run: src });
+            } catch (e) {
+              return `\nrelevant concepts: UNREADABLE — ${(e && e.message) || "the concept store could not be read"}. This is not "nothing is standing": it means the set could not be read at all, so do not take an absence here as an answer.`;
             }
+            if (!sets || !sets.ok) return `\nrelevant concepts: UNREADABLE — the concept store answered ${JSON.stringify((sets && sets.why) || "no result")}. Not the same as nothing standing.`;
+            const set = (sets.runs || []).find((x) => x.run === src);
+            if (!set || !set.count) return "";
+            const line = set.concepts
+              .map((c) => `  ${c.address}${c.via && c.via.length ? `  ← ${c.via.join(", ")}` : "  ← taken up"}`)
+              .join("\n");
+            return `\nrelevant concepts (${set.count} — ${set.collected} collected, ${set.takenUp} taken up):\n${line}`;
           };
           const list = normalize(getList() || []);
           // ONE CALL, THE WHOLE SESSION STATE: the session plan, EVERY open run this agent owns,

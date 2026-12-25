@@ -3263,6 +3263,29 @@ async function pump(s) {
             emit(s, { kind: "context.injected", moment: "post-compaction", source: "worklist", chars: block.length, text: block });
           }
         } catch {}
+
+        // AND BESIDE IT, WHAT THE OPEN RUNS ARE STANDING ON (RFC-099 §5). Same moment, same reason,
+        // same shape — a second tenant rather than an addition to the worklist's block, because the
+        // two are different facts and a reader meeting them fused cannot tell the plan from the
+        // material. Both are pushed as their own input and announced with their own `source`.
+        //
+        // A SEPARATE try/catch, deliberately: these are independent deliveries and a concept store
+        // that cannot be read must not cost the agent its list. Measured as a class nine times in
+        // this arc — the shape where one failure takes a sibling with it.
+        try {
+          const place = worklist.placeOf(s.worklistOwner);
+          const runs = worklist.openRunsFor(s.worklistOwner) || [];
+          const standing = require("./loopContext.cjs").compactionBlock({ runs, by: place });
+          if (standing) {
+            s.input.push({
+              type: "user",
+              message: { role: "user", content: [{ type: "text", text: standing }] },
+              parent_tool_use_id: null,
+              session_id: "",
+            });
+            emit(s, { kind: "context.injected", moment: "post-compaction", source: "concepts", chars: standing.length, text: standing });
+          }
+        } catch {}
       } else if (m.type === "system" && m.subtype === "status") {
         // the SDK narrates compaction itself: status:"compacting" while it runs,
         // then compact_result / compact_error on the verdict — exactly what the

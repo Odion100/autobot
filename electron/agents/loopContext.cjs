@@ -185,10 +185,37 @@ function skillNotes(runs, cfgFor) {
 // one global ceiling needing cross-run arbitration. No priority machinery between concurrent runs is
 // deliberate: the agents load them, so the agent is the arbiter.
 //
-// Lower than MAX_CONTAINERS (6) because a concept body is denser than a container label and this
-// block is additive to blocks already standing. MEASURED against a real composed block rather than
-// argued from density alone — see `d-the-held-budget-measured` in RFC-095.
-const MAX_HELD = 5;
+// RFC-099 §5 — THE CAP MOVED FROM HOLDING TO DELIVERY, AND `MAX_HELD` IS GONE.
+//
+// It was 5, and it was a cap on how much an agent could be STANDING ON, because the block was
+// composed into every single turn and a per-turn tenant has to be small. The whole of §5 is that it
+// is no longer a per-turn tenant: it is delivered at the MOMENTS where it can change a decision, so
+// the thing to bound is what a MOMENT carries, never what the work implies. Hold what the work
+// implies; each moment delivers what it can carry and NAMES WHAT IT DROPPED.
+//
+// THE NUMBERS ARE MEASURED, not argued — the same discipline that set the per-entry ceilings below,
+// and for the same reason: the first attempt at those was wrong in a way only the measurement
+// showed. Over the 61 real concepts in the live store, a rendered entry (address, clipped body,
+// clipped why, age, up to two docs=) runs 363–766 characters, median 559, mean 566; the block's own
+// frame is 187.
+//
+//   - COMPACTION_BUDGET — about ten entries at the median. The old effective ceiling was 5 × 566 +
+//     187 ≈ 3,000 characters paid EVERY TURN; this is twice that, paid ONCE per compaction. The
+//     comparison that sets it is the other tenant at this same moment: `worklist.compactionBlock`
+//     allows 40 items at 300 characters, so up to ~12,000 — the concepts half at half of that is
+//     deliberately the smaller of the two at the one moment where both matter most.
+//   - DECISION_BUDGET — about three entries at the median, and THE FIRST DERIVATION OF IT WAS WRONG
+//     in a way the measurement corrected. It was set on the rule "the block must stay the smaller
+//     half of the message it rides in", from an estimate that the nudge's own text runs ~2,000
+//     characters. Measured: the nudge without a block is 1,282, so at 1,800 the block is 59% of the
+//     message and the rule is broken by its own number. THE RULE WAS THE WRONG RULE. What actually
+//     protects the instruction is ORDER, not share — the head and the bring-the-list-current
+//     paragraph both come BEFORE this block, so an agent reads what it is being asked to do first
+//     whatever the block costs. So the bound is on the WHOLE message instead: 1,800 keeps a nudge
+//     around 3,000 characters, which is one ordinary injected block in this harness, and the share
+//     is reported by the gate door rather than asserted as a law nothing enforces.
+const COMPACTION_BUDGET = 6000;
+const DECISION_BUDGET = 1800;
 
 // PER-ENTRY CLIPPING, because one record carrying 900 characters is a measured event on this surface
 // and not a hypothetical. A concept gets far more room than a container label (64) because the body
@@ -266,12 +293,23 @@ const heldAge = (ms) => {
  * One `<loop-context type="concepts">` per run that is holding anything.
  *
  * Entries are most-recently-held first, so the concept just taken up for the step in hand is at the
- * top. Beyond MAX_HELD the rest are NAMED BY ADDRESS rather than counted: the container precedent
- * prints "…and 94 more" because containers are interchangeable discoveries, and a held concept is a
- * deliberate choice — a bare count renders a decision as a number, and an id costs about twenty
- * characters and stays dialable.
+ * top. Past what the moment can carry the rest are NAMED BY ADDRESS rather than counted: the
+ * container precedent prints "…and 94 more" because containers are interchangeable discoveries, and
+ * a relevant concept is the work's own material — a bare count renders a decision as a number, and
+ * an id costs about twenty characters and stays dialable.
+ *
+ * `budget` IS THE MOMENT'S, IN CHARACTERS, AND ITS ABSENCE MEANS NO CAP (RFC-099 §5). A caller that
+ * names no budget gets everything, because holding is no longer the thing being bounded — the old
+ * count cap belonged to a per-turn tenant and there is no per-turn tenant any more. Bodies are
+ * rendered until the next one would not fit, and every address appears either on a body line or in
+ * the overflow, which is the whole of "a POINTER is delivered even when content is not": knowing you
+ * hold something is the one thing retrieval cannot recover, because a compaction takes the knowledge
+ * of what to ask for.
+ *
+ * NO MINIMUM IS FORCED. A budget too small for one entry yields pointers alone, and that is the
+ * honest answer rather than a degenerate one — the agent still learns what it is standing on.
  */
-function conceptNotes(runs, { store, by, now = Date.now() } = {}) {
+function conceptNotes(runs, { store, by, now = Date.now(), budget = null } = {}) {
   const concepts = store || require("./concepts.cjs");
   const sources = new Set((runs || []).map((r) => r && r.source).filter(Boolean));
   if (!sources.size) return "";
@@ -290,28 +328,42 @@ function conceptNotes(runs, { store, by, now = Date.now() } = {}) {
     // composition must not depend on that having happened — the block is what an agent reads.
     if (!sources.has(set.run) || !set.concepts.length) continue;
 
-    const show = set.concepts.slice(0, MAX_HELD);
-    const rest = set.concepts.slice(MAX_HELD);
     const lines = [
-      `<loop-context type="concepts" run="${set.run}" held="${set.concepts.length}">`,
-      "You are holding these concepts for this run. Dial any address here verbatim for the full body.",
+      `<loop-context type="concepts" run="${set.run}" relevant="${set.concepts.length}">`,
+      "These are the concepts this run is standing on — collected from the documents it attached and the procedure it follows. Dial any address here verbatim for the full body; drop any the work does not need.",
     ];
-    for (const c of show) {
+    // SPENT AGAINST THE BUDGET AS THE BODIES ARE BUILT, so the cut is made on what the entries
+    // ACTUALLY cost rather than on a count standing in for their cost. A five-entry cap and a
+    // character budget disagree by a factor of two over the measured spread (363 to 766), which is
+    // exactly the case the old constant could not express.
+    let spent = lines.reduce((n, l) => n + l.length + 1, 0);
+    const rest = [];
+    let full = false;
+    for (const c of set.concepts) {
+      if (full) { rest.push(c); continue; }
       const age = heldAge(c.heldMs);
       let hit = null;
       try { hit = concepts.lookup({ id: c.id, scope: c.scope }); } catch { hit = null; }
+      const entry = [];
       if (!hit || !hit.found || !hit.concept) {
-        // ABSENCE STATED, NEVER A STALE COPY SHOWN. A held concept that stopped resolving says so;
-        // rendering the words that stood at heldAt is the one thing this block may not do.
-        lines.push(`- ${c.address} — NO LONGER IN THE STORE. It was held${age ? ` ${age} ago` : ""} and nothing answers to that address now.`);
-        continue;
+        // ABSENCE STATED, NEVER A STALE COPY SHOWN. A relevant concept that stopped resolving says
+        // so; rendering the words that stood at heldAt is the one thing this block may not do.
+        entry.push(`- ${c.address} — NO LONGER IN THE STORE. It was held${age ? ` ${age} ago` : ""} and nothing answers to that address now.`);
+      } else {
+        const rec = hit.concept;
+        const body = clipTo(rec.body, HELD_BODY);
+        const why = clipTo(rec.why, HELD_WHY);
+        // WHAT NAMED IT RIDES THE ENTRY (RFC-099 §4) — the material the work declared and the one
+        // the agent took up by hand are different facts, and the drop is only decidable against it.
+        const named = c.via && c.via.length ? ` [from ${c.via.join(", ")}${age ? `, ${age}` : ""}]` : age ? ` [taken up ${age}]` : "";
+        entry.push(`- ${c.address} — ${body}${why ? ` Why: ${why}` : ""}${named}`);
+        const leads = [].concat(rec.docs || []).filter(Boolean);
+        if (leads.length) entry.push(`  docs=${leads.slice(0, 2).join(" ")}${leads.length > 2 ? ` (+${leads.length - 2} more on the concept)` : ""}`);
       }
-      const rec = hit.concept;
-      const body = clipTo(rec.body, HELD_BODY);
-      const why = clipTo(rec.why, HELD_WHY);
-      lines.push(`- ${c.address} — ${body}${why ? ` Why: ${why}` : ""}${age ? ` [held ${age}]` : ""}`);
-      const leads = [].concat(rec.docs || []).filter(Boolean);
-      if (leads.length) lines.push(`  docs=${leads.slice(0, 2).join(" ")}${leads.length > 2 ? ` (+${leads.length - 2} more on the concept)` : ""}`);
+      const cost = entry.reduce((n, l) => n + l.length + 1, 0);
+      if (budget !== null && spent + cost > budget) { full = true; rest.push(c); continue; }
+      spent += cost;
+      lines.push(...entry);
     }
     if (rest.length) {
       // THE OVERFLOW PROMISES DIALABILITY, SO IT HAS TO KEEP IT. Found by writing the proof: a held
@@ -324,7 +376,11 @@ function conceptNotes(runs, { store, by, now = Date.now() } = {}) {
         try { hit = concepts.lookup({ id: c.id, scope: c.scope }); } catch { hit = null; }
         return hit && hit.found ? c.address : `${c.address} (gone from the store)`;
       });
-      lines.push(`- …and ${rest.length} more held under this run, shown by address so they stay dialable: ${marked.join(" ")}`);
+      // AND THE BUDGET SAYS SO IN WORDS. §5's third claim: a budget must never cost an agent the
+      // knowledge that something exists, so the line that drops bodies says a budget dropped them.
+      lines.push(
+        `- …and ${rest.length} more standing under this run${budget === null ? "" : `, whose bodies did not fit this moment's ${budget}-character budget`} — shown by address so they stay dialable: ${marked.join(" ")}`
+      );
     }
     lines.push("</loop-context>");
     out.push(lines.join("\n"));
@@ -374,18 +430,66 @@ function current(sessionKey, { session, deps } = {}) {
   // read plus one small file read per open run, synchronous.
   let reminder = "";
   let notes = "";
-  let held = "";
   try {
     const runs = d.openRunsFor(session || sessionKey);
     const place = require("./worklist.cjs").placeOf(session || sessionKey);
     reminder = objectiveReminder(runs, (src) => d.remindConfigFor(src, place));
     notes = skillNotes(runs, d.remindConfigFor);
-    // RFC-095 — live like the other two, never cached, so a concept edited in the store arrives
-    // corrected on the next prompt rather than at the next TTL.
-    held = (d.conceptNotes || conceptNotes)(runs, { store: d.conceptStore, by: place });
   } catch {}
 
-  return [entry.block, notes, held, reminder].filter(Boolean).join("\n");
+  // RFC-099 §5 — THE CONCEPTS TENANT HAS LEFT THIS CHANNEL, and that is a deletion worth seeing
+  // rather than a line quietly missing. `conceptNotes` was composed here, every turn, for every
+  // session with an open run — and the material a run stands on does not change between turns, so
+  // the agent was being charged for re-reading the same block at every single prompt. It is now
+  // delivered at the MOMENTS where it can change a decision: `compactionBlock` at the boundary and
+  // `decisionBlock` on the nudge, both below.
+  //
+  // THE CHANNEL ITSELF STAYS, and only this tenant moved. `type="domain"` carries another document's
+  // met claim and its content genuinely changes every turn; `type="skill"` is a procedure's own
+  // authored standing text. Both are still composed here.
+  return [entry.block, notes, reminder].filter(Boolean).join("\n");
+}
+
+/**
+ * THE COMPACTION BOUNDARY (RFC-099 §5) — what an agent is handed when it comes out holding a summary
+ * instead of its reasoning.
+ *
+ * This is the moment with a measured cost behind it: the steps survive and the reasoning does not,
+ * and the material a run is standing on IS reasoning. Everything else at this boundary can be asked
+ * for; this cannot, because the compaction takes the knowledge of what to ask for.
+ *
+ * IT IS NOT A SUBSCRIPTION, for the reason written beside the worklist's block at `sessions.cjs`: a
+ * shelf is capped, so a row per agent for a fact true of every agent would compete for space against
+ * notes an author deliberately chose.
+ *
+ * THE SENTENCE IS THE BOUNDARY'S, NOT THE CHANNEL'S. `conceptNotes` renders the set; this says what
+ * the reader is looking at and what it is for right now, which at this one moment is different from
+ * what it is for on an ordinary turn.
+ */
+function compactionBlock({ runs, by, store, now = Date.now(), budget = COMPACTION_BUDGET } = {}) {
+  const set = conceptNotes(runs, { store, by, now, budget });
+  if (!set) return "";
+  return (
+    "WHAT YOUR OPEN RUNS ARE STANDING ON — the concepts collected from the documents each run " +
+    "attached and the procedure it follows. You are being handed this rather than left to ask for " +
+    "it, because a compaction takes the knowledge of what to ask for: every other record here " +
+    "survives as something you could go and read, and this one survives as something you would " +
+    "have to already know existed. Dial any address verbatim for the whole body.\n\n" +
+    set
+  );
+}
+
+/**
+ * A DECISION POINT (RFC-099 §5) — the nudge, which arrives exactly when a run is being reasoned
+ * about and is therefore the second moment where this material can change what happens next.
+ *
+ * Narrower than the boundary's budget on purpose: this rides inside a message whose own instruction
+ * is the point of it, and a block larger than the message it is attached to buries that instruction.
+ */
+function decisionBlock({ runs, by, store, now = Date.now(), budget = DECISION_BUDGET } = {}) {
+  const set = conceptNotes(runs, { store, by, now, budget });
+  if (!set) return "";
+  return `WHAT THIS RUN IS STANDING ON, since you are about to decide something about it:\n\n${set}`;
 }
 
 const _reset = () => _cache.clear();
@@ -396,4 +500,4 @@ const _reset = () => _cache.clear();
 // re-implemented this function and got 2-of-18 where the answer is 17. A consumer measuring the same
 // property had to pull the body out of this module's SOURCE TEXT to avoid repeating it. Anything that
 // wants to know whether a clip is honest calls this, never a copy of it.
-module.exports = { current, configFor, renderBlock, objectiveReminder, skillNotes, conceptNotes, loopContextKey, clipTo, CLIP_FLOOR, MAX_HELD, HELD_BODY, HELD_WHY, _reset };
+module.exports = { current, configFor, renderBlock, objectiveReminder, skillNotes, conceptNotes, compactionBlock, decisionBlock, loopContextKey, clipTo, CLIP_FLOOR, COMPACTION_BUDGET, DECISION_BUDGET, HELD_BODY, HELD_WHY, _reset };

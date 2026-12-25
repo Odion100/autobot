@@ -1,0 +1,690 @@
+[
+  {
+    "title": "`c-the-boundary-hands-back-what-is-standing` \u2014 RFC-099 \u00a75 \u2014 THE COMPACTION BOUNDARY HANDS THE MATERIAL BACK RATHER THAN LEAVING IT TO BE ASKED FOR: a run standing on fourteen subjects \u2014 three times what the old cap allowed anybody to hold \u2014 is met at the boundary with the block, the reason it is being handed over, and every address it holds",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "momentBlocks"
+    },
+    "Before": [
+      {
+        "title": "(world) one run working on a document that declares FOURTEEN subjects \u2014 more than the old cap of five allowed anybody to hold at all",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "documents": [
+                {
+                  "id": "RFC-801",
+                  "kind": "rfc",
+                  "file": "RFC-801.md",
+                  "text": "<rfc>\n\n# RFC-801 \u2014 fourteen subjects\n\n<ontology scope=\"project:spec\" label=\"the subjects\">\n<concept id=\"c-0\" label=\"concept 0\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-1\" label=\"concept 1\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-2\" label=\"concept 2\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-3\" label=\"concept 3\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-4\" label=\"concept 4\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-5\" label=\"concept 5\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-6\" label=\"concept 6\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-7\" label=\"concept 7\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-8\" label=\"concept 8\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-9\" label=\"concept 9\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-10\" label=\"concept 10\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-11\" label=\"concept 11\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-12\" label=\"concept 12\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-13\" label=\"concept 13\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n</ontology>\n"
+                }
+              ],
+              "runs": [
+                "assignment:eight"
+              ],
+              "brief": "why this run exists"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.inStore",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 14
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "attach it \u2014 the run is standing on all fourteen, which is the deletion of MAX_HELD read as a fact rather than as a missing constant",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectAttach"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:eight",
+              "kind": "rfc",
+              "ref": "RFC-801"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.standing.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 14
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the boundary hands back what the open runs are standing on, and says WHY it is being handed over rather than left to be asked for",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "momentBlocks"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.standing",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 14
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.compaction.blocks",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.compaction.entries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 10
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.compactionSaysWhy",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.budgets.maxHeld",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "gone"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.budgets.compaction",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 6000
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-standing-context-costs-nothing-between-moments` \u2014 RFC-099 \u00a75 \u2014 THE COST LEFT EVERY TURN AND LANDED AT THE MOMENTS: with fourteen concepts standing, the per-turn channel carries none of them and the two moments carry them \u2014 asserted in ONE answer, because \"no longer charged\" is a reading a deletion satisfies on its own",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "momentBlocks"
+    },
+    "Before": [
+      {
+        "title": "(world) the same fourteen-subject document and one open run",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "documents": [
+                {
+                  "id": "RFC-801",
+                  "kind": "rfc",
+                  "file": "RFC-801.md",
+                  "text": "<rfc>\n\n# RFC-801 \u2014 fourteen subjects\n\n<ontology scope=\"project:spec\" label=\"the subjects\">\n<concept id=\"c-0\" label=\"concept 0\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-1\" label=\"concept 1\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-2\" label=\"concept 2\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-3\" label=\"concept 3\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-4\" label=\"concept 4\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-5\" label=\"concept 5\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-6\" label=\"concept 6\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-7\" label=\"concept 7\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-8\" label=\"concept 8\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-9\" label=\"concept 9\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-10\" label=\"concept 10\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-11\" label=\"concept 11\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-12\" label=\"concept 12\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-13\" label=\"concept 13\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n</ontology>\n"
+                }
+              ],
+              "runs": [
+                "assignment:eight"
+              ],
+              "brief": "why this run exists"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.inStore",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 14
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "attach it, so there is something standing to be charged for",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectAttach"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:eight",
+              "kind": "rfc",
+              "ref": "RFC-801"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.standing.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 14
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the per-turn channel carries NONE of it while the moment carries all of it \u2014 both read in one answer, because either half alone is a reading a half-built mechanism would satisfy",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "momentBlocks"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.standing",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 14
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.perTurnCarriesConcepts",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.perTurnChars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.compaction.entries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 10
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.decision.entries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-an-agent-is-told-what-would-not-fit` \u2014 RFC-099 \u00a75 \u2014 A BUDGET NEVER COSTS THE KNOWLEDGE THAT SOMETHING EXISTS: over budget at both moments the agent gets every address anyway, is told a budget dropped the bodies, and at a budget too small for one body gets pointers alone rather than a silent truncation reading as \"this is everything\"",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "momentBlocks"
+    },
+    "Before": [
+      {
+        "title": "(world) fourteen subjects \u2014 more than either moment's budget can carry in full",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "documents": [
+                {
+                  "id": "RFC-801",
+                  "kind": "rfc",
+                  "file": "RFC-801.md",
+                  "text": "<rfc>\n\n# RFC-801 \u2014 fourteen subjects\n\n<ontology scope=\"project:spec\" label=\"the subjects\">\n<concept id=\"c-0\" label=\"concept 0\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-1\" label=\"concept 1\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-2\" label=\"concept 2\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-3\" label=\"concept 3\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-4\" label=\"concept 4\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-5\" label=\"concept 5\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-6\" label=\"concept 6\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-7\" label=\"concept 7\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-8\" label=\"concept 8\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-9\" label=\"concept 9\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-10\" label=\"concept 10\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-11\" label=\"concept 11\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-12\" label=\"concept 12\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n<concept id=\"c-13\" label=\"concept 13\">\nA realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on. A realistic definition sentence a reader could act on.\n\n**Why:** the reason, which is the half a reader needs most. the reason, which is the half a reader needs most. the reason, which is the half a reader needs most.\n</concept>\n</ontology>\n"
+                }
+              ],
+              "runs": [
+                "assignment:eight"
+              ],
+              "brief": "why this run exists"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.inStore",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 14
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "attach it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectAttach"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:eight",
+              "kind": "rfc",
+              "ref": "RFC-801"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.standing.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 14
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "over budget at both moments, the agent is told what was left out, that a budget left it out, and is handed every address anyway \u2014 the POINTER arrives even where the content does not",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "momentBlocks"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.compaction.overflowNames",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 4
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.decision.overflowNames",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 12
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.compaction.addresses",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 14
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.decision.addresses",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 14
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.compaction.saysBudget",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.decision.saysBudget",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.compaction.saysDialable",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and at a budget too small for even one body it is pointers alone rather than a degenerate block \u2014 the honest answer, and the agent still learns what it is standing on",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "momentBlocks"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "budget": 300
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.compaction.entries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.compaction.overflowNames",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 14
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.compaction.saysBudget",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the nudge an agent actually meets carries it, AFTER the instruction it exists to deliver \u2014 order is what protects the instruction, never share",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "momentNudge"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:eight"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.carriesStanding",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.carriesBlock",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.carriesListInstruction",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.addresses",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 14
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the already-declared-abandoned nudge carries NEITHER \u2014 that run is over and owes exactly one thing, and burying the only sentence it exists to deliver is the failure that branch was written to avoid",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "momentNudge"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:eight",
+              "declared": true
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.carriesStanding",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.carriesListInstruction",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  }
+]

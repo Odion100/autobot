@@ -122,6 +122,43 @@ const pointers = require("../../electron/agents/pointers.cjs");
 const FIXTURE_CORPUS = "spec-corpus";
 const FIXTURE_ROOT = path.join(CORPUS_SCRATCH, "files");
 
+// ── THE DESTRUCTIVE DOORS REFUSE TO RUN AGAINST A STORE THAT IS NOT THE SCRATCH ONE ────────────
+//
+// FOUND BY A REVIEWER READING THE PROOF RATHER THAN THE SENTENCE (systemview-ff, 2026-12-25), and
+// it is a HAZARD they measured as not having fired — 61 live records, zero rows with a `spec` scope
+// or a `stated-` id — rather than a bug. The shape is the one `concepts.cjs:14-18` already records
+// in its own words: *"three junk rows into documents.json and RFC-073's row overwritten by a
+// fixture."*
+//
+// WHY THE PIN AT THE TOP OF THIS FILE WAS NOT ENOUGH ON ITS OWN. Every node suite under `tests/`
+// pins its stores at module load and then runs in that process, so the pin and the writes are the
+// same program. A SPEC DIALS A RUNNING SERVICE — the writes happen in the hub, not in the runner —
+// and the only thing making the hub's store a scratch one is that this module happens to set the
+// variable while it loads. That is true today and it is an accident of require order away from not
+// being: anything that reached these doors in a process where the pin had been cleared, overridden
+// or never applied would empty his real registry with a cheerful green result.
+//
+// SO THE GUARD IS ON THE WRITE AND NOT ON THE CONFIGURATION. A door that can only ever destroy the
+// directory this module created cannot destroy anything else, whatever the environment says — and a
+// refusal that names both paths tells whoever hits it exactly what went wrong, where "it wrote his
+// store" tells nobody anything until somebody notices rows missing.
+const SCRATCH_ROOTS = [CONCEPT_SCRATCH, WORKLIST_SCRATCH, path.dirname(DOCUMENTS_SCRATCH), LEDGER_SCRATCH];
+const inScratch = (p) => SCRATCH_ROOTS.some((r) => r && path.resolve(String(p || "")).startsWith(path.resolve(r)));
+
+function mustBeScratch(what, target) {
+  if (inScratch(target)) return null;
+  return {
+    refused: true,
+    why:
+      `${what} refused: the store it resolved to is not this spec module's scratch directory. ` +
+      `Resolved ${path.resolve(String(target || ""))}; the scratch root is ${path.resolve(CONCEPT_SCRATCH)}. ` +
+      `This door EMPTIES what it is pointed at, so it only ever runs against a directory this module ` +
+      `created. Something cleared or overrode AUTOBOT_CONTEXT_DIR in the service process.`,
+    resolved: path.resolve(String(target || "")),
+    scratch: path.resolve(CONCEPT_SCRATCH),
+  };
+}
+
 export default {
   // The nudge decision, with the caller's runs and clocks — pickNudge is pure on its inputs.
   async pickNudge({ runs = [], session = "", quietMin = 0, now, settings } = {}) {
@@ -165,6 +202,8 @@ export default {
 
   // (world) Empty the registry and the derived space — what a Before stands on and an After clears.
   async conceptsReset() {
+    const no = mustBeScratch("conceptsReset", concepts.FILE());
+    if (no) return no;
     writeFileSync(concepts.FILE(), JSON.stringify({ concepts: [] }));
     try { require("fs").rmSync(concepts.USAGE()); } catch {}
     vectors.drop(concepts.COLLECTION());
@@ -830,7 +869,10 @@ export default {
   // in rather than inventing them, because every number in RFC-095's budget was set against the
   // lengths of real ones.
   async heldWorld({ concepts: recs = [], runs: sources = [] } = {}) {
-    await this.conceptsReset();
+    const reset = await this.conceptsReset();
+    if (reset && reset.refused) return reset;
+    const noHolds = mustBeScratch("heldWorld (the holds file)", concepts.HOLDS());
+    if (noHolds) return noHolds;
     try { require("fs").rmSync(concepts.HOLDS()); } catch {}
     // AND THE RUNS THIS PLACE ALREADY HAS OPEN. A world step BUILDS a world rather than adding to
     // one: without this, each entry's runs survived into the next and the "nothing open" case met
@@ -866,10 +908,13 @@ export default {
 
   // (measuring read) THE COMPOSED BLOCK, plus counts read off it. It renders and reports; whether the
   // block is the right block is the spec's assertion.
-  async heldBlock({ runs: sources, loopNote } = {}) {
+  async heldBlock({ runs: sources, loopNote, budget } = {}) {
     const wl = require("../../electron/agents/worklist.cjs");
     const open = (wl.openRunsFor(HELD_SESSION) || []).filter((r) => (sources ? sources.includes(r.source) : true));
-    const concepted = loopContext.conceptNotes(open, { by: HELD_PLACE });
+    // `budget` IS THE MOMENT'S, AND ITS ABSENCE MEANS NO CAP (RFC-099 §5). The door takes it because
+    // the overflow is no longer triggered by a constant this module could read — it is triggered by
+    // what the CALLER can carry, so a spec about the overflow has to be able to be that caller.
+    const concepted = loopContext.conceptNotes(open, { by: HELD_PLACE, ...(budget === undefined ? {} : { budget }) });
     // WITH A HAND-WRITTEN SECTION BESIDE IT when one is given — composed by the same two functions
     // `current()` composes, in the same order, so a spec can read whether the new block DISPLACED the
     // written one rather than standing beside it.
@@ -878,7 +923,7 @@ export default {
     const block = concepted;
     const lines = block.split("\n");
     const entries = lines.filter((l) => l.startsWith("- concept:"));
-    const overflow = lines.find((l) => /and \d+ more held/.test(l)) || "";
+    const overflow = lines.find((l) => /and \d+ more standing/.test(l)) || "";
     const addressesIn = (t) => [...String(t).matchAll(/concept:[a-z]+(?::[^\s)]+)?:[a-z0-9-]+/g)].map((m) => m[0]);
     return {
       block,
@@ -896,6 +941,8 @@ export default {
       clippedEntries: entries.filter((l) => l.includes("…")).length,
       overflow,
       overflowNames: addressesIn(overflow),
+      overflowSaysBudget: /did not fit this moment's \d+-character budget/.test(overflow),
+      budget: budget === undefined ? null : budget,
       overflowSaysGone: /gone from the store/.test(overflow),
       markedGone: entries.filter((l) => /NO LONGER IN THE STORE/.test(l)).length,
     };
@@ -965,7 +1012,10 @@ export default {
   // and the `home` the concepts are stored under is that same string on both sides, which is the
   // join collection depends on.
   async collectWorld({ documents = [], runs: sources = [], brief = "" } = {}) {
-    await this.conceptsReset();
+    const reset = await this.conceptsReset();
+    if (reset && reset.refused) return reset;
+    const noHolds = mustBeScratch("collectWorld (the holds file)", concepts.HOLDS());
+    if (noHolds) return noHolds;
     try { rmSync(concepts.HOLDS()); } catch {}
     const reg = require("../../electron/markdown/registry.cjs");
     const wl = require("../../electron/agents/worklist.cjs");
@@ -1103,7 +1153,47 @@ export default {
       vias: [...text.matchAll(/← (.+)$/gm)].map((m) => m[1]),
       carriesBrief: /^why: /m.test(text),
       carriesSteps: /the step in hand/.test(text),
+      // SILENCE AND FAILURE TOLD APART (systemview-ff's reading, 2026-12-25). An empty tail and an
+      // unreadable store are opposite facts, and the second one says so.
+      saysUnreadable: /relevant concepts: UNREADABLE/.test(text),
+      saysNotTheSame: /not "nothing is standing"|Not the same as nothing standing/.test(text),
     };
+  },
+
+  // (measuring read) THE SAME DOOR WITH THE STORE BROKEN — handed a reader that throws, so the one
+  // thing under test is whether the absence says which absence it is.
+  //
+  // THE STORE IS NOT DAMAGED TO PRODUCE THIS. A door that corrupted the file to prove a read failure
+  // would be testing the corruption, and the scratch guard above exists precisely so no door here
+  // can. The throw is injected at the READER, which is the layer whose failure the claim is about.
+  async collectGetBroken({ plan = [] } = {}) {
+    const wl = require("../../electron/agents/worklist.cjs");
+    const store = require("../../electron/agents/concepts.cjs");
+    const real = store.heldSets;
+    store.heldSets = () => {
+      throw new Error("the concept registry could not be read as records");
+    };
+    try {
+      const tools = wl.toolsFor(() => {}, () => plan, null, () => "", null, null, null, { slot: HELD_PLACE }, () => HELD_SESSION);
+      const t = tools.find((x) => (x.name || (x.def && x.def.name)) === "get");
+      const h = t && (t.handler || t.callback || t.run || (t.def && t.def.handler));
+      if (typeof h !== "function") return { error: "no callable get handler" };
+      const out = await h({}, {});
+      const text = (out.content || []).map((c) => c.text).join("\n");
+      return {
+        text,
+        saysUnreadable: /relevant concepts: UNREADABLE/.test(text),
+        saysNotTheSame: /not "nothing is standing"/.test(text),
+        carriesRelevant: /relevant concepts \(/.test(text),
+        // THE LIST SURVIVED THE FAILURE — the other half of the same fix: a store that cannot be read
+        // must cost the set and never the steps, because this door is the one thing built to survive
+        // a compaction.
+        carriesSteps: /the step in hand/.test(text),
+        carriesBrief: /^why: /m.test(text),
+      };
+    } finally {
+      store.heldSets = real;
+    }
   },
 
   // Drop one through the real verb, and read whether the judgment SURVIVES a re-collection.
@@ -1114,8 +1204,89 @@ export default {
     return { ...d, standingAfter: concepts.heldSets({ by: HELD_PLACE, run }).total, drops: concepts.readDrops().length };
   },
 
+
+  // ── DELIVERY AT THE MOMENTS (RFC-099 §5) ─────────────────────────────────────────────────────
+  //
+  // The same scratch stores and the same discipline: these call the real `compactionBlock`,
+  // `decisionBlock`, `current` and `nudgeText`, and hand back what they rendered plus counts read
+  // off the text. Whether the block is the RIGHT block is the spec's assertion.
+
+  // (measuring read) WHAT A COMPACTION HANDS BACK, and the per-turn channel beside it in one answer —
+  // because the claim that the cost moved is only answerable by reading both at once.
+  async momentBlocks({ budget, decisionBudget } = {}) {
+    const wl = require("../../electron/agents/worklist.cjs");
+    const runs = wl.openRunsFor(HELD_SESSION) || [];
+    const at = (t) => ({
+      chars: t.length,
+      blocks: (t.match(/<loop-context type="concepts"/g) || []).length,
+      entries: (t.match(/^- concept:/gm) || []).length,
+      addresses: [...t.matchAll(/concept:[a-z]+(?::[^\s)\]]+)?:[a-z0-9-]+/g)].map((m) => m[0]),
+      overflow: (t.match(/^- …and .*/m) || [""])[0],
+      overflowNames: [...((t.match(/^- …and .*/m) || [""])[0]).matchAll(/concept:[a-z]+(?::[^\s)\]]+)?:[a-z0-9-]+/g)].map((m) => m[0]),
+      saysBudget: /did not fit this moment's \d+-character budget/.test(t),
+      saysDialable: /so they stay dialable/.test(t),
+    });
+    const lc = require("../../electron/agents/loopContext.cjs");
+    const compaction = lc.compactionBlock({ runs, by: HELD_PLACE, ...(budget === undefined ? {} : { budget }) });
+    const decision = lc.decisionBlock({ runs, by: HELD_PLACE, ...(decisionBudget === undefined ? {} : { budget: decisionBudget }) });
+    // THE PER-TURN CHANNEL, READ IN THE SAME BREATH. A claim that a cost moved OFF every turn cannot
+    // be answered by the moment alone: both halves have to be in one look, or "it is delivered" and
+    // "it is no longer charged" are two readings a spec could satisfy half of.
+    const perTurn = lc.current(`${HELD_SESSION}:loop`, { session: HELD_SESSION });
+    return {
+      openRuns: runs.map((r) => r.source),
+      standing: concepts.heldSets({ by: HELD_PLACE }).total,
+      compaction: at(compaction),
+      compactionSaysWhy: /a compaction takes the knowledge of what to ask for/.test(compaction),
+      decision: at(decision),
+      decisionSaysWhy: /about to decide something about it/.test(decision),
+      perTurnChars: perTurn.length,
+      perTurnCarriesConcepts: /type="concepts"/.test(perTurn),
+      perTurnCarriesSkill: /type="skill"/.test(perTurn),
+      budgets: { compaction: lc.COMPACTION_BUDGET, decision: lc.DECISION_BUDGET, maxHeld: lc.MAX_HELD === undefined ? "gone" : lc.MAX_HELD },
+    };
+  },
+
+  // (measuring read) THE NUDGE AN AGENT ACTUALLY MEETS — the real nudgeText over a real run, so the
+  // decision-point delivery is read off the message rather than off the function that renders it.
+  async momentNudge({ run, finalNotice = false, declared = false } = {}) {
+    const wl = require("../../electron/agents/worklist.cjs");
+    const hit = (wl.openRunsFor(HELD_SESSION) || []).find((r) => r.source === run);
+    if (!hit) return { error: `no open run with source ${JSON.stringify(run)}`, open: (wl.openRunsFor(HELD_SESSION) || []).map((r) => r.source) };
+    const row = {
+      ...hit,
+      ...(finalNotice ? { nudges: { count: 10, at: Date.now() } } : {}),
+      ...(declared ? { status: { text: "abandoned — nothing to attach", ts: Date.now() } } : {}),
+    };
+    const text = nudge.nudgeText(row, nudge.readSettings(), { session: HELD_SESSION });
+    return {
+      chars: text.length,
+      carriesStanding: /WHAT THIS RUN IS STANDING ON/.test(text),
+      carriesBlock: /<loop-context type="concepts"/.test(text),
+      carriesListInstruction: /BRING THE LIST CURRENT/.test(text),
+      // THE BLOCK MUST NOT OUTGROW THE MESSAGE IT RIDES IN — the stated reason for the narrower
+      // budget, asserted rather than left as a comment.
+      standingShare: (() => {
+        const i = text.indexOf("WHAT THIS RUN IS STANDING ON");
+        return i === -1 ? 0 : Math.round(((text.length - i) / text.length) * 100);
+      })(),
+      addresses: [...text.matchAll(/concept:[a-z]+(?::[^\s)\]]+)?:[a-z0-9-]+/g)].map((m) => m[0]),
+    };
+  },
+
   async heldConstants() {
-    return { maxHeld: loopContext.MAX_HELD, bodyCeiling: loopContext.HELD_BODY, whyCeiling: loopContext.HELD_WHY, runPrefixes: concepts.isSourcedRun("skill:x") };
+    // `maxHeld` IS REPORTED AS GONE RATHER THAN DROPPED FROM THIS DOOR (RFC-099 §5). A removed
+    // constant that simply stops being reported reads as a door somebody forgot to update; reported
+    // as the string "gone" it is a FACT a spec can pin, and the cap moving from holding to delivery
+    // is readable in the same answer as the two budgets that replaced it.
+    return {
+      maxHeld: loopContext.MAX_HELD === undefined ? "gone" : loopContext.MAX_HELD,
+      compactionBudget: loopContext.COMPACTION_BUDGET,
+      decisionBudget: loopContext.DECISION_BUDGET,
+      bodyCeiling: loopContext.HELD_BODY,
+      whyCeiling: loopContext.HELD_WHY,
+      runPrefixes: concepts.isSourcedRun("skill:x"),
+    };
   },
 
   // ── the geometry instrument (RFC-094) ───────────────────────────────────────────────────────
@@ -1128,7 +1299,8 @@ export default {
   // the wholesale source write, the same motion the index pass performs. Copying the bodies into a
   // spec would make it a stale copy of the ontology it claims to read.
   async geometryStanzaWorld({ paths = [] } = {}) {
-    await this.conceptsReset();
+    const reset = await this.conceptsReset();
+    if (reset && reset.refused) return reset;
     const loaded = [];
     const missing = [];
     for (const abs of paths) {

@@ -328,6 +328,26 @@ function nudgeText(run, cfg, { session } = {}) {
     `that no longer describes what you are doing is why this nudge cannot tell a run that stalled ` +
     `from one that is moving, and writing it is what resets this cycle.`;
 
+  // WHAT THIS RUN IS STANDING ON (RFC-099 §5) — the second of the two moments. A nudge arrives at
+  // exactly the point a run is being reasoned about, which is what makes it a decision point rather
+  // than a notification: the agent is about to decide whether this work moves, and the material the
+  // work declared is what that decision should be made against.
+  //
+  // REQUIRED LAZILY AND SWALLOWED, and the lazy part is structural rather than caution: nudge is
+  // required by worklist, loopContext requires worklist, so a load-time require here is a cycle. The
+  // swallow is the ordinary rule — a concept store that cannot be read must cost the block and never
+  // the nudge, which is the only thing keeping the run alive.
+  //
+  // AND IT IS NOT ON THE DECLARED-BUT-UNACCOUNTED BRANCH, for the reason the list instruction is not
+  // either: that run is over and owes exactly one thing, and burying the only sentence it exists to
+  // deliver is the failure that branch was written to avoid.
+  let standing = "";
+  try {
+    const place = require("./worklist.cjs").placeOf(run.session || session);
+    const block = require("./loopContext.cjs").decisionBlock({ runs: [run], by: place });
+    if (block) standing = `\n\n${block}`;
+  } catch {}
+
   const head =
     `⏰ Idle nudge — from the harness, not the human. Your session went quiet with a run still ` +
     `open on the worklist: \`${run.source}\` stands at ${done}/${total} and ${stalled}. ` +
@@ -369,12 +389,12 @@ function nudgeText(run, cfg, { session } = {}) {
   // where it belongs, beside the fact that the nudging does not otherwise stop.
   if (!finalNotice) {
     return (
-      `${head}${bringCurrent}\n\nThen drive it to done — or leave it exactly where it stopped; never tidy the list ` +
+      `${head}${bringCurrent}${standing}\n\nThen drive it to done — or leave it exactly where it stopped; never tidy the list ` +
       `to look complete, because where a procedure died is the most useful thing it records.`
     );
   }
   return (
-    `${head}${bringCurrent}\n\nThis is the cycle's FINAL NOTICE — and it is not a stopping point: the cycle ` +
+    `${head}${bringCurrent}${standing}\n\nThis is the cycle's FINAL NOTICE — and it is not a stopping point: the cycle ` +
     `resets and the nudging continues until this run earns one of its two endings. Either drive ` +
     `the list to done, or end it honestly: write the account as a report document (a file with a ` +
     `\`::report\` leaf) saying why it cannot go further, attach it to this run ` +

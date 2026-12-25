@@ -109,7 +109,7 @@ async function main() {
   const first = live[0];
   assert.ok(concepts.hold({ id: first.id, scope: "system", run: RUN_A, by: PLACE }).ok);
   const oneBlock = loop.conceptNotes(runs(RUN_A), { by: PLACE });
-  assert.ok(/<loop-context type="concepts" run="skill:alpha" held="1">/.test(oneBlock), oneBlock.slice(0, 200));
+  assert.ok(/<loop-context type="concepts" run="skill:alpha" relevant="1">/.test(oneBlock), oneBlock.slice(0, 200));
   assert.ok(oneBlock.includes(concepts.addressOf({ id: first.id, scope: "system" })), "the held concept is in it");
   // EXACTLY the set that was held: every address in the block is one that was held, and every held
   // address is in the block. That is what makes the emptiness above a real assertion and not a
@@ -190,7 +190,11 @@ async function main() {
     concepts.hold({ id, scope: "system", run: RUN_B, by: PLACE });
   }
   const clipBlock = loop.conceptNotes([{ source: RUN_B }], { store: concepts, by: PLACE });
-  const entryFor = (id) => (clipBlock.split("\n").find((l) => l.startsWith(`- concept:system:${id} `)) || "").replace(/ \[held [^\]]*\]\s*$/, "");
+  // THE PROVENANCE SUFFIX MOVED WITH RFC-099 §4: an entry now closes `[from <what named it>, <age>]`
+  // or `[taken up <age>]` where it used to close `[held <age>]`. Stripped by shape rather than by the
+  // old literal, because a strip that stops matching leaves the suffix IN the body and every clip
+  // assertion below then measures the wrong string — which is how this read as a clipping regression.
+  const entryFor = (id) => (clipBlock.split("\n").find((l) => l.startsWith(`- concept:system:${id} `)) || "").replace(/ \[(?:from |taken up |held )[^\]]*\]\s*$/, "");
   const bodyOf = (entry) => entry.split(" Why: ")[0];
   const whyOf = (entry) => (entry.includes(" Why: ") ? entry.split(" Why: ")[1] : "");
   const sentenceEntry = bodyOf(entryFor("clip-sentence"));
@@ -225,25 +229,45 @@ async function main() {
   for (const id of ["clip-sentence", "clip-runon"]) concepts.drop({ id, scope: "system", run: RUN_B, by: PLACE });
 
   // ── c-the-overflow-names-the-ids-it-is-not-showing ──────────────────────────────────────────
-  const extra = live.slice(1, loop.MAX_HELD + 3);
+  //
+  // THE CAP IS A BUDGET NOW, NOT A COUNT (RFC-099 §5). `MAX_HELD` is gone — it bounded how much an
+  // agent could be STANDING ON, which only made sense while the block was composed into every turn.
+  // The claim is untouched and so is what it protects: past what the moment can carry, the rest are
+  // NAMED by address rather than counted. What changed is the trigger, so the assertion is driven by
+  // a budget the caller names instead of by a constant the module holds.
+  const extra = live.slice(1, 8);
   for (const c of extra) concepts.hold({ id: c.id, scope: "system", run: RUN_A, by: PLACE });
   const total = concepts.heldSets({ by: PLACE, run: RUN_A }).total;
-  assert.ok(total > loop.MAX_HELD, `only ${total} held — need more than MAX_HELD (${loop.MAX_HELD})`);
-  const over = loop.conceptNotes(runs(RUN_A), { by: PLACE });
+  assert.ok(total > 3, `only ${total} standing — need several for an overflow to exist`);
+  // WITH NO BUDGET, NOTHING OVERFLOWS — which is the deletion of the cap, asserted rather than
+  // assumed: an agent may now stand on more than five things and a caller that names no budget
+  // renders all of them.
+  const uncapped = loop.conceptNotes(runs(RUN_A), { by: PLACE });
+  assert.strictEqual(uncapped.split("\n").filter((l) => l.startsWith("- concept:")).length, total, "a caller naming no budget did not render everything");
+  assert.ok(!/and \d+ more standing/.test(uncapped), "an uncapped render produced an overflow line");
+  ok(`MAX_HELD is gone — ${total} concepts standing under one run and all ${total} render when the caller names no budget`);
+
+  const over = loop.conceptNotes(runs(RUN_A), { by: PLACE, budget: 1400 });
   const entries = over.split("\n").filter((l) => l.startsWith("- concept:")).length;
-  assert.strictEqual(entries, loop.MAX_HELD, `${entries} entries rendered, cap is ${loop.MAX_HELD}`);
-  const tail = over.split("\n").find((l) => /and \d+ more held/.test(l));
+  assert.ok(entries > 0 && entries < total, `${entries} of ${total} rendered — the budget neither carried everything nor nothing`);
+  const tail = over.split("\n").find((l) => /and \d+ more standing/.test(l));
   assert.ok(tail, "there is no overflow line at all");
   const named = [...tail.matchAll(/concept:[a-z]+(?::[^\s]+)?:[a-z0-9-]+/g)].map((m) => m[0]);
-  assert.strictEqual(named.length, total - loop.MAX_HELD, `the overflow names ${named.length} of ${total - loop.MAX_HELD}`);
-  ok(`past the cap the rest are NAMED — ${named.length} addresses on the overflow line, not a bare count, and each one still dialable`);
+  assert.strictEqual(named.length, total - entries, `the overflow names ${named.length} of ${total - entries}`);
+  // AND IT SAYS A BUDGET DID IT — §5's third claim. A truncation that does not name itself reads as
+  // "this is everything", which is the one thing the honesty half exists to refuse.
+  assert.match(tail, /did not fit this moment's 1400-character budget/);
+  assert.ok(over.length <= 1400 + 400, `the block ran to ${over.length} against a 1400 budget — the overflow line is allowed past it, nothing else is`);
+  ok(`past what the moment carries the rest are NAMED — ${entries} bodies, ${named.length} addresses, and the line says a budget dropped them`);
+  for (const c of extra) concepts.drop({ id: c.id, scope: "system", run: RUN_A, by: PLACE });
+  assert.ok(concepts.hold({ id: first.id, scope: "system", run: RUN_A, by: PLACE }).ok, "re-stand the first concept for the per-run reading below");
 
   // ── c-each-run-holds-its-own-set ────────────────────────────────────────────────────────────
   assert.ok(concepts.hold({ id: first.id, scope: "system", run: RUN_B, by: PLACE }).ok);
   const bBlock = loop.conceptNotes(runs(RUN_B), { by: PLACE });
-  assert.ok(/run="skill:beta" held="1"/.test(bBlock), bBlock.slice(0, 160));
+  assert.ok(/run="skill:beta" relevant="1"/.test(bBlock), bBlock.slice(0, 160));
   assert.strictEqual(bBlock.split("\n").filter((l) => l.startsWith("- concept:")).length, 1, "run B's block was affected by run A being full");
-  assert.ok(!/and \d+ more held/.test(bBlock), "run B inherited run A's overflow");
+  assert.ok(!/and \d+ more standing/.test(bBlock), "run B inherited run A's overflow");
   const both = loop.conceptNotes(runs(RUN_A, RUN_B), { by: PLACE });
   assert.strictEqual((both.match(/<loop-context type="concepts"/g) || []).length, 2, "two open runs did not produce two blocks");
   ok("filling one run's set to the limit leaves what the agent holds under another untouched — two runs, two blocks, two budgets");
