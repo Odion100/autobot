@@ -217,6 +217,72 @@
             "save": true
           }
         ]
+      },
+      {
+        "title": "(control) A REAL COMMAND IN A REAL BLOCK AND NO CLAIM AT ALL STILL LEAVES IT OPEN — `hasClaim` is its own term in the predicate, so this is what proves a passing case passes for the RIGHT reason: without it, an edit that quietly made evidence sufficient on its own would keep every row above green",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "documentState"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "kind": "gap",
+              "text": "# a gap carrying a resolution and NO claim\n\n<gap id=\"G-SPEC-132\" by=\"spec-g132\" accepted=\"2026-12-25\" resolved=\"2026-12-25\"/>\n\n<cmd title=\"the suite\">\nnpm run smoke:markdown-state\n</cmd>\n"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.hasProof",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.claimsTotal",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.done",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
       }
     ]
   },
