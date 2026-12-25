@@ -654,9 +654,13 @@ function deriveState(blocks, kind, source) {
   //
   // AND THE OTHER HALF IS `spec'd`, WHICH THIS ROW DID NOT CARRY AT ALL. `met` and `unproved` ask the
   // PROOF question — does the fold carry the proof THIS CLAIM'S KIND owes (claimProved → kindOf.proof)
-  // — and that is KIND-AWARE: a `:::cmd` satisfies a behavioural or experiential claim, but a
-  // CONTRACTUAL one, and a kind-less one since silence reads contractual, owes test/run, so a cmd
-  // leaves it `unproved`, NOT met. `spec'd` is the narrower CONTRACT question asked over the
+  // — and that is KIND-AWARE: a `:::cmd` satisfies a BEHAVIOURAL claim, but a CONTRACTUAL one, and a
+  // kind-less one since silence reads contractual, owes test/run, so a cmd leaves it `unproved`, NOT
+  // met. (CORRECTED 2026-12-25, systemview G-117: this said "a behavioural or experiential claim",
+  // which was true of the table at the time and is the DEFECT that gap fixed — `experiential` owed
+  // `shown` in its own printed sentence while accepting the spec blocks in its predicate. An
+  // experiential claim is no longer discharged by a cmd, so a cmd now leaves one `unproved` here
+  // too. Nothing in this file changed; the shared table it reads did.) `spec'd` is the narrower CONTRACT question asked over the
   // contractual claims ALONE: does a defence stand that the change loop re-runs without anybody
   // remembering to. The window derived that for itself and the row could not answer it, so the same
   // document could read "met" to an agent and "0 spec'd" to a person.
