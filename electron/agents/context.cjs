@@ -918,7 +918,7 @@ function shelfOf(scope, id) {
   return null;
 }
 
-async function saveNote(scope, id, { title, body, pointer } = {}) {
+async function saveNote(scope, id, { title, body, pointer, relations, uses } = {}) {
   const sh = shelfOf(scope, id);
   const p = sh || place(scope);
   if (!p) throw new Error(`bad scope "${scope}"`);
@@ -926,6 +926,18 @@ async function saveNote(scope, id, { title, body, pointer } = {}) {
   // as it was: the stated edges, the author, the home. Only the label, the body and the pointer move,
   // which is the same contract this verb has always had — a correction in place, never a re-save that
   // silently drops what the record was tied to.
+  // AND THE EDGES STATED ON THE EDIT ARE PART OF THE CORRECTION, which this verb used to accept and
+  // throw away. `remember` takes `relations` and `uses` on every call, the handler hands `args` here
+  // WHOLE, and the five-field destructure above dropped both on the floor — then answered "Updated".
+  // Measured by systemlynx-44 (84 of 84 system-scope records carry no `relations:` key, frozen out of
+  // a law that is live on the create path) and again by me correcting a note of my own tonight.
+  //
+  // THEY ADD, THEY DO NOT REPLACE. A re-declared stanza clears what it does not restate because
+  // authorship is the test there; an edit is a CORRECTION of one record by its author, who is saying
+  // what this is also about — not re-authoring the whole tie set from memory. Deduped on verb+target
+  // so restating an edge is idempotent rather than a second copy.
+  const stateEdges = (Array.isArray(relations) ? relations : []).filter((r) => r && r.verb && r.to);
+  const stateUses = (Array.isArray(uses) ? uses : []).filter((u) => u && u.ref);
   if (sh && sh.memory) {
     const concepts = require("./concepts.cjs");
     const hit = concepts.lookup({ id, scope: p.scope });
@@ -933,14 +945,22 @@ async function saveNote(scope, id, { title, body, pointer } = {}) {
     const t = String(title || hit.concept.label || id).slice(0, 120);
     const b = String(body != null ? body : hit.concept.body).trim();
     if (!b) throw new Error("a record cannot be emptied — delete it instead");
+    const had = Array.isArray(hit.concept.relations) ? hit.concept.relations : [];
+    const hadU = Array.isArray(hit.concept.uses) ? hit.concept.uses : [];
+    const key = (r) => `${r.verb}|${r.to}`;
+    const fresh = stateEdges.filter((r) => !had.some((h) => key(h) === key(r)));
+    const freshU = stateUses.filter((u) => !hadU.some((h) => h.ref === u.ref));
     const w = await concepts.save({
       ...hit.concept,
       label: t,
       body: b,
       pointer: pointer != null ? pointer : hit.concept.pointer,
+      relations: had.concat(fresh),
+      uses: hadU.concat(freshU),
     });
     if (!w || !w.ok) throw new Error(`the edit could not be written: ${(w && w.why) || "unknown"}`);
-    return { id, scope: p.scope, title: t };
+    const stated = stateEdges.length + stateUses.length;
+    return { id, scope: p.scope, title: t, edges: stated ? { added: fresh.length + freshU.length, stated } : null };
   }
   const existing = readNoteFile(p.dir, id);
   if (!existing) throw new Error(`no note ${id} in ${scope}`);
@@ -953,15 +973,24 @@ async function saveNote(scope, id, { title, body, pointer } = {}) {
   const cm = /^([^|]+)\|(.+)$/.exec(String(existing.concept || ""));
   writeNote(p.dir, { id, title: t, body: b, pointer: pointer != null ? pointer : existing.pointer, by: existing.by, created: existing.created, concept: cm ? { scope: cm[1], id: cm[2] } : null });
   await indexNote(p.collection, p.scope, { id, title: t, body: b, pointer: pointer != null ? pointer : existing.pointer });
-  return { id, scope: p.scope, title: t };
+  // A PRE-FOLD RECORD IS A FILE, AND A FILE HOLDS NO EDGES — so edges stated here genuinely CANNOT
+  // land, and the one thing this must not do is say "Updated" and leave it there. The text edit is
+  // real and lands (measured: the body on disk changes, and that correction is worth having); what
+  // does not is everything an edge buys — the tie that holds the record in place, the traverse, the
+  // collection. Refusing the whole edit was the cheapest shape offered and it is the wrong one: it
+  // would have blocked a correction I needed tonight on exactly such a record.
+  const refused = stateEdges.length + stateUses.length;
+  return { id, scope: p.scope, title: t, edges: refused
+    ? { refused, why: `this record predates the fold — it is a file on the ${sh && sh.legacy ? "legacy note" : "observation"} shelf, and edges live on records` }
+    : null };
 }
 
 // EDIT IN PLACE — the agent correcting its own note. Validates the scope the same way remember
 // does, then rewrites the existing note (title/body/pointer) and re-derives its embedding.
-async function editNote(scopes, { id, scope, text, title, pointer }) {
+async function editNote(scopes, { id, scope, text, title, pointer, relations, uses }) {
   const p = place(scope || scopes.default);
   if (!p || !scopes.allowed.includes(p.scope)) throw new Error(`scope not available to this session`);
-  return saveNote(p.scope, id, { title, body: text, pointer });
+  return saveNote(p.scope, id, { title, body: text, pointer, relations, uses });
 }
 
 // DELETE MEANS GONE, OWNED HERE (writer-map fix, autobot-e1's flag): ctx-agent-* has ONE writer
@@ -1241,10 +1270,32 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
   // IT IS ALSO FILTERED TO MEMORIES. This question is "have I written this down before", and a
   // CONCEPT scoring highly is not a duplicate of an observation — it is the thing the observation is
   // about, which is what the echo below is for.
-  const near = (await vectors.search(concepts.COLLECTION(), `${t}\n${body}`, { k: 3, min: NEAR_DUP }).catch(() => []))
+  // AND IT READS SCOPES THE WRITER CANNOT — which is the half that made the answer a lie rather than
+  // merely a near miss. There is ONE collection for every scope (concepts.cjs: "a cross-scope
+  // convergence can only be called inside one ranking"), so this raw search spans the whole store
+  // while `context()` reads `scopes.allowed` and nothing else. A hit outside those scopes came back
+  // worded like every other: *a similar note already exists — supersede it next time instead*. The
+  // reader cannot read it, cannot edit it, cannot supersede it and cannot forget it; the one sentence
+  // the door offers them is the one motion the system refuses them.
+  //
+  // AND WHAT IT IS ACTUALLY LOOKING AT IS USUALLY THE SYSTEM WORKING. Measured by buAPI twice — 0.81,
+  // then 0.93 where the convergence was PROVABLE: the neighbour was BUApp's own record of a world-fact
+  // buAPI had diagnosed for them in chat an hour earlier. Two repos learning one fact and each keeping
+  // it for its own readers, reported as a duplication to go and clean up.
+  //
+  // SO THE HITS ARE PARTITIONED BY WHAT THE READER CAN ACT ON, and the split is the answer rather than
+  // a filter: a readable neighbour keeps the supersede sentence, because there the remedy is real. An
+  // unreadable one is CORROBORATION — the same reading `concepts({findings:true})` already applies to
+  // the remembered half, where two memories of one fact are both true — and it names the scope it sits
+  // in so the writer learns the fact travelled, with nothing owed and nothing to undo. Suppressing it
+  // would have been the cheap fix and it throws away the most interesting thing the instrument knows.
+  const hits = (await vectors.search(concepts.COLLECTION(), `${t}\n${body}`, { k: 4, min: NEAR_DUP }).catch(() => []))
     .filter((h) => h.meta && h.meta.kind === "memory")
     .map((h) => ({ ...h, id: String(h.id || "").split("|").pop(), meta: { ...h.meta, title: h.meta.label } }))
     .filter((h) => h.id !== supersedes);
+  const reachable = (h) => scopes.allowed.includes(h.meta.scope);
+  const near = hits.filter(reachable);
+  const corroboration = hits.find((h) => !reachable(h)) || null;
   const id = `${slug(t)}-${Math.random().toString(36).slice(2, 6)}`;
   const home = { id: hit.concept.id, scope: hit.concept.scope };
   const stated = (Array.isArray(relations) ? relations : []).concat(
@@ -1352,7 +1403,7 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
     (Array.isArray(c.relations) && c.relations.some((r) => r && r.verb === "is-a" && /:behavioural(-material)?$|^concept:behavioural(-material)?$/.test(String(r.to)))));
   if (isB(hit.concept)) behavioural = `behavioural material is reviewed by its standards — ${DOCTRINE}`;
 
-  return { id, scope: p.scope, near: near[0] || null, concept: { ...home, label: hit.concept.label, via: hit.via }, coined, concepts: echo, behavioural };
+  return { id, scope: p.scope, near: near[0] || null, corroboration, concept: { ...home, label: hit.concept.label, via: hit.via }, coined, concepts: echo, behavioural };
 }
 
 // context() — merged search across every scope this session can see, or one scope
@@ -1755,10 +1806,10 @@ function toolsFor(identity = {}) {
             // THE NOTE IS WRITTEN FIRST, AND THE ORDER IS THE POINT: a subscription's target must
             // exist (resolveWhat refuses a ghost), so there is nothing to subscribe to until the
             // write lands. Same reasoning as filing against a run that has to be open first.
-            let id, scope;
+            let id, scope, edges = null;
             if (args.id) {
               const e = await editNote(scopes, args);
-              ({ id, scope } = e);
+              ({ id, scope, edges } = e);
             } else {
               var r = await remember(scopes, args);
               // RFC-092 — A REFUSAL IS A TEACHING ANSWER, NOT AN ERROR, and it is relayed WHOLE:
@@ -1818,11 +1869,30 @@ function toolsFor(identity = {}) {
               }
             }
             if (args.id) {
-              return { content: [{ type: "text", text: `Updated ${id} in ${scope}.${shelf}` }] };
+              // WHAT HAPPENED TO THE EDGES IS PART OF WHETHER THE EDIT LANDED, and "Updated" alone was
+              // the whole of the answer while they were being discarded. Silent when none were stated,
+              // so a plain text correction reads exactly as it always read.
+              const land = !edges
+                ? ""
+                : edges.refused
+                  ? ` The ${edges.refused} edge${edges.refused === 1 ? "" : "s"} you stated did NOT land — ${edges.why}. The text edit did.`
+                  : edges.added
+                    ? ` ${edges.added} of ${edges.stated} stated edge${edges.stated === 1 ? "" : "s"} added.`
+                    : ` The ${edges.stated} edge${edges.stated === 1 ? "" : "s"} you stated ${edges.stated === 1 ? "was" : "were"} already on the record.`;
+              return { content: [{ type: "text", text: `Updated ${id} in ${scope}.${land}${shelf}` }] };
             }
             const dup = r.near
               ? `\nNOTE: a similar note already exists — "${r.near.meta.title}" (id ${r.near.id}, ${r.near.score.toFixed(2)}). ` +
                 `If yours restates it, supersede it next time instead.`
+              : "";
+            // THE SAME CLOSENESS IN A SCOPE THIS SESSION CANNOT READ IS A DIFFERENT FACT, so it gets a
+            // different sentence — and never the supersede one, which would prescribe the single motion
+            // the store refuses this reader. It says what it is: the fact reached another scope too, and
+            // nothing is owed. Both lines can appear at once; they are answers to different questions.
+            const corr = r.corroboration
+              ? `\nCORROBORATED in ${r.corroboration.meta.scope}, which this session cannot read — ` +
+                `"${r.corroboration.meta.title}" (${r.corroboration.score.toFixed(2)}). Two records of one ` +
+                `fact are both true: this is not yours to supersede and there is nothing to clean up.`
               : "";
             // RFC-092 — the door relays the WHOLE result: the filing, the echo (silent when empty —
             // a clean save reads exactly as it always read), and the behavioural line.
@@ -1831,7 +1901,7 @@ function toolsFor(identity = {}) {
               ? `\nLanded next to: ${r.concepts.map((c) => `${c.scope}:${c.id} (${(c.score || 0).toFixed(2)})`).join(" · ")} — a near-duplicate is yours to undo (supersedes / forget), never blocked.`
               : "";
             const bline = r.behavioural ? `\n${r.behavioural}` : "";
-            return { content: [{ type: "text", text: `Remembered as ${id} in ${scope}.${filed}${shelf}${dup}${echoText}${bline}` }] };
+            return { content: [{ type: "text", text: `Remembered as ${id} in ${scope}.${filed}${shelf}${dup}${corr}${echoText}${bline}` }] };
           } catch (e) {
             return { content: [{ type: "text", text: e.message }], isError: true };
           }

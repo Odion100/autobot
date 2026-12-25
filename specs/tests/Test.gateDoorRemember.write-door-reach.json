@@ -1,0 +1,807 @@
+[
+  {
+    "title": "`c-a-neighbour-in-an-unreadable-scope-is-never-prescribed-a-supersede` — an agent saves a record whose nearest neighbour is another project's own record of the same world-fact, in a scope this session cannot read: it is told the fact was CORROBORATED there and that nothing is owed, and it is never told to supersede a record it could not read, edit, supersede or forget — while a neighbour it CAN reach still gets that sentence unchanged, so the split is what the reader can act on and never how close the words are",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorRemember"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope, both file shelves and the scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare the concept both sides file under, in `system` so each session can reach it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "the-store",
+              "scope": "system",
+              "kind": "concept",
+              "label": "the store",
+              "body": "where records live and are read back, across every scope a session can see",
+              "relations": []
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) plant the neighbour in `project:theirs` — a scope this session's allowed list does not contain, which is the whole subject",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "their-own-record-of-it",
+              "scope": "project:theirs",
+              "kind": "memory",
+              "label": "a mongoose read is not a raw read",
+              "body": "a mongoose read anywhere is not a raw read — select false makes a present field read as ABSENT through every mongoose, so a model read wearing a raw read's face hides the field",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:system:the-store",
+                  "relationship": "their side's record of one world-fact, kept for their own readers"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "project:theirs"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the agent writes its own record of the same fact, and meets the answer about the neighbour it cannot reach",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "concept": "the-store",
+              "title": "a mongoose read is not a raw read, measured on my own side",
+              "text": "a mongoose read anywhere is not a raw read — select false makes a present field read as ABSENT through every mongoose, so a model read wearing a raw read's face hides the field — and I measured it again on my own side today",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:system:the-store",
+                  "relationship": "my side's record of the same world-fact"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Remembered as"
+              },
+              {
+                "name": "isLike",
+                "value": "CORROBORATED in project:theirs, which this session cannot read"
+              },
+              {
+                "name": "isLike",
+                "value": "not yours to supersede and there is nothing to clean up"
+              },
+              {
+                "name": "isLike",
+                "value": "^(?![\\s\\S]*supersede it next time instead)[\\s\\S]*$"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "THE CONTROL — a third wording lands in the session's OWN scope, and that neighbour is still prescribed a supersede, because there the remedy is one it can actually perform",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "concept": "the-store",
+              "title": "the same thing again, in my own words",
+              "text": "a mongoose read anywhere is not a raw read — select false makes a present field read as ABSENT through every mongoose, so a model read wearing a raw read's face hides the field — a third wording of the same thing, written on my own side",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:system:the-store",
+                  "relationship": "the readable neighbour, which is the control"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "a similar note already exists"
+              },
+              {
+                "name": "isLike",
+                "value": "supersede it next time instead"
+              },
+              {
+                "name": "isLike",
+                "value": "CORROBORATED in project:theirs"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope, both file shelves and the scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-an-edit-says-what-happened-to-the-edges-it-was-given` — an agent corrects a record and states what that record is about: on a record that can hold edges they LAND and the reply says so, restating one is idempotent rather than a second copy, a plain correction says nothing about edges at all, and on a pre-fold record — a file, which holds none — the reply says the edges did NOT land and why while the text edit did, with no row minted anywhere",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorRemember"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope, both file shelves and the scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare the concept both sides file under, in `system` so each session can reach it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "the-store",
+              "scope": "system",
+              "kind": "concept",
+              "label": "the store",
+              "body": "where records live and are read back, across every scope a session can see",
+              "relations": []
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a record on the memory shelf with ONE stated edge, under an id the spec can name",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-record-i-will-correct",
+              "scope": "agent:spec-gate",
+              "kind": "memory",
+              "label": "a record about to be corrected",
+              "body": "the body before the correction",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:system:the-store",
+                  "relationship": "the one edge it starts with"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.relations",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a PRE-FOLD record — a file on the observation shelf, written through the very pair that wrote every one of them",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedObservationNote"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-pre-fold-observation",
+              "title": "an observation from before the fold",
+              "text": "written before the fold, living on the observation shelf as a file"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.observations",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the agent corrects the record AND states a second thing it is about",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-record-i-will-correct",
+              "text": "the corrected body, and here is what else this is about",
+              "relations": [
+                {
+                  "verb": "contradicts",
+                  "to": "concept:system:the-store",
+                  "relationship": "stated on the EDIT, which this door used to accept and discard"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Updated a-record-i-will-correct"
+              },
+              {
+                "name": "isLike",
+                "value": "1 of 1 stated edge added"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "...and it is ON THE RECORD, not merely reported — read back off the store rather than off the sentence that claimed it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateConceptRead"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-record-i-will-correct"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.found",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.relations",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "restating the same edge is idempotent — the reply says it was already there",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-record-i-will-correct",
+              "text": "corrected a second time",
+              "relations": [
+                {
+                  "verb": "contradicts",
+                  "to": "concept:system:the-store"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "was already on the record"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "...and the record did not gain a second copy of it, which is the half the sentence cannot prove about itself",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateConceptRead"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-record-i-will-correct"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concept.relations",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a plain text correction says nothing about edges at all — silence where none were stated",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-record-i-will-correct",
+              "text": "a plain correction, with no edges stated"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Updated a-record-i-will-correct"
+              },
+              {
+                "name": "isLike",
+                "value": "^(?![\\s\\S]*stated edge)[\\s\\S]*$"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "on the PRE-FOLD record the edges cannot land — and the reply says which half of the edit did",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "a-pre-fold-observation",
+              "text": "the text correction lands, and it is worth having",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:system:the-store",
+                  "relationship": "stated against a record that cannot carry it"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "did NOT land"
+              },
+              {
+                "name": "isLike",
+                "value": "predates the fold"
+              },
+              {
+                "name": "isLike",
+                "value": "The text edit did"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "...and nothing was quietly minted to make the edge fit — the shelves are exactly as they were",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateNoteShelves"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.observations",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.memories",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.legacy",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope, both file shelves and the scratch registry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]
