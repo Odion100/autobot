@@ -168,9 +168,18 @@ green.** `specs/tests/Test.conceptsInScope.rfc099-s1.json` asserts `results.memo
 against `Test.conceptsInScope`, a one-line passthrough: the field is proved to EXIST and nobody
 proved anybody PRINTS it. **The door that already solves this is `gateSay`** (`Test.js:70`), which
 finds the registered MCP tool by name, calls its real handler and hands back the TEXT — the same
-mechanism behind `gateDoorRemember`, `gateDoorContext` and `gateDoorList`. A fourth sibling,
-`gateDoorConcepts`, is one line in that pattern, and a claim about what an agent READS must assert on
-its text rather than on a store object.
+mechanism behind `gateDoorRemember`, `gateDoorContext` and `gateDoorList`, and a claim about what an
+agent READS must assert on its text rather than on a store object.
+
+**AND THE SIBLING DOES NOT NEED WRITING — IT IS ALREADY THERE UNDER ANOTHER NAME. That is a correction
+to this design and it came from the blind kind pass rather than from me.** `Test.js:1116` is
+`geometryVerb(args) { return gateSay("concepts", args) }` — the `concepts` verb pressed through the
+real tool surface an agent meets. `concepts` sits in `context.cjs:57`'s `TOOL_NAMES` so it resolves
+through `toolsFor({slot: "spec-gate"})`, and a scope-alone call lands on exactly
+`context.cjs:2035-2043`, which holds BOTH faces under judgment. Verified by reading all three rather
+than taken from the message. So the proof asserts on `results.text` at `Autobot.Test.geometryVerb`
+and **this gap owes no new facilitator at all** — I had written that it owed one line, and one line
+was one more than nothing.
 
 **THE REMAINDER THE FILER NAMED AND LEFT ME — `concepts.cjs:509`'s `in` count over unfiltered rows —
 is REAL and the call is: report them APART.** A row reading `14 in` where twelve of those edges come
@@ -187,14 +196,20 @@ only thing changing is whether the answer is honest about having narrowed.
 
 ## The claim kinds are not mine to set
 
-Both claims carry no `kind=`, so they read CONTRACTUAL — the strictest tier, and the honest interim.
 I am the acceptor, so classifying them is the one judgment I must not make: every step down from
-contractual exempts me from writing a spec. The blind pass is owed and has been sent out with the
-statements, this design and the codebase, and none of my verdicts.
+contractual exempts me from writing a spec, and an opinion bought after I have already picked is not
+a check on my pick — it is an opinion arriving at an anchor I set.
 
-<claim id="c-a-filtered-listing-says-it-filtered" owner="autobot">When an agent lists a scope that has things remembered against it, the answer tells them the listing was narrowed and how much it did not show — so a scope that defines nine things and a scope that defines nine and has remembered four hundred against them cannot read identically</claim>
+**The pass ran and both came back CONTRACTUAL, both at `Autobot.Test.geometryVerb`, asserting on
+`results.text`** — written onto the claims above with nothing reconciled and nothing narrated. Its
+reasoning, which is the half worth keeping: both statements are about the TEXT at that door, both
+faces are reachable there with scope fixtures the module already has, and neither needs a human eye
+nor a command wrapper, so neither descends. **It also found the door I had this gap owing** — see the
+design above, where my sentence was wrong and is corrected rather than annotated.
 
-<claim id="c-a-scope-of-only-memories-does-not-read-as-empty" owner="autobot">When an agent lists a scope whose only records are remembered ones, they are told that is what is there — not that the scope holds nothing</claim>
+<claim id="c-a-filtered-listing-says-it-filtered" kind="contractual" owner="autobot">When an agent lists a scope that has things remembered against it, the answer tells them the listing was narrowed and how much it did not show — so a scope that defines nine things and a scope that defines nine and has remembered four hundred against them cannot read identically</claim>
+
+<claim id="c-a-scope-of-only-memories-does-not-read-as-empty" kind="contractual" owner="autobot">When an agent lists a scope whose only records are remembered ones, they are told that is what is there — not that the scope holds nothing</claim>
 
 <ontology label="the vocabulary listing discards the count that says it filtered" scope="project:autobot" at="1798215600000">
 
