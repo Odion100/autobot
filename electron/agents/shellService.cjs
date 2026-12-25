@@ -29,6 +29,7 @@ const path = require("path");
 const docs = require("./docs.cjs");
 const concepts = require("./concepts.cjs");
 const geometry = require("./geometry.cjs");
+const vectors = require("../apps/vectors.cjs");
 
 const PORT = Number(process.env.AUTOBOT_SHELL_SERVICE_PORT) || 6110;
 const HUB = process.env.SYSTEMVIEW_HOST || "http://localhost:3000/systemview/api";
@@ -143,13 +144,62 @@ const Concepts = {
       return { ok: false, error: String((err && err.message) || err).slice(0, 300) };
     }
   },
+  // Does an ADDRESS parse, and does anything LIVE THERE — two facts, reported apart, because they
+  // are not the same question and the door is named after the one people assume.
+  //
+  // THERE IS NO `resolved` FIELD ON PURPOSE. `resolveRef` is an address PARSER — it answers
+  // well-formed-or-null and never touches the registry — so a door reporting `resolved: !!at` says
+  // TRUE for `concept:system:NOSUCHCONCEPT`, which is a false clean of exactly the kind G-108 was
+  // filed about. Caught by calling this door's first draft rather than by reading it. A single word
+  // covering both facts is the defect; naming them `parsed` and `found` is the fix, and a renamed
+  // field is safer than a field whose meaning changed quietly.
+  //
+  // On a miss it carries what `lookup` carries — the nearest names and the scopes they sit in — so a
+  // dead pointer is answered the way `exists` answers one rather than with a bare false.
+  async resolve({ ref, scope } = {}) {
+    try {
+      const at = concepts.resolveRef(ref, scope);
+      if (!at) return { ok: true, parsed: false, found: false, ref: ref || null, scope: scope || null, at: null, address: null };
+      const hit = concepts.lookup({ id: at.id, scope: at.scope });
+      return {
+        ok: true,
+        parsed: true,
+        found: !!hit.found,
+        ref: ref || null,
+        scope: scope || null,
+        at,
+        address: concepts.addressOf(at),
+        concept: hit.found ? hit.concept : null,
+        said: hit.said || null,
+        nearest: hit.near || hit.nearest || [],
+      };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err).slice(0, 300) };
+    }
+  },
+  // What is actually IN the derived space — the record kinds and their counts, with no vectors and
+  // no judgement about them. The registry is truth and the space is derived, so this is how a reader
+  // checks the derivation without being handed the derivation's contents.
+  async space() {
+    try {
+      const inv = vectors.records(concepts.COLLECTION());
+      const kinds = {};
+      for (const r of inv.records) {
+        const k = (r.meta && r.meta.kind) || "none";
+        kinds[k] = (kinds[k] || 0) + 1;
+      }
+      return { ok: true, collection: inv.collection, total: inv.count, kinds, kindsPresent: Object.keys(kinds).sort() };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err).slice(0, 300) };
+    }
+  },
 };
 
 // THE EXPOSED NAMES, as DATA rather than as a literal inside the serve call — so a spec can assert
 // what this face publishes instead of a reader grepping for it. The property that matters is a
 // NEGATIVE one and a list buried in a function call cannot carry it: every writer the store exports
 // is absent here because it is absent from the module above, and that absence is the design.
-const CONCEPT_FACE = ["exists", "inScope", "at", "ask", "findings", "converging"];
+const CONCEPT_FACE = ["exists", "inScope", "at", "ask", "findings", "converging", "resolve", "space"];
 
 module.exports = function startShellService({ tabsNow, webContentsFor, openAutomationPane } = {}) {
   const tabs = typeof tabsNow === "function" ? tabsNow : () => [];
@@ -536,6 +586,24 @@ module.exports = function startShellService({ tabsNow, webContentsFor, openAutom
           scopes: { type: "array", description: "several scopes" },
           min: { type: "number", description: "the similarity floor" },
         },
+        required: [],
+      },
+      resolve: {
+        description:
+          "Does this address PARSE, and does anything LIVE THERE? Two separate answers: `parsed` says the address is well-formed, " +
+          "`found` says a concept actually exists at it. A well-formed address naming nothing answers parsed true and found false, " +
+          "with the nearest names beside it — which is how you tell a stale pointer from a live one.",
+        input: {
+          ref: { type: "string", description: "a concept address — concept:<id> in a scope, or concept:<scope>:<id>" },
+          scope: { type: "string", description: "the scope a bare id is read from" },
+        },
+        required: ["ref"],
+      },
+      space: {
+        description:
+          "What is actually IN the derived space — the record kinds and their counts, with no vectors and no judgement. " +
+          "The registry is truth and the space is derived; this reads the derivation without returning its contents.",
+        input: {},
         required: [],
       },
     });
