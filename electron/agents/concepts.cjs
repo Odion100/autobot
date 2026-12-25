@@ -844,11 +844,36 @@ async function stanzaOf(text, { home = null } = {}) {
   try {
     blocks = (await parse.parse(String(text == null ? "" : text))) || [];
   } catch {
-    return { scope: null, concepts: [] }; // an unparseable document is the cutter's problem, not the store's
+    return { scope: null, concepts: [], refused: null }; // an unparseable document is the cutter's problem, not the store's
   }
   const ontology = blocks.find((b) => b.name === "ontology");
-  if (!ontology || !isScope(String(ontology.attrs && ontology.attrs.scope))) return { scope: null, concepts: [] };
-  const scope = String(ontology.attrs.scope);
+  if (!ontology) return { scope: null, concepts: [], refused: null };
+
+  // G-123 — TWO FACTS LEFT BY ONE RETURN, AND THE SECOND ONE WAS DESTRUCTIVE. This was
+  // `if (!ontology || !isScope(…))`, so *no stanza at all* and *a stanza whose scope the ladder
+  // does not accept* answered identically — and `docs.cjs` reads a null scope as a DE-STANZA, so a
+  // document edited from a working `project:x` to anything unaccepted had its registrations
+  // retired with no signal to anybody. An author saw the save succeed, the registry row appear and
+  // the indexer report `concepts: 0`.
+  //
+  // `scope` STAYS NULL ON A REFUSAL and the new fact rides beside it. Every existing caller guards
+  // on `stanza.scope` and a refused document must keep failing those guards — the point is to ADD a
+  // fact, not to make a refusal look registered to code that has not been taught about `refused`.
+  //
+  // THE SENTENCE IS NOT NEWLY WORDED. `validate()` and `enumerate()` above both answer "scope must
+  // be system, project:<code> or agent:<slot> — got …", which names the problem AND what would be
+  // accepted. A third caller inventing a third wording is how one rule becomes three dialects.
+  const declared = String((ontology.attrs && ontology.attrs.scope) !== undefined ? ontology.attrs.scope : "");
+  if (!isScope(declared))
+    return {
+      scope: null,
+      concepts: [],
+      refused: {
+        scope: declared,
+        why: `scope must be system, project:<code> or agent:<slot> — got ${JSON.stringify(declared)}`,
+      },
+    };
+  const scope = declared;
 
   const inRange = (b, c) => b.line > c.line && b.end <= c.end;
   const out = [];
@@ -885,7 +910,7 @@ async function stanzaOf(text, { home = null } = {}) {
       line: c.line,
     });
   }
-  return { scope, concepts: out };
+  return { scope, concepts: out, refused: null };
 }
 
 /**

@@ -717,6 +717,18 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
       const w = await concepts.replaceFrom(source, stanza.concepts);
       conceptsWritten += (w.wrote || []).length;
       if (w.indexed && !w.indexed.ok) conceptFailures.push({ source, why: w.indexed.why });
+    } else if (stanza.refused) {
+      // G-123 — A REFUSAL IS NOT A REMOVAL, and the arm below exists for a removal. Falling through
+      // to it retired everything this document had registered, silently, because `stanzaOf` gave a
+      // bad scope the same answer as no stanza at all. The guard is the ABSENCE of a refusal rather
+      // than a new branch beside the old one, so there is one rule about what retires and not two.
+      //
+      // IT RIDES THE CHANNEL THAT ALREADY EXISTS. `conceptFailures` is read by this pass's own
+      // report, so an author who indexes learns what was refused and what would have been accepted,
+      // which is the whole of `c-a-refused-scope-is-told-apart-from-no-stanza` — and the proof of
+      // that claim belongs HERE rather than on `stanzaOf`, because what an author meets is the
+      // report and not the verb behind it.
+      conceptFailures.push({ source, why: stanza.refused.why, refusedScope: stanza.refused.scope });
     } else if (declaredBefore.has(source)) {
       // THE WHOLE STANZA WAS REMOVED, which is not the same event as a concept being dropped FROM one
       // and was the hole: `stanzaOf` answers `{scope:null}` for a document with no ontology block, so
