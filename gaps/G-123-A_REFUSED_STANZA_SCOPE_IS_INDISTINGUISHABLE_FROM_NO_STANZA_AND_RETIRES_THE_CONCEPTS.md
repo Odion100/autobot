@@ -42,9 +42,9 @@ the shape of a good refusal is already in this file.
      sentences are unchanged and joined to one line, because a label may hold anything but a
      newline. -->
 
-<claim id="c-a-refused-scope-is-told-apart-from-no-stanza" owner="autobot">An author whose stanza scope is not accepted learns that it was refused and what would be accepted, rather than reading the same silence a document with no stanza produces</claim>
+<claim id="c-a-refused-scope-is-told-apart-from-no-stanza" kind="contractual" owner="autobot">An author whose stanza scope is not accepted learns that it was refused and what would be accepted, rather than reading the same silence a document with no stanza produces</claim>
 
-<claim id="c-a-refusal-does-not-retire-what-was-registered" owner="autobot">A stanza that is refused leaves the concepts already registered from that document standing — nothing an author cannot see deletes their registrations</claim>
+<claim id="c-a-refusal-does-not-retire-what-was-registered" kind="contractual" owner="autobot">A stanza that is refused leaves the concepts already registered from that document standing — nothing an author cannot see deletes their registrations</claim>
 
 
 ## Accepted — and why this repo is taking it on
@@ -159,17 +159,52 @@ refused stanza still draws as a clean container in the window. This design does 
 here because that is the surface an author is most likely to look at, and a reader who sees the markup
 render cleanly has still learned nothing about whether it registered.
 
-### On the claims' kinds
+### Where each claim is PROVED, which is not where the mechanism lives
 
-Both claims are left bare, and bare reads **contractual** — the strictest tier, the one that owes a
-`<test/>` or `<run>` and exempts nothing. They are bare because the classification is explicitly not
-the acceptor's to make: every step down from contractual exempts me from writing a spec, so an acceptor
-who classifies its own claims has an interest in the answer. The blind pass that should decide it has
-not run in this session, and rather than make the call myself I am leaving both at the tier that costs
-me most.
+Both claims are `contractual`. The classification was made by a blind pass — not by me, because every
+step down from contractual exempts the acceptor from writing a spec, which makes it the one judgment
+an acceptor has an interest in.
 
-What the pass will need to weigh, stated as facts and not as a verdict: `stanzaOf` is exported from
-`concepts.cjs` and already exercised by the saved suite `Test.conceptsStanzaProse`, while the published
-front `AutobotShell.Concepts.*` exposes `exists`, `inScope` and `at` and **not** `stanzaOf` — so the
-real-door question G-109 is about applies to the first claim too, and the indexer's own report is the
-other candidate surface.
+**`c-a-refused-scope-is-told-apart-from-no-stanza` is proved at the indexer's REPORT, not at
+`stanzaOf`.** The claim says an *author* learns, and what an author meets is `conceptFailures` — so a
+spec asserting that `stanzaOf` now returns distinguishable values would be asserting the verb behind
+the door rather than what the door answers, which adds no rung. `stanzaOf`'s third state is the
+mechanism; the report is the contract. **The assertion pair is the claim**: index a document with a
+garbage scope and assert `conceptFailures` names the source with a `why` saying what would be
+accepted, then index one with no stanza at all and assert it stays empty. The contrast is the whole
+statement, which is why this is one claim and not two.
+
+**`c-a-refusal-does-not-retire-what-was-registered` is proved by reading the store across a
+re-index** — register under an accepted scope, index, change the scope to something the ladder
+refuses, re-index, assert the rows are still there.
+
+**THE TWO SPECS NEED TWO DIFFERENT FIXTURES AND CANNOT SHARE ONE DOCUMENT.** This follows from the
+disjointness above and is stated here because it is the thing a spec author will get wrong: claim 2's
+document must be IN `declaredBefore` — it has to have registered under a good scope first — and claim
+1's must NOT be. Try to prove both on one file and the claim looks unreachable when it is only
+mis-fixtured.
+
+**And claim 2 is only provable AFTER the fix, which is the claim naming what the fix creates.** Today
+a refused scope and a removed stanza leave by the same branch, and a removed stanza *should* retire —
+that is RFC-093's `c-removing-the-stanza-reverts-the-cuts`, which the comment in `docs.cjs` records as
+having been false in three places at once until somebody wrote its proof. So a proof written against
+today's code cannot tell refusal from removal, and that is a precondition rather than a defect.
+
+**On the namespace the proof will name.** As the rule currently stands a `<test/>` names a namespace on
+a running service and the saved `Test.*` suites satisfy it, so these are provable today at
+`Test.conceptsStanzaProse`'s neighbour rather than waiting on anything. G-109 argues that a `Test.*`
+wrapper is a test-only twin and that a spec should name the published front — that argument is live and
+its slice 2 is unstarted, so it has not won yet. **If it lands, the proof MOVES to the published
+namespace and the claim does not change tier.** Recorded so nobody later reads a `Test.*` chip here as
+an oversight.
+
+### One thread back to the filer, not a rewrite
+
+**`c-a-refusal-does-not-retire-what-was-registered` carries a second sentence that no finite spec can
+pay** — *nothing an author cannot see deletes their registrations*. It ranges over the whole system
+and has no denominator, and a claim that cannot be fully discharged reads `met` on partial evidence in
+exactly the place false comfort is most expensive. Its first sentence is the checkable instance of it.
+
+The statement is the filer's and the design does not get to move the finish line, so this is raised
+here and with them rather than edited. **It is the right principle** and it is doing real work in the
+problem section above; the question is only whether it belongs inside a sentence a proof has to close.
