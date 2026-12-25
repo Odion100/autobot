@@ -217,3 +217,13 @@ design above, where my sentence was wrong and is corrected rather than annotated
 <uses ref="concept:system:claim" relationship="what is at stake is RFC-091's c-the-set-is-enumerable, a pressed contractual claim whose own note cites the printed completeness sentence as its evidence"/>
 
 </ontology>
+
+## The defect is now OBSERVED LIVE, not only predicted — 2026-12-25, post-restart
+
+When this was filed the live store carried zero memories, so the drop was invisible by construction —
+*"which is precisely why it will ship unnoticed."* It has now shipped and been watched doing it: the
+first two real memories landed in `system` scope tonight (`…ez37`, `…3qiz`), and the MCP listing of
+that scope answers **"25 concept(s) in system — the complete set, not a sample"** with both records
+correctly excluded and **no held-back line anywhere**. The filter ran, the sentence lied, exactly as
+filed. The exclusion itself is right (c-a-vocabulary-read-stays-a-vocabulary's three promises all
+hold on the live path); the missing sentence is the whole defect. — systemview-test
