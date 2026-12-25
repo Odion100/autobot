@@ -1233,19 +1233,40 @@ const HOLD_NEEDS_A_RUN = [
   "AND PLENTY OF WORK RIGHTLY HAS NO RUN AT ALL — a quick edit, a question answered, one file read. This is not a reason to open ceremony around small work. It is why a HOLD needs something to ride: a set with nothing bounding its life is a set nobody ever clears.",
 ].join("\n");
 
-function readHolds() {
+function readHoldsFile() {
   try {
     const raw = JSON.parse(fs.readFileSync(HOLDS(), "utf8"));
-    const rows = Array.isArray(raw) ? raw : raw && Array.isArray(raw.holds) ? raw.holds : [];
-    return rows.filter((r) => r && isId(r.id) && isScope(r.scope));
+    return Array.isArray(raw) ? { holds: raw, drops: [] } : raw && typeof raw === "object" ? raw : { holds: [], drops: [] };
   } catch {
-    return []; // a reader may treat a broken holds file as empty — a hold is ephemeral by design
+    return { holds: [], drops: [] }; // a reader may treat a broken holds file as empty — a hold is ephemeral by design
   }
 }
 
-function writeHolds(rows) {
+function readHolds() {
+  const f = readHoldsFile();
+  const rows = Array.isArray(f.holds) ? f.holds : [];
+  return rows.filter((r) => r && isId(r.id) && isScope(r.scope));
+}
+
+// WHAT THE AGENT PRUNED, AND WHY IT HAS TO BE RECORDED (RFC-099 §4). While the set was something an
+// agent PICKED, a drop needed no memory: nothing was going to put the concept back. Collection
+// inverts that — `attach` re-collects, and the same thing attached twice is one attachment
+// re-stamped — so without a tombstone a re-attach silently resurrects every judgment the agent made.
+// "The judgment survives and inverts: the agent DROPS" is the whole of §4's answer to his ruling
+// against a default set, and a drop that does not survive the next attach is not a judgment.
+//
+// SCOPED TO THE RUN, like everything else here, and cleared with it: a concept pruned for one piece
+// of work must come back for the next one, which is the difference between pruning and forgetting.
+function readDrops() {
+  const f = readHoldsFile();
+  const rows = Array.isArray(f.drops) ? f.drops : [];
+  return rows.filter((r) => r && isId(r.id) && isScope(r.scope));
+}
+
+function writeHolds(rows, drops = null) {
   fs.mkdirSync(ROOT(), { recursive: true });
-  fs.writeFileSync(HOLDS(), JSON.stringify({ holds: rows }, null, 2));
+  const keepDrops = drops === null ? readDrops() : drops;
+  fs.writeFileSync(HOLDS(), JSON.stringify({ holds: rows, ...(keepDrops.length ? { drops: keepDrops } : {}) }, null, 2));
 }
 
 const sameHold = (a, b) => a.id === b.id && a.scope === b.scope && a.run === b.run && a.by === b.by;
@@ -1286,8 +1307,22 @@ function drop({ id, scope, run, by } = {}) {
   const rows = readHolds();
   const keep = rows.filter((r) => !(r.id === id && r.scope === scope && (run === undefined || r.run === run) && (by === undefined || r.by === by)));
   const dropped = rows.length - keep.length;
-  if (dropped) writeHolds(keep);
-  return { ok: true, dropped, held: dropped > 0 };
+  // THE TOMBSTONE IS WRITTEN WHETHER OR NOT A ROW WENT, and that is deliberate: an agent that drops
+  // a concept BEFORE the collection reaches it (reading a document's stanza and deciding against one
+  // of its concepts) has made the same judgment as one that drops it after, and only a tombstone
+  // written on the empty case records it. A drop with no run is a drop from every run, so there is
+  // nothing to tombstone against — it stays the plain removal it always was.
+  let remembered = false;
+  if (isSourcedRun(run)) {
+    const drops = readDrops();
+    if (!drops.some((d) => d.id === id && d.scope === scope && d.run === run && (by === undefined || d.by === (by || null)))) {
+      drops.push({ id, scope, run, by: by === undefined ? null : by || null, at: Date.now() });
+      writeHolds(keep, drops);
+      remembered = true;
+    }
+  }
+  if (dropped && !remembered) writeHolds(keep);
+  return { ok: true, dropped, held: dropped > 0, ...(remembered ? { remembered: true } : {}) };
 }
 
 /**
@@ -1305,6 +1340,11 @@ function heldSets({ by, run, now = Date.now() } = {}) {
       id: r.id,
       scope: r.scope,
       address: addressOf({ id: r.id, scope: r.scope }),
+      // WHAT NAMED IT (RFC-099 §4). A collected concept wears the document that declared it; one the
+      // agent took up by hand wears nothing, and the empty list is the answer rather than a missing
+      // key — a surface has to be able to render "I chose this one myself" without guessing.
+      via: Array.isArray(r.via) ? r.via : [],
+      named: !(Array.isArray(r.via) && r.via.length),
       heldAt: r.heldAt || null,
       heldMs: r.heldAt ? Math.max(0, now - r.heldAt) : null,
     });
@@ -1312,6 +1352,8 @@ function heldSets({ by, run, now = Date.now() } = {}) {
   const runs = [...byRun.entries()].map(([r, concepts]) => ({
     run: r,
     count: concepts.length,
+    collected: concepts.filter((c) => !c.named).length,
+    takenUp: concepts.filter((c) => c.named).length,
     concepts: concepts.sort((a, b) => (b.heldAt || 0) - (a.heldAt || 0)),
   }));
   return { ok: true, runs, total: rows.length };
@@ -1329,7 +1371,13 @@ function releaseRun({ run, by, how = "held", now = Date.now() } = {}) {
   const rows = readHolds();
   const going = rows.filter((r) => r.run === run && (by === undefined ? true : r.by === by));
   const keep = rows.filter((r) => !going.includes(r));
-  if (going.length) writeHolds(keep);
+  // AND THE RUN'S PRUNING GOES WITH ITS SET. A tombstone outliving the run it was made in would hold
+  // a concept out of the NEXT piece of work for a judgment made about a different one — which is
+  // exactly the "set nobody ever clears" this layer's whole lifecycle exists to prevent.
+  const allDrops = readDrops();
+  const dropsKept = allDrops.filter((d) => !(d.run === run && (by === undefined ? true : d.by === (by || null))));
+  const dropsCleared = allDrops.length - dropsKept.length;
+  if (going.length || dropsCleared) writeHolds(keep, dropsKept);
   // THE RELEASE REPORTS WHAT LANDED, not what it attempted. `logDial` answers `{ok:false}` for an
   // unknown `how` or an unwritable log, and a release that counted its intentions would read green
   // while touch history stayed empty — the same well-formed-falsy shape that cost a published count
@@ -1344,8 +1392,203 @@ function releaseRun({ run, by, how = "held", now = Date.now() } = {}) {
     ok: true,
     released: going.length,
     remaining: keep.length,
+    dropsCleared,
     intoTouchHistory: recorded,
     ...(unrecorded.length ? { notRecorded: unrecorded } : {}),
+  };
+}
+
+
+// ── COLLECTION — THE RELEVANT CONCEPTS COME FROM THE RUN'S OWN DOCUMENTS (RFC-099 §4) ──────────
+//
+// THE SET IS NO LONGER PICKED, IT IS COLLECTED. A hold was an act: an agent read a reading list and
+// took concepts up one at a time, which means the set only ever held what somebody remembered to
+// name. §4 inverts it — the run already says what it is about (its attachments, and the procedure
+// it is following), those documents already declare their own concepts, so the set is DERIVED from
+// the work and the agent's judgment moves to PRUNING a first draft rather than assembling one.
+//
+// THE DOCUMENTS COME FIRST AND THE PROCEDURE SECOND, which is the design's own ordering and not a
+// detail: a skill is not a subject. An agent running `rfc-execution` against RFC-099 is working on
+// RFC-099's material; the procedure's concepts (what a claim is, what a run is) are a different and
+// smaller thing, and a collector that read only the skill would hand back the vocabulary of the
+// method while the subject went unnamed.
+//
+// IT READS THE STORE, NOT THE FILE — and that is a decision with a cost worth stating. A document's
+// stanza is registered by the indexer (`docs.cjs` → `stanzaOf` → `replaceFrom`), so the store holds
+// the concept WITH its store-side half: the observations filed under it, the inferred edges, the
+// aliases a merge earned. A collector that parsed its own copy would hand an agent records that
+// differ from everything else it can dial, which is the one thing a context layer must never do. The
+// cost is that an unindexed document collects nothing — so that case is REPORTED by name
+// (`declaredNotRegistered`) rather than reading as a document with no concepts.
+//
+// AND `home` IS THE JOIN. A stanza's records carry `home = "<the document's own path>"` — exactly
+// the `path` the documents registry stores for a registered document, and `<name>/SKILL.md` for a
+// skill. So resolving an attachment to a home is the whole of the lookup; nothing re-parses.
+
+/** What a run's SOURCE names, when it names a document at all — the §4 table's middle three rows. */
+function sourceDocument(source, agent) {
+  const s = String(source == null ? "" : source);
+  const name = s.slice(s.indexOf(":") + 1).trim();
+  if (!name) return null;
+  // `runConfig.fileFor` is the one resolver for this and already answers null for a lane, an
+  // assignment and a correction — the three rows of the table that have no document of their own.
+  // Reusing it is also what makes a PROJECT-LOCAL skill collect: it walks the agent's skill sources,
+  // where a bare join on ~/.claude/skills would silently miss a repo's own copy.
+  let abs = null;
+  try {
+    abs = require("./runConfig.cjs").fileFor(s, agent);
+  } catch {
+    abs = null;
+  }
+  if (!abs) return null;
+  if (s.startsWith("skill:")) return { via: s, home: `${name}/SKILL.md`, abs };
+  if (s.startsWith("job:")) return { via: s, home: `${name}/job.md`, abs };
+  return null;
+}
+
+// THE FOUR REGISTERED KINDS ARE DOCUMENTS; THE OTHER FOUR ARE NOT, AND SAYING SO IS THE POINT. A
+// branch is a ref, a card is a fact, a link is a URL — none of them declares concepts, and a
+// collector that quietly skipped them would make "this run collected nothing" indistinguishable from
+// "this run attached nothing that could carry concepts".
+const DOCUMENT_KINDS = ["arc", "rfc", "gap", "report", "document"];
+
+/** An attachment → the document it names, through the registry. */
+function attachmentDocument(a = {}) {
+  const kind = String(a.kind || "").trim().toLowerCase();
+  const ref = String(a.ref || "").trim();
+  if (!ref) return { via: `${kind}:`, why: "an attachment with no ref names nothing" };
+  const via = `${kind}:${ref}`;
+  if (!DOCUMENT_KINDS.includes(kind)) return { via, carriesNoDocument: true };
+  let reg = null;
+  try {
+    reg = require("../markdown/registry.cjs");
+  } catch {
+    return { via, why: "the documents registry is unreadable from here" };
+  }
+  // AN ARC ATTACHMENT IS USUALLY AN OBJECTIVE ADDRESS — `ARC-004-O2`, `ARC-003-O-memory-…` — because
+  // that is what a run is dispatched against. The objective lives IN the arc document, so the
+  // concepts are the arc's; `attach`'s own description says an arc ref is an objective address, and
+  // a collector that looked up the literal string would resolve nothing for the commonest arc row
+  // there is. The arc id is the leading `ARC-<n>`; anything after it is the leaf.
+  let row = reg.get(ref);
+  if (!row && kind === "arc") {
+    const m = /^(ARC-\d+)/i.exec(ref);
+    if (m) row = reg.get(m[1].toUpperCase());
+  }
+  if (!row) return { via, why: `no registered document answers to "${ref}"` };
+  let abs = null;
+  try {
+    abs = reg.absPathOf(row);
+  } catch {
+    abs = null;
+  }
+  return { via, home: String(row.path || ""), abs };
+}
+
+/** Does this file declare a stanza the store has no record of? Cheap, and deliberately a string test. */
+function declaresUnregistered(abs) {
+  if (!abs) return false;
+  try {
+    return fs.readFileSync(abs, "utf8").includes("<ontology");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Collect the relevant concepts for a run — the documents it attached, then the procedure it follows.
+ *
+ * Writes hold rows, so everything downstream of a hold is unchanged: `drop` prunes, `releaseRun`
+ * clears at the close, `heldSets` reads per run. ONE STORE for one set — a second place to keep a
+ * collected concept would be two records of one fact drifting against each other, which is the
+ * failure this whole RFC opens on.
+ *
+ * A collected row carries `via` — WHAT NAMED IT. An agent's own `hold` carries none, so the two are
+ * told apart at every surface without a second field saying which: absent reads "I took this up".
+ */
+function collectFor({ run, source = "", attachments = [], agent = "", by = "", session, now = Date.now() } = {}) {
+  const src = String(run || source || "");
+  if (!isSourcedRun(src))
+    return { ok: false, refused: true, why: HOLD_NEEDS_A_RUN, prefixes: RUN_PREFIXES, run: src || null };
+
+  // THE ORDER IS THE DESIGN'S: documents first, the procedure second.
+  const names = [];
+  for (const a of Array.isArray(attachments) ? attachments.filter(Boolean) : []) names.push(attachmentDocument(a));
+  const own = sourceDocument(src, agent);
+  if (own) names.push(own);
+
+  const rows = readHolds();
+  const dropped = readDrops().filter((d) => d.run === src && (by ? d.by === by : true));
+  const wasDropped = (c) => dropped.some((d) => d.id === c.id && d.scope === c.scope);
+
+  const store = read();
+  const collected = [];
+  const already = [];
+  const from = [];
+  const unresolved = [];
+  const carriesNoDocument = [];
+  const declaredNotRegistered = [];
+  let changed = false;
+
+  for (const n of names) {
+    if (n.carriesNoDocument) {
+      carriesNoDocument.push(n.via);
+      continue;
+    }
+    if (!n.home) {
+      unresolved.push({ via: n.via, why: n.why || "nothing resolved" });
+      continue;
+    }
+    const mine = store.filter((r) => r && String(r.home || "") === n.home);
+    from.push({ via: n.via, home: n.home, found: mine.length });
+    if (!mine.length && declaresUnregistered(n.abs)) declaredNotRegistered.push({ via: n.via, home: n.home });
+    for (const c of mine) {
+      if (wasDropped(c)) continue; // THE AGENT PRUNED THIS. Re-attaching must not undo a judgment.
+      const at = rows.findIndex((r) => r.id === c.id && r.scope === c.scope && r.run === src && r.by === (by || null));
+      if (at === -1) {
+        rows.push({ id: c.id, scope: c.scope, run: src, by: by || null, ...(session ? { session } : {}), via: [n.via], heldAt: now });
+        changed = true;
+        collected.push({ id: c.id, scope: c.scope, address: addressOf(c), label: c.label || c.id, via: n.via });
+      } else {
+        // ONE SUBJECT NAMED TWICE IS ONE ROW WEARING BOTH NAMES. An RFC and the gap it closes often
+        // declare the same concept, and two rows for one address would be counted twice everywhere.
+        const v = Array.isArray(rows[at].via) ? rows[at].via : [];
+        if (!v.includes(n.via)) {
+          rows[at].via = v.concat(n.via);
+          changed = true;
+        }
+        already.push(addressOf(c));
+      }
+    }
+  }
+  // THE COLLECTION REPORTS WHAT LANDED, NOT WHAT IT ATTEMPTED — and this was found by falsifying it.
+  // With the write disabled, every assertion about the SET went red and the attach reply went on
+  // saying "You are now standing on 1 concept this document declares", because `collected` was the
+  // list of rows pushed into an in-memory array that was then never persisted. That is the fourth
+  // mechanism of the same failure this arc keeps measuring: a caller that discards the answer and
+  // reports success. So the rows are READ BACK and `collected` is filtered to what is genuinely
+  // standing; a write that did not land now costs the claim rather than the record.
+  let standing = rows;
+  if (changed) {
+    writeHolds(rows);
+    standing = readHolds();
+  }
+  const isStanding = (c) => standing.some((r) => r.id === c.id && r.scope === c.scope && r.run === src && r.by === (by || null));
+  const landed = collected.filter(isStanding);
+  const lost = collected.filter((c) => !isStanding(c)).map((c) => c.address);
+  return {
+    ok: true,
+    run: src,
+    collected: landed,
+    ...(lost.length ? { notStanding: lost } : {}),
+    already,
+    from,
+    // EACH OF THESE IS A FACT AND NONE OF THEM IS AN ERROR. A run may legitimately stand on nothing;
+    // what it may not do is stand on nothing while reading as though it collected.
+    ...(unresolved.length ? { unresolved } : {}),
+    ...(carriesNoDocument.length ? { carriesNoDocument } : {}),
+    ...(declaredNotRegistered.length ? { declaredNotRegistered } : {}),
+    ...(dropped.length ? { honouredDrops: dropped.length } : {}),
   };
 }
 
@@ -1675,6 +1918,8 @@ module.exports = {
   VERDICTS,
   converging,
   hold,
+  collectFor,
+  readDrops,
   drop,
   heldSets,
   releaseRun,

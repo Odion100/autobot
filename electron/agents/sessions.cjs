@@ -3607,7 +3607,7 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
   // The JOB run this session is inside, held under whatever is current — see runSlots.cjs for the
   // bug that made a second slot necessary.
   s.jobRun = null; // { job, runId }
-  const worklistServer = worklist.serverFor((items, source, brief) => {
+  const worklistServer = worklist.serverFor((items, source, brief, relevant) => {
     if (source) {
       // ─── A `lane:` SOURCE IS A PROMISE THAT A BRANCH EXISTS, and now it is checked ───────────
       //
@@ -3730,7 +3730,7 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
       // the patch and writeRun only spreads a non-empty one, so this is write-once-and-preserved:
       // the repeated `set` calls a procedure makes as it advances cannot wipe the reason it opened
       // with, and passing a new one deliberately replaces it.
-      worklist.writeRun(s.currentRun.id, s.worklistOwner, items, source, { selfDirected: s.turnFromHook === true, brief });
+      worklist.writeRun(s.currentRun.id, s.worklistOwner, items, source, { selfDirected: s.turnFromHook === true, brief, relevant });
       // the repo resolved at the lane verify lands the moment the record exists — synchronous,
       // because a stamp scheduled for "later" raced the very first read of the row
       if (s.pendingLaneRepo && String(source).startsWith("lane:")) {

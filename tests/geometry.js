@@ -262,7 +262,7 @@ async function main() {
   // red only once somebody adds it here. Both of RFC-099's additions were found by reading the
   // list rather than by it failing. Filed as a gap; kept complete in the meantime.
   const WRITERS = ["save", "write", "replaceFrom", "merge", "indexOne", "reindex", "observe", "mention", "logDial", "readForWrite",
-    "retire", "collect", "fork", "logFork"];
+    "retire", "collect", "fork", "logFork", "collectFor"];
   const attempted = [];
   const double = { ...concepts };
   for (const w of WRITERS)

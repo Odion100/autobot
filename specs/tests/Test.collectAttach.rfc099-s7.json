@@ -1,0 +1,1228 @@
+[
+  {
+    "title": "`c-a-run-stands-on-its-documents-material` \u2014 RFC-099 \u00a74 \u2014 ATTACHING THE WORK'S OWN DOCUMENT IS WHAT PUTS AN AGENT ON ITS MATERIAL: every concept the document declares is standing, the agent picked none of them, and the reply says the judgment left is DROPPING rather than choosing",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "collectAttach"
+    },
+    "Before": [
+      {
+        "title": "(world) two REAL documents written to disk, registered, and their own markup read into the store \u2014 one run open, attaching nothing yet",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "documents": [
+                {
+                  "id": "RFC-000",
+                  "kind": "rfc",
+                  "file": "RFC-000.md",
+                  "text": "<rfc>\n\n<ontology scope=\"project:spec\" label=\"declared up front\">\n<concept id=\"stated-first\" label=\"stated first\">\nA concept this document declares BEFORE it argues anything \u2014 the vocabulary stated at the top, which\nis what an author does when the words were settled before the design was.\n\n**Why:** because where in a file an author put the block is a fact about writing, never a property of\nthe block \u2014 and a collector that looked at the bottom of a file would be reading a convention.\n</concept>\n</ontology>\n\n# RFC-000 \u2014 the one that declares first\n\nThe design comes after the vocabulary here, and nothing about collection may depend on that.\n"
+                },
+                {
+                  "id": "RFC-001",
+                  "kind": "rfc",
+                  "file": "RFC-001.md",
+                  "text": "<rfc>\n\n# RFC-001 \u2014 the one that declares last\n\nThe design comes first here, and the vocabulary is gathered at the foot \u2014 the convention every\nauthoring skill tells its writers to follow.\n\n<ontology scope=\"project:spec\" label=\"declared at the foot\">\n<concept id=\"stated-last\" label=\"stated last\">\nA concept this document declares AFTER it argues everything \u2014 the shape the authoring skills ask for,\nwhich is a habit of writing rather than a rule the reader enforces.\n\n**Why:** because where in a file an author put the block is a fact about writing, never a property of\nthe block \u2014 and a collector that looked at the bottom of a file would be reading a convention.\n</concept>\n</ontology>\n"
+                }
+              ],
+              "runs": [
+                "assignment:the-work"
+              ],
+              "brief": "the reason this run exists, in the agent's own words"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.inStore",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.standing",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "nothing is standing before the attachment \u2014 the run exists, the documents exist, and the two have not been joined",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectRead"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:the-work"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.collected",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.resolved",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "attach the first document to the run \u2014 and the agent is standing on what it declares, having named none of them",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectAttach"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:the-work",
+              "kind": "rfc",
+              "ref": "RFC-000"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.saysAttached",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.saysStanding",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.saysPrune",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "concept:project:spec:stated-first"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.standing.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.standing.runs[0].collected",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.standing.runs[0].takenUp",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.standing.runs[0].concepts[0].address",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:project:spec:stated-first"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.standing.runs[0].concepts[0].via[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "rfc:RFC-000"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.standing.runs[0].concepts[0].named",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.standing.runs[0].concepts[0].heldAt",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 1
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      },
+      {
+        "title": "attach the second document too \u2014 the set is the UNION of what the run's documents declare, reported with what named each one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectAttach"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:the-work",
+              "kind": "rfc",
+              "ref": "RFC-001"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.standing.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.standing.runs[0].collected",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "concept:project:spec:stated-last"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the collection's own report names what each attachment resolved to \u2014 a run standing on a document can say WHICH document",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectRead"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:the-work"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.already",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.resolved",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.resolved[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "=1"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.unresolved",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.notStanding",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-nothing-is-standing-that-the-work-did-not-name` \u2014 RFC-099 \u00a74 \u2014 NO SET ARRIVES FROM THE HARNESS: a run that attached no document and follows no procedure is standing on nothing, with the concepts sitting registered and reachable beside it, and the door names attaching as the way to change that",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "collectRead"
+    },
+    "Before": [
+      {
+        "title": "(world) the documents are registered and their concepts are in the store \u2014 and the run attaches nothing, which is the whole precondition",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "documents": [
+                {
+                  "id": "RFC-000",
+                  "kind": "rfc",
+                  "file": "RFC-000.md",
+                  "text": "<rfc>\n\n<ontology scope=\"project:spec\" label=\"declared up front\">\n<concept id=\"stated-first\" label=\"stated first\">\nA concept this document declares BEFORE it argues anything \u2014 the vocabulary stated at the top, which\nis what an author does when the words were settled before the design was.\n\n**Why:** because where in a file an author put the block is a fact about writing, never a property of\nthe block \u2014 and a collector that looked at the bottom of a file would be reading a convention.\n</concept>\n</ontology>\n\n# RFC-000 \u2014 the one that declares first\n\nThe design comes after the vocabulary here, and nothing about collection may depend on that.\n"
+                },
+                {
+                  "id": "RFC-001",
+                  "kind": "rfc",
+                  "file": "RFC-001.md",
+                  "text": "<rfc>\n\n# RFC-001 \u2014 the one that declares last\n\nThe design comes first here, and the vocabulary is gathered at the foot \u2014 the convention every\nauthoring skill tells its writers to follow.\n\n<ontology scope=\"project:spec\" label=\"declared at the foot\">\n<concept id=\"stated-last\" label=\"stated last\">\nA concept this document declares AFTER it argues everything \u2014 the shape the authoring skills ask for,\nwhich is a habit of writing rather than a rule the reader enforces.\n\n**Why:** because where in a file an author put the block is a fact about writing, never a property of\nthe block \u2014 and a collector that looked at the bottom of a file would be reading a convention.\n</concept>\n</ontology>\n"
+                }
+              ],
+              "runs": [
+                "assignment:nothing-named"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.inStore",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.standing",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "a run that named no document and follows no procedure collects NOTHING \u2014 the concepts exist and are reachable, and none of them is standing",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectRead"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:nothing-named"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.collected",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.resolved",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.unresolved",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the door SAYS SO, in the words that matter: nothing is handed over by default, and the way to change it is to attach the thing the work is about",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "held": true
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Nothing is standing"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Nothing is ever handed to you by default"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "attach"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "attaching the thing the work is about is the cure the refusal named, and it works",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectAttach"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:nothing-named",
+              "kind": "rfc",
+              "ref": "RFC-000"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.standing.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-the-relevant-concepts-come-back-with-the-list` \u2014 RFC-099 \u00a74 \u2014 AFTER A COMPACTION THE SET COMES BACK WITH THE STEPS AND THE BRIEF: one call hands over the plan, the reason and what the run is standing on, each concept wearing what named it \u2014 and a drop made against that reading survives the next attachment",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "collectGet"
+    },
+    "Before": [
+      {
+        "title": "(world) one run with a BRIEF, and the document it is working on",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "documents": [
+                {
+                  "id": "RFC-000",
+                  "kind": "rfc",
+                  "file": "RFC-000.md",
+                  "text": "<rfc>\n\n<ontology scope=\"project:spec\" label=\"declared up front\">\n<concept id=\"stated-first\" label=\"stated first\">\nA concept this document declares BEFORE it argues anything \u2014 the vocabulary stated at the top, which\nis what an author does when the words were settled before the design was.\n\n**Why:** because where in a file an author put the block is a fact about writing, never a property of\nthe block \u2014 and a collector that looked at the bottom of a file would be reading a convention.\n</concept>\n</ontology>\n\n# RFC-000 \u2014 the one that declares first\n\nThe design comes after the vocabulary here, and nothing about collection may depend on that.\n"
+                },
+                {
+                  "id": "RFC-001",
+                  "kind": "rfc",
+                  "file": "RFC-001.md",
+                  "text": "<rfc>\n\n# RFC-001 \u2014 the one that declares last\n\nThe design comes first here, and the vocabulary is gathered at the foot \u2014 the convention every\nauthoring skill tells its writers to follow.\n\n<ontology scope=\"project:spec\" label=\"declared at the foot\">\n<concept id=\"stated-last\" label=\"stated last\">\nA concept this document declares AFTER it argues everything \u2014 the shape the authoring skills ask for,\nwhich is a habit of writing rather than a rule the reader enforces.\n\n**Why:** because where in a file an author put the block is a fact about writing, never a property of\nthe block \u2014 and a collector that looked at the bottom of a file would be reading a convention.\n</concept>\n</ontology>\n"
+                }
+              ],
+              "runs": [
+                "assignment:the-work"
+              ],
+              "brief": "why this run exists, which a compaction would otherwise take"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.inStore",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "attach the document, which is what collects the set",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectAttach"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:the-work",
+              "kind": "rfc",
+              "ref": "RFC-000"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.standing.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "read the worklist back \u2014 the relevant concepts come back BESIDE the steps and the brief, with what named each one, which is the only half a compaction cannot destroy",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectGet"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "plan": [
+                {
+                  "id": "p",
+                  "text": "the session's own plan",
+                  "state": "active"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.carriesRelevant",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.collected",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.takenUp",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.addresses[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:project:spec:stated-first"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.vias[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "rfc:RFC-000"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.carriesBrief",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.carriesSteps",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the agent's own judgment is the DROP \u2014 which is remembered, so re-attaching the document does not quietly undo it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectDrop"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:the-work",
+              "address": "concept:project:spec:stated-first"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.dropped",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.remembered",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.standingAfter",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "re-attach the same document \u2014 it resolves exactly as before and collects nothing, because the pruning is a judgment and not a gap",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectAttach"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:the-work",
+              "kind": "rfc",
+              "ref": "RFC-000"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.standing.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  },
+  {
+    "title": "`c-a-document-states-its-concepts-wherever-it-likes` \u2014 RFC-099 \u00a74 \u2014 THE BLOCK IS FOUND, NOT LOOKED FOR AT THE BOTTOM: a document declaring its concepts before its design and one declaring them after are collected identically, and a document whose block was never indexed is reported by name instead of reading as one with no concepts",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "collectAttach"
+    },
+    "Before": [
+      {
+        "title": "(world) two documents whose stanzas sit in DIFFERENT PLACES \u2014 one before the design, one after it \u2014 read from the files rather than handed in",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "documents": [
+                {
+                  "id": "RFC-000",
+                  "kind": "rfc",
+                  "file": "RFC-000.md",
+                  "text": "<rfc>\n\n<ontology scope=\"project:spec\" label=\"declared up front\">\n<concept id=\"stated-first\" label=\"stated first\">\nA concept this document declares BEFORE it argues anything \u2014 the vocabulary stated at the top, which\nis what an author does when the words were settled before the design was.\n\n**Why:** because where in a file an author put the block is a fact about writing, never a property of\nthe block \u2014 and a collector that looked at the bottom of a file would be reading a convention.\n</concept>\n</ontology>\n\n# RFC-000 \u2014 the one that declares first\n\nThe design comes after the vocabulary here, and nothing about collection may depend on that.\n"
+                },
+                {
+                  "id": "RFC-001",
+                  "kind": "rfc",
+                  "file": "RFC-001.md",
+                  "text": "<rfc>\n\n# RFC-001 \u2014 the one that declares last\n\nThe design comes first here, and the vocabulary is gathered at the foot \u2014 the convention every\nauthoring skill tells its writers to follow.\n\n<ontology scope=\"project:spec\" label=\"declared at the foot\">\n<concept id=\"stated-last\" label=\"stated last\">\nA concept this document declares AFTER it argues everything \u2014 the shape the authoring skills ask for,\nwhich is a habit of writing rather than a rule the reader enforces.\n\n**Why:** because where in a file an author put the block is a fact about writing, never a property of\nthe block \u2014 and a collector that looked at the bottom of a file would be reading a convention.\n</concept>\n</ontology>\n"
+                },
+                {
+                  "id": "RFC-002",
+                  "kind": "rfc",
+                  "file": "RFC-002.md",
+                  "text": "<rfc>\n\n# RFC-002 \u2014 declared, and never indexed\n\n<ontology scope=\"project:spec\" label=\"never indexed\">\n<concept id=\"never-registered\" label=\"never registered\">\nA concept a document declares whose corpus has not been indexed since the stanza was written.\n\n**Why:** because the honest answer there is \"nothing is registered yet\", and the dangerous answer is\nsilence \u2014 which reads as a document that declares nothing.\n</concept>\n</ontology>\n",
+                  "indexed": false
+                }
+              ],
+              "runs": [
+                "assignment:the-work",
+                "assignment:stale-corpus"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.documents[0].stanzaLine",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 4
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.documents[1].stanzaLine",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 9
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.documents[0].concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.documents[1].concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.inStore",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "attach the one that declares UP FRONT \u2014 collected",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectAttach"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:the-work",
+              "kind": "rfc",
+              "ref": "RFC-000"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.standing.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.standing.runs[0].concepts[0].address",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:project:spec:stated-first"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      },
+      {
+        "title": "attach the one that declares AT THE FOOT \u2014 collected exactly the same, and the two sets are indistinguishable in every field but the name",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectAttach"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:the-work",
+              "kind": "rfc",
+              "ref": "RFC-001"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.standing.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.standing.runs[0].collected",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.standing.runs[0].takenUp",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      },
+      {
+        "title": "and a document that DECLARES a block nobody indexed says so by name rather than reading as a document with no concepts",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectAttach"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:stale-corpus",
+              "kind": "rfc",
+              "ref": "RFC-002"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.saysAttached",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.saysUnindexed",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "needs indexing"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.standing.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": []
+  }
+]

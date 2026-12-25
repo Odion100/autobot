@@ -393,8 +393,23 @@ const bad = (n) => { console.error(`\n  FAILED  ${n}\n`); process.exitCode = 1; 
   //
   // So the list is an allowlist with a reason per entry, not a count. A fourth key still needs an
   // argument made for it here before it can exist.
-  assert.deepEqual(keys.sort(), ["brief", "items", "source"], "items, source, brief — and no fourth door");
-  ok("`set` takes items, source and the agent's own brief — provenance is still not settable at all");
+  //
+  // THE FOURTH KEY IS `relevant`, AND HERE IS ITS ARGUMENT (RFC-099 §4). A run's relevant concepts
+  // are collected from the documents it attaches and from the procedure it follows — so the ordinary
+  // way to stand on a design's vocabulary is `attach`, and this parameter is NOT how the set is
+  // normally built. It exists for the one case collection cannot reach: a concept the agent COINED
+  // mid-work, whose subject is in no document yet. That is the same kind of thing a `brief` is —
+  // something only the agent can supply — and it is the opposite of `selfDirected`, which the guard
+  // above refuses because it is a claim about who started the work that the harness observes for
+  // itself. Nothing reads `relevant` as evidence of anything: it is a list of ADDRESSES, every one
+  // of which must resolve to a concept that already exists, and an agent naming its own concepts
+  // testifies to nothing it could be believed about wrongly.
+  //
+  // AND IT IS RECORDED RATHER THAN DERIVED FOR THE REASON THE BRIEF IS: a set assembled from a tree
+  // the agent can no longer see is a set that has to be re-derived after a compaction, which is the
+  // one moment it is most needed and least recoverable.
+  assert.deepEqual(keys.sort(), ["brief", "items", "relevant", "source"], "items, source, brief, relevant — and no fifth door");
+  ok("`set` takes items, source, the agent's own brief and the concepts it named — provenance is still not settable at all");
 
   // AN EXTRA KEY REACHES NOTHING. A handler that forwards whatever it was handed is the same
   // failure as a parameter, one layer deeper.

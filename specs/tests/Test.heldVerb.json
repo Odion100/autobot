@@ -1,6 +1,6 @@
 [
   {
-    "title": "`c-a-hold-needs-a-sourced-run-to-ride` — RFC-095 — A HOLD WITH NO SOURCED RUN IS REFUSED, AND THE REFUSAL TEACHES: it names the worklist as how work is held here, says what to open, and says out loud that plenty of work rightly has no run at all",
+    "title": "`c-a-hold-needs-a-sourced-run-to-ride` \u2014 RFC-095 \u2014 A HOLD WITH NO SOURCED RUN IS REFUSED, AND THE REFUSAL TEACHES: it names the worklist as how work is held here, says what to open, and says out loud that plenty of work rightly has no run at all",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -23,7 +23,7 @@
                   "id": "registered-document",
                   "scope": "system",
                   "label": "registered document",
-                  "body": "A document that says what it is on its own first line — an `<arc>`, `<rfc>`, `<gap>` or `<report>`\nleaf — and is thereby registered: it has an identity anything can point at, a state anything can\nread, and a place in the counts. A document with no leaf is not merely unindexed, it is invisible —\na file written to nobody. The folder it sits in means nothing; the leaf is the registration.",
+                  "body": "A document that says what it is on its own first line \u2014 an `<arc>`, `<rfc>`, `<gap>` or `<report>`\nleaf \u2014 and is thereby registered: it has an identity anything can point at, a state anything can\nread, and a place in the counts. A document with no leaf is not merely unindexed, it is invisible \u2014\na file written to nobody. The folder it sits in means nothing; the leaf is the registration.",
                   "why": "so decisions live INSIDE documents the system can see, with no second store to reconcile.",
                   "docs": [
                     "corpus:how-we-work:registration.md#The four leaves"
@@ -43,8 +43,8 @@
                   "id": "claim",
                   "scope": "system",
                   "label": "claim",
-                  "body": "A statement somebody can check, written where the work lives — an RFC, a report, or a gap. A claim\ncarries its proof INSIDE itself or it is not met: met is derived from the mark AND the evidence in\nits body, so a mark with an empty fold reads unproved and nothing can talk past it. Unmet is the\nvaluable outcome, never the embarrassing one.",
-                  "why": "because an agent's testimony is the weakest evidence in this system — a claim makes the\ncheck pressable, so trust rests on what re-runs rather than on what was said.",
+                  "body": "A statement somebody can check, written where the work lives \u2014 an RFC, a report, or a gap. A claim\ncarries its proof INSIDE itself or it is not met: met is derived from the mark AND the evidence in\nits body, so a mark with an empty fold reads unproved and nothing can talk past it. Unmet is the\nvaluable outcome, never the embarrassing one.",
+                  "why": "because an agent's testimony is the weakest evidence in this system \u2014 a claim makes the\ncheck pressable, so trust rests on what re-runs rather than on what was said.",
                   "docs": [
                     "corpus:how-we-work:claims.md#What a claim is"
                   ]
@@ -53,8 +53,8 @@
                   "id": "report",
                   "scope": "system",
                   "label": "report",
-                  "body": "A document that goes away: it carries a retention window and expiring is what it is for. Five kinds\n— planning, account, audit, brief, spec — each with the window its own deciding takes. A report is\nevidence about a moment; what must keep answering belongs in a document that stays.",
-                  "why": "so accounts of work can exist without accumulating — the record that matters graduates\ninto documents that live, and the rest retires itself.",
+                  "body": "A document that goes away: it carries a retention window and expiring is what it is for. Five kinds\n\u2014 planning, account, audit, brief, spec \u2014 each with the window its own deciding takes. A report is\nevidence about a moment; what must keep answering belongs in a document that stays.",
+                  "why": "so accounts of work can exist without accumulating \u2014 the record that matters graduates\ninto documents that live, and the rest retires itself.",
                   "docs": [
                     "corpus:how-we-work:reports.md#A report is a document that goes away"
                   ]
@@ -63,7 +63,7 @@
                   "id": "arc",
                   "scope": "system",
                   "label": "arc",
-                  "body": "The objectives several agents build toward, held in one registered document: each objective carries\nan owner, a state, and `needs=` — what it consumes from the others — so execution order is derived\nfrom the document rather than coordinated by memory. An arc is converged in planning and then\nEXECUTED; its objectives move by marks, and plans attach to objectives by address.",
+                  "body": "The objectives several agents build toward, held in one registered document: each objective carries\nan owner, a state, and `needs=` \u2014 what it consumes from the others \u2014 so execution order is derived\nfrom the document rather than coordinated by memory. An arc is converged in planning and then\nEXECUTED; its objectives move by marks, and plans attach to objectives by address.",
                   "why": "so multi-agent work has one document that says who builds what, in what order, and why.",
                   "docs": [
                     "corpus:how-we-work:planning.md#What an arc looks like"
@@ -73,7 +73,7 @@
                   "id": "objective",
                   "scope": "system",
                   "label": "objective",
-                  "body": "One of an arc's members: an addressed, owned, stateful block — `ARC-003-O-write-gate` is an address\nanything can point at — moving open → doing → done (or blocked), with `needs=` naming what it\nconsumes from its siblings. Plans (RFCs) attach to an objective by its address; a commit says it\nserved one with a `Serves:` trailer.",
+                  "body": "One of an arc's members: an addressed, owned, stateful block \u2014 `ARC-003-O-write-gate` is an address\nanything can point at \u2014 moving open \u2192 doing \u2192 done (or blocked), with `needs=` naming what it\nconsumes from its siblings. Plans (RFCs) attach to an objective by its address; a commit says it\nserved one with a `Serves:` trailer.",
                   "why": "so a goal is an address with a state, not a sentence in a conversation.",
                   "docs": [
                     "corpus:how-we-work:planning.md#The address is the identity"
@@ -83,7 +83,7 @@
                   "id": "gap",
                   "scope": "system",
                   "label": "gap",
-                  "body": "A bug or a missing capability filed INTO the repo that owes the fix, where its owner will meet it —\nnever onto the filer's own board. The filer owns the problem and the claim (the OUTCOME its fix is\nchecked against, never the mechanism); the acceptor owes the design; it closes on `resolved=` with\nthe claim's state recording what actually became true.",
+                  "body": "A bug or a missing capability filed INTO the repo that owes the fix, where its owner will meet it \u2014\nnever onto the filer's own board. The filer owns the problem and the claim (the OUTCOME its fix is\nchecked against, never the mechanism); the acceptor owes the design; it closes on `resolved=` with\nthe claim's state recording what actually became true.",
                   "why": "so a defect lands where it can be fixed, as a message with an address, instead of rotting\nin the finder's notes.",
                   "docs": [
                     "corpus:how-we-work:registration.md#A gap is written into the OTHER project's repo"
@@ -93,7 +93,7 @@
                   "id": "run",
                   "scope": "system",
                   "label": "run",
-                  "body": "Work in flight: a worklist written with a `source` opens one, and the nudge it earns is the only\nthing that keeps a task alive past the sentence that started it. A run carries its WHY beside its\nsteps, and it ends exactly two ways — every item done, or abandoned with an account attached. Work\noutside a run is held by nothing.",
+                  "body": "Work in flight: a worklist written with a `source` opens one, and the nudge it earns is the only\nthing that keeps a task alive past the sentence that started it. A run carries its WHY beside its\nsteps, and it ends exactly two ways \u2014 every item done, or abandoned with an account attached. Work\noutside a run is held by nothing.",
                   "why": "so started work is chased by the system instead of surviving on somebody's memory.",
                   "docs": [
                     "corpus:how-we-work:work-in-flight.md#A run ends exactly two ways"
@@ -135,7 +135,7 @@
     ],
     "Main": [
       {
-        "title": "try to hold a concept with nothing open — refused, and the refusal does three things rather than reporting its own verdict",
+        "title": "try to hold a concept with nothing open \u2014 refused, and the refusal does three things rather than reporting its own verdict",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -252,7 +252,7 @@
         ]
       },
       {
-        "title": "an UNSOURCED run does not count either — sourced is load-bearing, and a session can hold a run that is open and not sourced",
+        "title": "an UNSOURCED run does not count either \u2014 sourced is load-bearing, and a session can hold a run that is open and not sourced",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -299,7 +299,7 @@
     "After": []
   },
   {
-    "title": "`c-what-is-held-is-askable` — RFC-095 — WHAT IS HELD IS ASKABLE, PER RUN AND WITH AGES: an agent asks and is told the set for each run it has open, each entry carrying how long it has been held and an address it can dial",
+    "title": "`c-what-is-held-is-askable` \u2014 RFC-095 \u2014 WHAT IS HELD IS ASKABLE, PER RUN AND WITH AGES: an agent asks and is told the set for each run it has open, each entry carrying how long it has been held and an address it can dial",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -322,7 +322,7 @@
                   "id": "registered-document",
                   "scope": "system",
                   "label": "registered document",
-                  "body": "A document that says what it is on its own first line — an `<arc>`, `<rfc>`, `<gap>` or `<report>`\nleaf — and is thereby registered: it has an identity anything can point at, a state anything can\nread, and a place in the counts. A document with no leaf is not merely unindexed, it is invisible —\na file written to nobody. The folder it sits in means nothing; the leaf is the registration.",
+                  "body": "A document that says what it is on its own first line \u2014 an `<arc>`, `<rfc>`, `<gap>` or `<report>`\nleaf \u2014 and is thereby registered: it has an identity anything can point at, a state anything can\nread, and a place in the counts. A document with no leaf is not merely unindexed, it is invisible \u2014\na file written to nobody. The folder it sits in means nothing; the leaf is the registration.",
                   "why": "so decisions live INSIDE documents the system can see, with no second store to reconcile.",
                   "docs": [
                     "corpus:how-we-work:registration.md#The four leaves"
@@ -342,8 +342,8 @@
                   "id": "claim",
                   "scope": "system",
                   "label": "claim",
-                  "body": "A statement somebody can check, written where the work lives — an RFC, a report, or a gap. A claim\ncarries its proof INSIDE itself or it is not met: met is derived from the mark AND the evidence in\nits body, so a mark with an empty fold reads unproved and nothing can talk past it. Unmet is the\nvaluable outcome, never the embarrassing one.",
-                  "why": "because an agent's testimony is the weakest evidence in this system — a claim makes the\ncheck pressable, so trust rests on what re-runs rather than on what was said.",
+                  "body": "A statement somebody can check, written where the work lives \u2014 an RFC, a report, or a gap. A claim\ncarries its proof INSIDE itself or it is not met: met is derived from the mark AND the evidence in\nits body, so a mark with an empty fold reads unproved and nothing can talk past it. Unmet is the\nvaluable outcome, never the embarrassing one.",
+                  "why": "because an agent's testimony is the weakest evidence in this system \u2014 a claim makes the\ncheck pressable, so trust rests on what re-runs rather than on what was said.",
                   "docs": [
                     "corpus:how-we-work:claims.md#What a claim is"
                   ]
@@ -352,8 +352,8 @@
                   "id": "report",
                   "scope": "system",
                   "label": "report",
-                  "body": "A document that goes away: it carries a retention window and expiring is what it is for. Five kinds\n— planning, account, audit, brief, spec — each with the window its own deciding takes. A report is\nevidence about a moment; what must keep answering belongs in a document that stays.",
-                  "why": "so accounts of work can exist without accumulating — the record that matters graduates\ninto documents that live, and the rest retires itself.",
+                  "body": "A document that goes away: it carries a retention window and expiring is what it is for. Five kinds\n\u2014 planning, account, audit, brief, spec \u2014 each with the window its own deciding takes. A report is\nevidence about a moment; what must keep answering belongs in a document that stays.",
+                  "why": "so accounts of work can exist without accumulating \u2014 the record that matters graduates\ninto documents that live, and the rest retires itself.",
                   "docs": [
                     "corpus:how-we-work:reports.md#A report is a document that goes away"
                   ]
@@ -362,7 +362,7 @@
                   "id": "arc",
                   "scope": "system",
                   "label": "arc",
-                  "body": "The objectives several agents build toward, held in one registered document: each objective carries\nan owner, a state, and `needs=` — what it consumes from the others — so execution order is derived\nfrom the document rather than coordinated by memory. An arc is converged in planning and then\nEXECUTED; its objectives move by marks, and plans attach to objectives by address.",
+                  "body": "The objectives several agents build toward, held in one registered document: each objective carries\nan owner, a state, and `needs=` \u2014 what it consumes from the others \u2014 so execution order is derived\nfrom the document rather than coordinated by memory. An arc is converged in planning and then\nEXECUTED; its objectives move by marks, and plans attach to objectives by address.",
                   "why": "so multi-agent work has one document that says who builds what, in what order, and why.",
                   "docs": [
                     "corpus:how-we-work:planning.md#What an arc looks like"
@@ -372,7 +372,7 @@
                   "id": "objective",
                   "scope": "system",
                   "label": "objective",
-                  "body": "One of an arc's members: an addressed, owned, stateful block — `ARC-003-O-write-gate` is an address\nanything can point at — moving open → doing → done (or blocked), with `needs=` naming what it\nconsumes from its siblings. Plans (RFCs) attach to an objective by its address; a commit says it\nserved one with a `Serves:` trailer.",
+                  "body": "One of an arc's members: an addressed, owned, stateful block \u2014 `ARC-003-O-write-gate` is an address\nanything can point at \u2014 moving open \u2192 doing \u2192 done (or blocked), with `needs=` naming what it\nconsumes from its siblings. Plans (RFCs) attach to an objective by its address; a commit says it\nserved one with a `Serves:` trailer.",
                   "why": "so a goal is an address with a state, not a sentence in a conversation.",
                   "docs": [
                     "corpus:how-we-work:planning.md#The address is the identity"
@@ -382,7 +382,7 @@
                   "id": "gap",
                   "scope": "system",
                   "label": "gap",
-                  "body": "A bug or a missing capability filed INTO the repo that owes the fix, where its owner will meet it —\nnever onto the filer's own board. The filer owns the problem and the claim (the OUTCOME its fix is\nchecked against, never the mechanism); the acceptor owes the design; it closes on `resolved=` with\nthe claim's state recording what actually became true.",
+                  "body": "A bug or a missing capability filed INTO the repo that owes the fix, where its owner will meet it \u2014\nnever onto the filer's own board. The filer owns the problem and the claim (the OUTCOME its fix is\nchecked against, never the mechanism); the acceptor owes the design; it closes on `resolved=` with\nthe claim's state recording what actually became true.",
                   "why": "so a defect lands where it can be fixed, as a message with an address, instead of rotting\nin the finder's notes.",
                   "docs": [
                     "corpus:how-we-work:registration.md#A gap is written into the OTHER project's repo"
@@ -392,7 +392,7 @@
                   "id": "run",
                   "scope": "system",
                   "label": "run",
-                  "body": "Work in flight: a worklist written with a `source` opens one, and the nudge it earns is the only\nthing that keeps a task alive past the sentence that started it. A run carries its WHY beside its\nsteps, and it ends exactly two ways — every item done, or abandoned with an account attached. Work\noutside a run is held by nothing.",
+                  "body": "Work in flight: a worklist written with a `source` opens one, and the nudge it earns is the only\nthing that keeps a task alive past the sentence that started it. A run carries its WHY beside its\nsteps, and it ends exactly two ways \u2014 every item done, or abandoned with an account attached. Work\noutside a run is held by nothing.",
                   "why": "so started work is chased by the system instead of surviving on somebody's memory.",
                   "docs": [
                     "corpus:how-we-work:work-in-flight.md#A run ends exactly two ways"
@@ -503,7 +503,7 @@
     ],
     "Main": [
       {
-        "title": "ask what you are holding — two runs, each with its own set, each entry aged",
+        "title": "ask what you are holding \u2014 two runs, each with its own set, each entry aged",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -538,7 +538,7 @@
             "validations": [
               {
                 "name": "isLike",
-                "value": "skill:alpha — 1 held"
+                "value": "skill:alpha \u2014 1 relevant \\(0 collected, 1 taken up\\)"
               }
             ],
             "save": true
@@ -549,7 +549,7 @@
             "validations": [
               {
                 "name": "isLike",
-                "value": "skill:beta — 1 held"
+                "value": "skill:beta \u2014 1 relevant \\(0 collected, 1 taken up\\)"
               }
             ],
             "save": true
@@ -560,7 +560,7 @@
             "validations": [
               {
                 "name": "isLike",
-                "value": "\\[held just now\\]"
+                "value": "\\[taken up, just now\\]"
               }
             ],
             "save": true

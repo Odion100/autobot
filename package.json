@@ -121,7 +121,8 @@
     "smoke:memory-sweep": "node tests/memory-sweep.js",
     "smoke:memory-fork": "node tests/memory-fork.js",
     "smoke:memory-corroboration": "node tests/memory-corroboration.js",
-    "smoke:concept-front": "node tests/concept-front.js"
+    "smoke:concept-front": "node tests/concept-front.js",
+    "smoke:collection": "node tests/collection.js"
   },
   "repository": {
     "type": "git",

@@ -2312,8 +2312,8 @@ ${target.title ? `${target.title}
           ladder: z.boolean().optional().describe("on a project-scoped question, also compare against `system` concepts in the SAME ranking"),
           converging: z.boolean().optional().describe("which concepts have drifted close together — the pairs, with their scores, so a concept written twice is found by asking"),
           hold: z.string().optional().describe("TAKE UP a concept for the run you are in, by address — `concept:<scope>:<id>` or `concept:<id>`. It then stands in every prompt you are handed for as long as that run is open, and clears itself when the run closes. A hold rides a worklist: with no sourced run open this is refused"),
-          drop: z.string().optional().describe("Put one down, by the same address. Dropping something you are not holding is not an error"),
-          held: z.boolean().optional().describe("What you are holding right now, per run, and how long each has been held"),
+          drop: z.string().optional().describe("Put one down, by the same address — AND THIS IS THE JUDGMENT IN THIS LAYER. A run collects its material, so the act that shapes the set is PRUNING what the collection got wrong, not assembling it. The drop is remembered for the run's life, so re-attaching the document does not undo it. Dropping something you are not holding is not an error"),
+          held: z.boolean().optional().describe("THE RELEVANT CONCEPTS standing for each of your open runs — what the work COLLECTED from the documents it attached and the procedure it follows, what you took up by hand, and how long each has stood. An empty answer is a fact about the run, not about the store"),
           run: z.string().optional().describe("Which open run a hold or drop applies to, when you have more than one — defaults to the one you touched most recently"),
           findings: z.boolean().optional().describe("THE INSTRUMENT — what the SET looks like, as named findings rather than pairs to interpret: duplicate suspects, pairs an author declared distinct on purpose, names that collide while the definitions do not, and cross-scope convergences carrying all three ways to read them. AND OVER THE REMEMBERED HALF IT INVERTS — two memories of one fact saved at different times are both true, so they arrive as CORROBORATION carrying the dates and whether the later author had read the earlier record, never as a duplicate to go and delete. It decides nothing; the deciding is yours"),
           limit: z.number().optional().describe("how many concepts a question returns (default 5)"),
@@ -2464,16 +2464,40 @@ ${target.title ? `${target.title}
               const sets = conceptStore.heldSets({ by: placeOfMe });
               const open = new Set(openSourced().map((r) => r.source));
               const live = (sets.runs || []).filter((r) => open.has(r.run));
+              // NOTHING IS STANDING THAT THE WORK DID NOT NAME (RFC-099 §4). This sentence used to
+              // read "the set starts empty and only `hold` fills it", which has been false since
+              // collection landed — a run DOES fill its own set, from the documents it attached and
+              // the procedure it follows. What is still true, and is the thing his ruling protects,
+              // is that nothing arrives from the harness: *"if they get a default, then they won't
+              // build their own."* So an empty answer names the two things that would change it.
               if (!live.length)
-                return { content: [{ type: "text", text: `You are holding nothing. The set starts empty and only \`hold\` fills it — reading, searching or walking a concept never puts it in front of you.` }] };
+                return {
+                  content: [{
+                    type: "text",
+                    text:
+                      `Nothing is standing. A run collects its concepts from the documents it is working on and from the procedure it follows — ` +
+                      `so an empty set means this run has attached no document that declares any, and its source carries no document of its own. ` +
+                      `Nothing is ever handed to you by default. The way to change it is \`worklist attach\` on the thing the work is ABOUT ` +
+                      `(the arc, the RFC, the gap, the report), which puts you on everything that document declares; \`hold\` is for one you coined mid-work.`,
+                  }],
+                };
               const age = (ms) => {
                 const m = Math.floor((Number(ms) || 0) / 60000);
                 return m < 1 ? "just now" : m < 60 ? `${m}m` : `${Math.floor(m / 60)}h`;
               };
               const body = live
-                .map((r) => `${r.run} — ${r.count} held:\n` + r.concepts.map((c) => `  ${c.address}  [held ${age(c.heldMs)}]`).join("\n"))
+                .map(
+                  (r) =>
+                    `${r.run} — ${r.count} relevant (${r.collected} collected, ${r.takenUp} taken up):\n` +
+                    // WHAT NAMED IT, on every line. The agent's own judgment in this layer is the
+                    // DROP, and a drop is only decidable against where a concept came from: one the
+                    // work declared is the material, one taken up by hand is the agent's own call.
+                    r.concepts
+                      .map((c) => `  ${c.address}  [${c.via && c.via.length ? `from ${c.via.join(", ")}` : "taken up"}, ${age(c.heldMs)}]`)
+                      .join("\n")
+                )
                 .join("\n\n");
-              return { content: [{ type: "text", text: `${body}\n\nEach set clears itself when its run closes. Dial any address verbatim for the full definition.` }] };
+              return { content: [{ type: "text", text: `${body}\n\nEach set clears itself when its run closes, and so does anything you dropped from it. Dial any address verbatim for the full definition.` }] };
             }
 
             // `findings` — THE INSTRUMENT (RFC-094). The classification over the pairs below: which

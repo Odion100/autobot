@@ -61,7 +61,7 @@ async function main() {
   const WRITERS = [
     "save", "write", "replaceFrom", "merge", "indexOne", "reindex", "observe", "mention",
     "logDial", "readForWrite", "hold", "drop", "releaseRun",
-    "retire", "collect", "fork", "logFork",
+    "retire", "collect", "fork", "logFork", "collectFor",
   ];
   const offered = Object.keys(C).sort();
   for (const w of WRITERS) {

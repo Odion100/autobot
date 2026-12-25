@@ -601,7 +601,7 @@ function openRunsFor(session) {
 // items, written at the open and never by the owing agent: it is the sender's statement, not a
 // status. Anything longer than a paragraph is a document, and attach({kind:"report"}) already
 // points a run at one — this field is deliberately not a place to put a report.
-function writeRun(id, session, items, source, { selfDirected, brief } = {}) {
+function writeRun(id, session, items, source, { selfDirected, brief, relevant } = {}) {
   const owner = runOwner(id);
   let born = true;
   let hadAbandoned = false;
@@ -634,6 +634,33 @@ function writeRun(id, session, items, source, { selfDirected, brief } = {}) {
     ...(hadAbandoned ? { status: null } : {}),
     ...(born ? { selfDirected: selfDirected === true, ...cadence } : {}),
   });
+  // ── THE RUN COLLECTS ITS PROCEDURE'S OWN CONCEPTS AT BIRTH (RFC-099 §4) ──────────────────────
+  //
+  // THE SECOND ROW OF §4's TABLE, and it has to happen here because there is no other moment: a
+  // skill run's material is its attachments, which arrive later, but the PROCEDURE is known the
+  // instant the run exists. An agent following `rfc-execution` should be standing on what a claim is
+  // and what a run is from its first step, not from whenever it remembers to ask.
+  //
+  // AT BIRTH ONLY, like the cadence above — the skill's document is read when the run opens, so
+  // editing a skill changes the next run rather than this one, and re-collecting on every `set`
+  // would re-add concepts the agent has since pruned.
+  //
+  // AND `relevant` IS THE AGENT'S OWN NAMING, beside its `source` and its `brief`: the addresses it
+  // decided belong to this work, recorded on the run that justified them. A set derived from
+  // attachments and never recorded would have to be re-derived from a tree the agent can no longer
+  // see, which is the same argument the brief won.
+  const src = sourceOf(source);
+  if (src) {
+    try {
+      const store = require("./concepts.cjs");
+      if (born) store.collectFor({ run: src, agent: placeOf(session), by: placeOf(session), session });
+      for (const addr of Array.isArray(relevant) ? relevant : []) {
+        const t = store.resolveRef(String(addr || "").trim(), "system");
+        if (t && t.id && t.scope) store.hold({ id: t.id, scope: t.scope, run: src, by: placeOf(session), session });
+      }
+    } catch {}
+  }
+
   // THE CLOSE IS THE ONLY MOMENT THIS IS KNOWN (RFC-067 §4). Nothing new observes anything: the
   // stamp rides the same `allDone` the board's checked/unchecked already depends on, written in
   // the one place run files are written, so a run cannot close without leaving its residue.
@@ -649,7 +676,6 @@ function writeRun(id, session, items, source, { selfDirected, brief } = {}) {
     // stamp above, and composition filters to open runs anyway, so the worst case of a failure here
     // is touch history missing an entry — never a held set that goes on standing.
     try {
-      const src = sourceOf(source);
       if (src) require("./concepts.cjs").releaseRun({ run: src, by: placeOf(session) });
     } catch {}
   }
@@ -1081,7 +1107,37 @@ function attach(id, { kind = "", ref = "", project = "", by = "", ts = 0 } = {})
       } catch {}
     }
   }
-  return entry;
+
+  // ── ATTACHING IS WHAT PUTS A RUN ON ITS MATERIAL (RFC-099 §4) ────────────────────────────────
+  //
+  // THIS IS WHY `attach` MOVED TO THE FRONT OF EVERY PROCEDURE. It was a closing act — the account
+  // of what a run produced — and it is also the one record that says what the run is ABOUT, which is
+  // needed at the START. A run that attaches its RFC on arrival stands on that design's concepts for
+  // its whole life; one that attaches at the end stood on nothing until the moment it finished.
+  //
+  // COLLECTION RIDES THE VERB RATHER THAN BEING A STEP THE AGENT TAKES, because a step an agent has
+  // to remember is a step that produces an empty set on the day it matters. Nothing here picks
+  // anything: the concepts collected are the ones the attached document itself declares, which is
+  // the difference between a derived set and the harness-chosen default his ruling refuses.
+  //
+  // Lazily required and swallowed, for the reason the report stamp above is: a collection that fails
+  // must never cost the attachment, and the worst case of a failure is a set the agent collects by
+  // calling the door itself.
+  let relevant = null;
+  try {
+    relevant = require("./concepts.cjs").collectFor({
+      run: sourceOf(cur.source || ""),
+      attachments: attachmentsOf({ ...cur, attachments: list }),
+      agent: placeOf(cur.session),
+      by: placeOf(cur.session),
+      session: cur.session,
+    });
+  } catch {}
+  // THE ANSWER RIDES THE ATTACHMENT'S OWN REPLY. A collection whose result reached nobody is the
+  // exact shape this arc has measured eight times: a correct instrument whose answer never arrives.
+  return relevant && relevant.ok && (relevant.collected.length || relevant.already.length || (relevant.declaredNotRegistered || []).length)
+    ? { ...entry, relevant }
+    : entry;
 }
 
 /**
@@ -1411,15 +1467,27 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
                 "not to your session plan), and it is for the run's whole life rather than a status " +
                 "line — not worth writing for a short mechanical list that finishes in one turn."
             ),
+          relevant: z
+            .array(z.string())
+            .optional()
+            .describe(
+              "the RELEVANT CONCEPTS for this run, by address — `concept:<scope>:<id>`. You rarely " +
+                "need this: a run COLLECTS its material from the documents it attaches and from the " +
+                "procedure it follows, so the ordinary way to stand on a design's vocabulary is to " +
+                "`attach` the design. Name one here when you coined it mid-work, or when the work's " +
+                "subject is not in any document yet. They are recorded on the RUN, so they come back " +
+                "with the list on the far side of a compaction — and the judgment you make from " +
+                "there is DROPPING what the collection got wrong, not assembling a set by hand."
+            ),
         },
-        async ({ items, source, brief }) => {
+        async ({ items, source, brief, relevant }) => {
           const list = normalize(items);
           const src = sourceOf(source);
           // `identity.slot` is this session's agent, already wired for the assign verb below — a
           // project-local skill's `milestones:` is only readable with it.
           const refused = milestoneRefusal(src, list, null, String(identity.slot || ""));
           if (refused) return { content: [{ type: "text", text: refused }] };
-          onSet(list, src, brief);
+          onSet(list, src, brief, relevant);
           const done = list.filter((i) => i.state === "done").length;
           const active = list.find((i) => i.state === "active");
           let note = "";
@@ -1625,12 +1693,31 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
           // The strip reads run files but only re-reads on a run EVENT — an attachment landing
           // silently leaves his rows wearing yesterday's face until something else ticks.
           if (!(r && r.error) && onTouch) { try { onTouch(run.id, run.source || "", off ? "attachment-removed" : "attachment"); } catch {} }
+          // WHAT THE ATTACHMENT PUT THE RUN ON — the second half of this verb since RFC-099 §4, and
+          // the half an agent cannot discover any other way. A collection reported nowhere is a
+          // correct instrument whose answer never reaches its reader, which is the failure this arc
+          // has now measured eight times.
+          const rel = r && r.relevant;
+          let collectedLine = "";
+          if (rel && rel.ok) {
+            const names = rel.collected.map((c) => c.address);
+            collectedLine = names.length
+              ? `\nYou are now standing on ${names.length} concept${names.length === 1 ? "" : "s"} this document declares: ${names.join(", ")}. Drop any the work does not need — that is the judgment here, not picking them.`
+              : rel.already.length
+                ? `\nAlready standing on this document's ${rel.already.length} concept${rel.already.length === 1 ? "" : "s"}.`
+                : "";
+            // A DOCUMENT THAT DECLARES CONCEPTS NOBODY REGISTERED. Not an error and not nothing —
+            // the stanza is there, the store has no rows for it, and the collection is honestly
+            // empty. Silence here reads as "this document has no concepts", which is false.
+            for (const d of rel.declaredNotRegistered || [])
+              collectedLine += `\n${d.via} declares an <ontology> block that is not in the concept store — its corpus needs indexing before the run can stand on it.`;
+          }
           return {
             content: [{
               type: "text",
               text: r && r.error
                 ? r.error
-                : `${off ? "removed" : "attached"} ${kind} ${ref}${project ? ` (${project})` : ""} on run ${run.id}${recoveredNote(picked)}`,
+                : `${off ? "removed" : "attached"} ${kind} ${ref}${project ? ` (${project})` : ""} on run ${run.id}${recoveredNote(picked)}${collectedLine}`,
             }],
           };
         },
@@ -1694,6 +1781,23 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
         async () => {
           const mark = (st) => (st === "done" ? "\u2713" : st === "active" ? "\u25b8" : "\u00b7");
           const render = (items) => items.map((i) => `${mark(i.state)} ${i.text}`).join("\n");
+          // Lazily required and guarded: this door is the one thing built to survive a compaction, so
+          // a concept store that cannot be read must cost the set and never the list.
+          const relevantTail = (source) => {
+            const src = sourceOf(source || "");
+            if (!src) return "";
+            try {
+              const sets = require("./concepts.cjs").heldSets({ run: src });
+              const set = (sets.runs || []).find((x) => x.run === src);
+              if (!set || !set.count) return "";
+              const line = set.concepts
+                .map((c) => `  ${c.address}${c.via && c.via.length ? `  ← ${c.via.join(", ")}` : "  ← taken up"}`)
+                .join("\n");
+              return `\nrelevant concepts (${set.count} — ${set.collected} collected, ${set.takenUp} taken up):\n${line}`;
+            } catch {
+              return "";
+            }
+          };
           const list = normalize(getList() || []);
           // ONE CALL, THE WHOLE SESSION STATE: the session plan, EVERY open run this agent owns,
           // and the whiteboard. Anything `get` leaves out is the one piece of held state a
@@ -1732,7 +1836,18 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
                   // A LIST OF STEPS IS WHAT, NEVER WHY, and the why is exactly what a compaction
                   // destroys. This call is the one thing built to survive one.
                   const why = r.brief ? `\nwhy: ${r.brief}` : "";
-                  return `\n\nrun ${r.owner.replace(/^run:/, "")} (${r.source || "no source"}): ${r.done}/${r.total} done${said}${why}\n${render(r.items)}`;
+                  // ── THE RELEVANT CONCEPTS COME BACK WITH THE LIST (RFC-099 §4) ──────────────
+                  //
+                  // THE SAME ARGUMENT THE BRIEF WON, one layer along. A run's set is COLLECTED from
+                  // the documents it attached, which means it was derived from a tree — and after a
+                  // compaction the agent can no longer see that tree, nor remember that it collected.
+                  // The steps survive, the reasoning does not, and the set is reasoning.
+                  //
+                  // WHAT NAMED EACH ONE RIDES IT. A concept the work collected and one the agent
+                  // took up by hand are different facts about the same run: the first says what the
+                  // material is, the second says what the agent decided the material was missing.
+                  // Printing them identically would hide the only judgment in the whole layer.
+                  return `\n\nrun ${r.owner.replace(/^run:/, "")} (${r.source || "no source"}): ${r.done}/${r.total} done${said}${why}${relevantTail(r.source)}\n${render(r.items)}`;
                 })
                 .join("")
             : (() => {

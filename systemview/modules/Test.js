@@ -17,6 +17,28 @@ const require = createRequire(import.meta.url);
 const WORKLIST_SCRATCH = mkdtempSync(path.join(tmpdir(), "spec-worklists-"));
 process.env.AUTOBOT_WORKLISTS_DIR = WORKLIST_SCRATCH;
 
+// THE DOCUMENTS REGISTRY IS PINNED FOR THE SAME REASON AND IT IS THE SAME HOLE ONE LAYER ALONG
+// (RFC-099 §4). Collection resolves an attachment through `markdown/registry.cjs`, whose FILE is
+// `~/.autobot/documents.json` unless `AUTOBOT_DOCUMENTS` says otherwise — the registry every surface
+// in this system reads, and the one a fixture has already damaged once (three junk rows, and a
+// registered RFC's row overwritten). Nothing registered a document from a door before this slice;
+// the moment one does, an unpinned run writes his real registry. Resolved per call in that module,
+// so pinning it here reaches every later read.
+const DOCUMENTS_SCRATCH = path.join(mkdtempSync(path.join(tmpdir(), "spec-documents-")), "documents.json");
+// SEEDED FROM A COPY OF THE REAL ONE RATHER THAN EMPTY, because this registry already has READERS
+// here: the provenance doors resolve `buAPI:G-91` and `systemview-test:RFC-073` — real rows in his
+// registry, and the whole point of those entries is that a cross-repo decision record is reachable.
+// Pinning to an empty file turned all three green entries red, each reporting `from-unregistered`,
+// which reads as the provenance checker being broken rather than as the fixture having been moved
+// out from under it. A COPY gives every reader the same rows and still means no door here can write
+// his file. The copy is taken once, at load; a run that registers a document adds to the copy.
+try {
+  copyFileSync(path.join(process.env.HOME || "", ".autobot", "documents.json"), DOCUMENTS_SCRATCH);
+} catch {
+  writeFileSync(DOCUMENTS_SCRATCH, "[]");
+}
+process.env.AUTOBOT_DOCUMENTS = DOCUMENTS_SCRATCH;
+
 const nudge = require("../../electron/agents/nudge.cjs");
 const loopContext = require("../../electron/agents/loopContext.cjs");
 const runConfig = require("../../electron/agents/runConfig.cjs");
@@ -927,6 +949,171 @@ export default {
     return { removed: rows.length - keep.length, remaining: keep.length, stillHeld: concepts.heldSets({ by: HELD_PLACE }).total };
   },
 
+
+  // ── COLLECTION AT A RUN'S BIRTH (RFC-099 §4) ─────────────────────────────────────────────────
+  //
+  // Same discipline as the held doors above and the same scratch stores: these call the real
+  // `collectFor`, the real `attach`, the real worklist tool handlers and the real documents registry,
+  // and hand back what they saw. The documents are REAL FILES with REAL STANZAS, registered and read
+  // the way the indexer reads them — `stanzaOf` then `replaceFrom`, the same two calls `docs.cjs`
+  // makes — because the one thing a spec about collection must not do is invent its own concepts.
+
+  // (world) Write documents, register them, and register the concepts their own markup declares.
+  //
+  // THE PATHS ARE ABSOLUTE ON PURPOSE. `absPathOf` returns a row's path unchanged when it is
+  // absolute and joins the project root otherwise, so an absolute path needs no projects.json pin —
+  // and the `home` the concepts are stored under is that same string on both sides, which is the
+  // join collection depends on.
+  async collectWorld({ documents = [], runs: sources = [], brief = "" } = {}) {
+    await this.conceptsReset();
+    try { rmSync(concepts.HOLDS()); } catch {}
+    const reg = require("../../electron/markdown/registry.cjs");
+    const wl = require("../../electron/agents/worklist.cjs");
+    for (const r of wl.openRunsFor(HELD_SESSION) || []) {
+      try { wl.deleteRun(r.owner.slice(4)); } catch {}
+    }
+    const dir = mkdtempSync(path.join(tmpdir(), "spec-docs-"));
+    const registered = [];
+    for (const d of documents) {
+      const abs = path.join(dir, String(d.file || `${d.id}.md`));
+      writeFileSync(abs, String(d.text || ""));
+      const up = reg.upsert({ id: d.id, kind: d.kind || "rfc", path: abs });
+      // THE STANZA IS READ FROM THE FILE, NOT HANDED IN — so a document whose concepts sit at the
+      // TOP and one whose concepts sit at the FOOT go through exactly the same two calls, and the
+      // position claim is answered by the reader rather than by the fixture.
+      const stanza = await concepts.stanzaOf(String(d.text || ""), { home: abs });
+      // `indexed: false` REGISTERS THE DOCUMENT AND NOT ITS CONCEPTS — the real state of every
+      // document whose corpus has not been indexed since its stanza was written, which is 12 of the
+      // 14 skills carrying one as this lands. A collection there is honestly empty and must say so
+      // rather than reading as a document with no concepts.
+      const wrote = stanza.scope && d.indexed !== false ? await concepts.replaceFrom(abs, stanza.concepts) : null;
+      registered.push({
+        id: d.id,
+        abs,
+        registered: !!(up && up.ok),
+        declaredScope: stanza.scope,
+        stanzaLine: (stanza.concepts[0] || {}).line || null,
+        concepts: (wrote && wrote.wrote ? wrote.wrote : []).length,
+      });
+    }
+    const opened = [];
+    for (const source of sources) {
+      const id = wl.newRunId();
+      wl.writeRun(id, HELD_SESSION, [{ text: "the step in hand", state: "active" }], source, brief ? { brief } : {});
+      opened.push({ id, source });
+    }
+    return { documents: registered, opened, inStore: concepts.read().length, standing: concepts.heldSets({ by: HELD_PLACE }).total };
+  },
+
+  // Attach a document to an open run THROUGH THE REAL WORKLIST TOOL — the door an agent presses, so
+  // the reply text is the thing under test and not a function's return value.
+  async collectAttach({ run, kind = "rfc", ref = "", project = "", off = false } = {}) {
+    const wl = require("../../electron/agents/worklist.cjs");
+    const hit = (wl.openRunsFor(HELD_SESSION) || []).find((r) => r.source === run);
+    if (!hit) return { error: `no open run with source ${JSON.stringify(run)}`, open: (wl.openRunsFor(HELD_SESSION) || []).map((r) => r.source) };
+    const tools = wl.toolsFor(
+      () => {},
+      () => [],
+      null,
+      () => "",
+      () => ({ id: hit.owner.slice(4), source: hit.source, items: hit.items }),
+      null,
+      null,
+      { slot: HELD_PLACE },
+      () => HELD_SESSION
+    );
+    const t = tools.find((x) => (x.name || (x.def && x.def.name)) === "attach");
+    const h = t && (t.handler || t.callback || t.run || (t.def && t.def.handler));
+    if (typeof h !== "function") return { error: "no callable attach handler" };
+    const out = await h({ kind, ref, project, remove: off }, {});
+    const text = (out.content || []).map((c) => c.text).join("\n");
+    return {
+      text,
+      saysAttached: /^attached /.test(text),
+      saysStanding: /You are now standing on/.test(text),
+      saysPrune: /Drop any the work does not need/.test(text),
+      saysUnindexed: /needs indexing before the run can stand on it/.test(text),
+      standing: concepts.heldSets({ by: HELD_PLACE, run }),
+    };
+  },
+
+  // (measuring read) `collectFor` directly — the collection's own report, which is where the facts a
+  // reply summarises live: what resolved, what did not, what carries no document at all.
+  async collectRead({ run, attachments = [] } = {}) {
+    const wl = require("../../electron/agents/worklist.cjs");
+    const hit = (wl.openRunsFor(HELD_SESSION) || []).find((r) => r.source === run);
+    const r = concepts.collectFor({
+      run,
+      // OFF THE RUN'S OWN ROW. `read(owner)` answers items and source only — the attachments ride
+      // the rows `all()` builds, which is what `openRunsFor` hands back — so reading them from the
+      // wrong shape made a re-collection resolve nothing while reporting `ok`.
+      attachments: attachments.length ? attachments : wl.attachmentsOf(hit || {}),
+      agent: HELD_PLACE,
+      by: HELD_PLACE,
+      session: HELD_SESSION,
+    });
+    if (!r.ok) return { ok: false, refused: !!r.refused, why: String(r.why || "") };
+    return {
+      ok: true,
+      collected: r.collected.length,
+      addresses: r.collected.map((c) => c.address),
+      vias: r.collected.map((c) => c.via),
+      already: r.already.length,
+      // WHAT THE WRITE DID NOT KEEP. Empty on every healthy pass, and the one field that tells a
+      // reply claiming "you are now standing on N" apart from a set that is actually standing.
+      notStanding: r.notStanding || [],
+      resolved: (r.from || []).map((f) => `${f.via}=${f.found}`),
+      unresolved: (r.unresolved || []).map((u) => u.via),
+      unresolvedWhy: (r.unresolved || []).map((u) => u.why).join(" | "),
+      carriesNoDocument: r.carriesNoDocument || [],
+      declaredNotRegistered: (r.declaredNotRegistered || []).map((d) => d.via),
+      honouredDrops: r.honouredDrops || 0,
+    };
+  },
+
+  // (measuring read) WHAT COMES BACK WITH THE LIST — the `get` door's own text, which is the only
+  // place claim three can be answered: the question is not whether the set is stored, it is whether
+  // an agent reading its worklist after a compaction is handed it.
+  async collectGet({ plan = [] } = {}) {
+    const wl = require("../../electron/agents/worklist.cjs");
+    const tools = wl.toolsFor(
+      () => {},
+      () => plan,
+      null,
+      () => "",
+      null,
+      null,
+      null,
+      { slot: HELD_PLACE },
+      () => HELD_SESSION
+    );
+    const t = tools.find((x) => (x.name || (x.def && x.def.name)) === "get");
+    const h = t && (t.handler || t.callback || t.run || (t.def && t.def.handler));
+    if (typeof h !== "function") return { error: "no callable get handler" };
+    const out = await h({}, {});
+    const text = (out.content || []).map((c) => c.text).join("\n");
+    const head = (/relevant concepts \((\d+) — (\d+) collected, (\d+) taken up\)/.exec(text) || []).slice(1);
+    return {
+      text,
+      carriesRelevant: /relevant concepts \(/.test(text),
+      count: head.length ? Number(head[0]) : 0,
+      collected: head.length ? Number(head[1]) : 0,
+      takenUp: head.length ? Number(head[2]) : 0,
+      addresses: [...text.matchAll(/^ {2}(concept:\S+)/gm)].map((m) => m[1]),
+      vias: [...text.matchAll(/← (.+)$/gm)].map((m) => m[1]),
+      carriesBrief: /^why: /m.test(text),
+      carriesSteps: /the step in hand/.test(text),
+    };
+  },
+
+  // Drop one through the real verb, and read whether the judgment SURVIVES a re-collection.
+  async collectDrop({ run, address = "" } = {}) {
+    const target = concepts.resolveRef(String(address).trim(), "system");
+    if (!target || !target.id) return { error: `"${address}" is not a concept address` };
+    const d = concepts.drop({ id: target.id, scope: target.scope, run, by: HELD_PLACE });
+    return { ...d, standingAfter: concepts.heldSets({ by: HELD_PLACE, run }).total, drops: concepts.readDrops().length };
+  },
+
   async heldConstants() {
     return { maxHeld: loopContext.MAX_HELD, bodyCeiling: loopContext.HELD_BODY, whyCeiling: loopContext.HELD_WHY, runPrefixes: concepts.isSourcedRun("skill:x") };
   },
@@ -1083,7 +1270,7 @@ export default {
     // rather than by it failing, which is why slice 6 touched it at all — this slice added two store
     // READS to an instrument whose whole claim is that it cannot write.
     const WRITERS = ["save", "write", "replaceFrom", "merge", "indexOne", "reindex", "observe", "mention", "logDial", "readForWrite",
-      "retire", "collect", "fork", "logFork"];
+      "retire", "collect", "fork", "logFork", "collectFor"];
     const attempted = [];
     const double = { ...concepts };
     for (const w of WRITERS)
