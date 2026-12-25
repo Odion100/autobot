@@ -1324,6 +1324,34 @@ export default {
     return { loaded, missing, total: concepts.read().length };
   },
 
+  // (world) G-133 — RE-INDEX A STANZA WITHOUT EMPTYING THE STORE FIRST, which is the one motion
+  // `geometryStanzaWorld` cannot perform: it opens with `conceptsReset`, so anything the store had
+  // ACQUIRED between declarations is gone before the re-index it is meant to survive. That is exactly
+  // the state this claim is about — a concept whose record picked up an edge nobody authored, being
+  // corrected by its own source.
+  //
+  // It takes the markdown rather than a path, so the stanza under test is readable IN the spec instead
+  // of living in another repo's file. It WRITES, so it carries the scratch guard itself — the guard
+  // belongs on the write and not on the configuration, which is how `conceptsReset` could refuse while
+  // a door beside it truncated the real store.
+  async stanzaReindex({ markdown = "", source = "" } = {}) {
+    const no = mustBeScratch("stanzaReindex", concepts.FILE());
+    if (no) return no;
+    if (!source) return { ok: false, why: "stanzaReindex needs a source — it is the home every row is keyed on" };
+    const stanza = await concepts.stanzaOf(String(markdown == null ? "" : markdown), { home: source });
+    if (!stanza.scope)
+      return { ok: false, declared: 0, refused: stanza.refused || null, why: "no stanza, or a scope the ladder does not accept" };
+    const wrote = await concepts.replaceFrom(source, stanza.concepts);
+    return {
+      ok: true,
+      scope: stanza.scope,
+      declared: (stanza.concepts || []).length,
+      wrote: (wrote.wrote || []).length,
+      retired: wrote.retired || [],
+      total: concepts.read().length,
+    };
+  },
+
   // The findings read itself. The module's whole answer, plus two TRANSCRIPTIONS of it that cost a
   // spec its index gymnastics: a count per kind under a dialable key, and one readable line per
   // finding. Counting and rendering is what a door may do; neither line here judges whether a

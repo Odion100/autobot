@@ -1,0 +1,340 @@
+[
+  {
+    "title": "`c-a-correction-leaves-no-unauthored-edge` — G-133 — A CORRECTION LEAVES THE CONCEPT CARRYING ONLY WHAT SOMEBODY STATED: a record that picked up an edge nobody authored is corrected by its own source and the guessed edge is gone, while the edge the author wrote into the stanza is still there — which is the discriminating half, because a pass that deleted every mentions edge would satisfy the first sentence and destroy the second",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "stanzaReindex"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) index a stanza that declares a carrier and ONE edge its author stated on purpose",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stanzaReindex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "source": "fixture:g133.md",
+              "markdown": "# fixture\n\n<ontology scope=\"agent:spec-g133\" label=\"the g-133 fixture\" at=\"1798230000000\">\n\n<concept id=\"carrier\" label=\"the carrier\">\nA concept whose record once picked up an edge nobody authored, used to prove what a correction leaves behind.\n\n<relation verb=\"mentions\" to=\"concept:agent:spec-g133:authored-target\" relationship=\"the author stated this one, in the stanza, on purpose\" />\n</concept>\n\n<concept id=\"authored-target\" label=\"the authored target\">\nThe other end of the edge somebody actually stated.\n</concept>\n\n</ontology>\n"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.scope",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "agent:spec-g133"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.declared",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) THE STORE ACQUIRES AN EDGE NOBODY AUTHORED — the shape 116 real records were in: the author's edge plus a guessed one carrying the inference sentence, homed to the same source",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "carrier",
+              "scope": "agent:spec-g133",
+              "label": "the carrier",
+              "home": "fixture:g133.md",
+              "body": "A concept whose record once picked up an edge nobody authored, used to prove what a correction leaves behind.",
+              "relations": [
+                {
+                  "verb": "mentions",
+                  "to": "concept:agent:spec-g133:authored-target",
+                  "relationship": "the author stated this one, in the stanza, on purpose"
+                },
+                {
+                  "verb": "mentions",
+                  "to": "concept:agent:spec-g133:guessed-target",
+                  "relationship": "named in an observation filed here"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.updated",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(control) and it really is carrying both — two edges out, before any correction",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "carrier",
+              "scope": "agent:spec-g133"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.out",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE CORRECTION — the same source re-declares the same concept, which is the one motion a reader is told removes an unauthored edge",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stanzaReindex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "source": "fixture:g133.md",
+              "markdown": "# fixture\n\n<ontology scope=\"agent:spec-g133\" label=\"the g-133 fixture\" at=\"1798230000000\">\n\n<concept id=\"carrier\" label=\"the carrier\">\nA concept whose record once picked up an edge nobody authored, used to prove what a correction leaves behind.\n\n<relation verb=\"mentions\" to=\"concept:agent:spec-g133:authored-target\" relationship=\"the author stated this one, in the stanza, on purpose\" />\n</concept>\n\n<concept id=\"authored-target\" label=\"the authored target\">\nThe other end of the edge somebody actually stated.\n</concept>\n\n</ontology>\n"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.wrote",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.retired",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.total",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "AND WHAT IT CARRIES NOW IS THE AUTHOR'S EDGE AND NOTHING ELSE — one edge out, its `to` is the authored target, and its sentence is the author's rather than the inference's, which is what says WHICH of the two survived",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "carrier",
+              "scope": "agent:spec-g133"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.out",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.out[0].verb",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "mentions"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.out[0].to.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "authored-target"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.out[0].relationship",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "the author stated this one, in the stanza, on purpose"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      }
+    ]
+  }
+]

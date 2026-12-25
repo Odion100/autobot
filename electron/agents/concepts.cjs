@@ -1787,18 +1787,27 @@ async function replaceFrom(source, incoming = []) {
     // row here would have put stanza-shaped records (carrying `line`, missing `home`'s null default)
     // beside save's, and the two would read the same until something walked them.
     const rec = normalize({ ...c, home }, now);
-    // STORE-SIDE STATE SURVIVES THE AUTHORED REPLACE (RFC-092). The stanza is the authored half
-    // and replaces wholesale; observations filed under the concept and the inferred mention-edges
-    // are the store's half, written by saves the author never saw — a re-index deleting them is
-    // the same failure as save() forgetting merge-earned aliases, which the block below this one
-    // already refuses to do.
+    // STORE-SIDE STATE SURVIVES THE AUTHORED REPLACE (RFC-092) — AND "THE STORE'S HALF" WAS THREE
+    // THINGS, ONLY TWO OF WHICH HAVE AN AUTHOR. That analogy is what G-133 falsified, and the
+    // distinction is the whole of the fix:
+    //
+    //   - an ALIAS is EARNED — a human pressed a merge and the name moved onto the survivor.
+    //   - an OBSERVATION is WRITTEN — an agent filed a note under this concept.
+    //   - a `mentions` EDGE WAS GUESSED — by a scan RFC-099 §2 deleted by press, from ordinary
+    //     English in a body, by nobody. `mention()` survives with one caller and it is a test.
+    //
+    // So the observations union STAYS and the relation carry-forward GOES. Relations are now
+    // wholesale-authored: a concept ends a re-index carrying exactly what its stanza RESTATES.
+    //
+    // THE KEY IS AUTHORSHIP, EXPRESSED AS *RESTATED BY THE STANZA NOW BEING INDEXED* — NEVER THE
+    // VERB. Keying on `verb === "mentions"` is the obvious implementation and it is wrong: it
+    // deletes an author's own stated `mentions` edge, which is a real shape somebody writes. An
+    // author who states one keeps it on every pass, forever, because their stanza restates it —
+    // and that is also what leaves RFC-093's `c-an-orphaned-edge-survives-and-is-reported`
+    // untouched, since an authored edge whose TARGET's home retired is still restated here.
     const prior = rows.find((r) => r && r.id === rec.id && r.scope === rec.scope);
-    if (prior) {
+    if (prior)
       rec.observations = list(prior.observations).concat(rec.observations.filter((o) => !list(prior.observations).includes(o)));
-      for (const pr of Array.isArray(prior.relations) ? prior.relations : [])
-        if (pr && pr.verb === "mentions" && !rec.relations.some((nr) => nr.to === pr.to && nr.verb === "mentions"))
-          rec.relations.push(pr);
-    }
     keep.push(rec);
     recs.push(rec);
     wrote.push(`${rec.scope}:${rec.id}`);

@@ -1316,10 +1316,17 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
   //
   // KEEPING BOTH WOULD BE THE DEFECT WEARING THE FIX AS A HAT: a save that states one edge and
   // silently acquires nine guessed ones has not stated its tie, it has had it inferred alongside.
-  // `concepts.mention` stays exported — `replaceFrom` still carries existing mentions edges forward
-  // across an authored replace, so the rows already in the store are untouched and only new
-  // inference stops. What removes them is their source being re-declared, which is the one motion
-  // that should.
+  // `concepts.mention` stays exported, and only new inference stops here. WHAT REMOVES THE ROWS
+  // ALREADY IN THE STORE IS THEIR SOURCE BEING RE-DECLARED, WHICH IS THE ONE MOTION THAT SHOULD —
+  // and that is now true rather than intended. This comment claimed it while `replaceFrom` was
+  // carrying every `mentions` edge forward across an authored replace, which GUARANTEED the
+  // opposite: re-declaring was the one motion that could never clear one (G-133, filed against
+  // this comment and the lines it describes).
+  //
+  // THE CLAUSE THAT IS NOT OBVIOUS FROM THE SENTENCE: what removes an edge is the new stanza NOT
+  // RESTATING it — the test is authorship, never the verb. So an author who writes
+  // `<relation verb="mentions" …>` keeps it on every pass, forever, and only the edges nobody
+  // stated fall away.
   // THE ECHO: the nearest concepts to what was just saved, across every scope the session can
   // see — which is exactly where the near-dup check stops short. Silent below ECHO_FLOOR so a
   // clean save reads as it always read. Also the geometry instrument at save grain.
