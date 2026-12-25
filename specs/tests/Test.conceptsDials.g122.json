@@ -177,7 +177,7 @@
     ]
   },
   {
-    "title": "`c-a-rows-age-is-readable-in-context-not-only-in-minutes` — G-122 — AND POSITION ZERO IS A POSITION WHILE AN ABSENT READING IS NOT: a dial at the very start of a conversation reads 0 and counts as positioned, while a caller with no usage reader writes no key at all — so a line from before this field is an unknown position rather than the start of the conversation",
+    "title": "`c-a-rows-age-is-readable-in-context-not-only-in-minutes` — G-122 — AND POSITION ZERO IS A POSITION WHILE AN ABSENT READING IS NOT: a dial at the very start of a conversation reads 0 and counts as positioned, while a caller with no usage reader writes no key at all — whether its reader is absent or answers null — so a line from before this field is an unknown position rather than the start of the conversation",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Test",
@@ -262,11 +262,40 @@
             "save": true
           }
         ]
+      },
+      {
+        "title": "(the subject) one dial whose reader ANSWERED NULL — which is the shape production actually produces: context.cjs hands `() => null` to an identity with no reader, a live session before its first usage snapshot returns null, and a throwing reader is caught into null. An absent argument and a null one must land the same way, and `Number.isFinite` is the only reason they do",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsLogDial"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "run",
+              "scope": "system",
+              "how": "lookup",
+              "by": "agent-one",
+              "session": "conv-alpha",
+              "contextTokens": null
+            }
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [],
+            "save": true
+          }
+        ]
       }
     ],
     "Main": [
       {
-        "title": "(the reader) one dial at position zero and one with no reading, in the same log",
+        "title": "(the reader) one dial at position zero, one with no reading at all, and one whose reader answered null",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -288,7 +317,7 @@
             "validations": [
               {
                 "name": "numEquals",
-                "value": 2
+                "value": 3
               }
             ],
             "save": true
@@ -310,7 +339,7 @@
             "validations": [
               {
                 "name": "numEquals",
-                "value": 1
+                "value": 2
               }
             ],
             "save": true
