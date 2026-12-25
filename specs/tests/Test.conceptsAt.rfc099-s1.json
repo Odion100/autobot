@@ -38,6 +38,141 @@
         ]
       },
       {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) a document carrying the heading a memory will point at",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusWrite"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "sources": {
+                "doc.md": "# The fixture document\n\nProse that exists only so a heading exists under it, written long enough for the cutter to keep.\n\n## What the pass does with a stanza\n\nThe paragraph a memory's docs pointer names, written long enough to clear the floor and be worth cutting as a chunk of its own rather than folded into its neighbour.\n"
+              }
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.count",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) register the fixture corpus over it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) index it, so the heading is a real chunk a pointer can open",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusIndex"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.report.files",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.report.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
         "title": "(world) a concept the memories will be about",
         "namespace": {
           "serviceId": "Autobot",
@@ -141,7 +276,7 @@
         ]
       },
       {
-        "title": "(world) a MEMORY about the subject, tied to it by a stated edge",
+        "title": "(world) a MEMORY about the subject \u2014 tied to it by a stated edge, and carrying a docs pointer at the prose that documents what it is about",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Test",
@@ -162,6 +297,9 @@
                   "to": "concept:subject-thing",
                   "relationship": "what this record is about"
                 }
+              ],
+              "docs": [
+                "corpus:spec-corpus:doc.md#What the pass does with a stanza"
               ]
             },
             "input_type": "object",
@@ -399,6 +537,83 @@
         ]
       },
       {
+        "title": "and from that same memory the PROSE documenting what it is about opens \u2014 the third reach the claim promises, and the one a pile of files cannot give",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusProse"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "remembered-thing",
+              "scope": "project:spec"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 80
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.sources",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "includes",
+                "value": "doc.md"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.headings",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "includes",
+                "value": "The fixture document \u203a What the pass does with a stanza"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.unreachableSources",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "the paragraph a memory's docs pointer names"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
         "title": "an ADDRESS naming a memory resolves \u2014 a listing is filtered, an address never is, and this is the door the walk goes through",
         "namespace": {
           "serviceId": "Autobot",
@@ -602,6 +817,36 @@
               {
                 "name": "numEquals",
                 "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the fixture corpus and its collection",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "corpusReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.reset",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
               }
             ],
             "save": true
