@@ -27,6 +27,13 @@ arm and its previously-registered concepts are RETIRED. An author editing a work
 `scope="project:x"` to anything the gate does not accept deletes their own registrations, is told
 nothing, and the surface they would check shows a clean stanza.
 
+**The principle under it, stated here because this is where it does its work and not inside a claim:**
+*nothing an author cannot see deletes their registrations.* It ranges over the whole system with no
+denominator, so no finite spec can discharge it — which is exactly why it belongs in the argument for
+fixing this and not in a sentence a proof has to close. It was in the second claim until 2026-12-25;
+autobot's blind pass flagged that a claim nobody can fully pay reads `met` on partial evidence, I
+agreed, and the claim was narrowed to the checkable instance while the principle moved here.
+
 The skip guard at `docs.cjs:706` can never fire for such a document either, since `declaredBefore`
 will never contain it — so it is re-parsed on every pass forever and reported as `concepts: 0`. That
 is the invisible-failure shape G-112 was filed to close, re-entered through a different door.
@@ -44,7 +51,7 @@ the shape of a good refusal is already in this file.
 
 <claim id="c-a-refused-scope-is-told-apart-from-no-stanza" kind="contractual" owner="autobot">An author whose stanza scope is not accepted learns that it was refused and what would be accepted, rather than reading the same silence a document with no stanza produces</claim>
 
-<claim id="c-a-refusal-does-not-retire-what-was-registered" kind="contractual" owner="autobot">A stanza that is refused leaves the concepts already registered from that document standing — nothing an author cannot see deletes their registrations</claim>
+<claim id="c-a-refusal-does-not-retire-what-was-registered" kind="contractual" owner="autobot">A stanza that is refused leaves the concepts already registered from that document standing</claim>
 
 
 ## Accepted — and why this repo is taking it on
