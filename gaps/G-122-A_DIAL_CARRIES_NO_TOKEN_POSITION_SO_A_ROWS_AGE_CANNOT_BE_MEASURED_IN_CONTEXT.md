@@ -33,9 +33,17 @@ This is stated at length deliberately — G-119's filing claimed "no record carr
 and a blind pass refuted it correctly, because the CLI transcript does. Every place checked tonight:
 
 - **the dial log** — `{id, scope, ts, by, how}`, plus `sessionId` since G-121. No token field.
-- **the call ledger**, every retained day. Four row kinds and not one carries a token count:
-  `tool` and `mcp` rows are `{agent, kind, ms, name, ok, project, session, ts}`; `session` rows add
-  `origin`; **101 `compaction` rows** are `{agent, kind, name, ok, project, session, ts}`.
+- **the call ledger**, every retained day — and this bullet was AMENDED on 2026-12-24 after a blind
+  pass over my own marks caught the figures I had published beside it in RFC-097 (four numbers that
+  were three different scopes reported as one sweep). Re-measured across all 15 retained days,
+  `calls-2026-12-11` through `calls-2026-12-25`: **48,375 rows, SIX row kinds, and not one row of
+  any kind carries a token count.** `tool` (35,138), `mcp` (8,940) and `skill` (269) are
+  `{agent, kind, ms, name, ok, project, session, ts}`; `session` (3,614) adds `origin`; `hook` (361)
+  carries `on` where the others carry `ms`; **103 `compaction` rows** are
+  `{agent, kind, name, ok, project, session, ts}`. The original filing said FOUR kinds and missed
+  `hook` and `skill` entirely — both of which also carry no token field, so the finding is unchanged
+  and only the sweep behind it was narrower than it read. The compaction count stands (101 at filing,
+  103 now); it was the only one of the four figures that was measured across every day.
 - **the compaction row written tonight**, at ts `1798155746901`, AFTER G-119 was resolved — still no
   `preTokens`/`postTokens`. That is not a second defect and is not what this gap is about: the fix
   lives in `electron/` and is armed-not-live until the shell restarts. Reported here only so the
