@@ -1,0 +1,904 @@
+[
+  {
+    "title": "`c-an-edgeless-save-is-refused-with-a-way-forward` — an agent that remembers something without saying what it is about is refused by the EDGE LAW and handed every part of the way forward the claim promises: the nearest existing concepts, the weak verb that satisfies the bar, and how to coin a subject when none of them is it — and the control proves it is a floor somebody can step over, not a wall",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorRemember"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope and the scratch concept registry both",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `stanza-reader` in the throwaway scope, so the save below has a real subject to name",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "stanza-reader",
+              "scope": "agent:spec-gate",
+              "label": "stanza-reader",
+              "body": "stanza-reader — The subject this walk is about, written at enough length to clear the writer's floor and to give the derived space something with real shape in it."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE PROBE: a memory-shaped save that states no tie at all is NOT saved — and the refusal names its law, the nearest existing concepts, the weak verb that would satisfy it, and the coining path",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "kind": "memory",
+              "concept": "stanza-reader",
+              "title": "a memory that states no tie at all",
+              "text": "A memory-shaped save that deliberately states no tie, written long enough to clear the writer's floor so the refusal under test is the edge law rather than a length complaint."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "NOT saved"
+              },
+              {
+                "name": "isLike",
+                "value": "the edge law"
+              },
+              {
+                "name": "isLike",
+                "value": "ONE OR MORE"
+              },
+              {
+                "name": "isLike",
+                "value": "at least one, never exactly one"
+              },
+              {
+                "name": "isLike",
+                "value": "Nearest existing concepts"
+              },
+              {
+                "name": "isLike",
+                "value": "relates-to"
+              },
+              {
+                "name": "isLike",
+                "value": "already exist"
+              },
+              {
+                "name": "isLike",
+                "value": "meta-ontology"
+              },
+              {
+                "name": "isLike",
+                "value": "coined by passing coin:true"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "THE CONTROL: the same save stating ONE edge is kept — so the refusal above is a floor somebody can step over, not a wall",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "kind": "memory",
+              "concept": "stanza-reader",
+              "title": "a memory that states exactly one tie",
+              "text": "The same observation, now stating what it is about, written long enough to clear the writer's floor and to be a real record.",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:stanza-reader",
+                  "relationship": "what this record is about"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Remembered as"
+              },
+              {
+                "name": "isLike",
+                "value": "agent:spec-gate"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope and the scratch concept registry both",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-no-tie-is-ever-guessed-for-an-agent` — a save whose PROSE names two other subjects by their exact ids still ends up with exactly the ties it declared, which is none: the inferring scan is gone and nothing replaced it with a helpful fallback",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorRemember"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope and the scratch concept registry both",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `stanza-reader` in the throwaway scope, so the save below has a real subject to name",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "stanza-reader",
+              "scope": "agent:spec-gate",
+              "label": "stanza-reader",
+              "body": "stanza-reader — The subject this walk is about, written at enough length to clear the writer's floor and to give the derived space something with real shape in it."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `chunk-cutter` in the throwaway scope, so the save below has a real subject to name",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "chunk-cutter",
+              "scope": "agent:spec-gate",
+              "label": "chunk-cutter",
+              "body": "chunk-cutter — The subject this walk is about, written at enough length to clear the writer's floor and to give the derived space something with real shape in it."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) declare `span-aligner` in the throwaway scope, so the save below has a real subject to name",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "span-aligner",
+              "scope": "agent:spec-gate",
+              "label": "span-aligner",
+              "body": "span-aligner — The subject this walk is about, written at enough length to clear the writer's floor and to give the derived space something with real shape in it."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "a save naming `chunk-cutter` and `span-aligner` in its own words — boundary-matched the way the deleted scan matched them — is KEPT",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "concept": "stanza-reader",
+              "title": "a note naming other subjects in its prose",
+              "text": "This mentions chunk-cutter. It also mentions span-aligner, each written as a bare id wearing a full stop — exactly the case the deleted scan was written to catch."
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "Remembered as"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(measuring read) walk the subject: it gained NO outbound edge, and no guessed tie appears anywhere on it in either direction",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryVerb"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "concept:agent:spec-gate:stanza-reader"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "OUT: nothing"
+              },
+              {
+                "name": "isLike",
+                "value": "^(?![\\s\\S]*mentions)"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope and the scratch concept registry both",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-too-much-about-one-subject-is-refused-with-the-reason` — remembering one more thing about a subject already carrying twelve is refused AT THE DOOR with which subject, how much is tied to it, the bound it crossed, and the write-up as the thing now owed",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorRemember"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope and the scratch concept registry both",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) tie TWELVE memories to `stanza-reader` — the bound, reached through the store because at this slice remembering writes a note and not a record",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedMemories"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "subject": "stanza-reader",
+              "count": 12
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.tied",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 12
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE PROBE: the thirteenth thing learned about one subject is refused, and the agent is told all four facts rather than no",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "kind": "memory",
+              "concept": "stanza-reader",
+              "title": "one more thing about a subject already carrying twelve",
+              "text": "Another observation about the stanza reader, offered at the point where that subject is already carrying as much as the bound allows, written long enough to be a real record.",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:stanza-reader",
+                  "relationship": "what this record is about"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "NOT saved"
+              },
+              {
+                "name": "isLike",
+                "value": "the cap law"
+              },
+              {
+                "name": "isLike",
+                "value": "The subject: concept:agent:spec-gate:stanza-reader"
+              },
+              {
+                "name": "isLike",
+                "value": "Memories already tied to it: 12"
+              },
+              {
+                "name": "isLike",
+                "value": "The bound it crossed: 12"
+              },
+              {
+                "name": "isLike",
+                "value": "nothing has been written up"
+              },
+              {
+                "name": "isLike",
+                "value": "write the chapter"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope and the scratch concept registry both",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "`c-a-written-up-subject-hands-back-its-document` — when that same bound is reached on a subject whose chapter EXISTS, the refusal hands back the chapter's address and says what the agent is holding is an update to it, which is the branch a rate limit cannot have",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "gateDoorRemember"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope and the scratch concept registry both",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) tie TWELVE memories to `written-up-thing` , whose docs= resolves to a written chapter — the bound, reached through the store because at this slice remembering writes a note and not a record",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateSeedMemories"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "subject": "written-up-thing",
+              "count": 12,
+              "docs": "corpus:how-we-work:registration.md#A gap is written into the OTHER project's repo"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.tied",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 12
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE PROBE: the same count on a written-up subject answers with the address, not with a no",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateDoorRemember"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "kind": "memory",
+              "concept": "written-up-thing",
+              "title": "one more thing about a subject that already has a chapter",
+              "text": "Another observation about a subject whose docs pointer already resolves to a written chapter, offered at the bound, written long enough to be a real record.",
+              "relations": [
+                {
+                  "verb": "relates-to",
+                  "to": "concept:written-up-thing",
+                  "relationship": "what this record is about"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.isError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "NOT saved"
+              },
+              {
+                "name": "isLike",
+                "value": "the cap law"
+              },
+              {
+                "name": "isLike",
+                "value": "WRITTEN UP"
+              },
+              {
+                "name": "isLike",
+                "value": "never a memory, it is an update"
+              },
+              {
+                "name": "isLike",
+                "value": "The chapter to amend: corpus:how-we-work:registration.md"
+              },
+              {
+                "name": "isLike",
+                "value": "amend corpus:how-we-work"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the gate's world — the throwaway scope and the scratch concept registry both",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "gateReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1217,6 +1217,40 @@ export default {
     return gateSay("list", { scope: GATE_SCOPE, limit: 50, ...args });
   },
 
+  // WORLD ONLY (RFC-099 §3.5) — tie `count` memories to one subject so the cap is REACHED, and
+  // nothing else. The cap counts memory RECORDS pointing at a subject, and at this slice `remember`
+  // still writes its note to the observation store, so a world of twelve cannot be built by
+  // remembering twelve things; declaring them is the only route until slice 4 makes the memory shape
+  // the default. That is a fact about where the slice boundary falls, not a shortcut around a door.
+  //
+  // IT BUILDS AND IT DOES NOT MEASURE. The probe is the NEXT save, made at the real `remember` door,
+  // and every assertion about the refusal is read off that door's own answer — never off the count
+  // handed back here, which says "the world is ready" and nothing more.
+  async gateSeedMemories({ subject, count = 12, docs } = {}) {
+    if (!subject) return { ok: false, why: "a subject is required — the cap is counted per subject" };
+    await concepts.save({
+      id: subject,
+      scope: GATE_SCOPE,
+      label: subject,
+      body:
+        `${subject} is the subject this world is about, written at enough length to clear the ` +
+        "writer's floor and to give the derived space something with real shape in it.",
+      ...(docs ? { docs: Array.isArray(docs) ? docs : [docs] } : {}),
+    });
+    for (let i = 0; i < count; i += 1)
+      await concepts.save({
+        id: `${subject}-memory-${i}`,
+        scope: GATE_SCOPE,
+        kind: "memory",
+        label: `${subject}-memory-${i}`,
+        body:
+          `An observation about ${subject}, the ${i + 1}th of this world, written long enough to be ` +
+          "a real record rather than a stub the writer would refuse.",
+        relations: [{ verb: "relates-to", to: `concept:${subject}`, relationship: "what this record is about" }],
+      });
+    return { ok: true, subject, seeded: count, tied: concepts.memoryEdgesOn({ id: subject, scope: GATE_SCOPE }) };
+  },
+
   // deleteNote through the module, with the registry's view of the concept handed back beside it —
   // a measuring read, so the spec can assert the reference left with the file.
   async gateDeleteNote({ id, concept } = {}) {
