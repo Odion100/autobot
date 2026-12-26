@@ -1,0 +1,315 @@
+[
+  {
+    "title": "A PROJECTED CONCEPT ANSWERS EXACTLY LIKE AN AUTHORED ONE (RFC-086 c-projected-dials-like-authored): the scratch store is built from the two REAL committed files — the authored system.md and the projected derived-blocks.md — and both citizens are dialed through the SAME doors, answering with the same shape, the same kind, and resolvable by the same address grammar; the projected one's is-a edge lands on the authored parent",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "conceptsAt"
+    },
+    "Before": [
+      {
+        "title": "(world) load the scratch store from the two real committed files — nothing missing, both stanzas declared and written",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "geometryStanzaWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "paths": [
+                "/Users/odionedwards/Systemly/systemview/docs/ontology/system.md",
+                "/Users/odionedwards/Systemly/systemview/docs/ontology/derived-blocks.md"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.missing",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.loaded",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "THE AUTHORED CONTROL: concept:system:registered-document — hand-written in system.md — answers at the dial with kind 'concept'",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "registered-document",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "registered-document"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "THE PROJECTED CONCEPT: concept:system:block-ns — hand-written by nobody, emitted by the projector — answers at the SAME door with the SAME kind, no second class of concept",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "block-ns",
+              "scope": "system"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "block-ns"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.concept.kind",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.out",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.out[0].verb",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "is-a"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          },
+          {
+            "namespace": "results.out[0].to.id",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "block"
+              }
+            ],
+            "save": true,
+            "indexed": true
+          }
+        ]
+      },
+      {
+        "title": "SAME ADDRESS GRAMMAR, projected: concept:system:block-ns resolves through the same function a relation's to= and a use's ref= go through",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsResolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "concept:system:block-ns"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.address",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:system:block-ns"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "SAME ADDRESS GRAMMAR, authored: concept:system:registered-document resolves identically — the reader could not tell the citizens apart from the answer",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsResolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "concept:system:registered-document"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.address",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:system:registered-document"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "(world) empty the scratch store so the next spec starts from nothing",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]
