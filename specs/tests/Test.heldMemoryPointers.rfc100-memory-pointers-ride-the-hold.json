@@ -1,0 +1,275 @@
+[
+  {
+    "title": "`c-memory-pointers-ride-the-hold` \u2014 RFC-100 \u00a78 \u2014 THE DATED RECORDS RIDE THE STANDING DOOR AS POINTERS: a held concept's delivery lists the memories filed under it by address, newest first, with the remainder counted \u2014 and not one memory BODY enters the payload, which is the bound that keeps edges carrying gotchas from becoming a second injection channel",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "heldMemoryPointers"
+    },
+    "Before": [
+      {
+        "title": "(world) a clean store and the run a hold will ride",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "concepts": [
+                {
+                  "id": "gauge",
+                  "scope": "system",
+                  "label": "the gauge",
+                  "body": "The reading a held concept answers with: how much of its own remaining life it has spent since the moment it was last delivered.",
+                  "why": "so a hold's cost is read against its own life and not against the window",
+                  "by": "spec-held"
+                },
+                {
+                  "id": "zeta-one",
+                  "scope": "system",
+                  "kind": "memory",
+                  "label": "the zorblat slot was a constant",
+                  "body": "Zorblat measurement: the definitions slot was a hard-coded two and dropped sixteen of twenty-eight zorblat definitions above the floor.",
+                  "at": 1798200000000,
+                  "by": "spec-held",
+                  "relations": [
+                    {
+                      "verb": "filed-under",
+                      "to": "concept:system:gauge",
+                      "relationship": "the concept this observation is filed under"
+                    }
+                  ]
+                },
+                {
+                  "id": "zeta-two",
+                  "scope": "system",
+                  "kind": "memory",
+                  "label": "the zorblat subject fell out of its own answer",
+                  "body": "A zorblat question about gaps came back without the gap concept, because two near-neighbours filled the only two zorblat slots there were.",
+                  "at": 1798100000000,
+                  "by": "spec-held",
+                  "relations": [
+                    {
+                      "verb": "filed-under",
+                      "to": "concept:system:gauge",
+                      "relationship": "the concept this observation is filed under"
+                    }
+                  ]
+                }
+              ],
+              "runs": [
+                "assignment:rfc100-read"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.registered",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.held",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the agent takes the concept up, so the memories have a HOLD to ride",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdTake"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "gauge",
+              "scope": "system",
+              "run": "assignment:rfc100-read",
+              "by": "spec-held"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the delivered block names the dated records under the hold \u2014 by address, as pointers, with the body of each one ABSENT from the payload",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldMemoryPointers"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "assignment:rfc100-read"
+              ],
+              "bodies": [
+                "Zorblat measurement: the definitions slot was a hard-coded two and dropped sixteen of twenty-eight zorblat definitions above the floor.",
+                "A zorblat question about gaps came back without the gap concept, because two near-neighbours filled the only two zorblat slots there were."
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.entries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.memoryLines",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.memoryAddresses",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "includes",
+                "value": "concept:system:zeta-one"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.memoryAddresses",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "includes",
+                "value": "concept:system:zeta-two"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.saysPointers",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.bodiesChecked",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.bodiesLeaked",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "NEWEST FIRST, because when only a few can be shown the few that matter are the recent ones",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldMemoryPointers"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "assignment:rfc100-read"
+              ],
+              "bodies": []
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.memoryAddresses[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:system:zeta-one"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

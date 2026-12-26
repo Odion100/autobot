@@ -1,0 +1,413 @@
+[
+  {
+    "title": "`c-the-dial-answers-the-node` \u2014 RFC-100 \u00a78 \u2014 THE TWO DOORS AGREE ABOUT ONE ADDRESS: dialed through context(), the answer carries the node whole \u2014 out-edges, in-edges, who references it, the memories filed under it \u2014 and every section it shares with the `concepts` verb is byte-identical, which is why the collapse and the node view had to be one change rather than two",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "dialNode"
+    },
+    "Before": [
+      {
+        "title": "(world) a clean store and a sourced run \u2014 `conceptsReset` alone leaves the HOLDS file standing, so the world step is the one that clears both",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "assignment:rfc100-read"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.opened",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.standing",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "declare the definition gauge",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "gauge",
+              "scope": "system",
+              "body": "The reading a held concept answers with: how much of its own remaining life it has spent since the moment it was last delivered.",
+              "by": "spec-rfc100",
+              "why": "so a hold's cost is read against its own life and not against the window"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "declare the definition clockwork",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "clockwork",
+              "scope": "system",
+              "body": "The order moments deliver in: least recently delivered first, read off the ledger's clock and never off any reading of staleness.",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "declare the MEMORY zeta-one",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "zeta-one",
+              "scope": "system",
+              "body": "Zorblat measurement: the definitions slot was a hard-coded two and dropped sixteen of twenty-eight zorblat definitions above the floor.",
+              "by": "spec-rfc100",
+              "kind": "memory",
+              "at": 1798200000000,
+              "relations": [
+                {
+                  "verb": "filed-under",
+                  "to": "concept:system:gauge",
+                  "relationship": "the concept this observation is filed under"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "declare the MEMORY zeta-two",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "zeta-two",
+              "scope": "system",
+              "body": "A zorblat question about gaps came back without the gap concept, because two near-neighbours filled the only two zorblat slots there were.",
+              "by": "spec-rfc100",
+              "kind": "memory",
+              "at": 1798100000000,
+              "relations": [
+                {
+                  "verb": "filed-under",
+                  "to": "concept:system:gauge",
+                  "relationship": "the concept this observation is filed under"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the same address through both doors \u2014 the dial carries the authored block AND the node, and nothing the verb answers is missing from it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "dialNode"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "concept:system:gauge"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.dialCarriesBody",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.dialIsError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.onlyOnVerb",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.sections.in.onDial",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.sections.in.identical",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.sections.out.identical",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.sharedIdentical",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "THE INBOUND HALF IS THE HALF THAT WAS DARK \u2014 the dial printed out-edges alone before this change, so a concept with two records pointing AT it answered as though nothing did",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "dialNode"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "concept:system:gauge"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.sections.in.rows",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.sections.memories.onDial",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.sections.memories.identical",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "A STALE ADDRESS IS A POINTER FAULT, NOT AN EMPTY ANSWER \u2014 the dial must keep saying so, because that is what stops a dead pointer passing as 'nothing is filed on this'",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "dialNode"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "concept:system:no-such-concept"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.dialIsError",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.dialText",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "POINTER FAULT"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

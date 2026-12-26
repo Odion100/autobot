@@ -923,7 +923,21 @@ export default {
     // precondition. Measured on the first run of these specs.
     const wl = require("../../electron/agents/worklist.cjs");
     for (const r of wl.openRunsFor(HELD_SESSION) || []) {
-      try { wl.deleteRun(r.owner.slice(4)); } catch {}
+      const rid = String(r.owner || "").slice(4);
+      let gone = false;
+      try { gone = wl.deleteRun(rid) === true; } catch { gone = false; }
+      // AN UNSOURCED RUN CANNOT BE DELETED, AND THAT REFUSAL IS CORRECT — `deleteRun` reads a record
+      // with no source as THE PLAN and refuses, which is what stops a session's own list being swept.
+      // So a world step closed every sourced run and silently left any unsourced one standing, and the
+      // next entry's "how many are still open" read one too many. Found by a spec that needed an
+      // unsourced run as its precondition; the leak was invisible until something built one.
+      //
+      // CLOSED RATHER THAN DELETED, through the real mechanism: a run whose every item is done is
+      // closed, and `openRunsFor` stops returning it. No new door, and nothing here could reach a
+      // session's genuine plan — this writer is pinned to the scratch worklists dir at module load.
+      if (!gone && rid) {
+        try { wl.writeRun(rid, HELD_SESSION, [{ text: "the step in hand", state: "done" }], String(r.source || "")); } catch {}
+      }
     }
     for (const r of recs) await concepts.save(r);
     const opened = [];
@@ -1063,7 +1077,21 @@ export default {
     const reg = require("../../electron/markdown/registry.cjs");
     const wl = require("../../electron/agents/worklist.cjs");
     for (const r of wl.openRunsFor(HELD_SESSION) || []) {
-      try { wl.deleteRun(r.owner.slice(4)); } catch {}
+      const rid = String(r.owner || "").slice(4);
+      let gone = false;
+      try { gone = wl.deleteRun(rid) === true; } catch { gone = false; }
+      // AN UNSOURCED RUN CANNOT BE DELETED, AND THAT REFUSAL IS CORRECT — `deleteRun` reads a record
+      // with no source as THE PLAN and refuses, which is what stops a session's own list being swept.
+      // So a world step closed every sourced run and silently left any unsourced one standing, and the
+      // next entry's "how many are still open" read one too many. Found by a spec that needed an
+      // unsourced run as its precondition; the leak was invisible until something built one.
+      //
+      // CLOSED RATHER THAN DELETED, through the real mechanism: a run whose every item is done is
+      // closed, and `openRunsFor` stops returning it. No new door, and nothing here could reach a
+      // session's genuine plan — this writer is pinned to the scratch worklists dir at module load.
+      if (!gone && rid) {
+        try { wl.writeRun(rid, HELD_SESSION, [{ text: "the step in hand", state: "done" }], String(r.source || "")); } catch {}
+      }
     }
     const dir = mkdtempSync(path.join(tmpdir(), "spec-docs-"));
     const registered = [];
@@ -2261,5 +2289,154 @@ export default {
     ctx.writeNote(op.dir, { id, title, body: text, by: "spec-gate" });
     await ctx.indexNote(op.collection, op.scope, { id, title, body: text });
     return this.gateNoteShelves();
+  },
+  // ── RFC-100 §8 · ONE READ DOOR ────────────────────────────────────────────────────────────────
+  //
+  // Three doors for three contractual claims, and each is TRANSCRIPTION: it calls the real tool
+  // handler the agent calls and reports what came back, split into the counts a spec can assert on.
+  // None of them decides whether the answer is right — that is the evaluation's job, and it is the
+  // line that keeps the judgment outside the thing being judged.
+
+  // (measuring read) ONE ANSWER, THREE KINDS, COUNTED PER SLOT. Calls `context()` through the real
+  // handler and reports which layers answered and how many rows each carried, plus whether a named
+  // definition and a named memory both survived into the same answer.
+  //
+  // THE COUNTS ARE READ OFF THE TEXT because the text IS the product: an agent reads this answer, so
+  // a count taken from an internal array would be measuring something the agent never sees. Each kind
+  // has a distinct row marker, which is what makes that honest rather than fragile.
+  async oneAnswer({ question = "", scope, limit, kind, expectDefinition, expectMemory } = {}) {
+    const tools = ctx.toolsFor({ slot: "spec-read", projectCode: HELD_PLACE });
+    const t = tools.find((x) => (x.name || (x.def && x.def.name)) === "context");
+    const h = t && (t.handler || t.callback || t.run || (t.def && t.def.handler));
+    if (typeof h !== "function") return { error: "no callable context handler" };
+    let out;
+    try {
+      out = await h({ question, ...(scope === undefined ? {} : { scope }), ...(limit === undefined ? {} : { limit }), ...(kind === undefined ? {} : { kind }) }, {});
+    } catch (e) {
+      return { threw: String((e && e.message) || e) };
+    }
+    const text = (out.content || []).map((c) => c.text).join("\n");
+    const definitions = [...text.matchAll(/◆ .*?\[(concept:[^\]]+)\] — match/g)].map((m) => m[1]);
+    const memories = [...text.matchAll(/^• .*? \[([a-z0-9-]+)\]/gm)].map((m) => m[1]);
+    const chunks = [...text.matchAll(/^▸ /gm)].map(() => 1);
+    return {
+      text,
+      isError: !!out.isError,
+      hasDefinitionLayer: /LAYER: CONCEPT/.test(text),
+      hasMemoryLayer: /LAYER: NOTES/.test(text),
+      hasChunkLayer: /LAYER: CHUNKS/.test(text),
+      definitions,
+      memories,
+      definitionRows: definitions.length,
+      memoryRows: memories.length,
+      chunkRows: chunks.length,
+      trueMiss: /TRUE MISS/.test(text),
+      // THE DISPLACEMENT QUESTION, ASKED DIRECTLY: did the named definition and the named memory both
+      // come back from ONE call? A slot per kind means the answer is yes; one ranked list of k is how
+      // it becomes no, and the measurement behind §8 is that it becomes no 57% of the time.
+      definitionPresent: expectDefinition ? definitions.includes(expectDefinition) : null,
+      memoryPresent: expectMemory ? memories.includes(expectMemory) : null,
+      foreignShelfNamed: /MEMORIES are not readable from this session/.test(text),
+    };
+  },
+
+  // (measuring read) THE SAME ADDRESS THROUGH BOTH DOORS, SECTION BY SECTION. Dials `context()` and
+  // `concepts({ref})` on one address and reports which sections each answer carries and whether the
+  // shared ones are byte-identical — which is the whole of `c-the-dial-answers-the-node`: not that
+  // the dial says something about the node, but that it says the SAME thing the other door says.
+  async dialNode({ address = "" } = {}) {
+    const tools = ctx.toolsFor({ slot: "spec-read", projectCode: HELD_PLACE });
+    const pick = (name) => {
+      const t = tools.find((x) => (x.name || (x.def && x.def.name)) === name);
+      return t && (t.handler || t.callback || t.run || (t.def && t.def.handler));
+    };
+    const hc = pick("context"), hk = pick("concepts");
+    if (typeof hc !== "function" || typeof hk !== "function") return { error: "no callable handlers" };
+    const read = async (h, args) => {
+      try { const o = await h(args, {}); return { text: (o.content || []).map((c) => c.text).join("\n"), isError: !!o.isError }; }
+      catch (e) { return { text: "", isError: true, threw: String((e && e.message) || e) }; }
+    };
+    const a = await read(hc, { question: address });
+    const b = await read(hk, { ref: address });
+    // THE KEYS ARE PLAIN IDENTIFIERS AND THE HEADINGS ARE DATA. A result key of `IN:` cannot be
+    // reached by an evaluation namespace — the dot path would break on the colon — so the section
+    // heading the answer actually prints stays in the table and the key beside it is what a spec
+    // asserts on. Found by writing the spec, which is the whole argument for writing it.
+    const SECTIONS = [
+      { key: "out", heading: "OUT:" },
+      { key: "in", heading: "IN:" },
+      { key: "instances", heading: "INSTANCES (documents this concept TYPES):" },
+      { key: "referencedBy", heading: "REFERENCED BY:" },
+      { key: "passages", heading: "PASSAGES POINTING HERE:" },
+      { key: "memories", heading: "MEMORIES FILED HERE" },
+    ];
+    const HEADINGS = SECTIONS.map((x) => x.heading);
+    // A SECTION IS ITS HEADING PLUS ITS ROWS, UP TO THE NEXT HEADING — sliced the same way out of both
+    // answers so "identical" means identical content and not identical position. The dial carries the
+    // body above the node and the verb carries a different preamble, so a whole-text compare would
+    // always be false and would say nothing about the graph.
+    const sectionOf = (text, key) => {
+      const i = text.indexOf(key);
+      if (i < 0) return null;
+      const rest = text.slice(i).split("\n");
+      const body = [rest[0]];
+      for (const line of rest.slice(1)) {
+        if (HEADINGS.some((k) => line.startsWith(k)) || /^DOCUMENTS: /.test(line)) break;
+        if (!line.startsWith("  ")) break;
+        body.push(line);
+      }
+      return body.join("\n");
+    };
+    const compare = {};
+    for (const { key, heading } of SECTIONS) {
+      const x = sectionOf(a.text, heading), y = sectionOf(b.text, heading);
+      compare[key] = { heading, onDial: x !== null, onVerb: y !== null, identical: x !== null && y !== null && x === y, rows: x === null ? 0 : x.split("\n").length - 1 };
+    }
+    return {
+      dialText: a.text,
+      verbText: b.text,
+      dialIsError: a.isError,
+      verbIsError: b.isError,
+      dialCarriesBody: /the authored concept block, verbatim/.test(a.text),
+      sections: compare,
+      // THE ONE-NUMBER READ A SPEC CAN ASSERT ON: of the sections BOTH doors carry, how many agree.
+      sharedSections: Object.values(compare).filter((c) => c.onDial && c.onVerb).length,
+      sharedIdentical: Object.values(compare).filter((c) => c.onDial && c.onVerb && c.identical).length,
+      onlyOnVerb: Object.entries(compare).filter(([, c]) => c.onVerb && !c.onDial).map(([k]) => k),
+      onlyOnDial: Object.entries(compare).filter(([, c]) => c.onDial && !c.onVerb).map(([k]) => k),
+    };
+  },
+
+  // (measuring read) THE MEMORY POINTERS ON A HELD CONCEPT'S DELIVERY. Composes the real block for the
+  // runs this place has open and reports the `memories=` lines it found — their addresses, the count
+  // the line itself declares, and whether any memory BODY leaked into the payload.
+  //
+  // THE BODY CHECK IS THE HALF THAT MATTERS and it is why this door takes the bodies in: the claim
+  // says pointers and never payload, so the door has to be able to look for the actual text of the
+  // records and report that it is absent. Asserting "no body" by eye is asserting nothing.
+  async heldMemoryPointers({ runs: sources, budget, bodies = [] } = {}) {
+    const wl = require("../../electron/agents/worklist.cjs");
+    const open = (wl.openRunsFor(HELD_SESSION) || []).filter((r) => (sources ? sources.includes(r.source) : true));
+    const block = String(loopContext.conceptNotes(open, { by: HELD_PLACE, ...(budget === undefined ? {} : { budget }) }) || "");
+    const lines = block.split("\n");
+    const memLines = lines.filter((l) => l.trim().startsWith("memories="));
+    const addressesIn = (t) => [...String(t).matchAll(/concept:[a-z]+(?::[^\s)]+)?:[a-z0-9-]+/g)].map((m) => m[0]);
+    const declared = memLines.map((l) => {
+      const m = /\(\+(\d+) more filed here\)/.exec(l);
+      return { line: l.trim(), shown: addressesIn(l.replace(/^\s*memories=/, "")).length, more: m ? Number(m[1]) : 0 };
+    });
+    return {
+      block,
+      chars: block.length,
+      entries: lines.filter((l) => l.startsWith("- concept:")).length,
+      memoryLines: memLines.length,
+      memoryAddresses: memLines.flatMap((l) => addressesIn(l)),
+      declared,
+      saysPointers: memLines.every((l) => /as POINTERS; dial one for its body/.test(l)),
+      // EVERY BODY HANDED IN, CHECKED FOR ABSENCE — and the populations both reported, because an
+      // absence proved by one number is an absence nobody can audit.
+      bodiesChecked: bodies.length,
+      bodiesLeaked: bodies.filter((b) => b && block.includes(b)),
+    };
   },
 };
