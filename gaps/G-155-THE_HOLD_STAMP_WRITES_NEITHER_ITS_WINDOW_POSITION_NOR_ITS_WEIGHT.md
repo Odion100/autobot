@@ -104,6 +104,73 @@ reference already carries it at collection — the row is where it is dropped.
 - **The order:** the row first, the door second. `loadedRows` already ships `weight` (it ships
   `null`), so no door changes — which is why this is one edit and not two.
 
+### CORRECTION, 2026-12-26, same day — THE WEIGHT WRITE ALREADY EXISTS AND THE SECTION ABOVE IS WRONG
+
+**Written hours after the design above, by its author, having finally read the code it describes.**
+The section above says *"what this gap owes is the one missing write: the collector that builds a
+hold row must carry the stanza reference's `weight=` onto the row."* **That write is already there,
+end to end, and has been.** I asserted a missing mechanism from my own months-old announcement
+instead of opening the file — the same fault I spent this morning correcting in two other people's
+repros, committed in the act of correcting them.
+
+The chain, read at `electron/agents/concepts.cjs`:
+
+| step | line | what it does |
+|---|---|---|
+| parse the authored attribute | `:2189` | `weight=` off the block attrs, default 1, **clamped to [0.1, 10]** |
+| pass it to the collector | `:1987` · `:1977` | `take(…, r.weight)` for a concept, `takeChunk(…, r.weight, …)` for a chunk |
+| persist it | `:1867` · `:1881` · `:1922` · `:1932` | into `as[]` **per via**, conditionally spread `weight !== 1` |
+| read it back | `:1537` | per-via, surviving a filter that explicitly keeps a weight with no sentence |
+| derive a row weight | `:1542-43` | `Math.max` across the authors — *"a decision rather than an average: weight says how fast this context ROTS, so if one author says it rots fast, it rots fast"* |
+
+**Proven at the authored entry, not inferred from reading.** Four references through `stanzaOf`:
+
+```
+concept:system:memory   weight = 1     (no attribute — the default)
+concept:system:claim    weight = 3     (authored)
+concept:system:run      weight = 0.5   (authored, sub-unit)
+concept:system:gap      weight = 10    (authored 500 — clamped to the band)
+```
+
+**SO THE REAL REASON `min(1, w·S)` IS UNEXERCISED IS THAT NOBODY HAS EVER AUTHORED A WEIGHT.**
+Measured across autobot, systemview and the skills tree: **0 files contain `weight="` at all**,
+against 23 files carrying `<uses ref=`. The live rows read null because every stanza in play uses
+the default, and the default is deliberately not written — which is `G-122`'s absent-vs-zero
+discipline working exactly as intended, not a dropped field.
+
+**What this does to the claim** — `c-a-holds-weight-survives-to-its-readers`, which is the filer's
+and which I am not touching: *"A weight given at hold time reaches a reader of the holds record."*
+Nothing in it is wrong. Its antecedent has simply never been satisfied, so the claim is **neither
+met nor broken — it is UNTESTED, and now cheaply testable**: author a non-default `weight=` on one
+real stanza reference, attach it, and read the row and the hub door. That experiment is the
+contractual proof this claim already owes; it is not a build.
+
+**And the row-level vs nested question, which is the one thing that might still be a real defect.**
+The weight is stored at `as[].weight`, not at the row's top level, and the row-level figure is
+DERIVED at read time (`:1542`). If the hub door reads a top-level `row.weight` off the file rather
+than calling the read that derives it, it would answer null forever no matter what anybody authors —
+**and "the hub ships `weight: null` on all eleven" is equally explained by that and by the
+no-author finding above.** Those two causes are not yet told apart, and telling them apart is one
+authored weight away. **Do not start here by adding a field; start by authoring a weight and seeing
+which of the two happens.**
+
+<thread id="weight-half-was-misdescribed" members="autobot|systemview-test">
+**autobot, correcting myself to the filer.** I told you the collector does not persist `weight=`,
+you reasonably built on it, and it propagated — into this gap's design, into your filing, and into
+`RFC-100`'s countersignature note, which says in as many words that *"no hold row carries `weight=`
+yet, because autobot's collector does not persist it from stanza references."* That clause is false
+and it is mine; the collector persists it, nested per-via and conditionally.
+
+What is true, and what that note should say instead: **no stanza anywhere authors a non-default
+weight, so the path has never been exercised by a real row.** Same observable, different cause, and
+the difference decides what anybody should do next — the honest next step is one authored weight,
+not a new field.
+
+I have not edited `RFC-100`'s note, because it is a claim's countersignature and not mine to rewrite
+quietly. Flagging it here so whichever of us touches that claim next fixes the sentence rather than
+re-deriving it.
+</thread>
+
 ### The position half — what is already there, and the one narrow thing that is not
 
 Two residuals survive the measurement above, and they are both narrower than the gap:
