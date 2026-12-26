@@ -153,6 +153,62 @@ try {
   assert.equal(concepts.read().length, rows);
   ok("...and the text edit really did land while the store gained no row — the two halves of that sentence are both measured, because reporting the refusal and quietly minting a record would be the same defect wearing the fix's clothes");
 
+  // ── C · THE FILING HANDED TO AN EDIT ──────────────────────────────────────────────────────────
+  // The same defect as B, one parameter over, and found because B's fix made a reader curious: the
+  // edit accepted `concept` and dropped it in SILENCE, beside an edge refusal that spoke with its
+  // cause. buAPI measured it 2026-12-26 — the text landed, the pointer landed, the edge refusal
+  // named itself, and the filing failed with no word at all. A half-answer is worse than no answer:
+  // the half that speaks is what makes a reader trust the half that does not.
+  await concepts.save({
+    id: "the-shelf", scope: "system", kind: "concept", label: "the shelf",
+    body: "where a record physically lives, which decides what can be tied to it", relations: [],
+  });
+
+  const filedPre = await myRemember.handler({
+    id: "a-pre-fold-observation-abcd", scope: "project:wdr-mine",
+    text: "the text correction lands, and so does the filing", concept: "the-shelf", subscribe: "no",
+  }, {});
+  const filedText = textOf(filedPre);
+  assert.match(filedText, /Filed: filed under concept:system:the-shelf/);
+  assert.match(filedText, /does NOT traverse/);
+  const onDisk = fs.readFileSync(path.join(op.dir, "a-pre-fold-observation-abcd.md"), "utf8");
+  assert.match(onDisk, /^concept: system\|the-shelf$/m, `the filing has to be ON the file: ${onDisk.slice(0, 300)}`);
+  ok("A CONCEPT HANDED TO A PRE-FOLD EDIT LANDS ON THE FILE, AND THE REPLY SAYS WHAT IT BUYS — `list` groups it and a hit names it, and it does NOT traverse; the old door accepted this and answered \"Updated\"");
+
+  const obsNow = concepts.lookup({ id: "the-shelf", scope: "system" }).concept.observations || [];
+  assert.ok(obsNow.includes("a-pre-fold-observation-abcd"), `the concept's own side of the link is missing: ${JSON.stringify(obsNow)}`);
+  ok("...and the CONCEPT'S side of the link is written too, which is what `list` groups on and what `forget` already maintains in the other direction — a filing written on one side only is the half-landing this fix exists to stop");
+
+  // THE CONTROL FOR THE SECOND SILENT LOSS, found looking for the first: `indexNote` has always
+  // accepted `concept` and the edit path never passed one, so editing a pre-fold note that HAD a
+  // home stripped `· under <concept>` from every future hit while the file kept it. A plain edit
+  // with no concept must therefore PRESERVE the filing rather than clear it.
+  await myRemember.handler({
+    id: "a-pre-fold-observation-abcd", scope: "project:wdr-mine", text: "a later plain correction, no filing stated", subscribe: "no",
+  }, {});
+  const afterPlain = fs.readFileSync(path.join(op.dir, "a-pre-fold-observation-abcd.md"), "utf8");
+  assert.match(afterPlain, /^concept: system\|the-shelf$/m, "a plain edit cleared the filing it was not asked to touch");
+  ok("...and a PLAIN edit afterwards leaves that filing exactly where it was — the control, because a door that only sets a field on request and silently clears it otherwise has moved the defect rather than fixed it");
+
+  const badFile = await myRemember.handler({
+    id: "a-pre-fold-observation-abcd", scope: "project:wdr-mine",
+    text: "this text lands even though the filing cannot", concept: "a-concept-that-does-not-exist", subscribe: "no",
+  }, {});
+  assert.match(textOf(badFile), /The filing did NOT land/);
+  assert.match(textOf(badFile), /no concept "a-concept-that-does-not-exist" resolves/);
+  assert.ok(fs.readFileSync(path.join(op.dir, "a-pre-fold-observation-abcd.md"), "utf8").includes("this text lands even though"));
+  ok("A FILING NAMING NOTHING IS REFUSED WITH THE NAME IT COULD NOT RESOLVE, AND THE TEXT EDIT STILL LANDS — the same split the edge refusal already draws, rather than failing the whole correction over a typo");
+
+  // ── C · the same parameter on a RECORD, where a home IS an edge ────────────────────────────────
+  const refiled = await myRemember.handler({
+    id, scope: "project:wdr-mine", text: "re-filed under a different concept on the edit", concept: "the-shelf", subscribe: "no",
+  }, {});
+  assert.match(textOf(refiled), /1 of 1 stated edge added/);
+  const homeEdges = (concepts.lookup({ id, scope: "project:wdr-mine" }).concept.relations || [])
+    .filter((r) => r.verb === "filed-under");
+  assert.ok(homeEdges.some((r) => /the-shelf/.test(r.to)), `the home did not land as an edge: ${JSON.stringify(homeEdges)}`);
+  ok("ON A RECORD THE SAME PARAMETER BECOMES A `filed-under` EDGE AND IS COUNTED LIKE ANY OTHER — the home was made an edge so no instrument would need to learn about it separately, and this is that decision paying out");
+
   console.log(`\n${n} assertions, all green — a write door's answer is about a world the reader can act in`);
 } finally {
   try { vectors.drop("write-door-reach-spec"); } catch {}

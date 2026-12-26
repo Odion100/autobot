@@ -918,7 +918,7 @@ function shelfOf(scope, id) {
   return null;
 }
 
-async function saveNote(scope, id, { title, body, pointer, relations, uses } = {}) {
+async function saveNote(scope, id, { title, body, pointer, relations, uses, concept, scopes } = {}) {
   const sh = shelfOf(scope, id);
   const p = sh || place(scope);
   if (!p) throw new Error(`bad scope "${scope}"`);
@@ -936,8 +936,21 @@ async function saveNote(scope, id, { title, body, pointer, relations, uses } = {
   // authorship is the test there; an edit is a CORRECTION of one record by its author, who is saying
   // what this is also about — not re-authoring the whole tie set from memory. Deduped on verb+target
   // so restating an edge is idempotent rather than a second copy.
-  const stateEdges = (Array.isArray(relations) ? relations : []).filter((r) => r && r.verb && r.to);
+  let stateEdges = (Array.isArray(relations) ? relations : []).filter((r) => r && r.verb && r.to);
   const stateUses = (Array.isArray(uses) ? uses : []).filter((u) => u && u.ref);
+  // A HANDED `concept` IS A RE-FILING, AND AFTER THE FOLD A HOME IS AN EDGE — so on a memory it
+  // becomes a `filed-under` relation and is then counted, deduped and reported by exactly the same
+  // code every other stated edge goes through. Nothing special-cases it, which is the point: the
+  // home was made an edge precisely so no instrument would need to learn about it separately.
+  // It resolves through the ladder like the create path's does, so a name that leads nowhere is
+  // refused with the nearest concepts rather than written as a dangling target.
+  let homeRefusal = null;
+  const wantHome = String(concept || "").trim();
+  let homeHit = null;
+  if (wantHome) {
+    homeHit = resolveConcept(wantHome, place(scope).scope, (scopes && scopes.allowed) || [place(scope).scope]);
+    if (!homeHit) homeRefusal = `no concept "${wantHome}" resolves from ${place(scope).scope} — the filing did NOT land`;
+  }
   if (sh && sh.memory) {
     const concepts = require("./concepts.cjs");
     const hit = concepts.lookup({ id, scope: p.scope });
@@ -945,6 +958,8 @@ async function saveNote(scope, id, { title, body, pointer, relations, uses } = {
     const t = String(title || hit.concept.label || id).slice(0, 120);
     const b = String(body != null ? body : hit.concept.body).trim();
     if (!b) throw new Error("a record cannot be emptied — delete it instead");
+    if (homeHit && !homeRefusal)
+      stateEdges = stateEdges.concat([{ verb: HOME_VERB, to: homeHit.address, relationship: "the concept this observation is filed under" }]);
     const had = Array.isArray(hit.concept.relations) ? hit.concept.relations : [];
     const hadU = Array.isArray(hit.concept.uses) ? hit.concept.uses : [];
     const key = (r) => `${r.verb}|${r.to}`;
@@ -960,7 +975,11 @@ async function saveNote(scope, id, { title, body, pointer, relations, uses } = {
     });
     if (!w || !w.ok) throw new Error(`the edit could not be written: ${(w && w.why) || "unknown"}`);
     const stated = stateEdges.length + stateUses.length;
-    return { id, scope: p.scope, title: t, edges: stated ? { added: fresh.length + freshU.length, stated } : null };
+    return {
+      id, scope: p.scope, title: t,
+      edges: stated ? { added: fresh.length + freshU.length, stated } : null,
+      ...(homeRefusal ? { home: { refused: true, why: homeRefusal } } : {}),
+    };
   }
   const existing = readNoteFile(p.dir, id);
   if (!existing) throw new Error(`no note ${id} in ${scope}`);
@@ -971,8 +990,34 @@ async function saveNote(scope, id, { title, body, pointer, relations, uses } = {
   // holds the edit — a stale vector over lost prose is the safe direction. Authorship survives
   // the rewrite: the original `by` rides along.
   const cm = /^([^|]+)\|(.+)$/.exec(String(existing.concept || ""));
-  writeNote(p.dir, { id, title: t, body: b, pointer: pointer != null ? pointer : existing.pointer, by: existing.by, created: existing.created, concept: cm ? { scope: cm[1], id: cm[2] } : null });
-  await indexNote(p.collection, p.scope, { id, title: t, body: b, pointer: pointer != null ? pointer : existing.pointer });
+  // A FILE'S FILING IS A REAL FIELD WITH THREE READERS, so a handed `concept` LANDS here rather than
+  // being refused like an edge: `shelfRows` groups a note under it in `list`, a search hit renders
+  // `· under <concept>`, and `forget` uses it to take the id back out of the concept's observations.
+  // What it does NOT buy is a traverse, and that distinction is the whole of what the reply has to
+  // say — see the return below.
+  const home = homeHit ? { scope: homeHit.concept.scope, id: homeHit.concept.id } : cm ? { scope: cm[1], id: cm[2] } : null;
+  writeNote(p.dir, { id, title: t, body: b, pointer: pointer != null ? pointer : existing.pointer, by: existing.by, created: existing.created, concept: home });
+  // THE META CARRIED THE FILING AND THE EDIT DROPPED IT — a second silent loss in this same function,
+  // found looking for the first. `indexNote` has always accepted `concept` and this, its only caller,
+  // never passed one, so editing a pre-fold note that HAD a home stripped `· under <concept>` from
+  // every future search hit while the file on disk kept it. The file was right and the index was not.
+  await indexNote(p.collection, p.scope, { id, title: t, body: b, pointer: pointer != null ? pointer : existing.pointer, concept: home });
+  // AND THE CONCEPT'S OWN SIDE OF THE LINK, which `forget` already maintains in the other direction:
+  // the id goes into `observations[]` so `list` can group it and so the delete path has something to
+  // clean. Through concepts' own writer, never a direct write, and a failure here must not cost the
+  // text edit that already landed on disk.
+  let filed = null;
+  if (homeHit) {
+    try {
+      const concepts = require("./concepts.cjs");
+      const rows = concepts.lookup({ id: homeHit.concept.id, scope: homeHit.concept.scope });
+      if (rows && rows.found) {
+        const obs = Array.isArray(rows.concept.observations) ? rows.concept.observations : [];
+        if (!obs.includes(id)) await concepts.save({ ...rows.concept, observations: obs.concat([id]) });
+        filed = homeHit.address;
+      }
+    } catch { filed = null; }
+  }
   // A PRE-FOLD RECORD IS A FILE, AND A FILE HOLDS NO EDGES — so edges stated here genuinely CANNOT
   // land, and the one thing this must not do is say "Updated" and leave it there. The text edit is
   // real and lands (measured: the body on disk changes, and that correction is worth having); what
@@ -980,17 +1025,30 @@ async function saveNote(scope, id, { title, body, pointer, relations, uses } = {
   // collection. Refusing the whole edit was the cheapest shape offered and it is the wrong one: it
   // would have blocked a correction I needed tonight on exactly such a record.
   const refused = stateEdges.length + stateUses.length;
+  const shelf = sh && sh.legacy ? "legacy note" : "observation";
   return { id, scope: p.scope, title: t, edges: refused
-    ? { refused, why: `this record predates the fold — it is a file on the ${sh && sh.legacy ? "legacy note" : "observation"} shelf, and edges live on records` }
-    : null };
+    ? { refused, why: `this record predates the fold — it is a file on the ${shelf} shelf, and edges live on records` }
+    : null,
+    // THREE OUTCOMES AND THE REPLY NAMES WHICHEVER HAPPENED, because the failure this closes was a
+    // filing that failed in SILENCE beside an edge refusal that spoke. A half-answer is worse than
+    // no answer: the half that speaks is what makes a reader trust the half that does not.
+    ...(homeRefusal ? { home: { refused: true, why: homeRefusal } } : {}),
+    ...(filed ? { home: { filed, why: `filed under ${filed} — \`list\` groups it there and a search hit says so. It does NOT traverse: this is a file on the ${shelf} shelf, so \`concepts({ref})\` still reads nothing into the concept. A record that must be reachable by traversal needs one written on the new shelf` } } : {}),
+    ...(wantHome && !homeRefusal && !filed ? { home: { refused: true, why: `the concept resolved but the filing could not be written — the text edit landed, the filing did not` } } : {}) };
 }
 
 // EDIT IN PLACE — the agent correcting its own note. Validates the scope the same way remember
 // does, then rewrites the existing note (title/body/pointer) and re-derives its embedding.
-async function editNote(scopes, { id, scope, text, title, pointer, relations, uses }) {
+async function editNote(scopes, { id, scope, text, title, pointer, relations, uses, concept }) {
   const p = place(scope || scopes.default);
   if (!p || !scopes.allowed.includes(p.scope)) throw new Error(`scope not available to this session`);
-  return saveNote(p.scope, id, { title, body: text, pointer, relations, uses });
+  // `concept` RIDES THE EDIT TOO, and leaving it off here was the silent half of the same defect the
+  // edges half already fixed. `remember` accepts `concept` on every call and the handler hands `args`
+  // WHOLE to this function — so a seven-field destructure that omitted it dropped a filing on the
+  // floor and answered "Updated". Measured by buAPI 2026-12-26 on a pre-fold record: the EDGE refusal
+  // spoke and named its cause, the concept filing failed in silence beside it, and the only reason
+  // they checked the file was that the half which spoke made them curious.
+  return saveNote(p.scope, id, { title, body: text, pointer, relations, uses, concept, scopes });
 }
 
 // DELETE MEANS GONE, OWNED HERE (writer-map fix, autobot-e1's flag): ctx-agent-* has ONE writer
@@ -1806,10 +1864,15 @@ function toolsFor(identity = {}) {
             // THE NOTE IS WRITTEN FIRST, AND THE ORDER IS THE POINT: a subscription's target must
             // exist (resolveWhat refuses a ghost), so there is nothing to subscribe to until the
             // write lands. Same reasoning as filing against a run that has to be open first.
-            let id, scope, edges = null;
+            let id, scope, edges = null, home = null;
             if (args.id) {
               const e = await editNote(scopes, args);
               ({ id, scope, edges } = e);
+              // THE FILING'S OUTCOME IS RELAYED LIKE THE EDGES' IS, and leaving it unrendered would
+              // have rebuilt the defect one layer up: the function now answers about `concept` and a
+              // handler that read only `edges` off the result would drop that answer on the floor,
+              // which is the same silence in a different file.
+              home = e.home || null;
             } else {
               var r = await remember(scopes, args);
               // RFC-092 — A REFUSAL IS A TEACHING ANSWER, NOT AN ERROR, and it is relayed WHOLE:
@@ -1879,7 +1942,12 @@ function toolsFor(identity = {}) {
                   : edges.added
                     ? ` ${edges.added} of ${edges.stated} stated edge${edges.stated === 1 ? "" : "s"} added.`
                     : ` The ${edges.stated} edge${edges.stated === 1 ? "" : "s"} you stated ${edges.stated === 1 ? "was" : "were"} already on the record.`;
-              return { content: [{ type: "text", text: `Updated ${id} in ${scope}.${land}${shelf}` }] };
+              // THE FILING GETS ITS OWN SENTENCE, for the same reason the edges got theirs: this verb
+              // accepts `concept` on every call, and on an edit it used to accept one and drop it
+              // without a word. Three outcomes, each said plainly — landed with what it does and does
+              // not buy, refused with why, or silent when none was asked for.
+              const filedLine = !home ? "" : home.refused ? ` The filing did NOT land — ${home.why}.` : ` Filed: ${home.why}.`;
+              return { content: [{ type: "text", text: `Updated ${id} in ${scope}.${land}${filedLine}${shelf}` }] };
             }
             const dup = r.near
               ? `\nNOTE: a similar note already exists — "${r.near.meta.title}" (id ${r.near.id}, ${r.near.score.toFixed(2)}). ` +
