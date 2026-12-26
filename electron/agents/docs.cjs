@@ -720,7 +720,7 @@ async function index(name, { maxChars = MAX_CHARS, root, glob, exclude, kind, ag
     // worth cutting.
     const stanza = await concepts.stanzaOf(text, { home: source });
     if (stanza.scope) {
-      const w = await concepts.replaceFrom(source, stanza.concepts);
+      const w = await concepts.replaceFrom(source, stanza.concepts, stanza);
       conceptsWritten += (w.wrote || []).length;
       memoriesCollected += w.memoriesCollected || 0;
       memoriesGone.push(...(w.collected || []));

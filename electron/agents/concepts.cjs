@@ -2058,9 +2058,22 @@ async function stanzaOf(text, { home = null } = {}) {
  * vectors after, the same order `save` uses: a failure in the derived half must never cost the
  * record.
  */
-async function replaceFrom(source, incoming = []) {
+async function replaceFrom(source, incoming = [], stanza = null) {
   const home = String(source == null ? "" : source);
   if (!home) return { ok: false, why: "replaceFrom needs a source" };
+  // ── RFC-100 §6 · THE DOCUMENT'S OWN NODE RIDES THE SAME MOTION ───────────────────────────────
+  //
+  // Minting here and not at the caller, for the reason the sweep below is here: this is the one
+  // place a stanza's registration lands, so it is the one place that can be true without anybody
+  // remembering. `stanza` is OPTIONAL and a caller that passes none mints nothing — the retire arms
+  // (`replaceFrom(source, [])`) pass none and therefore RETIRE, which is the correct reading of a
+  // source that no longer registers anything.
+  //
+  // KEPT IN ITS OWN FILE, which is also why this is two writes rather than one. The crash window
+  // that argument normally loses to does not exist here: an instance is derived from the document
+  // and re-minted by the next index, so the worst state a crash leaves is a node whose edges are one
+  // pass old — never a record outliving its subject, which is what the memory sweep below guards.
+  const instances = (() => { try { return require("./instances.cjs"); } catch { return null; } })();
   const now = Date.now();
   const rows = readForWrite();
   const keep = rows.filter((r) => String(r.home || "") !== home);
@@ -2105,6 +2118,26 @@ async function replaceFrom(source, incoming = []) {
   //
   // `live` is computed here rather than inside the try below, where it used to live, because the
   // record half now needs it too: a concept this source no longer declares is exactly what left.
+  if (instances) {
+    try {
+      if (stanza && stanza.scope) {
+        // TYPED BY THE SELF-CONCEPT ITS FOOT OPENS WITH — the stanza's first `<concept>`, in document
+        // order, which is what the grammar means by a self-concept. `of: null` where there is none is
+        // the honest answer for a foot of pure `<uses>` leaves: that is the commonest gap shape in
+        // this repo, and refusing to mint for it would leave exactly the documents whose EDGES matter
+        // most unwalkable, which is the thing §6 exists to fix.
+        const self = (incoming || []).find((c) => c && isId(c.id) && isScope(c.scope)) || null;
+        instances.mint({
+          home,
+          scope: stanza.scope,
+          of: self ? addressOf({ id: self.id, scope: self.scope }) : null,
+          uses: stanza.references || [],
+        });
+      } else {
+        instances.retire(home);
+      }
+    } catch { /* the concepts are the product; the node is derived and the next index re-mints it */ }
+  }
   const live = new Set(wrote);
   const gone = rows.filter((r) => r && String(r.home || "") === home && !live.has(`${r.scope}:${r.id}`));
   const swept = collect({ gone, rows: keep });

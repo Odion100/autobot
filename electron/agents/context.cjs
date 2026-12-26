@@ -31,6 +31,9 @@ const path = require("path");
 const os = require("os");
 const vectors = require("../apps/vectors.cjs");
 const conceptStore = require("./concepts.cjs");
+// RFC-100 §6 — the document-as-a-node half of the same store, kept in its own file so a third record
+// kind cannot leak into the ten guards that say `kind !== "memory"` to mean *is a concept*.
+const instanceStore = require("./instances.cjs");
 const docs = require("./docs.cjs");
 const hooks = require("./hooks.cjs");
 // THE SDK IS ESM AND THIS MODULE IS NOT — so the require is DEFERRED into the functions that
@@ -2452,7 +2455,17 @@ ${target.title ? `${target.title}
         {
           id: z.string().optional().describe("a concept id — answers whether it exists, definitely"),
           scope: z.string().optional().describe(`"system", "project:<code>" or "agent:<slot>" — alone it lists that scope; beside id or question it narrows`),
-          ref: z.string().optional().describe("a concept address — `concept:<id>` in a scope, or `concept:<scope>:<id>` across the ladder"),
+          ref: z
+            .string()
+            .optional()
+            .describe(
+              "an address — `concept:<id>` in a scope, `concept:<scope>:<id>` across the ladder, or " +
+                "`instance:<project>:<path>` for a DOCUMENT as a node: what its foot declares it IS and " +
+                "what it points at. A concept dialed this way also lists the documents that type it and " +
+                "the ones that reference it, so `who else references what this gap references` is a walk " +
+                "rather than a file to open. A document id resolves too, as a secondary lookup — the path " +
+                "is the key, and the id rides as an attribute precisely because an id can be renumbered."
+            ),
           question: z.string().optional().describe("ask the concept bodies a question, in plain language"),
           ladder: z.boolean().optional().describe("on a project-scoped question, also compare against `system` concepts in the SAME ranking"),
           converging: z.boolean().optional().describe("which concepts have drifted close together — the pairs, with their scores, so a concept written twice is found by asking"),
@@ -2489,6 +2502,30 @@ ${target.title ? `${target.title}
 
             // `ref` — the address shape, with both directions of every edge.
             if (ref) {
+              // ── RFC-100 §6 · AN INSTANCE ADDRESS DIALS THROUGH THE SAME DOOR ──────────────────
+              //
+              // Same verb, same parameter, because `instance:<project>:<path>` is an address in the
+              // same grammar and a second door would mean an agent has to know which kind of thing it
+              // is holding before it can ask. The answer says what the document IS (its self-concept)
+              // and what it POINTS AT, which is the whole of "dial the node".
+              if (String(ref).startsWith("instance:")) {
+                const got = instanceStore.resolve(ref);
+                if (!got.found)
+                  return { content: [{ type: "text", text: `${got.why}${got.matches ? `\nmatches:\n  ${got.matches.join("\n  ")}` : ""}` }] };
+                const n = got.instance;
+                const lines = [
+                  `${instanceStore.addressOf(n)}${got.by === "docId" ? ` — reached by its document id, which is an ATTRIBUTE here and may move; the address above is the stable one` : ""}`,
+                  `  the document at ${n.home}${n.docId ? `, registered as ${n.docId}` : ", with no registry row — its path is its whole identity"}`,
+                  `  declared in scope ${n.scope || "(none)"}`,
+                  n.of ? `  IS A: ${n.of}` : `  IS A: nothing — its foot declares no concept of its own, only references`,
+                ];
+                lines.push(
+                  (n.uses || []).length
+                    ? "  POINTS AT:\n" + n.uses.map((u) => `    ${u.ref}${u.relationship ? ` — ${u.relationship}` : ""}`).join("\n")
+                    : "  POINTS AT: nothing"
+                );
+                return { content: [{ type: "text", text: lines.join("\n") }] };
+              }
               const at = conceptStore.resolveRef(ref, scope || scopes.default);
               if (!at) return { content: [{ type: "text", text: `"${ref}" is not a concept address. Write \`concept:<id>\` inside a scope, or \`concept:<scope>:<id>\` across the ladder.` }] };
               const rel = conceptStore.relations(at);
@@ -2506,6 +2543,22 @@ ${target.title ? `${target.title}
                   ? "IN:\n" + rel.in.map((e) => `  ${conceptStore.addressOf(e.from)} ${e.verb} → here${e.relationship ? ` — ${e.relationship}` : ""}`).join("\n")
                   : "IN: nothing",
               );
+              // ── RFC-100 §6 · THE DOCUMENTS, which is what makes the graph walkable ─────────────
+              //
+              // "Who else references what this gap references" becomes a walk: dial a definition, see
+              // every document that points at it, dial one of those, see what else it points at. The
+              // two relations are NAMED SEPARATELY — a document that IS an instance of this concept
+              // and one that merely points at it are different facts, and a reader who cannot tell
+              // them apart cannot ask "what is this" differently from "who cites this".
+              const docs = instanceStore.about(conceptStore.addressOf(at));
+              if (docs.of.length)
+                lines.push("INSTANCES (documents this concept TYPES):\n" + docs.of.map((d) => `  ${d.address}${d.docId ? ` (${d.docId})` : ""}`).join("\n"));
+              if (docs.referencing.length)
+                lines.push(
+                  "REFERENCED BY:\n" +
+                    docs.referencing.map((d) => `  ${d.address}${d.docId ? ` (${d.docId})` : ""}${d.relationship ? ` — ${d.relationship}` : ""}`).join("\n")
+                );
+              if (!docs.of.length && !docs.referencing.length) lines.push("DOCUMENTS: no registered stanza names this concept.");
               return { content: [{ type: "text", text: lines.join("\n") }] };
             }
 
