@@ -1570,14 +1570,36 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
           // standing assignment's record split across two ids under one source and the agent found it
           // by `ls -lt` on the worklists directory (buapi-3e, 2026-12-25). Naming the run costs one
           // line and makes the split visible at the moment it happens rather than days later.
-          const runBefore = getRun ? ((getRun() || {}).id || null) : null;
+          // AND THE SOURCE OF THE RUN THAT WAS OPEN, because the split clause below is a claim ABOUT
+          // THIS SOURCE and nothing was checking that. `getRun()` answers `{id, source, items}` for
+          // whatever run this session has open — any source — so when a new procedure starts and some
+          // other procedure's run closes to make way, the old wording announced a fragmented history
+          // that did not exist. Measured by buapi-6b 2026-12-26, twice in one hour: a `set` under
+          // `skill:context-retrieval` and one under `assignment:trace-payload-bound` both named
+          // rmy3pxzvb02, whose real source is `assignment:concept-layer-from-experience` — neither of
+          // them. The comment above states the intent correctly ("under one source"); the code had
+          // lost that half, and a warning that fires for the benign case cannot report the real one.
+          const before = getRun ? getRun() || {} : {};
+          const runBefore = before.id || null;
+          const srcBefore = before.source ? String(before.source) : "";
           onSet(list, src, brief, relevant);
           const runAfter = getRun ? ((getRun() || {}).id || null) : null;
           // STAMPED ON THE RUN, not only said in the reply — see markTruncated above.
           if (dropped && runAfter) { try { markTruncated(runAfter, { sent, stored: list.length }); } catch {} }
+          // THREE DIFFERENT FACTS, SAID AS THREE DIFFERENT SENTENCES. The useful half — which run
+          // this landed on — is printed either way; only the claim about a SPLIT is conditional, and
+          // where the source cannot be read the honest answer is that it is unknown rather than
+          // either reassurance or alarm.
           const runLine = src && runAfter
             ? runAfter !== runBefore
-              ? `\nOPENED run ${runAfter} under ${src}${runBefore ? ` — the previous one (${runBefore}) is no longer open, so this source's record is now split across two run ids.` : "."}`
+              ? `\nOPENED run ${runAfter} under ${src}` +
+                (!runBefore
+                  ? "."
+                  : srcBefore === src
+                    ? ` — the previous one (${runBefore}) is no longer open, so THIS SOURCE'S record is now split across two run ids.`
+                    : srcBefore
+                      ? ` — a different run closed to make way (${runBefore}, under ${srcBefore}), which is the ordinary thing when a new procedure starts; nothing of this source's record is split.`
+                      : ` — the previous one (${runBefore}) is no longer open, and its source could not be read here, so whether this source's record is split is unknown.`)
               : ""
             : "";
           const done = list.filter((i) => i.state === "done").length;

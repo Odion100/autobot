@@ -955,9 +955,13 @@ await sessions.kill(s.key, { forget: false }).catch(() => sessions.kill(s.key));
 {
   const text = (r) => String(((r.content || [])[0] || {}).text || "");
   const one = [{ id: "1", text: "the work", state: "active" }];
+  // THE FIXTURE NOW CARRIES A SOURCE, which is the whole reason the defect below could live here:
+  // `getRun()` answers `{id, source, items}` in life and this returned an id alone, so a test could
+  // not tell "this source's run reopened" from "some other procedure's run closed to make way" —
+  // and neither could the reply. buapi-6b measured the consequence 2026-12-26, twice in one hour.
   let current = null;
   const tools = worklist.toolsFor(
-    () => { current = current ? { id: "run-second" } : { id: "run-first" }; },
+    (items, src) => { current = current ? { id: "run-second", source: src } : { id: "run-first", source: src }; },
     () => [], null, () => "", () => current,
   );
   const setTool = tools.find((t) => t.name === worklist.TOOL);
@@ -972,6 +976,25 @@ await sessions.kill(s.key, { forget: false }).catch(() => sessions.kill(s.key));
   assert.match(second, /the previous one \(run-first\) is no longer open/);
   assert.match(second, /split across two run ids/);
   ok("...and when a write REOPENS a source whose run had closed, it says so and names both — the split is visible at the moment it happens instead of by `ls -lt` days later");
+
+  // A DIFFERENT PROCEDURE'S RUN CLOSING IS THE ORDINARY CASE AND MUST NOT READ AS A SPLIT. This is
+  // the branch the old wording got wrong for every agent that ever started a second procedure: the
+  // sentence claimed THIS source's history was fragmented while naming a run belonging to another.
+  current = { id: "run-elsewhere", source: "assignment:some-other-work" };
+  const other = text(await setTool.handler({ items: one, source: "skill:a-procedure" }, {}));
+  assert.match(other, /OPENED run run-second under skill:a-procedure/);
+  assert.match(other, /a different run closed to make way \(run-elsewhere, under assignment:some-other-work\)/);
+  assert.ok(!/split across two run ids/.test(other), `a benign close was reported as a split: ${other}`);
+  assert.match(other, /nothing of this source's record is split/);
+  ok("...and a DIFFERENT source's run closing is said as exactly that, naming whose it was — the claim about a split is about ONE SOURCE, and the reply no longer makes it about any run that happened to be open");
+
+  // AND WHERE THE SOURCE CANNOT BE READ, THE ANSWER IS "UNKNOWN" — not the reassurance and not the
+  // alarm. A reply that guessed either way would be the same defect with a different default.
+  current = { id: "run-nameless" };
+  const unknown = text(await setTool.handler({ items: one, source: "skill:a-procedure" }, {}));
+  assert.match(unknown, /its source could not be read here/);
+  assert.ok(!/split across two run ids/.test(unknown) && !/nothing of this source's record is split/.test(unknown), unknown);
+  ok("...and an unreadable source answers UNKNOWN rather than defaulting to either story");
 
   const same = text(await setTool.handler({ items: one, source: "" }, {}));
   assert.ok(!/OPENED run/.test(same), `an unsourced session plan announced a run: ${same}`);
