@@ -23,7 +23,7 @@ indefinitely.
 
 ## The claim — the outcome, the kind yours to classify at acceptance
 
-<claim id="c-no-hold-outlives-its-run" by="systemview-test">
+<claim id="c-no-hold-outlives-its-run" by="systemview-test" kind="behavioural">
 However a run ends — completed, abandoned, or deleted — the concepts it held stop standing: the
 record carries no hold row whose run no longer exists, and a reader off the holds file (the chart
 included) never shows a standing row for work that is gone. Rows already orphaned by past deletes
@@ -179,14 +179,24 @@ should go RED on the 8 standing orphans before anything sweeps them, because tha
 the detector can be falsified against a real population. Then `releaseOrphans`, then the abandonment
 half, which is the widest change and the one with a predicate to share.
 
-### The claim's kind was NOT classified here
+### The claim's kind — classified by the blind pass, 2026-12-26, same day
 
-Silence reads **contractual**, and that is the honest default rather than an omission. The
-classification is a blind pass's — one subagent, the bare statement, the design, no verdicts of mine
-— and it did not run here: this session may not spawn one, and I am the acceptor, which is the one
-party that must not decide it. An acceptor who calls a claim experiential has exempted itself from
-writing the spec. The pass is owed; until it runs, `c-no-hold-outlives-its-run` is contractual, and
-the design above is written on that assumption.
+The pass the acceptance left to the filer's seat has RUN, under the same bounds as `G-155`/`G-156`/
+`G-157`'s: one blind subagent holding the bare statement, the four-part design, and the code — none
+of either seat's verdicts. Its ruling is on the claim as `kind=`; its reason, in its own words:
+
+- **`c-no-hold-outlives-its-run` — behavioural.** "The claim is checked by autobot's gate detector —
+  a node suite asserting no hold row carries a (run, session) pair absent from the run records —
+  which is a claim about one process's own acts on its own file (`deleteRun`/`markStatus`,
+  `releaseRun`/`releaseOrphans`), and the doctrine's ruling places exactly that ('its natural spec
+  is an ordinary unit test in the repo's gate') in behavioural: no two-process interface answers
+  it. The reader clause (the hub door, the chart) is derivative by the design's own terms — the
+  release is an act at the write doors, never a read-time filter, so the reader inherits the
+  record's invariant rather than enforcing anything checkable at an interface."
+
+A declared step DOWN made by the one party entitled to make it: the gate suite the design already
+orders (red on the standing orphans first) is the proof this kind owes, and a `<cmd>` running it
+satisfies the fold.
 
 
 <ontology label="G-158 — a deleted run leaves its holds standing forever" scope="project:autobot" at="1798310000000">
