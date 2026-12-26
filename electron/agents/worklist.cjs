@@ -1718,8 +1718,21 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
           let collectedLine = "";
           if (rel && rel.ok) {
             const names = rel.collected.map((c) => c.address);
+            // DECLARED AND POINTED-AT ARE THE DISTINCTION THIS WHOLE MECHANISM EXISTS TO MAKE, so the
+            // sentence confirming it must not flatten them. It said "concepts this document declares"
+            // for every row — and since G-139 a foot of pure `<uses ref=>` leaves collects three for
+            // three while declaring nothing, so the reader standing in front of the one document whose
+            // title is THE COLLECTION READS WHAT A DOCUMENT DECLARES AND NEVER WHAT IT POINTS AT was
+            // told it declared them. Found by buapi-3e doing the round trip from their own door.
+            const howMany = (h) => rel.collected.filter((c) => c.how === h).length;
+            const dec = howMany("declared"), ref = howMany("referenced");
+            const source = dec && ref
+              ? `this document declares ${dec} of and points at ${ref} of`
+              : ref
+                ? "this document points at"
+                : "this document declares";
             collectedLine = names.length
-              ? `\nYou are now standing on ${names.length} concept${names.length === 1 ? "" : "s"} this document declares: ${names.join(", ")}. Drop any the work does not need — that is the judgment here, not picking them.`
+              ? `\nYou are now standing on ${names.length} concept${names.length === 1 ? "" : "s"} ${source}: ${names.join(", ")}. Drop any the work does not need — that is the judgment here, not picking them.`
               : rel.already.length
                 ? `\nAlready standing on this document's ${rel.already.length} concept${rel.already.length === 1 ? "" : "s"}.`
                 : "";

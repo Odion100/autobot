@@ -260,5 +260,46 @@ async function indexOf(abs) {
   ok("an address that resolves to nothing costs the set and never the list");
 }
 
+
+// ── THE SENTENCE AN AGENT ACTUALLY READS, AND THE ONE WORD THIS WHOLE MECHANISM EXISTS TO MAKE ──
+// Found by buapi-3e, 2026-12-25, doing the round trip from their own door: attaching G-139 — whose
+// foot is three `<uses ref=>` leaves and ZERO `<concept>` containers — was confirmed as "3 concepts
+// this document DECLARES". The collection was right; the sentence taught the distinction backwards,
+// to the one reader standing in front of the document titled THE COLLECTION READS WHAT A DOCUMENT
+// DECLARES AND NEVER WHAT IT POINTS AT. Asserted HERE because this is where the reply's own words
+// are, and the module's `how` would have gone on being correct while the sentence stayed wrong.
+{
+  const declares = doc("RFC-920", `<rfc>\n\n# RFC-920\n\n${stanza("project:collect", "declared-thing", "declared thing", "A concept this document really declares.")}`);
+  assert.strictEqual(await indexOf(declares), 1);
+  const points = doc(
+    "G-920",
+    `<gap/>\n\n# G-920 — a foot of pure references\n\n<ontology scope="project:collect" label="points at">\n` +
+      `<uses ref="concept:project:collect:declared-thing" relationship="the thing this document points at without declaring it"/>\n` +
+      `</ontology>\n`,
+    "gap",
+  );
+  assert.strictEqual(await indexOf(points), 0, "a references-only foot declares nothing, so indexing writes no record");
+
+  const said = (rid, source) => {
+    const tools = worklist.toolsFor(() => {}, () => [], null, () => "", () => ({ id: rid, source }));
+    const t = tools.find((x) => x.name === "attach");
+    return async (args) => String((((await t.handler(args, {})).content || [])[0] || {}).text || "");
+  };
+
+  const rid1 = worklist.newRunId();
+  worklist.writeRun(rid1, "session:collect:s1", [{ id: "1", text: "the work", state: "active" }], "assignment:points");
+  const t1 = await said(rid1, "assignment:points")({ kind: "gap", ref: "G-920" });
+  assert.ok(!/this document declares/.test(t1), `a references-only foot was confirmed as declaring: ${t1}`);
+  assert.match(t1, /this document points at: concept:project:collect:declared-thing/);
+  ok("A FOOT OF PURE REFERENCES IS CONFIRMED AS POINTING AT, NEVER AS DECLARING — the one word this mechanism exists to distinguish, in the sentence the reader meets rather than only in the row underneath");
+
+  const rid2 = worklist.newRunId();
+  worklist.writeRun(rid2, "session:collect:s2", [{ id: "1", text: "the work", state: "active" }], "assignment:declares");
+  const t2 = await said(rid2, "assignment:declares")({ kind: "rfc", ref: "RFC-920" });
+  assert.match(t2, /this document declares: concept:project:collect:declared-thing/);
+  ok("...and a document that really declares one still reads DECLARES — the control, because 'never says declares' is also what deleting the word looks like");
+}
+
+
 console.log(`\n${n} assertions, all green — RFC-099 slice 7: the run collects its material, and nothing arrives that the work did not name\n`);
 process.exit(0);

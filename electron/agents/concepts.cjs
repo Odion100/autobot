@@ -1634,7 +1634,13 @@ async function collectFor({ run, source = "", attachments = [], agent = "", by =
   // that declares a concept AND references it is one subject named twice, and two rows for one
   // address would be counted twice on every surface. A second code path here is how that invariant
   // would have quietly stopped holding.
-  const take = (c, via, relationship) => {
+  // `how` IS RECORDED RATHER THAN INFERRED, and the obvious inference is wrong: a reference whose
+  // author wrote no `relationship=` arrives with a null sentence, exactly like a declared concept, so
+  // keying the distinction off that field would misreport the one case G-139 exists to name. Measured
+  // as a WORDING defect by buapi-3e on G-139 itself — a document that declares nothing was confirmed
+  // as "3 concepts this document declares", teaching the distinction backwards to the one reader
+  // standing in front of it.
+  const take = (c, via, relationship, how) => {
     if (wasDropped(c)) return; // THE AGENT PRUNED THIS. Re-attaching must not undo a judgment —
     // and arriving by reference rather than by declaration must not undo it either.
     const at = rows.findIndex((r) => r.id === c.id && r.scope === c.scope && r.run === src && r.by === (by || null));
@@ -1655,7 +1661,7 @@ async function collectFor({ run, source = "", attachments = [], agent = "", by =
         heldAt: now,
       });
       changed = true;
-      collected.push({ id: c.id, scope: c.scope, address: addressOf(c), label: c.label || c.id, via, ...(relationship ? { relationship } : {}) });
+      collected.push({ id: c.id, scope: c.scope, address: addressOf(c), label: c.label || c.id, via, how, ...(relationship ? { relationship } : {}) });
     } else {
       const v = Array.isArray(rows[at].via) ? rows[at].via : [];
       if (!v.includes(via)) {
@@ -1685,7 +1691,7 @@ async function collectFor({ run, source = "", attachments = [], agent = "", by =
     const mine = store.filter((r) => r && String(r.home || "") === n.home);
     from.push({ via: n.via, home: n.home, found: mine.length });
     const before = collected.length + already.length;
-    for (const c of mine) take(c, n.via, null);
+    for (const c of mine) take(c, n.via, null, "declared");
 
     // WHAT THE DOCUMENT POINTS AT, which nothing could read until now (G-139). A `<uses ref=>` leaf
     // is an author naming an address explicitly, with a sentence attached — reading it is the
@@ -1708,7 +1714,7 @@ async function collectFor({ run, source = "", attachments = [], agent = "", by =
         unresolvedReferences.push({ via: n.via, ref: r.ref, line: r.line, why: hit.said || "that address names no concept" });
         continue;
       }
-      take(hit.concept, n.via, r.relationship);
+      take(hit.concept, n.via, r.relationship, "referenced");
     }
 
     // AND A DOCUMENT THAT CONTRIBUTED NOTHING SAYS WHICH OF FIVE THINGS IT WAS. The old code
