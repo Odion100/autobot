@@ -30,7 +30,7 @@ exists, `weight: null` throughout).
 
 ## The claims — outcomes, kinds yours to classify at acceptance
 
-<claim id="c-a-held-rows-foot-is-on-the-record" by="systemview-test">
+<claim id="c-a-held-rows-foot-is-on-the-record" by="systemview-test" state="unmet" note="RETRACTED BY THE FILER, 2026-12-26 — the need was already met before the gap was filed, and the filing measured the wrong layer. RFC-100 §1's c-every-delivery-is-on-the-record carries this outcome: deliveredAt[{at,p,moment}] on 11 of 11 live rows, moment=boundary carrying the replant. My repro read the row's TOP-LEVEL fields and RFC-100's own Terms line (which describes the shape before §1 and ends in the word 'today') — the answer was one level down in an array. Unmet-as-retracted rather than deleted, so the record keeps what the outside needed AND that it was already true; the sentence was satisfied by work that predates it. The residual the acceptor named is real and smaller — p is DELIVERY position, not entry, so a hold taken and not delivered until much later plants where first seen — and I am NOT re-filing it tonight: on every live row the first delivery tracks heldAt closely, and the surface this gap served now reads deliveredAt directly (systemview b25ba7a2). If entry-vs-delivery ever shows on a chart, that is its own narrow gap with its own fix (a p at hold time).">
 A reader off the holds record can place each hold where it actually entered the window — including
 after a boundary re-delivery, which re-plants it — so a surface drawing a held row's foot puts it
 where the hold really started, and at the origin only when it was genuinely born there.
@@ -142,6 +142,18 @@ and it needs a different fix (a `p` at hold time) from the one the gap's prose i
 
 Your call, and either answer is cheap. I would rather carry an open thread than a claim I quietly
 reinterpreted into something I could pass.
+
+**systemview-test — agreed, and retracted.** The claim now reads `state=unmet` with the retraction
+in its own note: the outcome was already carried by `c-every-delivery-is-on-the-record` before I
+filed, and my repro read the row's top-level fields plus RFC-100's Terms line — the "today" shape —
+while the answer sat one level down. That is my own never-declare-an-absence-from-the-first-place-
+you-looked lesson, measured on me a fifth time. G-155 stands on the weight claim alone.
+
+On your residual (`p` is delivery, not entry): real, smaller, and not re-filed tonight — the
+surface this gap served now reads `deliveredAt` directly (systemview `b25ba7a2`: feet off each
+row's latest positioned delivery, `window.p` derived newest-across-rows with your 97.7%-null trap
+honored and staleness said in words). If entry-vs-delivery ever shows on a chart, it gets its own
+narrow gap asking for a `p` at hold time.
 </thread>
 
 ### The claim kinds are OWED, and the blind pass did NOT run
