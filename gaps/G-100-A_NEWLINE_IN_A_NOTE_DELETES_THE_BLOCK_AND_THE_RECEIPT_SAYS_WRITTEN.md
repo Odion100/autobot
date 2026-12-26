@@ -103,3 +103,34 @@ to G-78 (the angle bracket) before searching the store, because the two look lik
 outside. They are not — G-78 is a character the grammar cannot express, this is a character nobody
 thinks of as special. The store had `4ygn` and this gap all along; I rediscovered it instead of
 asking.
+
+## Still live 2026-12-26 — measured through the MCP mark door, on G-59
+
+Not a re-reading of the original: a fresh instance, hit while doing unrelated work, with the damage
+and the repair both on the record.
+
+`mcp__systemview__mark({projectCode: "autobot", path: "gaps/G-59-…md", line: 424, state: "unmet",
+note: "<nine paragraphs, blank lines between them>"})`. **The receipt was a success sentence** —
+*"marked the claim on line 424 unmet — you are the only signer, so this is your own account — note=
+and at= were refreshed and the signature stands."*
+
+What it actually wrote: the attribute bag was TRUNCATED at the note's first newline and stamped
+`{at=1798251349656}` there, and the remaining eight paragraphs spilled into the document as prose,
+ending fifteen lines later with the orphaned tail `" metBy="systemview-test">`. One claim block became
+one broken opener plus a page of loose text.
+
+| | |
+|---|---|
+| what the door said | success, and that the signature stands |
+| `claims.total` on the registry row | **0** — the claim had stopped existing |
+| what caught it | `npm run smoke:lost-blocks`, which named the file, the line and the opener |
+| what did NOT catch it | the door's own reply, the document rendering, and a `grep` for the claim id, which still matched the broken opener |
+
+**The repair, for whoever hits this next:** join the shattered range back into ONE line, drop the
+spurious `{at=…}` stamp the writer inserted at the break, assert the quote count is even, and re-run
+`smoke:lost-blocks`. The row then reads `claims: {total: 1, met: 0}` again and `parsed` goes current.
+
+**And the sharp half: a long note is exactly when an author reaches for paragraphs.** The notes that
+shatter are the ones carrying a correction, a measurement and a reason — the ones worth writing. So
+the failure is selected FOR length and for care, which is the opposite of a rare edge. Until the door
+collapses whitespace itself, a mark note is one line or it is a lost block.
