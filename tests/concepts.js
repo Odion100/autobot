@@ -28,20 +28,50 @@ process.env.AUTOBOT_CONTEXT_DIR = tmp;
 // root override of its own, so a scratch NAME is the pin — the shape tests/context.js already uses.
 process.env.AUTOBOT_CONCEPTS_COLLECTION = "ctx-concepts-smoketest";
 
-const liveSnapshot = () => {
+// A TRIP IS NOT A VERDICT — and the snapshot has to carry enough to tell the two apart.
+//
+// The header above predicted that a whole-store hash would go red for somebody else's activity, and
+// then narrowed to "exactly what this module could write" — which MISSED, because `concepts.json` is
+// not a file only this suite touches. It is the file every agent's `remember` writes, through this
+// very module, from eleven concurrent sessions. Measured 2026-12-26: a 90-suite gate went red here
+// with every pin holding, because buapi saved three memories at 05:50:15, 05:53:20 and 05:54:00 —
+// inside the 236 seconds the gate was running. A guard that reds for a peer doing its job is the
+// cry-wolf the header set out to avoid, arriving by the narrowing rather than by the breadth.
+//
+// So the snapshot keeps the hashes AS A TRIPWIRE and adds the thing that answers the real question:
+// the store PER RECORD. A trip then asks "is any of this MINE", and the pinned tmp store answers it
+// exactly — it holds everything this suite wrote and nothing else, so a leak is a record present in
+// BOTH stores and no fixture list has to be maintained anywhere.
+const liveStore = () => {
   const home = path.join(os.homedir(), ".autobot");
-  const watched = [path.join(home, "context", "concepts.json"), path.join(home, "vectors", "ctx-concepts.json")];
-  const parts = [];
-  for (const f of watched) {
-    try { parts.push(f + ":" + crypto.createHash("md5").update(fs.readFileSync(f)).digest("hex")); }
-    catch { parts.push(f + ":absent"); }
+  const md5 = (x) => crypto.createHash("md5").update(x).digest("hex");
+  const out = { records: new Map(), by: new Map(), files: {}, dirs: {} };
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(home, "context", "concepts.json"), "utf8"));
+    for (const r of raw && Array.isArray(raw.concepts) ? raw.concepts : []) {
+      if (!r || !r.id) continue;
+      const k = `${r.scope || "?"}:${r.id}`;
+      out.records.set(k, md5(JSON.stringify(r)));
+      out.by.set(k, r.by || "-");
+    }
+  } catch {}
+  for (const f of [path.join(home, "context", "concepts.json"), path.join(home, "vectors", "ctx-concepts.json")]) {
+    try { out.files[f] = md5(fs.readFileSync(f)); } catch { out.files[f] = "absent"; }
   }
   for (const d of [path.join(home, "context"), path.join(home, "vectors")]) {
-    let names = [];
-    try { names = fs.readdirSync(d).sort(); } catch {}
-    parts.push(d + "/[" + names.join(",") + "]");
+    try { out.dirs[d] = fs.readdirSync(d).sort(); } catch { out.dirs[d] = []; }
   }
-  return parts.join("\n");
+  return out;
+};
+
+/** The ids this suite wrote — read off the PINNED store, which is the whole point of pinning it. */
+const pinnedIds = (dir) => {
+  const ids = new Set();
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(dir, "concepts.json"), "utf8"));
+    for (const r of raw && Array.isArray(raw.concepts) ? raw.concepts : []) if (r && r.id) ids.add(`${r.scope || "?"}:${r.id}`);
+  } catch {}
+  return ids;
 };
 
 const concepts = require("../electron/agents/concepts.cjs");
@@ -56,7 +86,7 @@ const ctx = require("../electron/agents/context.cjs");
 const SCRATCH = [concepts.COLLECTION(), "ctx-concepts-where-smoketest"];
 for (const c of SCRATCH) vectors.drop(c);
 
-const before = liveSnapshot();
+const before = liveStore();
 
 let n = 0;
 const ok = (what) => { n += 1; console.log("  ok  " + what); };
@@ -795,9 +825,42 @@ console.log("the converging reading — bodies against bodies, with aliases excl
 for (const c of SCRATCH) vectors.drop(c);
 vectors.stop();
 
-const after = liveSnapshot();
-assert.strictEqual(after, before, "THIS SUITE WROTE INTO HIS CONCEPT STORE — the pins did not hold");
-ok("his concepts.json, his ctx-concepts collection and both directory listings are unchanged");
+const after = liveStore();
+
+// THE DELTA, BY RECORD — arrived, changed in place, or vanished. All three are ways a pin can fail,
+// and a hash reports the union of them as one opaque difference.
+const moved = [];
+for (const [k, h] of after.records) if (before.records.get(k) !== h) moved.push(k);
+for (const k of before.records.keys()) if (!after.records.has(k)) moved.push(k);
+
+// MINE, OR SOMEBODY ELSE AT WORK. A record this suite wrote is in the tmp store by definition, so
+// the intersection IS the leak and the remainder is a peer saving a memory while the gate ran.
+const mine = pinnedIds(tmp);
+const leaked = moved.filter((k) => mine.has(k)).sort();
+const foreign = moved.filter((k) => !mine.has(k)).sort();
+
+// A FILE APPEARING IS JUDGED THE SAME WAY. Only names this suite could have produced are its own —
+// another agent's scratch collection landing in ~/.autobot/vectors mid-run is not this suite's leak,
+// and the old listing compare could not tell those apart either.
+const couldBeMine = (n) => SCRATCH.includes(n.replace(/\.json$/, "")) || /smoketest/.test(n);
+const arrived = [];
+for (const d of Object.keys(after.dirs)) for (const n of after.dirs[d]) if (!before.dirs[d].includes(n)) arrived.push({ d, n });
+const myFiles = arrived.filter((f) => couldBeMine(f.n)).map((f) => path.join(f.d, f.n)).sort();
+
+assert.deepStrictEqual(leaked, [], `THIS SUITE WROTE INTO HIS CONCEPT STORE — the pins did not hold: ${leaked.join(", ")}`);
+assert.deepStrictEqual(myFiles, [], `THIS SUITE LEFT A FILE IN HIS STORE: ${myFiles.join(", ")}`);
+ok("NOTHING THIS SUITE WROTE REACHED HIS STORE — every record it created is in the pinned store and in no other, and it left no file behind");
+
+// SAID OUT LOUD RATHER THAN SWALLOWED. A silent filter is how a guard stops being evidence: the next
+// reader needs to see that the store DID move and why that was not this suite's doing.
+if (foreign.length || arrived.length) {
+  const who = [...new Set(foreign.map((k) => after.by.get(k) || "-"))].join(", ");
+  console.log(
+    `      (his store moved under the suite while it ran — ${foreign.length} record(s)` +
+      `${who ? ` by ${who}` : ""}${arrived.length ? ` and ${arrived.length} new file(s)` : ""}, none of them this suite's: ` +
+      `${foreign.slice(0, 4).join(" · ") || "—"}${foreign.length > 4 ? " · …" : ""})`
+  );
+}
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\nconcepts: ${n} checks passed`);
