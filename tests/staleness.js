@@ -169,16 +169,48 @@ const near = (got, want, tol = 0.005) => Math.abs(got - want) <= tol;
   ok("ONE HOME AT ONE ADDRESS, AND EACH WRITE MERGES — λ and reabsorbBar have different owners, so a replace would let either side erase the other's setting silently; and the equation with no λ reads that file");
 }
 
-// ── 8 · A HAND-EDITED FILE CANNOT INVERT THE CURVE ────────────────────────────────────────────
-// A dial can only send what its range allows; this file is editable by hand, and a negative λ makes
-// a hold read FRESHER the longer it sits.
+// ── 8 · THE RANGE IS THE DIAL'S, AND HALF OF IT IS NEGATIVE ────────────────────────────────────
+// THIS SECTION USED TO ASSERT THE OPPOSITE, on a premise slice 7 made false. It read "a dial can
+// only send what its range allows", clamped to [0, 20], and pinned `read().lambda === 0` for a
+// hand-written -4. systemview's door declares λ ∈ [-6, 6] (`api/staleness.js`, LAMBDA_MIN/MAX) and
+// its own pin certifies ±6 as VALUES rather than refusals — so a negative λ is not a hand-edit to be
+// defended against, it is a legitimate thing the dial writes. The clamp therefore produced exactly
+// the split the module's header forbids: at λ=-6, absorbed .2 and read .9, the window draws .99318
+// and this side graded .87500. Found countersigning `c-the-knob-turns-the-system` as the named
+// reviewer, 2026-12-26 — the measurement is in the claim's review block.
+//
+// AND THE OLD COMMENT'S FEAR WAS ARITHMETIC NOBODY CHECKED: a negative λ does not invert the curve.
+// Both the numerator and the denominator go negative, the ratio stays positive, and the cost still
+// RISES in p — it front-loads rather than back-loads. That is asserted below, because it is the
+// reason the range can be widened at all.
 {
   fs.writeFileSync(st.FILE(), JSON.stringify({ lambda: -4, reabsorbBar: 9 }));
-  assert.strictEqual(st.read().lambda, 0, "a negative λ survived the read");
+  assert.strictEqual(st.read().lambda, -4, "a legitimate negative λ was clamped away by the reader");
   assert.strictEqual(st.read().reabsorbBar, 1, "an out-of-range bar survived the read");
+
+  // BOTH ENDS, BY NAME — the bounds are retyped on this side of the repo line because the door
+  // reaches here as prose rather than as a package, so widening one side alone re-opens the drift.
+  assert.strictEqual(st.LAMBDA_MIN, -6, "autobot's λ floor is no longer the door's");
+  assert.strictEqual(st.LAMBDA_MAX, 6, "autobot's λ ceiling is no longer the door's");
+  fs.writeFileSync(st.FILE(), JSON.stringify({ lambda: -40 }));
+  assert.strictEqual(st.read().lambda, -6, "a value below the dial's floor was not brought to it");
+  fs.writeFileSync(st.FILE(), JSON.stringify({ lambda: 40 }));
+  assert.strictEqual(st.read().lambda, 6, "a value above the dial's ceiling was not brought to it");
+
+  // THE GUARD WAS ON SIGN AND HAD TO BE ON ZERO — `!(den > 0)` returned 1 for EVERY negative-λ
+  // reading, which the old clamp hid completely. This is the assertion that would have caught it.
+  for (const lambda of [-6, -3, -1]) {
+    const r = [0.3, 0.5, 0.7, 0.9].map((now) => st.staleness({ now, since: 0.2, lambda }));
+    assert.ok(r.every((v) => v > 0 && v < 1), `λ=${lambda} graded flat at a boundary value — the denominator guard is testing sign, not zero`);
+    for (let i = 1; i < r.length; i++)
+      assert.ok(r[i] > r[i - 1], `λ=${lambda} is not monotone rising: a hold read FRESHER the longer it sat (${r.join(" ")})`);
+  }
+  // …and the case the guard actually exists for still answers: absorbed AT the cliff has no life left.
+  assert.strictEqual(st.staleness({ now: 1, since: 1, lambda: -3 }), 1, "absorbed at the cliff did not read as spent");
+
   fs.writeFileSync(st.FILE(), "{ not json");
   assert.strictEqual(st.read().lambda, st.DEFAULTS.lambda, "a corrupt file is not the defaults");
-  ok("A HAND-EDITED FILE IS CLAMPED, NOT TRUSTED — a negative λ would make a hold read fresher the longer it sat, and a corrupt file falls back to the defaults rather than to NaN");
+  ok("THE READER'S RANGE IS THE DIAL'S RANGE, NEGATIVE HALF INCLUDED — ±6 survive the read, ±40 are brought to the bounds, every negative λ grades monotone rising rather than flat at 1, absorbed-at-the-cliff still reads spent, and a corrupt file falls back to the defaults rather than to NaN");
 }
 
 // ── 9 · RFC-100 §3 · WEIGHT IS ROT SPEED, λ IS SHAPE — AND THE SPLIT IS THE POINT ─────────────

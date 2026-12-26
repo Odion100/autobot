@@ -38,6 +38,30 @@ const FILE = () => path.join(DIR(), "staleness.json");
 // on its next write.
 const DEFAULTS = { lambda: 3, reabsorbBar: 0.75 };
 
+// λ'S RANGE IS THE DIAL'S, AND IT IS HALF NEGATIVE — which this side got wrong until 2026-12-26.
+// systemview's door declares `LAMBDA_MIN = -6` / `LAMBDA_MAX = 6` (`api/staleness.js`) and its own
+// pin certifies ±6 as VALUES rather than refusals, so a negative λ is a legitimate thing for the
+// file to hold. This file used to clamp to [0, 20] on the premise — written in a comment here — that
+// "a dial can only send what its range allows". Slice 7 made that premise false, and the clamp then
+// did the exact harm the module's header warns about: the window drew the row at λ=-6 and the
+// scheduler graded it at λ=0 (measured on one ledger entry absorbed at .2 and read at .9 — the
+// window draws .99318, this side graded .87500). The whole negative half of the knob disagreed
+// across the repo line, silently, which is what `c-one-equation-two-surfaces` says cannot happen.
+//
+// The bounds are RETYPED rather than imported because the door is in another repo and reaches this
+// one as prose, not as a package — so they are pinned at both ends by `tests/staleness.js`, and the
+// comment naming the door is the only thing tying them together. Widening one side alone re-opens
+// the drift.
+//
+// AND NEGATIVE λ DOES NOT INVERT THE CURVE, which is what the old comment feared: at λ<0 both the
+// numerator and the denominator of the gauge go negative, the ratio stays positive, and the cost
+// still RISES monotonically in p — it front-loads instead of back-loading (fast-early-then-flat).
+// Measured across [-6, 6]: every reading is monotone in p. The fear was arithmetic that was never
+// checked.
+const LAMBDA_MIN = -6;
+const LAMBDA_MAX = 6;
+const dialRange = (v) => Math.max(LAMBDA_MIN, Math.min(LAMBDA_MAX, Number(v)));
+
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** The knob, with every missing or malformed field falling back to the default rather than to NaN. */
@@ -48,9 +72,9 @@ function read() {
   const lambda = num(o.lambda);
   const bar = num(o.reabsorbBar);
   return {
-    // CLAMPED, NOT REFUSED. A dial can only send what its range allows, but this file is editable by
-    // hand and a negative λ inverts the curve silently — a hold would read fresher the longer it sat.
-    lambda: lambda === null ? DEFAULTS.lambda : Math.max(0, Math.min(20, lambda)),
+    // CLAMPED, NOT REFUSED — the door refuses loudly and this side is the reader of a file a human
+    // can edit by hand, so an out-of-range value here is brought into range rather than thrown.
+    lambda: lambda === null ? DEFAULTS.lambda : dialRange(lambda),
     reabsorbBar: bar === null ? DEFAULTS.reabsorbBar : Math.max(0, Math.min(1, bar)),
   };
 }
@@ -65,7 +89,7 @@ function read() {
 function write(patch = {}) {
   const cur = read();
   const next = {
-    lambda: num(patch.lambda) === null ? cur.lambda : Math.max(0, Math.min(20, Number(patch.lambda))),
+    lambda: num(patch.lambda) === null ? cur.lambda : dialRange(patch.lambda),
     reabsorbBar: num(patch.reabsorbBar) === null ? cur.reabsorbBar : Math.max(0, Math.min(1, Number(patch.reabsorbBar))),
   };
   try {
@@ -96,7 +120,7 @@ function staleness({ now, since, lambda, weight = 1 } = {}) {
   const p = num(now);
   const d = num(since);
   if (p === null || d === null) return null;
-  const L = num(lambda) === null ? read().lambda : Math.max(0, Math.min(20, Number(lambda)));
+  const L = num(lambda) === null ? read().lambda : dialRange(lambda);
   const a = Math.max(0, Math.min(1, p));
   const b = Math.max(0, Math.min(1, d));
   if (a < b) return 1; // already maximal; a weight cannot make it more than spent
@@ -107,7 +131,13 @@ function staleness({ now, since, lambda, weight = 1 } = {}) {
   if (L === 0) return weigh(b >= 1 ? 1 : Math.max(0, Math.min(1, (a - b) / (1 - b))), weight);
   const eb = Math.exp(L * b);
   const den = Math.exp(L) - eb;
-  if (!(den > 0)) return 1; // absorbed AT the cliff: nothing of its life is left to spend
+  // THE GUARD IS ON ZERO, NOT ON SIGN — and `!(den > 0)` was the defect the [0, 20] clamp hid. The
+  // case this catches is `b >= 1`: absorbed AT the cliff, where `eb === Math.exp(L)` and there is no
+  // life left to spend a fraction of. At λ<0 the denominator is legitimately NEGATIVE (so is the
+  // numerator, and the ratio comes out right), so a sign test reported every negative-λ reading as
+  // 1 — maximal staleness for every hold, the moment the knob went left of zero. systemview's gauge
+  // already guards `den === 0`; this is that same guard, which is the point of one equation per side.
+  if (den === 0 || !Number.isFinite(den)) return 1;
   return weigh(Math.max(0, Math.min(1, (Math.exp(L * a) - eb) / den)), weight);
 }
 
@@ -148,4 +178,4 @@ function earns(S) {
   return CLIP;
 }
 
-module.exports = { read, write, staleness, weigh, earns, DEFAULTS, FILE, POINTER, SENTENCE, CLIP };
+module.exports = { read, write, staleness, weigh, earns, DEFAULTS, LAMBDA_MIN, LAMBDA_MAX, FILE, POINTER, SENTENCE, CLIP };
