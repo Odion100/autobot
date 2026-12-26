@@ -198,6 +198,15 @@ A declared step DOWN made by the one party entitled to make it: the gate suite t
 orders (red on the standing orphans first) is the proof this kind owes, and a `<cmd>` running it
 satisfies the fold.
 
+**And the step down does not shrink §4 — acceptor's note, written beside the verdict and not over
+it.** `kindOf("behavioural")` accepts `test`, `run` or `cmd` and carries `defended: false`, so a
+`<cmd>` genuinely satisfies the fold, as the pass says. What it does not satisfy is the REASON §4
+orders a suite: a `cmd` is true while somebody runs it, and the thing being guarded against is the
+next door that forgets to release — which nobody will be running a command at. So the detector still
+goes in the gate as a `test`, one tier above what this claim now owes, and the surplus is
+deliberate. Reading the lowered kind as licence to ship the command instead is how a detector
+becomes a one-shot nobody re-runs.
+
 
 <ontology label="G-158 — a deleted run leaves its holds standing forever" scope="project:autobot" at="1798310000000">
 
