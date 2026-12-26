@@ -153,7 +153,7 @@ function save(owner, patch) {
     // because the chaser's stamp is bookkeeping and not movement: RFC-078's standing judge
     // (run-untouched-for-days) reads this field as "when did somebody move this", which is what
     // the comment above always promised it meant. Every ordinary write still stamps now.
-    const next = { owner, items: cur.items || [], source: cur.source, whiteboard: cur.whiteboard, session: cur.session, broughtIn: cur.broughtIn, status: cur.status, muted: cur.muted, repo: cur.repo, selfDirected: cur.selfDirected, attachments: cur.attachments, nudges: cur.nudges, brief: cur.brief, idleMin: cur.idleMin, cooldownMin: cur.cooldownMin, ctxCeilingPct: cur.ctxCeilingPct, nudgeOff: cur.nudgeOff, truncated: cur.truncated, ...patch, updatedAt: Number(patch && patch.updatedAt) > 0 ? Number(patch.updatedAt) : Date.now() };
+    const next = { owner, items: cur.items || [], source: cur.source, whiteboard: cur.whiteboard, session: cur.session, broughtIn: cur.broughtIn, status: cur.status, muted: cur.muted, repo: cur.repo, selfDirected: cur.selfDirected, attachments: cur.attachments, nudges: cur.nudges, brief: cur.brief, idleMin: cur.idleMin, cooldownMin: cur.cooldownMin, ctxCeilingPct: cur.ctxCeilingPct, nudgeOff: cur.nudgeOff, truncated: cur.truncated, openPos: cur.openPos, closePos: cur.closePos, ...patch, updatedAt: Number(patch && patch.updatedAt) > 0 ? Number(patch.updatedAt) : Date.now() };
     if (!next.source) delete next.source;
     if (!next.whiteboard) delete next.whiteboard;
     if (!next.session) delete next.session;
@@ -170,6 +170,11 @@ function save(owner, patch) {
     // one write and unknown to every later one, so leaving it out of the carry list destroys it on
     // the next tick — which is precisely when a truncated run is still being worked.
     if (!next.truncated) delete next.truncated;
+    // G-159 — the position stamps are passengers too, stamped once at the open and once at the
+    // close; every tick in between is a write that knows nothing about them. Left off this list,
+    // the suite's second write destroyed the foot it had just planted — caught at authoring.
+    if (!next.openPos) delete next.openPos;
+    if (!next.closePos) delete next.closePos;
     // ABSENT, NEVER EMPTY — the row's tell is whether a brief EXISTS, so "" would draw a quote
     // mark over nothing. It is also a passenger above: the owing agent ticking an item is a write
     // that knows nothing about the sender's statement, and would otherwise erase it.
@@ -610,15 +615,49 @@ function openRunsFor(session) {
 // can reach the agent hands in a callback instead of awaiting a promise this function keeps to
 // itself. The other two callers pass nothing and are unchanged; what they lose is a delivery they
 // have no channel for anyway (a job's run and an assigned run have no live session turn to inject).
+// G-159 — WHERE THE WINDOW STOOD AT THIS MOMENT, read off the per-message file G-157's writer
+// keeps (`~/.autobot/agents/<slot>.window.json`, stamped at every usage emit). RAW tokens/window/at
+// and never a percentage — the reader derives the fraction, because a stored rounded pct is a
+// hundred times apart from a fraction and somebody always trusts it (the units trap G-157's
+// acceptance caught). null when the file is absent, torn, or windowless: a run opened by an agent
+// nobody measures carries NO stamp, because absent is not zero — a bar footed at 0 for an agent
+// standing at 55% is the exact lie the owner caught on his chart.
+function windowPosOf(session) {
+  try {
+    const slot = placeOf(session);
+    if (!slot || slot === "-") return null;
+    const dir = process.env.AUTOBOT_AGENT_DEFS_DIR || path.join(os.homedir(), ".autobot", "agents");
+    const f = JSON.parse(fs.readFileSync(path.join(dir, `${slot}.window.json`), "utf8"));
+    const tokens = Number(f && f.tokens);
+    const win = Number(f && f.window);
+    const at = Number(f && f.at);
+    if (!Number.isFinite(tokens) || tokens < 0 || !(win > 0)) return null;
+    return { tokens, window: win, at: Number.isFinite(at) ? at : null };
+  } catch {
+    return null;
+  }
+}
+
 function writeRun(id, session, items, source, { selfDirected, brief, relevant, onCollected } = {}) {
   const owner = runOwner(id);
   let born = true;
   let hadAbandoned = false;
+  let prior = null;
   try { born = !fs.existsSync(fileFor(owner)); } catch {}
+  try { prior = born ? null : readFile(owner); } catch {}
   // MOVEMENT SPENDS THE EXCUSE (his design, 2026-10-26). An "abandoned" declaration is what stops
   // the nudging — so a run that moves again is no longer abandoned, and keeping the word would let
   // one old declaration excuse every future stall. Cleared alongside the nudge count, same reason.
-  try { hadAbandoned = !born && /abandon/i.test(String(((readFile(owner) || {}).status || {}).text || "")); } catch {}
+  hadAbandoned = !born && /abandon/i.test(String(((prior || {}).status || {}).text || ""));
+  // G-159 — A RUN IS BORN AND CLOSED AT A POSITION, stamped at the two moments nothing else can
+  // recover: the OPEN (his rule, read off his own chart: "you're lined up with now when you first
+  // start, and then you start growing and you follow now") and the CLOSE (his earlier catch: "the
+  // bar was supposed to be the length when the run was closed"). Both at the moment of the ACT,
+  // because the evidence decays — the same argument the lane receipt makes at :945. Once each:
+  // re-stamping the open on every set would make the foot drift, and a close position belongs to
+  // the write that closed it.
+  const openPos = born ? windowPosOf(session) : null;
+  const closePos = allDone(items) && !(prior && prior.closePos) ? windowPosOf(session) : null;
   const briefText = String(brief == null ? "" : brief).trim().slice(0, 2000);
   // RFC-084 slice 10 — PER-SKILL/JOB CADENCE, stamped AT BIRTH from the source's own definition
   // (its front matter: nudgeIdleMin / nudgeCooldownMin). A long automation run sets its own clock
@@ -642,6 +681,9 @@ function writeRun(id, session, items, source, { selfDirected, brief, relevant, o
     nudges: null, // movement resets it — see write()
     ...(hadAbandoned ? { status: null } : {}),
     ...(born ? { selfDirected: selfDirected === true, ...cadence } : {}),
+    // G-159 — the position stamps, each written once and only when a measurement existed.
+    ...(openPos ? { openPos } : {}),
+    ...(closePos ? { closePos } : {}),
   });
   // ── THE RUN COLLECTS ITS PROCEDURE'S OWN CONCEPTS AT BIRTH (RFC-099 §4) ──────────────────────
   //
@@ -1448,6 +1490,12 @@ function all() {
         truncated: r.truncated && typeof r.truncated === "object" && Number(r.truncated.sent) > Number(r.truncated.stored) ? r.truncated : null,
         // WHICH REPO the lane's branch lives in — "" when never stamped, which old records are.
         repo: typeof r.repo === "string" ? r.repo : "",
+        // G-159 — WHERE THE WINDOW STOOD at the run's open and close. Projected here because this
+        // row shape is hand-written and a field left out is written to disk and silently dropped on
+        // every read — the trap this literal's own comments name twice. null, never undefined: "no
+        // position was measured" is an answer a chart renders as UNPLACED, not a key to guess about.
+        openPos: r.openPos && typeof r.openPos === "object" ? r.openPos : null,
+        closePos: r.closePos && typeof r.closePos === "object" ? r.closePos : null,
         // ABSENT READS FALSE. No migration: every record written before this existed was
         // commissioned by a human asking for it.
         selfDirected: r.selfDirected === true,
