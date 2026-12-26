@@ -204,10 +204,12 @@ as live — reporting a collision that might be real beats evicting a document t
 `registerParsed` collects collisions and CONTINUES — the colliding leaf is turned away, the file's
 other leaves still register — and carries them out in its result.
 
-**The report reaches both a session and the log.** `announceDocument` (`sessions.cjs`) emits a
-`document.collision` ambient event — the same visible path `document.refused` already uses — naming
-the id, the holder, and the refused taker, with "renumber one side onto a free id" in the text. So
-the taker's session hears it and it lands in `agents.log`; nothing is silent.
+**~~The report reaches both a session and the log.~~ THE LOG HALF IS TRUE AND THE SESSION HALF WAS NEVER BUILT — corrected 2026-12-26.** `announceDocument` (`sessions.cjs:2438`) emits a `document.collision` ambient event naming the id, the holder and the refused taker, with "renumber one side onto a free id" in the text. That event lands in `agents.log` correctly, 742 times to date. **It reaches no session, and the sentence above named the wrong reason.** `emitAmbient` fans an event two ways and both are closed to this one:
+
+- **`deliverToMembers` (`sessions.cjs:1806`) has exactly ONE tenant** — its second line is `if (e.kind !== "document.updated") return reached`, so every other document event returns an empty audience before addressing is ever considered. The collision event also carries no `members` at all, so it would reach nobody even past that line. The earlier reading — *"the emit is addressed to `opts.by`, so the holder is never addressed"* — had the mechanism backwards: in the router `by` is the **exclusion** (`if (e.by && e.by !== "you" && s.projectCode === e.by) continue`), so naming the taker there would SKIP the taker.
+- **The hook path cannot be armed at all.** `document.collision` and `document.refused` are absent from the EVENTS table in `electron/agents/hooks.cjs` (which declares `document.updated` at :136 and `document.changed` at :157), so no hook can be written for either. The 26 hooks that exist carry neither.
+
+**Measured 2026-12-26:** 742 of 742 `document.collision` and 602 of 602 `document.refused` lines read *"woke nobody live"*. The control that makes those numbers mean something is `document.updated` — 698 of 6315 woke somebody, through the same function. The router works; this kind is not in it.
 
 **Files:** `electron/markdown/registry.cjs` (`upsert`, `registerParsed`, new `incumbentStillLive`),
 `electron/agents/sessions.cjs` (`announceDocument` collision emit). Proven by `tests/registry.js`
@@ -223,6 +225,176 @@ renumbering. It is safe to land before the eleven are reconciled; it makes them 
 than freezing them. The data-clean check below therefore goes green only once the fleet renumbering
 completes (buAPI's 7+, and the pairs I own) — the guard is the necessary mechanism, not the whole of
 it.
+
+## Design of the REPORTING half — 2026-12-26
+
+The acceptance press of 2026-12-07 stands and is not re-pressed; the guard it bought is built, proven
+and live. This section is the half that was named in that design and never built, written now that the
+re-open has measured why.
+
+**The judgment that shapes it, and it is not mine:** `autobot-docs:hooks.md#An event can reach an
+agent WITHOUT a hook` carries his ruling — *"if you're in the members, then you get the messages"* —
+and the rule it generalises to: **when a subscription is declared somewhere a human can see it, the
+delivery has to come from that declaration; a hook must never be what makes a promise on screen true.**
+This claim IS a promise. So the mechanism is the member router, and adding a hookable event is an
+extra rather than the answer.
+
+### 1 · A document fault rides the fault channel that already exists
+
+The design is not *invent a delivery for faults*. `deliverToMembers` already composes a FAULT: its
+meta carries `fault`, `faults`, `faultReasons`, `faultRefs`, `faultLines`, merged per document and
+grouped at flush time by `oneFaultManyBlocks`, and `deliveryHeadline` has a fault branch of its own.
+A registration contest is a fault. So:
+
+- **`deliverToMembers` accepts the two document-fault kinds** beside `document.updated`, and nothing
+  else — the guard stays a whitelist, because a router that accepts every ambient kind would start
+  waking sessions about page navigations.
+- **Each fault kind carries its own MERGE TAG**, `fault:<kind>:<id>` rather than `doc:<project>:<path>`.
+  This is the piece that is easy to get wrong by reusing the document tag: two collisions on one id
+  should grow one wake, while a collision and an ordinary update about the same file are different
+  news and must not collapse into each other.
+- **`deliveryHeadline` gains a registration branch.** The existing fault sentence is *"Something you
+  wrote is broken"*, which is right for a malformed block and wrong for a holder who wrote nothing
+  wrong at all.
+
+### 2 · BOTH parties are named, from the contest itself
+
+The audience is not authored, which is what makes it trustworthy — it is read off the refusal:
+
+| party | where it comes from | what it is told |
+|---|---|---|
+| the **taker** | `documents.locate(abs).project` — the project whose leaf was refused | the write did not register, who holds the id, and to renumber onto the registry max + 1 **globally** |
+| the **holder** | `c.held.project` on the collision the registry returned | somebody tried to take an id it holds, and that pointers already written elsewhere may now resolve CONFIDENTLY to the wrong document |
+
+**Both of those are already projectCodes**, which is the trap this avoids rather than meets:
+membership is matched literally and case-sensitively against `s.projectCode` and never the agent slot
+(`buapi` is the slot, `buAPI` the projectCode), and a members line in the slot namespace reaches
+nobody while rendering perfectly. `documents.locate` and the registry row both yield the projectCode
+form, so nothing here goes through a human's hand.
+
+The event therefore gains `members: "|<taker>|<holder>|"`, pipe-wrapped so `contains: "|buapi|"` cannot
+also match `buapi2`, and **`by` is left empty** — in this router `by` is the exclusion, and the taker
+is a party to be told rather than one to skip.
+
+**The two sentences are different, so the text is per-recipient.** `deliverToMembers` composes one
+meta for every member today; a fault event carries `faultFor: { "<projectCode>": "<that party's
+sentence>" }` and the loop prefers `faultFor[s.projectCode]` over the shared `text`. A recipient with
+no entry falls back to the shared sentence, so a third party added later is never silently dropped.
+
+### 3 · Refused and never-parsed are told apart AFTERWARDS — G-106's second claim
+
+A delivery that reaches a live session does nothing for the party who was asleep, and nothing at all
+for an audit run a week later. Today a refused registration and a document nobody ever parsed are
+observationally identical: no row either way, and `agents.log` cannot be the discriminator because a
+never-parsed document produces no line there either.
+
+So `registerParsed` appends one line per refusal — `{ts, id, kind, taker: {project, path}, held:
+{project, path}}` — in the same append-only, grep-friendly shape `tag-usage.jsonl` already uses, never
+read on a hot path.
+
+**Three corrections to that paragraph, from the blind kind pass and verified here before being
+written in** — each one would have shipped a proof that cannot be run or an answer that is wrong:
+
+- **The path resolves through an env seam, not through `os.homedir()`.** `registry.cjs:33-34` resolves
+  `documents.json` and `projects.json` as `process.env.AUTOBOT_DOCUMENTS || <home>` precisely so
+  `systemview/modules/Test.js:39-40` can pin them to scratch. `tag-usage.jsonl` has no such seam
+  (`sessions.cjs:2358` writes a bare home path), so copying its shape wholesale would mean every spec
+  for this claim writes the real ledger. `AUTOBOT_REFUSALS` resolves it, same form as its neighbours.
+- **The ledger cannot evidence the never-parsed side, and "told apart" hides that the two halves come
+  from different evidence.** An append-only refusal log can only ever witness refusals; *never parsed*
+  is an ABSENCE, answerable only by enumerating the leaves on disk and joining to BOTH the rows and the
+  ledger. A reader built on the ledger alone reports silence for the second case — which is the defect,
+  re-shipped under the fix's name. The discriminating read is therefore a three-way join and the
+  never-parsed case is its CONTROL, not its afterthought.
+- **The answer is read AS-OF the latest event for that id and path.** A document refused at T1 and
+  legitimately registered at T2 — after the holder renumbered — keeps its refusal line forever, so a
+  naive read answers *"refused — held by X"* about a document that is registered now. This is the same
+  species as the two mistakes this gap already confesses to under *"What has to become true"*: measuring
+  the symptom's residue instead of the state the sentence asserts. Third instance, caught this time
+  before it was written rather than after.
+
+**And the reader is not `bin/deregistered-leaves.py`, because that script is not autobot's.** There is
+no `bin/` directory in this repo; it lives at `~/work-manager/bin/deregistered-leaves.py`, which is
+also how the sibling claim's own `<cmd>` addresses it. As designed, the thing that "tells" the
+afterwards-asker would be a file this repo can neither spec nor version. **So the discriminating read
+moves into a door autobot owns** — `registry.cjs` gains `registrationOf(absPath)` answering
+`{read: "registered"|"refused"|"never-parsed", held?: {project, path}, at}` — and the script becomes
+one CALLER of it rather than the answer itself. That also puts the three-way join and the as-of rule
+in one place instead of in every reader that wants them.
+
+### 4 · The hookable event — an EXTRA, named as one
+
+`document.collision` and `document.refused` are added to the EVENTS table in
+`electron/agents/hooks.cjs` with their fields, so an agent that wants to watch registration faults
+across the fleet CAN. This is deliberately listed last and deliberately not the mechanism: an agent
+has to carry a hook for it to fire, the holder of a contested id is an arbitrary agent in an arbitrary
+repo, and a promise a document makes may not depend on somebody having armed something.
+
+### Files, and the order they land in
+
+1. **`electron/agents/sessions.cjs`** — the `document.collision` and `document.refused` emits gain
+   `members` and `faultFor`; `deliverToMembers` gains the two kinds, the fault merge tag and the
+   per-recipient sentence; `deliveryHeadline` gains the registration branch.
+2. **`electron/markdown/registry.cjs`** — `registerParsed` appends the refusal ledger line behind
+   `AUTOBOT_REFUSALS`; new `registrationOf(absPath)` holds the three-way join and the as-of rule.
+3. **`~/work-manager/bin/deregistered-leaves.py`** — ANOTHER REPO'S, so it is a caller rather than a
+   step: it reads `registrationOf` and says *refused — held by X* where it now says nothing. Filed to
+   work-manager once the door exists. (Its self-counting fault, measured in the re-open above, is a
+   separate gap and is not fixed here.)
+4. **`electron/agents/hooks.cjs`** — the two EVENTS entries.
+
+Proven by `tests/wake.js`, which already drives the router with real sessions: a collision with two
+live sessions wakes both, each reading its own sentence; a busy session's wake is HELD and flushed at
+the settled boundary rather than lost; two collisions on one id merge into one wake while a collision
+and a document update about the same path do not; and the slot-form control — a members value in the
+agent-slot namespace reaches nobody — because that is the failure this design is one bad character
+away from. **Runtime lands on a shell restart** (node caches the module), so the proof is the suite
+and the live reading comes after.
+
+<decision>
+**The kind filter is WIDENED, not bypassed — and the collision is not re-emitted as a
+`document.updated` with `fault: true`.** That alternative is smaller and was rejected: it overloads
+the one kind every existing hook already matches, so every agent watching document updates would
+start receiving registration faults it never asked for, and a reader of the log could no longer tell
+an update from a contest. Widening a whitelist by two named kinds is a visible edit; overloading a
+kind is an invisible one.
+
+**The audience is read off the refusal rather than taken from a members line.** A registration contest
+has no `<members>` block to read and the two parties are not authored anywhere — they are facts the
+registry already holds. This is the one case where the router's audience is derived rather than
+declared, which is a deliberate exception to "the delivery comes from the declaration": here the
+REFUSAL is the declaration.
+
+**Not done here: making the ambient path reach anybody in general.** `document.refused` is 0-for-0 on
+the same measure and so is every other ambient kind; this design admits two named kinds to the router
+and leaves the general question where the re-open left it — recorded, not absorbed.
+</decision>
+
+### What this design does NOT do, and what it does not move
+
+- **It does not touch the claim.** The sentence stays the filer's, both conjuncts unchanged. A design
+  may not move the finish line, and this one is built to meet the sentence as written rather than to
+  make it easier to meet.
+- **It does not clear the eleven contested ids.** The data-clean half of the acceptance check still
+  goes green only when the fleet renumbering completes. The guard made that reconcilable; this makes
+  it audible.
+- **It does not re-classify the claim, AND THE PREMISE OF ITS CLASSIFICATION HAS JUST BEEN
+  FALSIFIED — named here rather than acted on.** The claim reads **behavioural** from a blind pass on
+  2026-12-07, whose stated reason was *"the logic is in-process harness functions behind no service
+  namespace, so no `::test`/`:::run` has a door."* The blind pass run on G-106's claims today found
+  that is not true of these modules: `systemview/modules/Test.js` already requires both
+  `electron/agents/sessions.cjs` (`:1448`) and `electron/markdown/registry.cjs` (`:1057`) and dials
+  them over the live `Autobot.Test` namespace, against a scratch registry it pins itself. Verified in
+  the tree before being written here. So the tier above behavioural is reachable, and the 2026-12-07
+  verdict rests on a fact that is no longer one.
+
+  **It is not mine to correct**, and that is the whole point of the rule rather than a technicality:
+  this claim's kind decides what proof I owe, and descending-by-stale-premise is indistinguishable
+  from descending for convenience once I am the one holding the pen. What this design does is record
+  the falsification and ask for a **fresh blind pass on the statement as written** — the same way
+  G-106's was run — before anybody marks it again. Until that pass lands the behavioural mark stands,
+  because an acceptor quietly promoting his own claim is the same fault as quietly demoting it.
+- **Nothing is built.** This walk ends at the answer, which is what `gap-processing` is for.
 
 ## What I could NOT verify
 
