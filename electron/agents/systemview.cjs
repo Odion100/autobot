@@ -841,7 +841,7 @@ function toolsFor(identity = {}) {
           "systemview.log(msg) in service code, exercise it, then read here.",
         {
           projectCode: z.string(),
-          level: z.string().optional().describe("error | warn | info"),
+          level: z.string().optional().describe("trace | log | warn | error | debug — the plugin's real vocabulary; there is no `info`, and a success-path systemview.log(...) writes level `log`"),
           limit: z.number().optional(),
           namespace: z.string().optional().describe("filter entries by Service.Module.method substring"),
         },
