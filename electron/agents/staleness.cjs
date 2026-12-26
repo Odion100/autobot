@@ -1,0 +1,131 @@
+// RFC-100 §3 — ATTENTION STALENESS: ONE EQUATION, ONE KNOB, ONE HOME.
+//
+// A held concept is delivered at some point in the window and decays from there. Attention-cost
+// density rises toward the cliff — `c(p) = e^(λp)` — so a hold's staleness is the fraction of its
+// OWN possible remaining life that has been spent:
+//
+//     S = (e^(λ·p_now) − e^(λ·p_d)) / (e^λ − e^(λ·p_d))        p_d = window position at last delivery
+//
+// NORMALIZED PER HOLD, which is the whole reason it is not a plain curve read at p_now: every hold
+// is measured against its own absorption point, so approaching the cliff cannot inflate the entire
+// set together. That is what makes an injection storm before a boundary structurally impossible —
+// and the boundary re-delivers anyway, so a storm would be paying twice for one thing.
+//
+// WHAT λ DOES AND DOES NOT DO. It shapes the GAUGE: what a row displays, and how MUCH a moment
+// sends for a given hold. It never shapes the ORDER — §4's sort is least-recently-delivered, read
+// off the ledger's clock, which is why no constant can make the delivery order storm. An
+// implementation that sorts by S has broken `c-the-cliff-never-bursts` while looking like it
+// implements this file.
+//
+// ONE HOME, because the user's dial and the scheduler's grading must be one number: the Loaded
+// Context surface draws this curve and carries the knob (systemview, RFC-100 slice 7, through a hub
+// door onto this same file), and the scheduler reads the file. Two copies of λ is two curves, and
+// the disagreement would be invisible — the drawing would be right and the grading would be wrong.
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+
+const DIR = () => process.env.AUTOBOT_CONTEXT_DIR || path.join(os.homedir(), ".autobot", "context");
+const FILE = () => path.join(DIR(), "staleness.json");
+
+// λ = 3 IS THE DEFAULT AND IT EXISTS TO BE TURNED — the RFC declines to claim the value on purpose.
+// It is the value the pinned test points were computed at, so changing it here changes what the
+// proof asserts, which is the right coupling: the pins ARE the equation's contract.
+//
+// `reabsorbBar` lives in this file and belongs to slice 4 (the big clock). It is declared here
+// because the FILE is the shared surface — systemview's dial writes `{lambda, reabsorbBar}` as one
+// object — and a reader that dropped the field it does not use would erase the other side's setting
+// on its next write.
+const DEFAULTS = { lambda: 3, reabsorbBar: 0.75 };
+
+const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+/** The knob, with every missing or malformed field falling back to the default rather than to NaN. */
+function read() {
+  let raw = null;
+  try { raw = JSON.parse(fs.readFileSync(FILE(), "utf8")); } catch { raw = null; }
+  const o = raw && typeof raw === "object" ? raw : {};
+  const lambda = num(o.lambda);
+  const bar = num(o.reabsorbBar);
+  return {
+    // CLAMPED, NOT REFUSED. A dial can only send what its range allows, but this file is editable by
+    // hand and a negative λ inverts the curve silently — a hold would read fresher the longer it sat.
+    lambda: lambda === null ? DEFAULTS.lambda : Math.max(0, Math.min(20, lambda)),
+    reabsorbBar: bar === null ? DEFAULTS.reabsorbBar : Math.max(0, Math.min(1, bar)),
+  };
+}
+
+/**
+ * Set the knob — a MERGE over the file, never a replace.
+ *
+ * The two fields have two owners (the λ dial is systemview's, the bar is the scheduler's), so a
+ * write that replaced the object would let whichever side wrote last erase the other's setting. That
+ * failure is silent and looks exactly like "the dial didn't save".
+ */
+function write(patch = {}) {
+  const cur = read();
+  const next = {
+    lambda: num(patch.lambda) === null ? cur.lambda : Math.max(0, Math.min(20, Number(patch.lambda))),
+    reabsorbBar: num(patch.reabsorbBar) === null ? cur.reabsorbBar : Math.max(0, Math.min(1, Number(patch.reabsorbBar))),
+  };
+  try {
+    fs.mkdirSync(DIR(), { recursive: true });
+    fs.writeFileSync(FILE(), JSON.stringify(next, null, 2));
+  } catch (e) {
+    return { ok: false, why: String((e && e.message) || e) };
+  }
+  return { ok: true, ...next, file: FILE() };
+}
+
+/**
+ * S for one hold — 0 to 1, or NULL when the absorption point is not known.
+ *
+ * `null` IS A THIRD ANSWER AND IT IS NOT 1. Slice 1 writes `p: null` on every delivery whose door
+ * did not observe the window position, precisely so that unknown and start-of-window stay different
+ * facts; collapsing unknown to 1 here would undo that at the one place it was for. The grader above
+ * reads null as "send the whole thing", which is conservative in the direction that cannot cause a
+ * mistake — the cost of over-sending is tokens, and the cost of under-sending is an agent acting on
+ * a paraphrase of a rule it was never re-handed.
+ *
+ * A BOUNDARY CROSSING WRAPS TO 1. When `now` is behind `since`, the window restarted — a compaction
+ * happened between the delivery and this read — and the honest reading is that the hold's whole life
+ * was spent, not that it went backwards. Without this the subtraction goes negative and the clamp
+ * below would report a freshly-compacted hold as the freshest thing in the set.
+ */
+function staleness({ now, since, lambda } = {}) {
+  const p = num(now);
+  const d = num(since);
+  if (p === null || d === null) return null;
+  const L = num(lambda) === null ? read().lambda : Math.max(0, Math.min(20, Number(lambda)));
+  const a = Math.max(0, Math.min(1, p));
+  const b = Math.max(0, Math.min(1, d));
+  if (a < b) return 1;
+  // λ→0 DEGRADES TO THE PLAIN RELATIVE DELTA, and it has to be special-cased rather than left to the
+  // arithmetic: at λ exactly 0 every exponential is 1 and the expression is 0/0. The limit is the
+  // linear reading, which is also the sanity check on the whole curve — a flat cost density means
+  // staleness is simply how far through the remaining window you are.
+  if (L === 0) return b >= 1 ? 1 : Math.max(0, Math.min(1, (a - b) / (1 - b)));
+  const eb = Math.exp(L * b);
+  const den = Math.exp(L) - eb;
+  if (!(den > 0)) return 1; // absorbed AT the cliff: nothing of its life is left to spend
+  return Math.max(0, Math.min(1, (Math.exp(L * a) - eb) / den));
+}
+
+/**
+ * HOW MUCH A HOLD EARNS AT THIS MOMENT — the grading half of §4, and the only thing λ decides.
+ *
+ * Three tiers, and the RFC leaves their boundaries to the builder ("no threshold that triggers
+ * injection — the sort and the budget are the whole scheduler"): thirds, because the three payloads
+ * are nothing / the author's sentence / the clipped body, and an even split is the reading that
+ * needs no further justification. They are not a gate — a `pointer` row still prints its ADDRESS, so
+ * no tier can cost an agent the knowledge that it holds something.
+ */
+const POINTER = "pointer", SENTENCE = "sentence", CLIP = "clip";
+function earns(S) {
+  if (S === null) return CLIP; // unknown absorption → the whole thing; see `staleness`
+  if (S < 1 / 3) return POINTER;
+  if (S < 2 / 3) return SENTENCE;
+  return CLIP;
+}
+
+module.exports = { read, write, staleness, earns, DEFAULTS, FILE, POINTER, SENTENCE, CLIP };
