@@ -45,7 +45,7 @@ and the real thresholds beside it.
   - results.window.p >= 0
   - results.window.p <= 1
   - results.window.pAt >= 1
-  - results.window.pMoment isOneOf boundary,collection
+  - results.window.pMoment isOneOf boundary,collection,usage
   - results.window.absent = false
   - results.window.softPct >= 1
   - results.window.hardPct >= 1

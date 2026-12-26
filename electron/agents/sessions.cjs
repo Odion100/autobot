@@ -3353,6 +3353,29 @@ async function pump(s) {
               pct: pctNow,
               ...autoCompactionFields(pctNow, cst),
             });
+            // G-157 — THE WINDOW FILE: the one durable record of where this agent's window stands
+            // RIGHT NOW, overwritten per assistant message from the payload assembled above,
+            // computing nothing. One file per slot (`<slot>.window.json`, beside the definition —
+            // the established per-slot sibling) because a shared object on the hottest write path
+            // loses the busiest agent's readings (RFC-091's own design note), and NOT append-only:
+            // this record's value is now, not history — the holds ledger cannot carry it, because
+            // a closing run deletes its rows' deliveries and the figure REGRESSES at exactly the
+            // moment work finishes (measured 2026-12-26: 24% → 4% with the session at 43%).
+            // `at` ships from the first write — the filer's bound: a reading that can go stale
+            // undetectably is worse than none. `pct` rides only as a convenience; it is a ROUNDED
+            // INTEGER, so readers derive the fraction from tokens/window. A session with no slot
+            // writes nothing — absence stays honest. A meter write never trips the stream.
+            if (s.agentId) {
+              try {
+                const dir = process.env.AUTOBOT_AGENT_DEFS_DIR || path.join(os.homedir(), ".autobot", "agents");
+                fs.writeFileSync(
+                  path.join(dir, `${s.agentId}.window.json`),
+                  JSON.stringify({ tokens: s.lastCtxSnapshot, window: win || null, at: Date.now(), pct: pctNow }),
+                );
+              } catch {
+                /* telemetry never breaks the stream */
+              }
+            }
           }
         }
         // WHOSE HANDS DID THIS — a subagent's messages carry parent_tool_use_id (the Agent call
