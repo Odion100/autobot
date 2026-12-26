@@ -61,6 +61,15 @@ const PLACE = worklist.placeOf(SESSION);
 const RUN_A = "skill:alpha";
 const RUN_B = "skill:beta";
 const runs = (...sources) => sources.map((source) => ({ source, items: [{ text: "x", state: "active" }] }));
+// THE RUN AS THE HARNESS ACTUALLY READS IT, off disk, for the assertions about what it CARRIES. The
+// hand-built shape above is fine for a composer that only needs a source, but the zeroth row reads
+// the attachment list — and a fixture that hand-wrote that list would be asserting against my idea
+// of the record rather than against the record. `openRunsFor` is the same reader the moment doors use.
+const runs2 = (source) => {
+  const hit = (worklist.openRunsFor(SESSION) || []).find((r) => r.source === source);
+  assert.ok(hit, `no open run on disk for ${source}`);
+  return [hit];
+};
 
 // The live system ontology's own bodies, so the lengths are the lengths the budget was set against.
 const LIVE_PATH = path.join(os.homedir(), ".autobot", "context", "concepts.json");
@@ -74,16 +83,24 @@ async function main() {
   ok(`${live.length} real system concepts registered — bodies ${Math.min(...lens)}–${Math.max(...lens)} chars, which is what the ceiling was set against`);
 
   // ── c-only-what-was-held-stands, the empty half ──────────────────────────────────────────────
+  //
+  // THE ASSERTION MOVED FROM "THE BLOCK IS EMPTY" TO "NO CONCEPT IS IN IT" (RFC-100 §4). A sourced
+  // run standing on nothing now composes the ZEROTH ROW — it reads S=1 from birth and the moments
+  // that already fire tell it so — which means an empty string is no longer the right measure of
+  // "nothing loaded itself". The property this claim is actually about survives unchanged and is
+  // now checked directly: not one concept ADDRESS appears, however much the block says.
+  const addressesIn = (t) => [...String(t).matchAll(/concept:[a-z]+(?::[^\s)\]]+)?:[a-z0-9-]+/g)].map((m) => m[0]);
   const idle = loop.conceptNotes(runs(RUN_A), { by: PLACE });
-  assert.strictEqual(idle, "", `a fresh run composed a block: ${idle.slice(0, 160)}`);
+  assert.deepStrictEqual(addressesIn(idle), [], `a fresh run put a concept in front of the agent: ${idle.slice(0, 200)}`);
+  assert.match(idle, /standing on NOTHING/);
   // READ, SEARCH AND LOOK UP — the three ways a concept gets NEAR an agent without being chosen.
   concepts.lookup({ id: live[0].id, scope: "system" });
   concepts.enumerate({ scope: "system" });
   await concepts.ask({ question: "what is a claim", scope: "system" });
   const stillIdle = loop.conceptNotes(runs(RUN_A), { by: PLACE });
-  assert.strictEqual(stillIdle, "", "looking a concept up put it in front of the agent");
+  assert.deepStrictEqual(addressesIn(stillIdle), [], "looking a concept up put it in front of the agent");
   assert.strictEqual(concepts.heldSets({ by: PLACE }).total, 0);
-  ok("the set starts EMPTY and a lookup, an enumeration and a search leave it empty — nothing loads itself");
+  ok("the set starts EMPTY and a lookup, an enumeration and a search leave it empty — nothing loads itself, asserted on the ADDRESSES because an empty run now speaks");
 
   // ── c-a-hold-needs-a-sourced-run-to-ride ────────────────────────────────────────────────────
   const refused = concepts.hold({ id: live[0].id, scope: "system", by: PLACE });
@@ -116,7 +133,12 @@ async function main() {
   // tautology — the same look has to show one standing while another run's block is empty.
   const printed = [...oneBlock.matchAll(/concept:[a-z]+(?::[^\s]+)?:[a-z0-9-]+/g)].map((m) => m[0]);
   assert.deepStrictEqual([...new Set(printed)], [concepts.addressOf({ id: first.id, scope: "system" })], `the block printed ${printed.length} addresses`);
-  assert.strictEqual(loop.conceptNotes(runs(RUN_B), { by: PLACE }), "", "the other run's block is not empty");
+  // THE OTHER RUN'S BLOCK CARRIES NO CONCEPT — it now carries the zeroth row instead of nothing at
+  // all, and that is the distinction this assertion was always making: one run standing on one
+  // concept, the other standing on none, told apart by the addresses and not by the character count.
+  const otherBlock = loop.conceptNotes(runs(RUN_B), { by: PLACE });
+  assert.deepStrictEqual(addressesIn(otherBlock), [], `the other run's block carries a concept: ${otherBlock.slice(0, 200)}`);
+  assert.match(otherBlock, /run="skill:beta"/);
   ok("what stands is EXACTLY the set that was held — one address under the run that held it, and nothing under the run that held nothing");
 
   // ── c-an-address-in-the-block-dials ─────────────────────────────────────────────────────────
@@ -392,6 +414,125 @@ async function main() {
   assert.ok(stood.length >= 1, `nothing overflowed at a ${splitBudget}-character budget, so this control proves nothing: ${JSON.stringify(tinyBefore)}`);
   ok(`an OVERFLOWED hold is named by address and NOT recorded as met — ${grew.length} delivered, ${stood.length} left standing at their old count, which is what keeps the re-injection sort unbribable`);
 
+  // ── RFC-100 §4 · THE SORT IS A CLOCK SORT, AND THE GAUGE DECIDES ONLY HOW MUCH ───────────────
+  //
+  // THE ONE CONFUSABLE LINE IN THIS SLICE: λ shapes the gauge — what a row shows and how much it
+  // earns — and NEVER the order. An implementation that sorts by S looks like it implements §4 and
+  // has broken the no-burst guarantee, because S is the thing a dial can move and a clock is not.
+  // So the order is asserted against a ledger whose clocks and whose positions DISAGREE: the hold
+  // delivered longest ago is given the FRESHEST window position, so a sort on S would reverse it.
+  {
+    const RUN_S = "skill:sorted";
+    const idS = worklist.newRunId();
+    worklist.writeRun(idS, SESSION, [{ text: "one", state: "active" }], RUN_S);
+    const three = live.slice(0, 3);
+    for (const c of three) assert.ok(concepts.hold({ id: c.id, scope: "system", run: RUN_S, by: PLACE }).ok);
+    const addr = (c) => concepts.addressOf({ id: c.id, scope: "system" });
+    // THE LEDGER, WRITTEN BY HAND THROUGH THE REAL RECORDER so the fixture cannot drift from the
+    // field the composer reads. Oldest meeting carries the freshest position and vice versa.
+    // THE POSITIONS WERE CHOSEN BY MEASURING THE CURVE, not by picking round numbers — read at .9,
+    // absorbed at .88/.7/.1 lands one hold in each of the three tiers (.14 pointer, .56 sentence,
+    // .72 clip), which is the only window position where one fixture exercises all three. The first
+    // attempt put every hold in the clip tier at p=.99 and the "fresh row" assertion red on a
+    // correct block; the lesson is the same one §2 of smoke:staleness carries — read the curve, do
+    // not intuit it.
+    const T = 1798400000000;
+    concepts.recordDeliveries([{ id: three[0].id, scope: "system", run: RUN_S, by: PLACE }], { moment: "boundary", at: T, p: 0.88 });
+    concepts.recordDeliveries([{ id: three[1].id, scope: "system", run: RUN_S, by: PLACE }], { moment: "boundary", at: T + 50000, p: 0.7 });
+    concepts.recordDeliveries([{ id: three[2].id, scope: "system", run: RUN_S, by: PLACE }], { moment: "boundary", at: T + 90000, p: 0.1 });
+
+    const block = loop.conceptNotes(runs(RUN_S), { by: PLACE, now: T + 100000, p: 0.9 });
+    const order = [...block.matchAll(/^- (concept:\S+)/gm)].map((m) => m[1]);
+    assert.deepStrictEqual(
+      order,
+      [addr(three[0]), addr(three[1]), addr(three[2])],
+      `the delivery order is not least-recently-delivered first: ${JSON.stringify(order)}`,
+    );
+    // AND THE S READINGS RUN THE OTHER WAY, which is what makes the assertion above mean something:
+    // if the sort read the gauge, this order would be exactly reversed.
+    const shown = [...block.matchAll(/S (\d\.\d\d)/g)].map((m) => Number(m[1]));
+    assert.strictEqual(shown.length, 3, `every row must print its reading: ${block}`);
+    assert.ok(shown[0] < shown[2], `a sort on S would have reversed this order, so the test proves nothing: ${JSON.stringify(shown)}`);
+    ok("THE DELIVERY ORDER IS LEAST-RECENTLY-DELIVERED AND NOT THE GAUGE — asserted against a ledger whose clocks and window positions run opposite, so a sort on S would come out exactly backwards");
+
+    // THE THREE PAYLOADS, graded by S and no tier a gate. The hold absorbed at .1 and read at .99 is
+    // nearly spent; the one absorbed at .95 is not. Both print their address.
+    const rowFor = (c) => (block.match(new RegExp(`^- ${addr(c).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*$`, "m")) || [""])[0];
+    const fresh = rowFor(three[0]);
+    const middle = rowFor(three[1]);
+    const spent = rowFor(three[2]);
+    assert.match(fresh, /recently in front of you, so the body is not repeated/);
+    assert.ok(!fresh.includes(String(three[0].body).replace(/\s+/g, " ").trim().slice(0, 40)), `the freshest hold had its body re-sent: ${fresh}`);
+    // THE MIDDLE TIER IS THE ONE A THREE-WAY GRADE CAN SILENTLY LOSE — two tiers look like three
+    // until something lands between them, so the band is exercised rather than assumed.
+    assert.ok(!middle.includes(String(three[1].body).replace(/\s+/g, " ").trim().slice(0, 40)), `the middle tier re-sent a body: ${middle}`);
+    assert.ok(/Why:/.test(middle) || /as=/.test(block), `the middle tier carried neither the why nor the author's sentence: ${middle}`);
+    assert.ok(spent.includes(String(three[2].body).replace(/\s+/g, " ").trim().slice(0, 40)), `the stalest hold did not get its body: ${spent}`);
+    // NO TIER IS A GATE — the one thing retrieval cannot recover is knowing you hold anything at all,
+    // so even the cheapest payload prints the dialable address.
+    for (const c of three) assert.ok(block.includes(addr(c)), `${addr(c)} was graded out of the block entirely`);
+    ok("THE THREE PAYLOADS ARE GRADED BY THE GAUGE AND NO TIER IS A GATE — the freshest hold is named and told why its body is not repeated, the stalest gets the clip, and every row prints its address whatever it earned");
+
+    // AND THE BUDGET IS STILL THE BUDGET AT THE CLIFF (c-the-cliff-never-bursts, as reworded by the
+    // author after this suite measured the floor). At p=.99 every reading is high — that is the
+    // equation, not a defect — so the guarantee has to be the budget and the order, and this is it:
+    // the same set at the cliff's edge spends no more than the budget allows.
+    const atCliff = loop.conceptNotes(runs(RUN_S), { by: PLACE, now: T + 200000, p: 0.995, budget: 900 });
+    assert.ok(atCliff.length <= 1100, `the cliff produced a ${atCliff.length}-character block against a 900 budget`);
+    assert.match(atCliff, /…and \d+ more standing under this run/);
+    const allHigh = [...atCliff.matchAll(/S (\d\.\d\d)/g)].map((m) => Number(m[1]));
+    assert.ok(allHigh.every((x) => x > 0.4), `the cliff readings are not all high, so this is not the burst case: ${JSON.stringify(allHigh)}`);
+    ok("AT THE CLIFF THE BUDGET IS STILL THE BUDGET — every reading is high there and the block still overflows into addresses rather than bursting, which is what the no-burst guarantee actually rests on");
+  }
+
+  // ── RFC-100 §4 · c-standing-on-nothing-is-said — THE ZEROTH ROW ──────────────────────────────
+  //
+  // No second watcher: a sourced run with no holds reads S=1 from birth and the moments that already
+  // fire deliver it. The claim is that bare emptiness is never the answer — the agent is told WHICH
+  // empty it is and what to do about it.
+  {
+    const RUN_0 = "skill:empty";
+    const id0 = worklist.newRunId();
+    worklist.writeRun(id0, SESSION, [{ text: "one", state: "active" }], RUN_0);
+    const bare = loop.conceptNotes(runs(RUN_0), { by: PLACE, p: 0.3 });
+    assert.match(bare, /<loop-context type="concepts" run="skill:empty" relevant="0">/);
+    assert.match(bare, /standing on NOTHING/);
+    assert.match(bare, /No document is attached to it at all/);
+    // THE MOVE, not just the diagnosis. A status line with no move is what teaches an agent to skip
+    // the block, and all three doors are named because they are three different acts.
+    assert.match(bare, /attach\(\{kind, ref\}\)/);
+    assert.match(bare, /concepts\(\{hold\}\)/);
+    assert.match(bare, /`relevant`/);
+    assert.deepStrictEqual(addressesIn(bare), [], "the zeroth row put a concept in front of the agent");
+    ok("A SOURCED RUN STANDING ON NOTHING IS TOLD SO AT THE MOMENTS THAT ALREADY FIRE — which empty it is, and the three moves, with no concept smuggled in to fill the space");
+
+    // A REPORT IS NOT MATERIAL, and this is the half that would read as a false positive: a run that
+    // attached its own account would otherwise be told "nothing is attached", which is wrong, or be
+    // counted as standing on something, which is worse.
+    worklist.attach(id0, { kind: "report", ref: "some-account.md", by: RUN_0 });
+    const accounted = loop.conceptNotes(runs2(RUN_0), { by: PLACE, p: 0.3 });
+    assert.match(accounted, /Nothing it carries is material/);
+    assert.match(accounted, /report some-account\.md/);
+    assert.match(accounted, /what a run PRODUCED, never what it stands on/);
+    ok("...and a run carrying only its own ACCOUNT is told that is not material — a report is the commonest attachment there is, so counting one would turn 'I filed my account' into 'I have attached my material'");
+
+    // THE OTHER EMPTY: it carries real material and still stands on nothing, which is a fact about
+    // those documents rather than about the run — and the honest answer names them and the door.
+    worklist.attach(id0, { kind: "rfc", ref: "RFC-000", by: RUN_0 });
+    const attached = loop.conceptNotes(runs2(RUN_0), { by: PLACE, p: 0.3 });
+    assert.match(attached, /carries rfc RFC-000 and collected nothing from them/);
+    assert.match(attached, /declare no concepts|refused stanza|nobody has indexed/);
+    ok("ATTACHED AND STILL EMPTY IS THE HARDER EMPTY — the documents are named, the four readings are named as the possibilities, and the door that says which is named rather than guessed at on the hot path");
+
+    // AND COLLECTING REAL HOLDS IS WHAT ENDS THE TELLING — the claim's own last clause, which is the
+    // one an implementation can satisfy by never stopping.
+    assert.ok(concepts.hold({ id: live[0].id, scope: "system", run: RUN_0, by: PLACE }).ok);
+    const filled = loop.conceptNotes(runs(RUN_0), { by: PLACE, p: 0.3 });
+    assert.ok(!/standing on NOTHING/.test(filled), `the telling did not stop once a hold arrived: ${filled.slice(0, 200)}`);
+    assert.ok(filled.includes(concepts.addressOf({ id: live[0].id, scope: "system" })));
+    ok("...and ONE real hold ends the telling — the clause an implementation satisfies by never stopping, so it is the one worth checking");
+  }
+
   // ── c-a-hand-written-section-still-stands ───────────────────────────────────────────────────
   //
   // Pinned to the ARTIFACT — the section's own text under its own heading — rather than to "exactly
@@ -418,7 +559,13 @@ async function main() {
   ok(`the run closing cleared its own set with nobody dropping anything, left the other run's alone, and the released holds became ${dials.length} touch(es) rather than vanishing`);
 
   // And the composed block agrees with the state — the agent's side of the same fact.
-  assert.strictEqual(loop.conceptNotes(runs(RUN_A), { by: PLACE }), "", "the closed run still composes a block");
+  // THE ADDRESSES AGAIN, for the same reason as above — and worth saying what this call is: a run
+  // that has CLOSED never reaches this composer in production (both moment doors filter through
+  // `partitionEnded`, and `openRunsFor` excludes it), so passing one here is the test reaching past
+  // the gate on purpose to check the store half. What it proves is that the set went, not that the
+  // composer refuses a closed run — which is the caller's job and is asserted where the callers are.
+  const afterClose = loop.conceptNotes(runs(RUN_A), { by: PLACE });
+  assert.deepStrictEqual(addressesIn(afterClose), [], `the closed run still composes a concept: ${afterClose.slice(0, 200)}`);
   assert.ok(loop.conceptNotes(runs(RUN_B), { by: PLACE }).includes("skill:beta"), "the open run stopped composing");
   ok("and the agent's side agrees: nothing stands for the closed run, everything still stands for the open one");
 }

@@ -337,10 +337,10 @@ const heldAge = (ms) => {
  * overflow line at every moment, and read as freshly delivered forever — which makes slice 4's
  * unbribable sort bribable by exactly the holds it exists to rescue.
  */
-function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delivered = null } = {}) {
+function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delivered = null, p = null } = {}) {
   const concepts = store || require("./concepts.cjs");
-  const sources = new Set((runs || []).map((r) => r && r.source).filter(Boolean));
-  if (!sources.size) return "";
+  const live = (runs || []).filter((r) => r && r.source);
+  if (!live.length) return "";
 
   let sets;
   try {
@@ -350,11 +350,27 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
   }
   if (!sets || !sets.ok) return "";
 
+  // RFC-100 §4 — THE KNOB IS READ ONCE PER COMPOSITION, not once per hold: every row in one block is
+  // graded against the same λ, and re-reading the file per entry would let a dial moved mid-render
+  // split one block across two curves.
+  const knob = (() => { try { return require("./staleness.cjs"); } catch { return null; } })();
+  const lambda = knob ? knob.read().lambda : null;
+
+  // ITERATED OVER THE RUNS AND NOT OVER THE HELD SETS (RFC-100 §4). `heldSets` answers only for runs
+  // that hold something, so walking it could never reach the zeroth row — a sourced run standing on
+  // NOTHING has no entry there to be absent from. The run is the thing that exists; its set is what
+  // may be empty.
+  const byRun = new Map((sets.runs || []).map((r) => [r.run, r]));
   const out = [];
-  for (const set of sets.runs || []) {
+  for (const run of live) {
     // ONLY RUNS THAT ARE ACTUALLY OPEN. A hold whose run has closed is cleared by `releaseRun`, but
     // composition must not depend on that having happened — the block is what an agent reads.
-    if (!sources.has(set.run) || !set.concepts.length) continue;
+    const set = byRun.get(run.source);
+    if (!set || !set.concepts.length) {
+      const zeroth = standingOnNothing(run);
+      if (zeroth) out.push(zeroth);
+      continue;
+    }
 
     const lines = [
       `<loop-context type="concepts" run="${set.run}" relevant="${set.concepts.length}">`,
@@ -367,9 +383,38 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
     let spent = lines.reduce((n, l) => n + l.length + 1, 0);
     const rest = [];
     let full = false;
-    for (const c of set.concepts) {
+    // ── RFC-100 §4 · THE UNBRIBABLE SORT — LEAST RECENTLY DELIVERED, AND IT IS A CLOCK SORT ──────
+    //
+    // NOT A SORT ON S, and that is the single most confusable line in this slice: λ shapes the GAUGE
+    // — what a row displays and how MUCH a moment sends — and never the ORDER. Order is read off the
+    // ledger's clock, which cannot be shaped by any constant, which is exactly why the ramp cannot
+    // storm. An implementation that sorts by S looks like it implements §4 and has broken it.
+    //
+    // NEVER-DELIVERED FIRST. A hold that has never had its body in front of the agent is the stalest
+    // thing in the set by definition, and `lastDeliveredMs` is null for it — sorting nulls last is
+    // the default a comparator gets wrong by accident, so it is stated.
+    const queue = [...set.concepts].sort((a, b) => {
+      const an = a.lastDeliveredMs === null || a.lastDeliveredMs === undefined;
+      const bn = b.lastDeliveredMs === null || b.lastDeliveredMs === undefined;
+      if (an !== bn) return an ? -1 : 1;
+      if (an && bn) return (b.heldMs || 0) - (a.heldMs || 0); // both unmet: oldest acquaintance first
+      return b.lastDeliveredMs - a.lastDeliveredMs; // longest since the last meeting first
+    });
+    for (const c of queue) {
       if (full) { rest.push(c); continue; }
       const age = heldAge(c.heldMs);
+      // HOW MUCH THIS HOLD EARNS AT THIS MOMENT. `p_d` is the window position of the LAST delivery,
+      // which is null wherever that door did not observe it — and the grader reads null as the full
+      // payload rather than as a number, which is the whole reason slice 1 refused to write a zero.
+      const lastP = (() => {
+        const l = Array.isArray(c.deliveredAt) && c.deliveredAt.length ? c.deliveredAt[c.deliveredAt.length - 1] : null;
+        return l && Number.isFinite(l.p) ? l.p : null;
+      })();
+      // A HOLD NEVER DELIVERED IS MAXIMALLY STALE, stated rather than computed: there is no absorption
+      // point to measure from, and reading that absence as "unknown, so send everything" happens to
+      // give the right answer here for the wrong reason — so it is said in the branch instead.
+      const S = !knob || !c.deliveries ? 1 : knob.staleness({ now: p, since: lastP, lambda });
+      const tier = knob ? knob.earns(S) : "clip";
       let hit = null;
       try { hit = concepts.lookup({ id: c.id, scope: c.scope }); } catch { hit = null; }
       const entry = [];
@@ -384,14 +429,35 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
         // WHAT NAMED IT RIDES THE ENTRY (RFC-099 §4) — the material the work declared and the one
         // the agent took up by hand are different facts, and the drop is only decidable against it.
         const named = c.via && c.via.length ? ` [from ${c.via.join(", ")}${age ? `, ${age}` : ""}]` : age ? ` [taken up ${age}]` : "";
-        entry.push(`- ${c.address} — ${body}${why ? ` Why: ${why}` : ""}${named}`);
-        // AND WHY THE WORK REACHED FOR IT, in the author's own words, after `Why:` rather than
-        // inside it — the concept's `why` says what the concept is for, this says what it is doing
-        // in THIS run. One line per naming, because two documents may have named it for two reasons
-        // and collapsing them would silently keep whichever was collected first.
-        for (const a of c.as || []) entry.push(`  as=${clipTo(a.relationship, HELD_RELATIONSHIP)} (${a.via})`);
-        const leads = [].concat(rec.docs || []).filter(Boolean);
-        if (leads.length) entry.push(`  docs=${leads.slice(0, 2).join(" ")}${leads.length > 2 ? ` (+${leads.length - 2} more on the concept)` : ""}`);
+        // ── RFC-100 §4 · WHAT THE GAUGE DECIDES: HOW MUCH, NEVER WHO AND NEVER WHETHER ────────────
+        //
+        // Three payloads, graded by S, and NO TIER IS A GATE — the pointer still prints the ADDRESS,
+        // so the one thing retrieval cannot recover (knowing you hold something at all) is never
+        // what a grade costs. The design's words: a hold near S=0 earns nothing, mid earns name and
+        // sentence, high earns the clip.
+        //
+        // THE READING IS PRINTED BESIDE THE ROW, because a payload that silently shrank is
+        // indistinguishable from a concept whose body got shorter — and the agent is the party who
+        // can say the grading got it wrong. `?` where the absorption point was never observed, which
+        // is also the case that earns the full clip.
+        const gauge = `S ${S === null ? "?" : S.toFixed(2)}`;
+        if (tier === "pointer") {
+          // THE FRESHEST ROWS COST A LINE EACH AND SAY WHY. They were in front of the agent recently;
+          // re-sending the body is the cost this whole gauge exists to avoid paying twice.
+          entry.push(`- ${c.address} — ${rec.label || c.id} [${gauge}, delivered ${heldAge(c.lastDeliveredMs) || "just now"} ago${c.via && c.via.length ? `, from ${c.via.join(", ")}` : ""}] — recently in front of you, so the body is not repeated; dial the address for it.`);
+        } else if (tier === "sentence") {
+          entry.push(`- ${c.address} — ${rec.label || c.id}${why ? `. Why: ${why}` : ""}${named.replace("]", `, ${gauge}]`)}`);
+          for (const a of c.as || []) entry.push(`  as=${clipTo(a.relationship, HELD_RELATIONSHIP)} (${a.via})`);
+        } else {
+          entry.push(`- ${c.address} — ${body}${why ? ` Why: ${why}` : ""}${named.replace("]", `, ${gauge}]`) || ` [${gauge}]`}`);
+          // AND WHY THE WORK REACHED FOR IT, in the author's own words, after `Why:` rather than
+          // inside it — the concept's `why` says what the concept is for, this says what it is doing
+          // in THIS run. One line per naming, because two documents may have named it for two reasons
+          // and collapsing them would silently keep whichever was collected first.
+          for (const a of c.as || []) entry.push(`  as=${clipTo(a.relationship, HELD_RELATIONSHIP)} (${a.via})`);
+          const leads = [].concat(rec.docs || []).filter(Boolean);
+          if (leads.length) entry.push(`  docs=${leads.slice(0, 2).join(" ")}${leads.length > 2 ? ` (+${leads.length - 2} more on the concept)` : ""}`);
+        }
       }
       const cost = entry.reduce((n, l) => n + l.length + 1, 0);
       if (budget !== null && spent + cost > budget) { full = true; rest.push(c); continue; }
@@ -424,6 +490,60 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
     out.push(lines.join("\n"));
   }
   return out.join("\n");
+}
+
+/**
+ * RFC-100 §4 — THE ZEROTH ROW: A SOURCED RUN STANDING ON NOTHING IS TOLD SO.
+ *
+ * NO SECOND WATCHER, which is the design's own constraint and the reason this lives inside the same
+ * composer rather than beside it: a run with zero holds reads S=1 from birth, so it is simply the
+ * stalest possible row and the moments that already fire deliver it. Nothing new observes anything.
+ *
+ * AND IT IS GUIDANCE, NOT A COMPLAINT. The agent is told what to DO — attach the document the work
+ * is about, declare `relevant`, build the context — because "you are standing on nothing" with no
+ * move attached is a status line, and a status line at a decision point is noise that teaches an
+ * agent to skip the block.
+ *
+ * WHICH EMPTY IT IS, AS FAR AS A SYNCHRONOUS READ CAN SAY — and the limit is stated rather than
+ * papered over. The collection layer's five readings (declares-nothing, points-elsewhere,
+ * stanza-refused, declared-not-registered, unreadable — G-139) require PARSING the attached
+ * documents, and `readingsFor` is async for that reason while this composer is on the hot path:
+ * `current()` composes every user turn and must never wait on remark. So the two empties this can
+ * tell apart are the two that matter most and cost nothing — NOTHING ATTACHED (by far the common
+ * one, and the one with an obvious move) and ATTACHED BUT STANDING ON NOTHING, where the documents
+ * are named and the door that explains why is named with them. An agent that wants the five
+ * readings is one call from them; an agent that never learns it is standing on nothing is not.
+ */
+function standingOnNothing(run) {
+  const source = String((run && run.source) || "");
+  if (!source) return "";
+  const attached = (Array.isArray(run && run.attachments) ? run.attachments : []).filter(Boolean);
+  // A REPORT IS NOT MATERIAL A RUN STANDS ON — it is how a run accounts for itself at the close, and
+  // the commonest attachment there is. Counting one would turn "I filed my account" into "I have
+  // attached my material", which is the louder half of the same wrong answer `attach` already filters.
+  const standsOn = attached.filter((a) => ["arc", "rfc", "gap", "document"].includes(String(a.kind || "")));
+  const lines = [
+    `<loop-context type="concepts" run="${source}" relevant="0">`,
+    `This run is standing on NOTHING — no concepts collected, none taken up. That is the stalest a run can read, so you are being told at every moment until it changes.`,
+  ];
+  if (!standsOn.length) {
+    lines.push(
+      attached.length
+        ? `Nothing it carries is material: ${attached.map((a) => `${a.kind} ${a.ref}`).join(", ")} — a report, a branch or a card is what a run PRODUCED, never what it stands on.`
+        : `No document is attached to it at all, which is the whole of the reason.`
+    );
+    lines.push(
+      `The move: \`attach({kind, ref})\` the arc, RFC or gap this work is ABOUT — attaching is what collects, so the vocabulary arrives with it. A concept you coined mid-work is \`concepts({hold})\`, and \`relevant\` on the next \`set\` records the addresses you named yourself.`
+    );
+  } else {
+    // ATTACHED AND STILL EMPTY IS THE HARDER EMPTY, and the honest answer names the documents and the
+    // door rather than guessing which of the five readings applies without reading them.
+    lines.push(
+      `It carries ${standsOn.map((a) => `${a.kind} ${a.ref}`).join(", ")} and collected nothing from them. That is a fact about those documents — they declare no concepts, point only at addresses that do not resolve, carry a refused stanza, or declare a stanza nobody has indexed. \`concepts({held:true})\` names which of those it was, per document, without writing anything.`
+    );
+  }
+  lines.push("</loop-context>");
+  return lines.join("\n");
 }
 
 /**
@@ -653,7 +773,7 @@ const endedNote = (ended) =>
 function compactionBlock({ runs, by, store, now = Date.now(), budget = COMPACTION_BUDGET, p = null } = {}) {
   const { live, ended } = partitionEnded(runs);
   const delivered = [];
-  const set = conceptNotes(live, { store, by, now, budget, delivered });
+  const set = conceptNotes(live, { store, by, now, budget, delivered, p });
   recordMeeting(store, delivered, { moment: "boundary", at: now, p });
   if (!set) return "";
   return (
@@ -677,7 +797,7 @@ function compactionBlock({ runs, by, store, now = Date.now(), budget = COMPACTIO
 function decisionBlock({ runs, by, store, now = Date.now(), budget = DECISION_BUDGET, p = null } = {}) {
   const { live, ended } = partitionEnded(runs);
   const delivered = [];
-  const set = conceptNotes(live, { store, by, now, budget, delivered });
+  const set = conceptNotes(live, { store, by, now, budget, delivered, p });
   recordMeeting(store, delivered, { moment: "nudge", at: now, p });
   if (!set) return endedNote(ended).trim();
   return `WHAT THIS RUN IS STANDING ON, since you are about to decide something about it:\n\n${set}${endedNote(ended)}`;
