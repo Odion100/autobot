@@ -1699,6 +1699,89 @@
         ]
       },
       {
+        "title": "(world) the eight have all been DELIVERED; the long one never has — which under RFC-100 §4's clock sort is what puts it first, where the old world relied on it merely being the most recent hold",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdDeliver"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "entries": [
+                {
+                  "id": "registered-document",
+                  "scope": "system",
+                  "run": "skill:alpha",
+                  "by": "spec-held"
+                },
+                {
+                  "id": "rfc",
+                  "scope": "system",
+                  "run": "skill:alpha",
+                  "by": "spec-held"
+                },
+                {
+                  "id": "claim",
+                  "scope": "system",
+                  "run": "skill:alpha",
+                  "by": "spec-held"
+                },
+                {
+                  "id": "report",
+                  "scope": "system",
+                  "run": "skill:alpha",
+                  "by": "spec-held"
+                },
+                {
+                  "id": "arc",
+                  "scope": "system",
+                  "run": "skill:alpha",
+                  "by": "spec-held"
+                },
+                {
+                  "id": "objective",
+                  "scope": "system",
+                  "run": "skill:alpha",
+                  "by": "spec-held"
+                },
+                {
+                  "id": "gap",
+                  "scope": "system",
+                  "run": "skill:alpha",
+                  "by": "spec-held"
+                },
+                {
+                  "id": "run",
+                  "scope": "system",
+                  "run": "skill:alpha",
+                  "by": "spec-held"
+                }
+              ],
+              "moment": "boundary",
+              "p": 0.2
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.recorded",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 8
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
         "title": "no entry outgrows the ceiling — the longest rendered line stays inside body + why + the entry's own furniture",
         "namespace": {
           "serviceId": "Autobot",
