@@ -29,13 +29,13 @@ two-clocks treatment is the house precedent for exactly this shape.
 
 ## The claims — outcomes, kinds yours to classify at acceptance
 
-<claim id="c-now-is-a-measurement" by="systemview-test">
+<claim id="c-now-is-a-measurement" by="systemview-test" kind="contractual">
 With no live session in hand, a reader can answer where an agent's window stands from a durable
 record — and the Loaded Context dial locks on it: `res.window.p` stops being null and the hand
 dial stops being the truth's stand-in.
 </claim>
 
-<claim id="c-a-stale-reading-cannot-pass-as-live" by="systemview-test">
+<claim id="c-a-stale-reading-cannot-pass-as-live" by="systemview-test" kind="behavioural">
 The record carries enough for a reader to tell a fresh reading from a stale one, and a reading
 judged stale surfaces AS stale rather than rendering as now.
 </claim>
@@ -110,17 +110,33 @@ measurement instead of a hand dial, which is what the claim asks for, and it lea
 figure to a writer on the `usage` event if one is ever wanted. Nobody should read this gap's
 resolution as the window becoming continuously observable.
 
-### The claim kinds are OWED, and the blind pass did NOT run
+### The claim kinds — classified by the blind pass, 2026-12-26
 
-Same as `G-155`, recorded for the same reason: silence about a classification is indistinguishable
-from a classification nobody made. **Both claims are unclassified, so both read CONTRACTUAL** — the
-documented default and the strictest side.
+Same pass as `G-155`'s: one blind subagent, dispatched from the filer's seat, holding the bare
+statements, both gaps' designs, and the code — none of either party's verdicts, none of the
+acceptance reasoning. Its rulings are written onto the claims as `kind=`; its reasons, in its own
+words:
 
-The pass did not run because the procedure calls for one blind subagent and this session is under a
-standing instruction not to spawn one unless the user asks. **I did not classify them myself**, which
-is the part that matters: the acceptor is the one party who must not, because the kind decides what
-proof the acceptor will owe. They stay contractual until somebody disinterested rules, and the pass
-is still owed.
+- **`c-now-is-a-measurement` — contractual.** "The claim asserts an interface's answer: when a
+  client asks the hub for loaded rows, `res.window.p` comes back as a dated measurement derived from
+  the delivery ledger rather than null — reading a record another process (autobot) wrote. Two
+  separate processes on both sides of the check — autobot writes, the hub answers, the browser
+  consumes — and the door is standing with a suite, so the top tier is reachable and the claim
+  stays there."
+
+- **`c-a-stale-reading-cannot-pass-as-live` — behavioural.** "Its deciding half — 'a reading judged
+  stale surfaces AS stale rather than rendering as now' — is checked entirely inside one process:
+  the window's own render gate (`LoadedTenancy.js`, the 15-minute bound, the dial staying the
+  stand-in past it), and the design itself places the staleness threshold with the surface, not the
+  hub — the hub deliberately judges nothing. A program answers it, so it is not experiential; but
+  one process's own in-memory judgment is behavioural however testable it looks — the
+  record-carries-enough half (`at` beside `p` at the door) is evidence in the fold, not the claim's
+  subject."
+
+The first stays where silence already read it; the second is a declared step DOWN, made by the
+disinterested party the default waits for — a `<cmd>` (or the jest suite it shells) now satisfies
+it, where bare silence would have demanded a spec against a judgment the hub deliberately does not
+make.
 
 <ontology label="G-156 — the live window fill dies with the session" scope="project:autobot" at="1798302600000">
 

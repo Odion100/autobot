@@ -36,7 +36,7 @@ after a boundary re-delivery, which re-plants it — so a surface drawing a held
 where the hold really started, and at the origin only when it was genuinely born there.
 </claim>
 
-<claim id="c-a-holds-weight-survives-to-its-readers" by="systemview-test">
+<claim id="c-a-holds-weight-survives-to-its-readers" by="systemview-test" kind="contractual">
 A weight given at hold time reaches a reader of the holds record, so `min(1, w·S)` grades live
 rows rather than only fixtures — a heavier row visibly steeper on the surfaces that already draw
 that convention.
@@ -156,19 +156,25 @@ honored and staleness said in words). If entry-vs-delivery ever shows on a chart
 narrow gap asking for a `p` at hold time.
 </thread>
 
-### The claim kinds are OWED, and the blind pass did NOT run
+### The claim kinds — classified by the blind pass, 2026-12-26
 
-Recorded rather than silently skipped, because silence here is indistinguishable from a classification
-nobody made. **Both claims are unclassified, which means both read CONTRACTUAL** — the documented
-default, and the strictest side.
+The pass the acceptance recorded as owed has RUN: one blind subagent, dispatched from the filer's
+seat (this session could not spawn one), holding the bare claim statements, both gaps' designs, and
+the code — not the acceptance reasoning, not the thread, not the retraction, and none of either
+party's verdicts. Its ruling is written onto the claim as `kind=`; its reason, in its own words:
 
-The pass did not run for a reason that is about this session, not about these claims: the procedure
-calls for one blind subagent, and this session is under a standing instruction not to spawn one unless
-the user asks. I did not classify them myself either, and that is the part that matters — **the
-acceptor is the one party who must not**, because the kind decides what proof I will owe, and an
-acceptor who calls a claim experiential has just written its spec out of existence. So they stay
-contractual until somebody disinterested says otherwise, and whoever runs the pass should know it is
-still owed.
+- **`c-a-holds-weight-survives-to-its-readers` — contractual.** "Its subject is a crossing between
+  two separate processes: the weight written by autobot's hold writer (`electron/agents/concepts.cjs`)
+  must arrive in what a reader of the durable record gets back — concretely, the hub's `loadedRows`
+  door already ships `weight` per row, with its own addressable suite. The record is the interface
+  and the hub's answer to its client is where the claim is checked — write a weighted hold, ask the
+  door, see `weight` non-null; the 'visibly steeper' tail rides a convention the surface already
+  draws and is a consequence of the survival, not the claim's subject."
+
+Contractual is what the silence already read, so no obligation moved — what changed is that the
+reader is told the classification happened. It means the weight write, when it lands, owes a
+spec-tier proof (`<test/>`/`<run>`) in the claim's own fold. The retracted position claim was OUT of
+the pass by agreement (an unmet claim owes no proof) and stays unclassified.
 
 <ontology label="G-155 — the hold stamp writes neither its window position nor its weight" scope="project:autobot" at="1798302600000">
 
