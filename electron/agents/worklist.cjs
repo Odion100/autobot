@@ -1500,11 +1500,40 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
         async ({ items, source, brief, relevant }) => {
           const list = normalize(items);
           const src = sourceOf(source);
+          // THE 50-ITEM CAP IS SILENT, AND ON A STANDING RUN THE CONSEQUENCE IS NOT A CLIPPED LIST —
+          // IT IS THE RUN COMPLETING ITSELF. Measured by buapi-3e, 2026-12-25: a standing assignment
+          // sent 51 items, `normalize` stored the first 50, and the one dropped was the ANCHOR — the
+          // item designed to stay `active` because only he closes it. Every stored item was therefore
+          // `done`, the run read complete, and it closed. A standing run ended by arithmetic rather
+          // than by anybody's decision, which is the exact failure the nudge exists to prevent.
+          //
+          // The cap stays — a bound on list size is reasonable. What it owes is the SENTENCE, which is
+          // the same remedy three other doors needed tonight: the data was right, the reply was not.
+          const sent = Array.isArray(items) ? items.length : 0;
+          // OFF THE CAP ITSELF, not off the stored count — `normalize` also drops items with empty
+          // text, and reporting those as cap casualties would send a reader to re-send 51 items when
+          // what they actually sent was a blank one.
+          const dropped = Math.max(0, sent - 50);
+          const capLine = dropped
+            ? `\n${dropped} item${dropped === 1 ? "" : "s"} of the ${sent} you sent ${dropped === 1 ? "was" : "were"} NOT stored — the list holds 50, and anything past that is dropped here rather than refused. Re-send with ${sent - 50} fewer, or fold the finished ones into one line; if the item you lost was the one keeping this run open, the run just read complete.`
+            : "";
           // `identity.slot` is this session's agent, already wired for the assign verb below — a
           // project-local skill's `milestones:` is only readable with it.
           const refused = milestoneRefusal(src, list, null, String(identity.slot || ""));
           if (refused) return { content: [{ type: "text", text: refused }] };
+          // WHICH RUN THIS LANDED ON, and whether the write OPENED one. A sourced `set` after a run
+          // has closed opens a NEW run — documented, correct, and nothing in the reply said so, so a
+          // standing assignment's record split across two ids under one source and the agent found it
+          // by `ls -lt` on the worklists directory (buapi-3e, 2026-12-25). Naming the run costs one
+          // line and makes the split visible at the moment it happens rather than days later.
+          const runBefore = getRun ? ((getRun() || {}).id || null) : null;
           onSet(list, src, brief, relevant);
+          const runAfter = getRun ? ((getRun() || {}).id || null) : null;
+          const runLine = src && runAfter
+            ? runAfter !== runBefore
+              ? `\nOPENED run ${runAfter} under ${src}${runBefore ? ` — the previous one (${runBefore}) is no longer open, so this source's record is now split across two run ids.` : "."}`
+              : ""
+            : "";
           const done = list.filter((i) => i.state === "done").length;
           const active = list.find((i) => i.state === "active");
           let note = "";
@@ -1514,7 +1543,7 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
           return {
             content: [{
               type: "text",
-              text: `worklist: ${done}/${list.length} done${active ? ` · now: ${active.text}` : ""}${note ? `\n${note}` : ""}`,
+              text: `worklist: ${done}/${list.length} done${active ? ` · now: ${active.text}` : ""}${capLine}${runLine}${note ? `\n${note}` : ""}`,
             }],
           };
         },

@@ -857,6 +857,77 @@ await sessions.kill(s.key, { forget: false }).catch(() => sessions.kill(s.key));
     : bad("the unknown-prefix note is stale: " + unknown);
 }
 
+// ---- THE 50-ITEM CAP SAYS WHAT IT DROPPED ---------------------------------------------------
+// Measured by buapi-3e, 2026-12-25: a standing assignment sent 51 items, 50 were stored, and the one
+// dropped was the ANCHOR — the item designed to stay `active` because only he closes it. Every stored
+// item was therefore `done`, so the run read complete and CLOSED. A standing run ended by arithmetic.
+// The cap stays; what it owed was the sentence. Asserted at the door, because the silence was there
+// and the truncation itself has been correct in `normalize` all along.
+{
+  const calls = [];
+  const tools = worklist.toolsFor((items, source) => calls.push({ items, source }));
+  const setTool = tools.find((t) => t.name === worklist.TOOL);
+  const text = (r) => String(((r.content || [])[0] || {}).text || "");
+  const items = (n, lastActive) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: String(i + 1),
+      text: `item ${i + 1}`,
+      state: lastActive && i === n - 1 ? "active" : "done",
+    }));
+
+  const fifty = text(await setTool.handler({ items: items(50, true), source: "assignment:cap" }, {}));
+  assert.ok(!/NOT stored/.test(fifty), `a list exactly at the cap talked about dropping: ${fifty}`);
+  assert.match(fifty, /49\/50 done/);
+  ok("A LIST EXACTLY AT THE CAP SAYS NOTHING ABOUT DROPPING — the sentence appears only when something really went");
+
+  const overBy = text(await setTool.handler({ items: items(51, true), source: "assignment:cap" }, {}));
+  assert.match(overBy, /1 item of the 51 you sent was NOT stored/);
+  assert.match(overBy, /the list holds 50/);
+  assert.match(overBy, /if the item you lost was the one keeping this run open, the run just read complete/);
+  assert.equal(calls[calls.length - 1].items.length, 50, "the cap itself is unchanged — 50 stored");
+  assert.ok(calls[calls.length - 1].items.every((i) => i.state === "done"), "…and the anchor really is gone, which is the whole consequence");
+  ok("...and ONE OVER THE CAP NAMES WHAT WENT, the number sent, and the consequence a standing run actually suffers — the item dropped is the LAST one, which is where an anchor sits");
+
+  const wayOver = text(await setTool.handler({ items: items(58, true), source: "assignment:cap" }, {}));
+  assert.match(wayOver, /8 items of the 58 you sent were NOT stored/);
+  assert.match(wayOver, /Re-send with 8 fewer/);
+  ok("...plural reads as plural and the remedy carries the arithmetic, so nobody has to work out how many to cut");
+
+  const blank = text(await setTool.handler({ items: [{ id: "1", text: "real", state: "active" }, { id: "2", text: "", state: "pending" }], source: "assignment:cap" }, {}));
+  assert.ok(!/NOT stored/.test(blank), `an empty-text item was reported as a cap casualty: ${blank}`);
+  ok("...and an item dropped for having NO TEXT is never reported as a cap casualty — two different losses, and conflating them sends a reader to cut a list that was never too long");
+}
+
+// ---- A SOURCED WRITE SAYS WHICH RUN IT OPENED -----------------------------------------------
+// Second half of buapi-3e's report: a sourced `set` after a run has closed opens a NEW run — correct
+// and documented — and the reply said nothing, so one standing assignment's record split across two
+// run ids under one source and they found it by `ls -lt` on the worklists directory.
+{
+  const text = (r) => String(((r.content || [])[0] || {}).text || "");
+  const one = [{ id: "1", text: "the work", state: "active" }];
+  let current = null;
+  const tools = worklist.toolsFor(
+    () => { current = current ? { id: "run-second" } : { id: "run-first" }; },
+    () => [], null, () => "", () => current,
+  );
+  const setTool = tools.find((t) => t.name === worklist.TOOL);
+
+  const first = text(await setTool.handler({ items: one, source: "assignment:split" }, {}));
+  assert.match(first, /OPENED run run-first under assignment:split\./);
+  assert.ok(!/split across two/.test(first), "the first run is not a split");
+  ok("A SOURCED WRITE NAMES THE RUN IT OPENED — the id was nowhere in the reply, and it is the handle every other verb reports back");
+
+  const second = text(await setTool.handler({ items: one, source: "assignment:split" }, {}));
+  assert.match(second, /OPENED run run-second under assignment:split/);
+  assert.match(second, /the previous one \(run-first\) is no longer open/);
+  assert.match(second, /split across two run ids/);
+  ok("...and when a write REOPENS a source whose run had closed, it says so and names both — the split is visible at the moment it happens instead of by `ls -lt` days later");
+
+  const same = text(await setTool.handler({ items: one, source: "" }, {}));
+  assert.ok(!/OPENED run/.test(same), `an unsourced session plan announced a run: ${same}`);
+  ok("...and an UNSOURCED session plan announces no run at all, because it is not one");
+}
+
 // ---- ASSIGN — writing ANOTHER agent's list, the verb behind a correction -------------------
 // ASSERTED THROUGH THE DOOR, NOT THE MODULE, and that is the whole lesson of 2026-11-09: three
 // sentences were false at the MCP door while their module assertion was green, because the door
