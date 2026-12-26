@@ -24,24 +24,13 @@ process.env.AUTOBOT_CONTEXT_DIR = tmp;
 process.env.AUTOBOT_CONCEPTS_COLLECTION = "ctx-concepts-held-smoketest";
 process.env.AUTOBOT_WORKLISTS_DIR = wltmp;
 
-const liveSnapshot = () => {
-  const home = path.join(os.homedir(), ".autobot");
-  const watched = [
-    path.join(home, "context", "concepts.json"),
-    path.join(home, "context", "concept-holds.json"),
-    path.join(home, "vectors", "ctx-concepts.json"),
-  ];
-  const parts = [];
-  for (const f of watched) {
-    try { parts.push(f + ":" + crypto.createHash("md5").update(fs.readFileSync(f)).digest("hex")); }
-    catch { parts.push(f + ":absent"); }
-  }
-  for (const d of [path.join(home, "context"), path.join(home, "vectors"), path.join(home, "worklists")]) {
-    let names = [];
-    try { names = fs.readdirSync(d).sort(); } catch {}
-    parts.push(d + "/[" + names.join(",") + "]");
-  }
-  return parts.join("\n");
+// THE LIVE-STORE GUARD — `tests/live-store-guard.cjs`. This suite watches `~/.autobot/worklists`
+// too, which is the most contended directory in the store: every session writes a run file on every
+// worklist call, so the old listing compare went red for another agent opening a run mid-suite.
+const guard = require("./live-store-guard.cjs");
+const WATCH = {
+  files: ["context/concepts.json", "context/concept-holds.json", "vectors/ctx-concepts.json"],
+  dirs: ["context", "vectors", "worklists"],
 };
 
 const concepts = require("../electron/agents/concepts.cjs");
@@ -51,7 +40,7 @@ const vectors = require("../electron/apps/vectors.cjs");
 
 const SCRATCH = [concepts.COLLECTION()];
 for (const c of SCRATCH) vectors.drop(c);
-const before = liveSnapshot();
+const before = guard.snapshot(WATCH);
 
 let n = 0;
 const ok = (what) => { n += 1; console.log(`  ok  ${what}`); };
@@ -717,8 +706,11 @@ const done = () => {
 main().then(
   () => {
     done();
-    const after = liveSnapshot();
-    assert.strictEqual(after, before, "THIS SUITE WROTE INTO HIS STORE — the pins did not hold");
+    const after = guard.snapshot(WATCH);
+    const verdict = guard.compare(before, after, tmp);
+    assert.deepStrictEqual(verdict.leaked, [], `THIS SUITE WROTE INTO HIS STORE — the pins did not hold: ${verdict.leaked.join(", ")}`);
+    assert.deepStrictEqual(verdict.myFiles, [], `THIS SUITE LEFT A FILE IN HIS STORE: ${verdict.myFiles.join(", ")}`);
+    if (verdict.report) console.log(verdict.report);
     ok("his concepts.json, his holds file, his collection and all three directory listings are unchanged");
     fs.rmSync(tmp, { recursive: true, force: true });
     fs.rmSync(wltmp, { recursive: true, force: true });
