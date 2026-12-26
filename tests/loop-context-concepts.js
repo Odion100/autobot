@@ -389,12 +389,36 @@ async function main() {
   //
   // THE BUDGET IS DERIVED FROM THE RENDERED BLOCK RATHER THAN GUESSED: the bodies are real system
   // concepts and a hand-picked number either carries all of them or none, which makes the control
-  // prove nothing in both directions. Cutting at the second entry's own offset splits them exactly.
-  const unbudgeted = loop.conceptNotes(runs(RUN_A), { by: PLACE });
-  const firstEntry = unbudgeted.indexOf("- concept:");
-  const secondEntry = unbudgeted.indexOf("\n- concept:", firstEntry + 1);
-  assert.ok(secondEntry > 0, "this run holds fewer than two concepts, so the overflow control cannot be built");
-  const splitBudget = secondEntry;
+  // prove nothing in both directions.
+  //
+  // IT USED TO BE AN OFFSET INTO `conceptNotes`' OUTPUT AND THAT WAS THE WRONG COORDINATE SPACE —
+  // the defect that left this suite red, found 2026-12-26 by printing what the composer actually
+  // emitted instead of reasoning about it. `compactionBlock` wraps the same entries in a
+  // `<loop-context>` element with its own ~200-character preamble, and that preamble is CHARGED
+  // against the budget while the standing-context header above it is not. So "the offset of the
+  // second entry in the unwrapped render" (382 here) left too little for even the FIRST entry: the
+  // block came back with zero full entries and both concepts on the overflow line, `grew` was 0,
+  // and the assertion below read that correct behaviour as a composition that delivered nothing.
+  // An offset in one composer's string is not a budget in another's, and no arithmetic relating
+  // them stays true — the preamble is prose and prose gets edited.
+  //
+  // SO ASK THE COMPOSER. Walk the budget down from the unbudgeted length and keep the first one that
+  // splits the set, which is self-adjusting against any future wording change. Measured today: 382
+  // renders 0 full entries, 450-550 renders exactly 1, and 600+ renders both.
+  const splitOf = (b) => {
+    const txt = String(loop.compactionBlock({ runs: runs(RUN_A), by: PLACE, now: T2 + 1, p: 0.5, budget: b }) || "");
+    return (txt.match(/^- concept:/gm) || []).length;
+  };
+  const held = splitOf(null);
+  assert.ok(held >= 2, `this run renders fewer than two full entries unbudgeted (${held}), so the overflow control cannot be built`);
+  let splitBudget = null;
+  for (let b = 1200; b >= 100; b -= 10) if (splitOf(b) === 1) { splitBudget = b; break; }
+  // NOT A SILENT SKIP. If no budget splits the set the control is unbuildable and that is a finding,
+  // never a reason to pass: a search that found nothing must fail here rather than assert on null.
+  assert.ok(
+    splitBudget !== null,
+    "no budget between 100 and 1200 renders exactly one of the held concepts in full — the overflow control cannot be built, which is itself a change in the composer worth looking at",
+  );
   const tinyBefore = ledgerOf(RUN_A).map((c) => [c.address, c.deliveries]);
   loop.compactionBlock({ runs: runs(RUN_A), by: PLACE, now: T2 + 2, p: 0.5, budget: splitBudget });
   const tinyAfter = new Map(ledgerOf(RUN_A).map((c) => [c.address, c.deliveries]));
