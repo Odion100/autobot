@@ -52,6 +52,12 @@ const CONCEPT_SCRATCH = mkdtempSync(path.join(tmpdir(), "spec-concepts-"));
 process.env.AUTOBOT_CONTEXT_DIR = CONCEPT_SCRATCH;
 process.env.AUTOBOT_CONCEPTS_COLLECTION = "ctx-concepts-spec";
 const concepts = require("../../electron/agents/concepts.cjs");
+// RFC-100 — THE GAUGE AND THE INSTANCE STORE, which had no door at all until the claims needed one.
+// Both resolve their root per call (`DIR()` is a function in each), so the `AUTOBOT_CONTEXT_DIR` pin
+// taken above reaches them without a pin of their own — the lazy case in the three-pin rule, and the
+// reason to say so here is that the next module along is the eager one.
+const staleness = require("../../electron/agents/staleness.cjs");
+const instances = require("../../electron/agents/instances.cjs");
 const vectors = require("../../electron/apps/vectors.cjs");
 // The instrument reads the store the pins above already redirected, so it needs no pin of its own.
 const geometry = require("../../electron/agents/geometry.cjs");
@@ -2023,6 +2029,149 @@ export default {
     // to go somewhere else to learn where they are, which is the shape of a count that proves nothing.
     const memories = concepts.read().filter((r) => r && r.scope === GATE_SCOPE && r.kind === "memory").length;
     return { legacy: count(p.dir), observations: count(op.dir), memories };
+  },
+
+  // ── RFC-100 · THE GAUGE ───────────────────────────────────────────────────────────────────────
+  // One equation, read through the real module. These exist so a claim about the curve is checked
+  // against the arithmetic the scheduler actually grades with, rather than against a number retyped
+  // into a document — which is the whole of `c-one-equation-two-surfaces`.
+
+  /** S for one hold. `null` comes back as null and is NOT 1 — the third answer is the point. */
+  async stalenessAt({ now, since, lambda, weight } = {}) {
+    const S = staleness.staleness({ now, since, lambda, weight });
+    return { S, earns: staleness.earns(S), lambda: lambda === undefined ? staleness.read().lambda : lambda, weight: weight === undefined ? 1 : weight };
+  },
+
+  /** The knob as it stands on disk, with the defaults it falls back to. */
+  async stalenessKnob() {
+    return { ...staleness.read(), defaults: staleness.DEFAULTS, file: staleness.FILE() };
+  },
+
+  /** Turn the knob — a MERGE, so a writer that cares about one field cannot erase the other. */
+  async stalenessTurn({ lambda, reabsorbBar } = {}) {
+    const wrote = staleness.write({ lambda, reabsorbBar });
+    return { wrote, nowReads: staleness.read() };
+  },
+
+  /** The grading, named — three tiers, and `null` earning the whole thing. */
+  async stalenessEarns({ S } = {}) {
+    return { S: S === undefined ? null : S, tier: staleness.earns(S === undefined ? null : S) };
+  },
+
+  // ── RFC-100 · THE HOLD'S LEDGER AND ITS TWO CLOCKS ────────────────────────────────────────────
+
+  /** Take a hold by hand, the way an agent does mid-work. */
+  async holdTake({ id, scope, run, by, session } = {}) {
+    return concepts.hold({ id, scope, run, by, session });
+  },
+
+  /** Append a delivery to N holds in one write, naming the door that made it. */
+  async holdDeliver({ entries = [], moment, at, p } = {}) {
+    return concepts.recordDeliveries(entries, { moment, ...(at === undefined ? {} : { at }), ...(p === undefined ? {} : { p }) });
+  },
+
+  /** A dial of something already held — RFC-100 §1's dial moment, through the store's own writer. */
+  async holdDial({ id, scope, by, how, at, p } = {}) {
+    return concepts.recordDial({ id, scope, by, how, ...(at === undefined ? {} : { at }), ...(p === undefined ? {} : { p }) });
+  },
+
+  /**
+   * THE LEDGER AS A SURFACE READS IT — per run, per hold, with the gauge's own inputs beside it.
+   *
+   * Transcription, and the care is in what it does NOT do: it reports `deliveries`, the ledger
+   * itself, both clocks and the row's weight, and it grades nothing. A door that returned "is this
+   * stale" would have moved the judgment inside the thing being judged.
+   */
+  async heldLedger({ by, now } = {}) {
+    const sets = concepts.heldSets({ by, ...(now === undefined ? {} : { now }) });
+    const out = [];
+    for (const set of Array.isArray(sets) ? sets : []) {
+      for (const c of set.concepts || []) {
+        const log = Array.isArray(c.deliveredAt) ? c.deliveredAt : [];
+        out.push({
+          run: set.run,
+          address: c.chunk ? c.chunk : concepts.addressOf({ id: c.id, scope: c.scope }),
+          chunk: c.chunk || null,
+          heldAt: c.heldAt === undefined ? null : c.heldAt,
+          weight: c.weight === undefined ? 1 : c.weight,
+          deliveries: log.length,
+          moments: log.map((d) => d.moment),
+          positions: log.map((d) => (d.p === undefined ? null : d.p)),
+          lastMoment: log.length ? log[log.length - 1].moment : null,
+          firstPosition: log.length ? (log[0].p === undefined ? null : log[0].p) : null,
+          reabsorbedAt: (() => { for (let i = log.length - 1; i >= 0; i -= 1) if (log[i].moment === "reabsorb") return log[i].p === undefined ? null : log[i].p; return null; })(),
+        });
+      }
+    }
+    return { runs: Array.isArray(sets) ? sets.length : 0, holds: out };
+  },
+
+  // ── RFC-100 · INSTANCES, AND THE CHUNK THAT IS ONE TOO ────────────────────────────────────────
+
+  /** The key a home resolves to — the PATH, with the registry id riding as an attribute. */
+  async instanceKey({ home } = {}) {
+    return instances.keyFor(home);
+  },
+
+  /** Mint (or replace) a document's own node from its stanza. */
+  async instanceMint({ home, scope, of, uses, docId } = {}) {
+    return instances.mint({ home, scope, of, uses, docId });
+  },
+
+  /** Dial an address — a concept, an instance, or a passage — and report what resolved. */
+  async instanceResolve({ ref } = {}) {
+    const at = instances.resolve(ref);
+    return { ref, resolved: !!at, at: at || null, address: at ? instances.addressOf(at) : null };
+  },
+
+  /** What an address is typed BY and referenced BY, named separately rather than joined. */
+  async instanceAbout({ address } = {}) {
+    return instances.about(address);
+  },
+
+  async instanceRetire({ home } = {}) {
+    return instances.retire(home);
+  },
+
+  /** A passage's derived position — parent, previous, next — with nothing stored for it. */
+  async chunkDial({ address } = {}) {
+    const parts = instances.chunkParts(address);
+    const row = instances.chunkRow(address);
+    const pos = require("../../electron/agents/context.cjs").chunkPosition ? require("../../electron/agents/context.cjs").chunkPosition(address) : null;
+    return { address, parts, stored: row || null, position: pos };
+  },
+
+  /** Write an edge ON a passage — the act that persists a chunk's record at all. */
+  async chunkEdge({ address, ref, relationship, by } = {}) {
+    return instances.writeChunkEdge(address, { ref, relationship, by });
+  },
+
+  /** Which passages point at this address — the reverse of an authored edge, read for free. */
+  async chunksReferencing({ address } = {}) {
+    return { address, referencing: instances.chunksReferencing(address) };
+  },
+
+  /**
+   * DOES A CHUNK EVER APPEAR WHERE A CONCEPT APPEARS? The absence claim, measured rather than
+   * asserted — because an absence assertion is satisfied by nothing-happening just as well as by the
+   * guard working, so the door reports the POPULATIONS and lets the spec compare them.
+   */
+  async chunkCrowding({ scope = "system" } = {}) {
+    const listed = concepts.enumerate ? concepts.enumerate({ scope }) : null;
+    const rows = (listed && (listed.concepts || listed.rows || listed)) || [];
+    const names = (Array.isArray(rows) ? rows : []).map((r) => String((r && (r.id || r.key)) || ""));
+    const conv = concepts.converging({ scopes: [scope] });
+    const pairNames = (conv.pairs || []).flatMap((p) => [String(p.a || ""), String(p.b || "")]);
+    const isChunk = (x) => /^corpus:/.test(x) || x.includes("#");
+    return {
+      scope,
+      enumerated: names.length,
+      chunksEnumerated: names.filter(isChunk),
+      comparedPairs: (conv.pairs || []).length,
+      chunksInPairs: pairNames.filter(isChunk),
+      instanceRows: instances.all().length,
+      chunkRowsStored: instances.all().filter((r) => r && r.chunk).length,
+    };
   },
 
   // WORLD ONLY (RFC-099 slice 4) — write a record onto the OBSERVATION shelf in the pre-fold shape,
