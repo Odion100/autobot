@@ -92,24 +92,44 @@ function write(patch = {}) {
  * was spent, not that it went backwards. Without this the subtraction goes negative and the clamp
  * below would report a freshly-compacted hold as the freshest thing in the set.
  */
-function staleness({ now, since, lambda } = {}) {
+function staleness({ now, since, lambda, weight = 1 } = {}) {
   const p = num(now);
   const d = num(since);
   if (p === null || d === null) return null;
   const L = num(lambda) === null ? read().lambda : Math.max(0, Math.min(20, Number(lambda)));
   const a = Math.max(0, Math.min(1, p));
   const b = Math.max(0, Math.min(1, d));
-  if (a < b) return 1;
+  if (a < b) return 1; // already maximal; a weight cannot make it more than spent
   // λ→0 DEGRADES TO THE PLAIN RELATIVE DELTA, and it has to be special-cased rather than left to the
   // arithmetic: at λ exactly 0 every exponential is 1 and the expression is 0/0. The limit is the
   // linear reading, which is also the sanity check on the whole curve — a flat cost density means
   // staleness is simply how far through the remaining window you are.
-  if (L === 0) return b >= 1 ? 1 : Math.max(0, Math.min(1, (a - b) / (1 - b)));
+  if (L === 0) return weigh(b >= 1 ? 1 : Math.max(0, Math.min(1, (a - b) / (1 - b))), weight);
   const eb = Math.exp(L * b);
   const den = Math.exp(L) - eb;
   if (!(den > 0)) return 1; // absorbed AT the cliff: nothing of its life is left to spend
-  return Math.max(0, Math.min(1, (Math.exp(L * a) - eb) / den));
+  return weigh(Math.max(0, Math.min(1, (Math.exp(L * a) - eb) / den)), weight);
 }
+
+/**
+ * RFC-100 §3 — WEIGHT IS ROT SPEED, λ IS SHAPE, AND THEY STAY SEPARATE.
+ *
+ * `S_row = min(1, w·S)` — the weight multiplies the READING, never the exponent. That split is the
+ * design's, corrected after a first pass fused them as `λ_row = w·λ`: fusing changes the CURVE'S
+ * PROFILE per row, which makes the dial mean something different for every hold and makes the one
+ * drawn curve on the Loaded Context page a lie about all but one of them.
+ *
+ * TWO KNOBS, TWO HOMES, TWO MOMENTS: weight is authored in a document's foot at planning time (a
+ * decision about the work — how fast THIS rots), λ is operated from the page at run time (a tuning of
+ * the system — how cost distributes across the window, one shape for every row).
+ *
+ * AND IT NEVER TOUCHES THE SORT OR THE BUDGET. Those are the no-burst guarantee, and a weight that
+ * jumped the queue is how storms return. It bends the clock, never the queue.
+ */
+const weigh = (S, weight) => {
+  const w = Number.isFinite(weight) && weight > 0 ? Math.min(10, Math.max(0.1, weight)) : 1;
+  return w === 1 ? S : Math.min(1, S * w);
+};
 
 /**
  * HOW MUCH A HOLD EARNS AT THIS MOMENT — the grading half of §4, and the only thing λ decides.
@@ -128,4 +148,4 @@ function earns(S) {
   return CLIP;
 }
 
-module.exports = { read, write, staleness, earns, DEFAULTS, FILE, POINTER, SENTENCE, CLIP };
+module.exports = { read, write, staleness, weigh, earns, DEFAULTS, FILE, POINTER, SENTENCE, CLIP };

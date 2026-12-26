@@ -151,7 +151,10 @@ function mint({ home, scope, of = null, uses = [], docId = null, at = Date.now()
     })(),
     uses: (Array.isArray(uses) ? uses : [])
       .filter((u) => u && u.ref)
-      .map((u) => ({ ref: String(u.ref), relationship: u.relationship || null })),
+      // THE AUTHORED WEIGHT RIDES THE NODE TOO (RFC-100 §3) — it is part of what the document SAID
+      // about this reference, so a reader walking the graph sees the planning decision rather than
+      // only its effect on somebody's hold rows.
+      .map((u) => ({ ref: String(u.ref), relationship: u.relationship || null, ...(Number.isFinite(u.weight) && u.weight !== 1 ? { weight: u.weight } : {}) })),
   };
   const rows = readRows().filter((r) => r.key !== rec.key);
   rows.push(rec);

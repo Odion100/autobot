@@ -485,6 +485,63 @@ async function main() {
     ok("AT THE CLIFF THE BUDGET IS STILL THE BUDGET — every reading is high there and the block still overflows into addresses rather than bursting, which is what the no-burst guarantee actually rests on");
   }
 
+  // ── RFC-100 §3 · c-weight-ripens-never-reorders — THE BOUND IS THE CLAIM ─────────────────────
+  //
+  // A weight that jumped the queue is how storms return, so the claim carries BOTH halves and the
+  // second is the load-bearing one: the heavier hold ripens sooner, and the delivery order and the
+  // budget never move. Asserted on one set delivered twice — identical ledgers, identical clocks,
+  // one row weighted — so the only variable is the weight.
+  {
+    const stal = require("../electron/agents/staleness.cjs");
+    const RUN_W = "skill:weighted";
+    const idW = worklist.newRunId();
+    worklist.writeRun(idW, SESSION, [{ text: "one", state: "active" }], RUN_W);
+    const pair = live.slice(0, 2);
+    const addrW = (c) => concepts.addressOf({ id: c.id, scope: "system" });
+    // COLLECTED THROUGH THE REAL PATH so the weight arrives the way an author writes it — on the row's
+    // `as` entry, per via, which is where `heldSets` reads it from.
+    for (const c of pair) assert.ok(concepts.hold({ id: c.id, scope: "system", run: RUN_W, by: PLACE }).ok);
+    const holdsFile = JSON.parse(fs.readFileSync(path.join(tmp, "concept-holds.json"), "utf8"));
+    const rowsW = Array.isArray(holdsFile) ? holdsFile : holdsFile.holds;
+    for (const r of rowsW) if (r.run === RUN_W && r.id === pair[1].id) r.as = [{ via: "rfc:RFC-W", relationship: "the heavy one", weight: 3 }];
+    fs.writeFileSync(path.join(tmp, "concept-holds.json"), JSON.stringify(Array.isArray(holdsFile) ? rowsW : { ...holdsFile, holds: rowsW }, null, 2));
+    const seen = concepts.heldSets({ by: PLACE, run: RUN_W }).runs[0].concepts;
+    assert.strictEqual(seen.find((c) => c.id === pair[1].id).weight, 3, "the authored weight did not survive the row shape — the both-lists trap");
+    assert.strictEqual(seen.find((c) => c.id === pair[0].id).weight, 1, "an unweighted row did not default to 1");
+
+    // IDENTICAL LEDGERS, so the clocks cannot explain any difference between the two rows.
+    const TW = 1798600000000;
+    for (const c of pair)
+      concepts.recordDeliveries([{ id: c.id, scope: "system", run: RUN_W, by: PLACE }], { moment: "boundary", at: TW, p: 0.5 });
+    const block = loop.conceptNotes(runs(RUN_W), { by: PLACE, now: TW + 1000, p: 0.72 });
+    const rowOf = (c) => (block.match(new RegExp(`^- ${addrW(c).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*$`, "m")) || [""])[0];
+    const lightRow = rowOf(pair[0]);
+    const heavyRow = rowOf(pair[1]);
+    const reading = (row) => Number((row.match(/S (\d\.\d\d)/) || [0, "0"])[1]);
+    assert.ok(reading(heavyRow) > reading(lightRow), `the weighted row did not ripen sooner: ${reading(heavyRow)} vs ${reading(lightRow)}`);
+    assert.match(heavyRow, /×3 weight/);
+    assert.ok(!/weight/.test(lightRow), `an unweighted row advertised a weight: ${lightRow}`);
+    // THE PAYLOAD RIPENED, which is what "bigger payloads earlier" means — and it is only visible
+    // because the two rows differ in nothing else.
+    assert.ok(
+      reading(heavyRow) >= 2 / 3 || /Why:/.test(heavyRow),
+      `the heavier row earned no more than the lighter one: ${heavyRow}`,
+    );
+    ok("A WEIGHTED HOLD RIPENS SOONER OFF AN IDENTICAL LEDGER — same clock, same window position, same delivery history, and the heavier row reads higher and earns more, with its weight printed so the agent can say the planning author got it wrong");
+
+    // AND THE ORDER DID NOT MOVE — the bound, and the half the claim exists for. The heavy row is the
+    // SECOND in the clock order, so if weight touched the sort it would come first.
+    const order = [...block.matchAll(/^- (concept:\S+)/gm)].map((m) => m[1]);
+    const expected = [...seen].sort((a, b) => (b.lastDeliveredMs || 0) - (a.lastDeliveredMs || 0)).map((c) => c.address);
+    assert.deepStrictEqual(order, expected, `weight reordered the queue: ${JSON.stringify(order)}`);
+    // AND THE BUDGET DID NOT MOVE EITHER: the same set under a budget spends the same and overflows
+    // the same whether or not a row is heavy.
+    const tight = loop.conceptNotes(runs(RUN_W), { by: PLACE, now: TW + 2000, p: 0.72, budget: 600 });
+    assert.ok(tight.length <= 800, `a weighted set blew a 600-character budget at ${tight.length}`);
+    assert.strictEqual(stal.weigh(0.2, 3), 0.6000000000000001, "the multiplier itself moved");
+    ok("...AND NEITHER THE ORDER NOR THE BUDGET MOVED — the heavy row is second in the clock order and stays second, and the set under a budget still overflows rather than spending more, which is the half of the claim a storm would break");
+  }
+
   // ── RFC-100 §5 · c-drips-never-replace-the-whole — TWO CLOCKS ────────────────────────────────
   //
   // ONE CLAIM BECAUSE IT IS ONE LIE SEEN AT ONCE: a drip of light touches that forever defers the

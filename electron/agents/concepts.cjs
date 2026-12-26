@@ -1386,7 +1386,19 @@ function heldSets({ by, run, now = Date.now() } = {}) {
       // `relationship=` the payload an agent is told at hold time, and it was written in every foot
       // and projected by nothing — the half that decision calls the mechanism was pure loss. Per
       // via, because `via` is a list and two documents may name one concept for two reasons.
-      as: Array.isArray(r.as) ? r.as.filter((x) => x && x.via && x.relationship) : [],
+      // THE FILTER WAS `x.relationship` AND WEIGHT WOULD HAVE DIED IN IT — a via that carries a weight
+      // and no sentence is a real shape (`<uses ref= weight=3/>` with no relationship is refused by the
+      // stanza rules, but a legacy row predates that), and dropping the entry drops the weight with it.
+      // Named in BOTH lists, which is the caution slice 1 earned: this hand-written row shape and the
+      // writer above have to agree or a field is written and silently read as absent.
+      as: Array.isArray(r.as) ? r.as.filter((x) => x && x.via && (x.relationship || x.weight)).map((x) => ({ via: x.via, relationship: x.relationship || null, weight: Number.isFinite(x.weight) && x.weight > 0 ? x.weight : 1 })) : [],
+      // RFC-100 §3 — THE ROW'S EFFECTIVE WEIGHT IS THE HEAVIEST CLAIM ANY DOCUMENT MADE ABOUT IT, and
+      // that is a decision rather than an average: weight says how fast this context ROTS, so if one
+      // planning author says it rots fast, it rots fast — averaging would let a second document that
+      // merely mentioned the concept dilute a deliberate judgment about the first one's work.
+      weight: Array.isArray(r.as) && r.as.length
+        ? Math.max(1, ...r.as.map((x) => (Number.isFinite(x && x.weight) && x.weight > 0 ? x.weight : 1)))
+        : 1,
       named: !(Array.isArray(r.via) && r.via.length),
       heldAt: r.heldAt || null,
       heldMs: r.heldAt ? Math.max(0, now - r.heldAt) : null,
@@ -1692,7 +1704,7 @@ async function collectFor({ run, source = "", attachments = [], agent = "", by =
   // as a WORDING defect by buapi-3e on G-139 itself — a document that declares nothing was confirmed
   // as "3 concepts this document declares", teaching the distinction backwards to the one reader
   // standing in front of it.
-  const take = (c, via, relationship, how) => {
+  const take = (c, via, relationship, how, weight = 1) => {
     if (wasDropped(c)) return; // THE AGENT PRUNED THIS. Re-attaching must not undo a judgment —
     // and arriving by reference rather than by declaration must not undo it either.
     const at = rows.findIndex((r) => r.id === c.id && r.scope === c.scope && r.run === src && r.by === (by || null));
@@ -1709,7 +1721,7 @@ async function collectFor({ run, source = "", attachments = [], agent = "", by =
         // hold time — and because `via` is a list, one concept can be named by two documents with
         // two different sentences. A single `relationship` field would have dropped the second
         // author's words on a merge and nobody would have seen it go.
-        ...(relationship ? { as: [{ via, relationship }] } : {}),
+        ...(relationship || weight !== 1 ? { as: [{ via, relationship: relationship || null, ...(weight !== 1 ? { weight } : {}) }] } : {}),
         heldAt: now,
       });
       changed = true;
@@ -1720,10 +1732,10 @@ async function collectFor({ run, source = "", attachments = [], agent = "", by =
         rows[at].via = v.concat(via);
         changed = true;
       }
-      if (relationship) {
+      if (relationship || weight !== 1) {
         const as = Array.isArray(rows[at].as) ? rows[at].as : [];
         if (!as.some((x) => x && x.via === via)) {
-          rows[at].as = as.concat([{ via, relationship }]);
+          rows[at].as = as.concat([{ via, relationship: relationship || null, ...(weight !== 1 ? { weight } : {}) }]);
           changed = true;
         }
       }
@@ -1772,7 +1784,7 @@ async function collectFor({ run, source = "", attachments = [], agent = "", by =
         unresolvedReferences.push({ via: n.via, ref: r.ref, line: r.line, why: hit.said || "that address names no concept" });
         continue;
       }
-      take(hit.concept, n.via, r.relationship, "referenced");
+      take(hit.concept, n.via, r.relationship, "referenced", r.weight);
     }
 
     // AND A DOCUMENT THAT CONTRIBUTED NOTHING SAYS WHICH OF FIVE THINGS IT WAS. The old code
@@ -1969,6 +1981,15 @@ async function stanzaOf(text, { home = null } = {}) {
       .map((b) => ({
         ref: String((b.attrs && b.attrs.ref) || "").trim(),
         relationship: (b.attrs && b.attrs.relationship) || null,
+        // RFC-100 §3 — WEIGHT IS AUTHORED HERE AND NOWHERE ELSE: a decision about the WORK, made
+        // where the plan is made, and deliberately not dialable per concept at run time. Default 1,
+        // clamped to a sane band because the foot is hand-written markdown and a weight of 500 would
+        // park a row permanently at the re-absorb bar. It multiplies the READING, never the
+        // exponent — λ is the shape and stays the dial's; see staleness.cjs.
+        weight: (() => {
+          const w = Number((b.attrs && b.attrs.weight) || 1);
+          return Number.isFinite(w) && w > 0 ? Math.min(10, Math.max(0.1, w)) : 1;
+        })(),
         line: b.line,
       }))
       .filter((r) => r.ref);

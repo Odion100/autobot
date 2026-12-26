@@ -415,7 +415,11 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
       // A HOLD NEVER DELIVERED IS MAXIMALLY STALE, stated rather than computed: there is no absorption
       // point to measure from, and reading that absence as "unknown, so send everything" happens to
       // give the right answer here for the wrong reason — so it is said in the branch instead.
-      const S = !knob || !c.deliveries ? 1 : knob.staleness({ now: p, since: lastP, lambda });
+      // RFC-100 §3 — THE ROW'S OWN WEIGHT RIDES THE READING, never the exponent and never the sort.
+      // A heavy hold reads more rotten at every position and reaches the re-absorb bar sooner, while
+      // the curve's profile stays the one the dial sets for every row.
+      const w = Number.isFinite(c.weight) && c.weight > 0 ? c.weight : 1;
+      const S = !knob || !c.deliveries ? 1 : knob.staleness({ now: p, since: lastP, lambda, weight: w });
       // ── RFC-100 §5 · THE BIG CLOCK, WHICH A LIGHT TOUCH MAY NOT RESET ────────────────────────
       //
       // The small clock above runs from the LAST delivery and drives the graduated touches. The big
@@ -439,7 +443,7 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
         for (let i = log.length - 1; i >= 0; i -= 1) if (log[i].moment === "reabsorb") return log[i];
         return log[0] || null;
       })();
-      const big = !knob || !origin ? null : knob.staleness({ now: p, since: Number.isFinite(origin.p) ? origin.p : null, lambda });
+      const big = !knob || !origin ? null : knob.staleness({ now: p, since: Number.isFinite(origin.p) ? origin.p : null, lambda, weight: w });
       // PAST THE BAR THE MOMENT STOPS TOPPING UP. The bar selects a PAYLOAD, never a moment — nothing
       // new fires, this is the same delivery deciding to hand over the whole thing instead of a drip.
       const reabsorbing = big !== null && big >= bar;
@@ -469,7 +473,10 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
         // indistinguishable from a concept whose body got shorter — and the agent is the party who
         // can say the grading got it wrong. `?` where the absorption point was never observed, which
         // is also the case that earns the full clip.
-        const gauge = `S ${S === null ? "?" : S.toFixed(2)}`;
+        // THE WEIGHT IS PRINTED WHERE IT IS NOT 1, because a row that ripened earlier than its peers
+        // is otherwise indistinguishable from a gauge that is wrong — and the agent is the party who
+        // can say the planning author over-weighted it.
+        const gauge = `S ${S === null ? "?" : S.toFixed(2)}${w !== 1 ? ` ×${w} weight` : ""}`;
         if (tier === "reabsorb") {
           // ── RFC-100 §5 · THE THING WHOLE ─────────────────────────────────────────────────────
           //

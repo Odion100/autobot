@@ -181,6 +181,36 @@ const near = (got, want, tol = 0.005) => Math.abs(got - want) <= tol;
   ok("A HAND-EDITED FILE IS CLAMPED, NOT TRUSTED — a negative λ would make a hold read fresher the longer it sat, and a corrupt file falls back to the defaults rather than to NaN");
 }
 
+// ── 9 · RFC-100 §3 · WEIGHT IS ROT SPEED, λ IS SHAPE — AND THE SPLIT IS THE POINT ─────────────
+// The design's first pass fused them as `λ_row = w·λ` and his correction separated them an hour
+// later. Fusing is not a smaller version of the same thing: it changes the CURVE'S PROFILE per row,
+// which makes the dial mean something different for every hold and makes the one curve drawn on the
+// Loaded Context page a lie about all but one of them. So the assertion is not "weight raises the
+// reading" — it is "weight raises the reading AND leaves the shape alone", and the second half is
+// what the fused version would fail.
+{
+  const S = (opts) => st.staleness({ now: 0.6, since: 0.2, lambda: 3, ...opts });
+  const plain = S({});
+  assert.ok(near(S({ weight: 1 }), plain), "weight 1 is not the unweighted reading");
+  assert.ok(near(S({ weight: 2 }), Math.min(1, plain * 2)), `weight did not multiply the reading: ${S({ weight: 2 })} vs ${plain * 2}`);
+  assert.strictEqual(S({ weight: 9 }), 1, "a heavy reading did not clamp at 1");
+  // THE SHAPE IS UNTOUCHED — the falsifier for the fused formula, and it needs two points to see.
+  // Under `λ_row = w·λ` the RATIO between two positions changes with the weight; under `min(1, w·S)`
+  // it is exactly the weight, at every position, until the clamp. One point cannot tell them apart.
+  const at = (p, weight) => st.staleness({ now: p, since: 0.1, lambda: 3, weight });
+  const r1 = at(0.4, 2) / at(0.4, 1);
+  const r2 = at(0.55, 2) / at(0.55, 1);
+  assert.ok(near(r1, 2, 0.001) && near(r2, 2, 0.001), `the weight bent the curve instead of scaling it: ${r1} vs ${r2}`);
+  // AND THE PINNED POINTS ARE UNAFFECTED, because they are all w=1 — the claim's own note.
+  assert.ok(near(st.staleness({ now: 0.9, since: 0.2, lambda: 3 }), 0.71));
+  // A HAND-WRITTEN FOOT IS CLAMPED: the weight comes out of markdown an author typed, and a weight of
+  // 500 would park a row permanently at the re-absorb bar.
+  assert.strictEqual(st.weigh(0.1, 500), st.weigh(0.1, 10), "an absurd weight was not clamped to the band");
+  assert.strictEqual(st.weigh(0.1, -3), 0.1, "a negative weight was not treated as 1");
+  assert.strictEqual(st.weigh(0.1, 0), 0.1, "a zero weight was not treated as 1");
+  ok("WEIGHT MULTIPLIES THE READING AND LEAVES THE SHAPE ALONE — the ratio between two weighted and unweighted positions is exactly the weight at both, which is the one check that tells `min(1, w·S)` apart from the fused `λ_row = w·λ` it replaced");
+}
+
 assert.strictEqual(
   fs.existsSync(LIVE) ? fs.readFileSync(LIVE, "utf8") : "absent",
   liveBefore,
