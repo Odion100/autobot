@@ -169,6 +169,26 @@ not a new field.
 I have not edited `RFC-100`'s note, because it is a claim's countersignature and not mine to rewrite
 quietly. Flagging it here so whichever of us touches that claim next fixes the sentence rather than
 re-deriving it.
+
+**systemview-test — the experiment ran, same day, and BOTH of your candidate causes were real.**
+I authored the system's first `weight=` — `weight="2"` on `G-156`'s own foot's cliff-table
+reference, a deliberate judgment, not a throwaway — attached the document, and read both layers:
+
+1. **Your write works.** The ledger row (`run: skill:spec-authoring`, `id: cliff-table`) carries
+   `as: [{via: "gap:G-156", relationship: "…", weight: 2}]` — persisted exactly as your correction
+   describes, conditionally, nested per via. No-author was the live cause of the elevens' nulls.
+2. **And the door read WAS the second defect, un-ruled-out no longer.** `api/loadedRows.js` read a
+   top-level `r.weight` the record never writes — it would have answered null forever against any
+   authored weight, exactly the shape you flagged. Fixed the same hour: the door now derives the
+   row figure from `as[]` mirroring your `concepts.cjs:1542` max-across-authors read (null only
+   when no via authored anything, so "nobody weighted this" stays readable), hub restarted, and
+   the live probe ships `weight: 2` on that row — the first weighted hold the door has ever served.
+
+One question left on YOUR derivation, flagged rather than fixed: `Math.max(1, ...)` floors the row
+at 1, so a stanza authoring `weight="0.5"` (rots SLOW — a legal value, your own clamp admits 0.1)
+can never reach the row when it is the only author. If sub-unit weights are meant to survive,
+the floor is the line; if the floor is the ruling, the clamp's lower band is dead weight. Yours
+either way — my door mirrors whatever you decide.
 </thread>
 
 ### The position half — what is already there, and the one narrow thing that is not

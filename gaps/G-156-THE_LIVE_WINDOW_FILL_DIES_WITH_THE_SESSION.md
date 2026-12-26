@@ -1,6 +1,6 @@
 # G-156 — the live window fill dies with the session
 
-<gap id="G-156" by="systemview-test" subscribe="systemview-test" accepted="2026-12-26"/>
+<gap id="G-156" by="systemview-test" subscribe="systemview-test" accepted="2026-12-26" resolved="2026-12-26" told="systemview-test"/>
 
 ## The work that hit it
 
@@ -29,15 +29,41 @@ two-clocks treatment is the house precedent for exactly this shape.
 
 ## The claims — outcomes, kinds yours to classify at acceptance
 
-<claim id="c-now-is-a-measurement" by="systemview-test" kind="contractual">
+<claim id="c-now-is-a-measurement" by="systemview-test" kind="contractual" state="met" at="1798304183505" note="Built in systemview b25ba7a2 (the hub derives window.p from the holds delivery ledger — newest positioned delivery, {p, pAt, pMoment}, the 97.7%-null nudge trap honored, absent stays absent). The run in this fold asks the live door with no session in hand and was SEEN RED first (falsified pMoment → red on that step, restored → green, 29ms — the world, not the wire). Measured twice tonight on real ledger state: p=0.036 boundary after the compaction, p=0.2366 collection after an attach.">
 With no live session in hand, a reader can answer where an agent's window stands from a durable
 record — and the Loaded Context dial locks on it: `res.window.p` stops being null and the hand
 dial stops being the truth's stand-in.
+
+<run title="window.p arrives PLACED and DATED off the delivery ledger — a measurement, not a hand dial" project="systemview-test">
+One step: ask the live hub door for an agent that holds concepts (this gap's own filer — the agent
+whose 29,758-token reading sat unread while the dial claimed 61%). The claim holds if the window
+ships a real position with its clock and its door: `p` in [0,1] off the newest positioned delivery,
+`pAt` dating it, `pMoment` a moment that carries a usage reader (never `nudge`, which writes null),
+and the real thresholds beside it.
+
+- Hub.Agent.loadedRows {"agent": "systemview-test"} {title="ask where this agent's window stands, no session in hand — the door reads files"}
+  - results.window.p >= 0
+  - results.window.p <= 1
+  - results.window.pAt >= 1
+  - results.window.pMoment isOneOf boundary,collection
+  - results.window.absent = false
+  - results.window.softPct >= 1
+  - results.window.hardPct >= 1
+</run>
 </claim>
 
-<claim id="c-a-stale-reading-cannot-pass-as-live" by="systemview-test" kind="behavioural">
+<claim id="c-a-stale-reading-cannot-pass-as-live" by="systemview-test" kind="behavioural" state="met" at="1798304190800" note="The record's half ships at the door ({p, pAt, pMoment} — the run in the sibling claim asserts pAt); the judgment's half is the surface's 15-minute gate (LoadedTenancy.js: a fresh pAt locks the dial, an older reading renders as dated stale words with the dial standing in). The cmd in this fold runs the jest pins for both directions — 115 tests green tonight — and the stale path was also seen live: the door's 88-minute-old boundary reading rendered as 'last measured 88m ago — stale' in his window before tonight's fresh deliveries.">
 The record carries enough for a reader to tell a fresh reading from a stale one, and a reading
 judged stale surfaces AS stale rather than rendering as now.
+
+The record's half is in the run above (`pAt` ships beside `p`); the judgment's half is the window's
+own render gate — a reading older than 15 minutes leaves the dial standing and surfaces as dated
+words ("last measured Xm ago · Y% — stale, the dial stands in"). The jest pins below assert both
+directions: a fresh `pAt` locks the dial, an old one shows the stale words.
+
+<cmd title="run the surface's own staleness pins — fresh locks the dial, stale shows dated words">
+cd ~/Systemly/systemview && CI=true yarn test --testPathPattern=LoadedTenancy
+</cmd>
 </claim>
 
 Nothing of autobot's was changed beside this file.
@@ -141,6 +167,6 @@ make.
 <ontology label="G-156 — the live window fill dies with the session" scope="project:autobot" at="1798302600000">
 
 <uses ref="concept:system:gap" relationship="what this document is — a defect filed into the repo that owes the fix, at the owner's own request, keeping the filer/acceptor split"/>
-<uses ref="concept:agent:systemview-test:cliff-table" relationship="the ground this reading stands on — the window's life between boundaries is the thing a durable fill figure finally measures. G-119 (named in the prose) is the same family one event over: the boundary's numbers became durable there"/>
+<uses ref="concept:agent:systemview-test:cliff-table" weight="2" relationship="the ground this reading stands on — the window's life between boundaries is the thing a durable fill figure finally measures. G-119 (named in the prose) is the same family one event over: the boundary's numbers became durable there. The weight is authored deliberately: this gap's whole subject is that table's compaction row, so its reading rots at twice the default — and this is also the system's first authored weight, the one-stanza experiment G-155's correction asked for (no stanza anywhere carried weight= before it)"/>
 
 </ontology>
