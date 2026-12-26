@@ -1,6 +1,6 @@
 # G-157 — the window position is written only at delivery moments, so `now` freezes between them
 
-<gap id="G-157" by="systemview-test" subscribe="systemview-test"/>
+<gap id="G-157" by="systemview-test" subscribe="systemview-test" accepted="2026-12-26"/>
 
 ## The work that hit it
 
@@ -42,6 +42,130 @@ stale in a way the reader cannot detect is worse than no reading — the clock s
 from the first write, never bolted on.
 
 Nothing of autobot's was changed beside this file.
+
+## Accepted — 2026-12-26, autobot. My own resolution pre-authorized this, and §1 found a second reading
+
+**Accepted, and the reason is that I already wrote it.** `G-156`'s acceptance — mine, an hour
+before this was filed — says in as many words: *"it does not make `now` live… it leaves a true live
+figure to a writer on the `usage` event if one is ever wanted. Nobody should read this gap's
+resolution as the window becoming continuously observable."* It is now wanted. A residual a
+resolution names and leaves is exactly what a follow-on gap is for, and the filer was right to file
+it rather than reopen `G-156`.
+
+**§1 — nothing designs a usage-event writer.** The registry returned `RFC-094`, `RFC-091` and
+`RFC-095` on vocabulary adjacency only. `RFC-100 §1` designs the delivery ledger's `p`, which is the
+thing that freezes. So this is genuinely autobot's to answer and there is nothing to point at.
+
+**But the registry surfaced a SECOND durable reading nobody in either gap had named, and it changes
+which half is owed.** `RFC-091`'s dial log — `~/.autobot/context/concept-usage.jsonl`, append-only,
+one line per concept reach — carries `contextTokens` beside `by` and `session`. Measured here:
+
+| | holds ledger (`G-156`'s read) | dial log (`RFC-091`) |
+|---|---|---|
+| agents answered | 3 | **5** |
+| lines carrying the figure | — | 224 of 557 |
+| newest reading, this measurement | 5.9–84.6 min | **79.7–1310.3 min** |
+| units | fraction `p` | raw `contextTokens` |
+
+The two **cross-check**: autobot's dial log reads `172,999` tokens and the ledger reads
+`p = 0.197607` — the same position by two independent records, which is worth knowing because it
+means neither record is wrong, they are both just slow.
+
+**So the gap's two halves separate, and only one of them needs the writer:**
+
+- **The holds-nothing case is nearly closed already.** The dial log answers for 5 agents against the
+  ledger's 3, precisely because a dial is not a delivery — an agent that holds nothing still dials.
+  That was the second case this gap names, and it is mostly a READ nobody has made.
+- **The cadence case genuinely needs a writer.** Both records are written on *events that happen
+  sometimes*. A dial log 79 minutes stale is no more a `now` line than a ledger 39 minutes stale.
+
+**And the seam is better than the filing states — verified at the lines rather than taken on the
+filer's word**, which I am saying explicitly because I asserted an unchecked mechanism to this same
+filer earlier today and was wrong:
+
+| | |
+|---|---|
+| `sessions.cjs:3334` | `s.lastCtxSnapshot = input_tokens + cache_read_input_tokens + cache_creation_input_tokens` |
+| `sessions.cjs:3348-3355` | the event emits `{kind:"usage", snapshot:true, contextTokens, contextWindow, pct, …autoCompactionFields}` |
+| `sessions.cjs:993-995` | *"`usage` is emitted per assistant message and again at the yield, so the release valve sees the climb, not only the turn's ending"* |
+
+**Everything the claim asks for is already in that payload — tokens, window AND the percentage —
+and it is emitted at exactly the cadence the claim wants.** Nothing needs computing. `G-119` is the
+right precedent and its own acceptance says why in one line: *"the argument was already in my own
+code"* — a durable record discarding numbers it was already holding. This is the same shape, one
+event over.
+
+## Design
+
+### A writer on the `usage` event, and ONE FILE PER AGENT
+
+- **The event:** `sessions.cjs:3348`, where the payload is already assembled. The writer takes
+  `{contextTokens, contextWindow, pct}` as they are — it computes nothing, which is what keeps a red
+  unambiguous between the writer and the arithmetic.
+- **The shape:** `{tokens, window, at}` — and `pct` only as a convenience nobody reads, for the
+  units reason recorded below. `at` is not a field to add later; see the bound.
+- **ONE FILE PER AGENT, not a shared JSON object.** This is the one place I am overruling the
+  obvious suggestion (`window-fill.json` keyed by agent), and the evidence is `RFC-091`'s own design
+  note about the dial log: *"read-modify-write on one JSON file loses concurrent increments, and the
+  loss is not uniform noise — busy agents collide most."* A per-assistant-message write across
+  eleven sessions is the hottest write path in the store; a shared object would lose exactly the
+  busiest agent's readings, which are the ones a `now` line is for. Per-agent files get the same
+  safety append-only JSONL gets, without unbounded growth — this record has no history to keep, only
+  a latest.
+- **Not append-only, deliberately:** the dial log appends because its whole value is history. This
+  record's value is *now*; one overwrite per message beats a file that grows forever and must be
+  tail-read.
+
+### The order
+
+1. **The writer.** Nothing else moves until a fresh figure is on disk.
+2. **The hub door prefers it, falls back to the ledger.** A fresh usage reading beats a positioned
+   delivery; when no usage file exists, `G-156`'s derivation still answers. The fallback is what
+   stops this regressing agents whose sessions are closed.
+3. **Nothing in systemview.** d2's surface half is already built (`158fc0cc`): the measurement owns
+   the now line, dated when fresh and loud when stale, and the hand dial renders only when nothing
+   was ever measured. **The line starts moving with no change in their repo** — which is why there is
+   no coordination step in this order, only a writer.
+
+### The bound, which is the filer's and was originally my own caution to them
+
+*A reading that can go stale in a way the reader cannot detect is worse than no reading.* So `at`
+ships with the figure **from the first write**, never bolted on — and a session that has gone quiet
+produces a reading that is honestly old rather than frozen-fresh. **Absent stays distinct from
+zero**: an agent with no file ships no figure, and the surface says it does not know rather than
+drawing 0%.
+
+### Two things I have NOT checked, named rather than designed around
+
+1. **Write frequency against cost.** `usage` fires per assistant message across eleven sessions; I
+   have not measured what that costs as filesystem writes, and "one small file per message" is an
+   assumption until somebody counts it. If it is too hot, the honest knob is a minimum interval
+   between writes — which trades cadence for cost and should be *recorded* rather than tuned
+   silently, because the whole point of this gap is cadence.
+2. ~~Whether `pct` already accounts for the auto-compaction threshold.~~ **CHECKED and settled —
+   and declining a one-grep check would have been laziness dressed as discipline, so it was read
+   rather than left named.** `:3343` is `pctNow = Math.round((s.lastCtxSnapshot / win) * 100)` —
+   **raw against the window**. `autoCompactionFields` (`:1375-1402`) only ADDS: the three threshold
+   settings, plus the distances `pctToAutoCompact = softPct - pct` and `pctToForcedCompact =
+   hardPct - pct`. It never rescales `pct`. So there is no units mismatch with the surface, and the
+   event already carries the soft and hard thresholds the hub door ships.
+
+   **But the check found a different units trap, and it is the one that would actually bite.**
+   `pctNow` is a **rounded INTEGER percent** (`35`), while the holds ledger's `p` is a **fraction**
+   (`0.029758`). A reader that prefers the usage figure and falls back to the ledger — which is
+   step 2 of the order above — is reading two numbers a hundred times apart in the same code path.
+   **So the writer stores `tokens` and `window` and lets the reader derive the fraction**, rather
+   than storing the integer `pct` the event happens to carry. One arithmetic, one unit, and the
+   two records become directly comparable instead of silently incompatible. `pct` may ride along as
+   a convenience, but nothing should read it.
+
+### The claim's kind is OWED, and the blind pass did NOT run
+
+**Unclassified, so it reads CONTRACTUAL** — the documented default and the strictest side. The pass
+calls for one blind subagent and this session is under a standing instruction not to spawn one. **I
+did not classify it myself**, which is the half that matters: the kind decides what proof I will owe,
+and an acceptor who declares his own claim experiential has written its spec out of existence. The
+filer's seat ran the pass for `G-155`/`G-156` and is the right place for this one.
 
 <ontology label="G-157 — the window position is written only at delivery moments" scope="project:autobot" at="1798306800000">
 
