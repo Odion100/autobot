@@ -614,33 +614,61 @@ console.log("the concepts verb — exercised through the REAL MCP handler, not t
   assert.ok(/is not a concept address/.test(said(await concepts_({ ref: "lane" }))));
   ok("a malformed address is refused in words, with the two spellings named");
 
-  // THE LADDER IS POSITIONAL. An unscoped question reads system + this project + this slot, and the
-  // better-answering concept in ANOTHER project is not in the comparison at all.
+  // ── RFC-100 §8 · THE SEARCH HALF IS RETIRED, AND THE RETIREMENT IS ITSELF A CONTRACT ──────────
+  //
+  // These three checks used to prove the question search on THIS verb. §8 collapses the read door, so
+  // the behaviours did not disappear — they MOVED — and the honest shape of this section is now one
+  // check that the old door refuses usefully plus the same properties re-proved where they now live.
+  // A retirement with no proof is indistinguishable from a verb that quietly broke.
   const q = "a branch a subagent works on, brought back in by whoever sent it out";
-  const unscoped = said(await concepts_({ question: q, limit: 10 }));
-  assert.ok(/compared against system, project:alpha, agent:smoketest/.test(unscoped), unscoped);
-  assert.ok(/concept:project:alpha:lane/.test(unscoped));
-  assert.ok(!/project:beta/.test(unscoped), "another project's concept must not arrive unasked: " + unscoped);
-  ok("an unscoped question is compared against the asker's own ladder — system, its project, its slot");
+  const retired = await concepts_({ question: q, limit: 10 });
+  assert.ok(retired.isError, "a retired parameter must REFUSE, not be accepted and ignored: " + said(retired));
+  assert.ok(/RETIRED/.test(said(retired)) && /RFC-100 §8/.test(said(retired)), said(retired));
+  // THE REFUSAL HANDS BACK THE CALL. A caller written against the old door is one paste from the new
+  // one — the measured failure mode of a dropped parameter is an agent concluding the store is down.
+  assert.ok(/context\(\{ question: "a branch a subagent works on, brought back in by whoever sent it out" \}\)/.test(said(retired)), said(retired));
+  ok("the retired question search refuses by name, cites the section, and hands back the equivalent context() call");
 
-  // ASKED BY NAME, YOU REACH ANYTHING. project:beta is off the ladder and is still answerable, which
-  // is the sibling-hop rule — and it is why the `allowed` guard list() applies is absent here.
-  const sibling = said(await concepts_({ question: q, scope: "project:beta", limit: 5 }));
+  // THE LADDER IS POSITIONAL, NOW PROVED ON THE DOOR THAT ANSWERS. An unscoped question reads system
+  // + this project + this slot, and the better-answering concept in ANOTHER project is not in the
+  // comparison at all.
+  const ctx_ = (args) => tools.context.handler(args, {});
+  const unscoped = said(await ctx_({ question: q, kind: "notes", limit: 10 }));
+  assert.ok(/LAYER: CONCEPT/.test(unscoped), "definitions must answer context() — that is the collapse: " + unscoped);
+  assert.ok(/concept:project:alpha:lane/.test(unscoped), unscoped);
+  assert.ok(!/concept:project:beta/.test(unscoped), "another project's concept must not arrive unasked: " + unscoped);
+  ok("an unscoped question reads the asker's own ladder through the one read door — system, its project, its slot");
+
+  // ASKED BY NAME, YOU REACH ANYTHING — RFC-085's sibling hop, CARRIED through the collapse rather
+  // than dying in it. project:beta is off this session's ladder and its DEFINITIONS are still
+  // answerable; its memories are not, and the answer says which and why.
+  const sibling = said(await ctx_({ question: q, scope: "project:beta", kind: "notes", limit: 5 }));
   assert.ok(/concept:project:beta:lane/.test(sibling), sibling);
-  assert.ok(/compared against project:beta/.test(sibling));
-  ok("a scope-qualified question reaches a scope off this session's ladder — unasked you see yours, asked by name you reach anything");
+  assert.ok(/MEMORIES are not readable from this session/.test(sibling), "the withheld shelf must be NAMED, not silently empty: " + sibling);
+  ok("a scope-qualified question reaches a scope off this session's ladder, and the shelf it may not read is named rather than dropped");
 
-  // `ladder` widens a project ask to take the system in, in ONE ranking.
-  const widened = said(await concepts_({ question: "how is work in flight held", scope: "project:alpha", ladder: true, limit: 5 }));
-  assert.ok(/compared against project:alpha, system/.test(widened), widened);
-  assert.ok(/concept:system:run/.test(widened) && /concept:project:alpha:lane/.test(widened), widened);
-  ok("ladder widens a project question to the system's concepts in the same ranking");
+  // AND THE DEFINITIONS SLOT IS `k`, NOT TWO. The hard-coded two was the whole of §8's displacement
+  // defect: measured over six live questions, 16 of 28 definitions above the floor were dropped, and
+  // the worst case was a question about gaps answered without `concept:system:gap`.
+  //
+  // THE FIXTURE HAS TO BE ABLE TO SHOW THE DEFECT. Three concepts that all answer one question —
+  // fewer and the check passes against a store too thin to hold three, which is coverage that proves
+  // nothing. (The same fixture-thinner-than-the-object trap this suite's own history is full of.)
+  for (const [id, body] of [
+    ["gauge", "The reading a held concept answers with: how much of its own remaining life it has spent since the moment it was last delivered."],
+    ["ledger", "The record of every delivery a held concept has received — the clock, the window position, and which door handed it over."],
+    ["sort", "The order moments deliver in: least recently delivered first, read off the clock rather than off any reading."],
+  ]) assert.ok((await concepts.save({ id, scope: "system", body })).ok);
+  const wide = said(await ctx_({ question: "what does a held concept answer about its own deliveries and their order", kind: "notes", limit: 5 }));
+  const defRows = (wide.match(/\[concept:[^\]]+\] — match/g) || []).length;
+  assert.ok(defRows > 2, `the definitions slot must follow limit, not a hard-coded two — three concepts answer this and got ${defRows}: ` + wide);
+  ok(`the definitions slot is the caller's limit and not a constant — ${defRows} definitions answered one question`);
 
-  // Each answer carries its age, and an unanswerable question says so as a finding.
-  assert.ok(/\[0\.\d\d, today\]/.test(unscoped), "each answer carries a score and an age: " + unscoped);
-  const nothing = said(await concepts_({ question: "the thermal expansion coefficient of borosilicate glass", scope: "agent:smoketest" }));
-  assert.ok(/Nothing is filed on it yet — which is a finding, not a failed search/.test(nothing), nothing);
-  ok("every answer carries its age, and a question nothing answers is reported as a finding");
+  // Each answer carries its age, and an unanswerable question still says so as a finding.
+  assert.ok(/match 0\.\d\d, (today|\d+ days? old)/.test(unscoped), "each definition carries a score and an age: " + unscoped);
+  const nothing = said(await ctx_({ question: "the thermal expansion coefficient of borosilicate glass", scope: "agent:smoketest", kind: "notes" }));
+  assert.ok(/TRUE MISS/.test(nothing), nothing);
+  ok("every definition carries its age, and a question nothing answers is reported as a miss rather than as an empty store");
 
   const empty = await concepts_({});
   assert.ok(empty.isError && /Send one of: `id`/.test(said(empty)));
@@ -664,7 +692,10 @@ console.log("the dial log — append-only, and two agents cannot lose each other
   // dial and the record says which.
   await concepts_({ id: "run", scope: "system" });
   await concepts_({ ref: "concept:system:run" });
-  await concepts_({ question: "how is work in flight held", scope: "project:alpha", ladder: true, limit: 5 });
+  // THE SEARCH DIAL COMES OFF `context()` NOW (RFC-100 §8). The kind of reach did not change — a hit
+  // in the definitions slot is still content in front of the agent — only the door did, and this
+  // assertion is the reason the ledger write moved WITH the search rather than being left behind.
+  await tools.context.handler({ question: "how is work in flight held", kind: "notes", limit: 5 }, {});
 
   const log = concepts.dials();
   assert.ok(log.length >= 3, JSON.stringify(log));

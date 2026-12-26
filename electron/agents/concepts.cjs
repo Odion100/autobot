@@ -562,6 +562,9 @@ function incoming(rows, target) {
 }
 
 /** Every relation into and out of one concept. Written once, on the source, read from either end. */
+// The verb `remember` writes from a memory to its home concept. Named once; see `memoriesUnder`.
+const HOME_EDGE = "filed-under";
+
 function relations({ id, scope } = {}) {
   const hit = lookup({ id, scope });
   if (!hit.found) return { ok: false, ...hit };
@@ -575,6 +578,39 @@ function relations({ id, scope } = {}) {
     out,
     in: incoming(read(), { id: r.id, scope: r.scope }),
   };
+}
+
+/**
+ * RFC-100 §8 — THE MEMORIES FILED UNDER ONE CONCEPT, AS POINTERS.
+ *
+ * `filed-under` lives on the MEMORY and points at its home, so this direction is a scan — the same
+ * scan `incoming()` already affords, narrowed to the one verb and to records the store calls
+ * memories. It exists as its own read for a reason that is not convenience: TWO SURFACES now need
+ * exactly this list (the held-concept delivery and `context()`'s address dial), and the verb string
+ * is the kind of constant that gets retyped slightly differently in the second place and then
+ * answers empty forever without anything looking broken.
+ *
+ * WHAT COMES BACK IS A POINTER AND NEVER A BODY. §8's whole bargain is that search slots protect the
+ * search door while EDGES carry the dated gotchas through the standing door — and the not-add list's
+ * "no memory bodies in any payload" is the line that keeps the second half from becoming the first.
+ * A caller that wants the body dials the address, which is one call away and is the point.
+ *
+ * Ordered newest first: when a caller can only show a few, the few that matter are the recent ones.
+ */
+function memoriesUnder({ id, scope } = {}) {
+  const hit = lookup({ id, scope });
+  if (!hit.found) return [];
+  const rows = read();
+  const mine = incoming(rows, { id: hit.concept.id, scope: hit.concept.scope })
+    .filter((e) => e.verb === HOME_EDGE && e.from && e.from.kind === "memory");
+  const byAddr = new Map();
+  for (const e of mine) {
+    const rec = rows.find((r) => r && r.id === e.from.id && r.scope === e.from.scope);
+    if (!rec) continue;
+    const address = addressOf(rec);
+    if (!byAddr.has(address)) byAddr.set(address, { address, label: rec.label || rec.id, at: rec.at || null, by: rec.by || null });
+  }
+  return [...byAddr.values()].sort((a, b) => (b.at || 0) - (a.at || 0));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2384,6 +2420,8 @@ module.exports = {
   lookup,
   enumerate,
   relations,
+  memoriesUnder,
+  HOME_EDGE,
   merge,
   resolveRef,
   resolveConcept,

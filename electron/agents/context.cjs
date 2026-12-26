@@ -1785,6 +1785,32 @@ function toolsFor(identity = {}) {
     windowPos: typeof identity.windowPos === "function" ? identity.windowPos : () => null,
   };
 
+  // EVERY REACH GOES IN THE RECORD, and `by` comes off the session's identity — never from the model,
+  // the same rule as `by:` on a note. Append-only, so two agents dialling at the same moment cannot
+  // lose each other's line.
+  //
+  // RFC-100 §8 — HOISTED TO THE TOOL SCOPE, because the collapse gives it a second caller. It lived
+  // inside the `concepts` handler while that verb was the only door that dialled an address; §8 makes
+  // `context()` the read door, and a funnel that only one of two doors can reach is a ledger with a
+  // hole in exactly the shape of the surviving door.
+  const dial = (c, how) => {
+    let contextTokens;
+    try { contextTokens = scopes.contextAt(); } catch { contextTokens = null; }
+    // RFC-100 §1 — AND IF THE AGENT ALREADY HOLDS IT, THE DIAL IS A DELIVERY. His ruling: the content
+    // has just been in front of it, so the hold's ledger gets an entry and its bar goes back to fresh.
+    // One funnel, so every reach through either verb ripens whatever it holds without each branch
+    // remembering to say so. The store refuses `held` and `delivered` by name; see `recordDial`.
+    //
+    // TELEMETRY IS NOT THE WORK: a ledger write that throws must never cost the dial, the same bargain
+    // `logDial` makes one line down.
+    try {
+      let p = null;
+      try { p = scopes.windowPos(); } catch { p = null; }
+      conceptStore.recordDial({ id: c.id, scope: c.scope, how, by: scopes.by, p });
+    } catch {}
+    return conceptStore.logDial({ id: c.id, scope: c.scope, how, by: scopes.by, session: scopes.session, contextTokens });
+  };
+
   return [
       tool(
         "remember",
@@ -2040,12 +2066,17 @@ function toolsFor(identity = {}) {
       ),
       tool(
         "context",
-        "Search everything this system knows — NOTES (conventions, corrections, project facts, " +
-          "lessons someone learned) and DOCUMENTATION (the embedded reference, chunked by heading) " +
-          "— before guessing or re-deriving. Both come back in one answer, labelled, so you never " +
-          "have to know which half held it. An empty answer means nothing matched THAT PHRASING " +
-          "— ask again from another angle before concluding it is unrecorded, then proceed and " +
-          "remember() what you learn.",
+        "THE ONE READ DOOR. Search everything this system knows — DEFINITIONS (what the set formally " +
+          "says a thing IS), MEMORIES (conventions, corrections, project facts, lessons someone " +
+          "learned) and DOCUMENTATION (the embedded reference, chunked by heading) — before guessing " +
+          "or re-deriving. All three come back in ONE answer with a SLOT PER KIND, each labelled, so " +
+          "a subject's strong definitions can never push its dated records out and you never have to " +
+          "know which half held it. Hand it a full ADDRESS instead of a question (`concept:<scope>:<id>` " +
+          "or `corpus:<name>:<source>#<heading>`) and it DIALS rather than searches: the content " +
+          "verbatim, and for a concept the whole node around it — out-edges, in-edges, who references " +
+          "it, and the memories filed under it as pointers. An empty answer means nothing matched THAT " +
+          "PHRASING — ask again from another angle before concluding it is unrecorded, then proceed " +
+          "and remember() what you learn.",
         {
           question: z.string().describe("what you want to know, in plain language"),
           scope: z.string().optional().describe("narrow to one note scope; omit to search all"),
@@ -2092,10 +2123,53 @@ function toolsFor(identity = {}) {
                 if (hit && hit.found) {
                   const rec = hit.concept;
                   const rel = conceptStore.relations(at);
-                  const edges = ((rel && rel.out) || []).map((e) => `  ${e.verb} → ${e.ref}${e.relationship ? ` — ${e.relationship}` : ""}`);
+                  // ── RFC-100 §8 · THE DIAL ANSWERS THE NODE, AND IT LANDS WITH THE COLLAPSE ──────
+                  //
+                  // This printed `rel.out` alone. The `concepts` verb has printed the whole node for
+                  // two slices — OUT, IN, the documents this concept types, who references it, and
+                  // the passages pointing here — so the inbound half of the graph was reachable
+                  // through exactly one door, and §8 retires that door's search half. Shipped a
+                  // commit later, the only remaining read door would have gone quiet on *who points
+                  // at this* at the moment it became the only door. Hence: same change, not a
+                  // follow-up. Assembled from `relations(at)` and `instances.about`, both already in
+                  // this file and already feeding the other door — nothing new is computed, the two
+                  // answers are simply made to agree about one address.
+                  const addr = conceptStore.addressOf(at);
+                  const node = [];
+                  node.push(
+                    (rel && rel.out && rel.out.length)
+                      ? "OUT:\n" + rel.out.map((e) => `  ${e.verb} → ${e.to ? conceptStore.addressOf(e.to) : e.ref + " (unresolvable)"}${e.relationship ? ` — ${e.relationship}` : ""}`).join("\n")
+                      : "OUT: nothing",
+                  );
+                  node.push(
+                    (rel && rel.in && rel.in.length)
+                      ? "IN:\n" + rel.in.map((e) => `  ${conceptStore.addressOf(e.from)} ${e.verb} → here${e.relationship ? ` — ${e.relationship}` : ""}`).join("\n")
+                      : "IN: nothing",
+                  );
+                  try {
+                    const about = instanceStore.about(addr);
+                    if (about.of.length)
+                      node.push("INSTANCES (documents this concept TYPES):\n" + about.of.map((d) => `  ${d.address}${d.docId ? ` (${d.docId})` : ""}`).join("\n"));
+                    if (about.referencing.length)
+                      node.push("REFERENCED BY:\n" + about.referencing.map((d) => `  ${d.address}${d.docId ? ` (${d.docId})` : ""}${d.relationship ? ` — ${d.relationship}` : ""}`).join("\n"));
+                    if (!about.of.length && !about.referencing.length) node.push("DOCUMENTS: no registered stanza names this concept.");
+                    const passages = instanceStore.chunksReferencing(addr);
+                    if (passages.length)
+                      node.push("PASSAGES POINTING HERE:\n" + passages.map((x) => `  ${x.key}${x.relationship ? ` — ${x.relationship}` : ""}${x.by ? ` (${x.by})` : ""}`).join("\n"));
+                  } catch { /* the document graph being unreadable must not cost the definition */ }
+                  // MEMORIES RIDE AS POINTERS, NEVER AS PAYLOAD — §8's bargain, and the not-add list's
+                  // "no memory bodies in any payload" is what bounds it. The dated records hang off
+                  // the subject; reading one is the next dial.
+                  const mem = conceptStore.memoriesUnder(at);
+                  if (mem.length)
+                    node.push(`MEMORIES FILED HERE (${mem.length}, newest first — pointers; dial one for its body):\n` + mem.map((m) => `  ${m.address} — ${m.label}`).join("\n"));
+                  // THE DIAL IS A DELIVERY (§1). `concepts({ref})` has always recorded it; this door
+                  // did not, and after the collapse this is the door — an unrecorded read here would
+                  // leave the ledger silent about the only way left to read.
+                  try { dial(rec, "traverse"); } catch { /* the ledger must never cost the answer */ }
                   return {
                     content: [{ type: "text", text:
-                      `DIALED ${conceptStore.addressOf(rec)} — the authored concept block, verbatim.
+                      `DIALED ${addr} — the authored concept block, verbatim, and the node around it.
 
 ` +
                       `◆ ${rec.label || rec.id}
@@ -2108,10 +2182,9 @@ Why: ${rec.why}` : ""}` +
 docs=${(rec.docs || []).join(" ")}` : ""}` +
                       `${(rec.from || []).length ? `
 from=${(rec.from || []).join(" ")}` : ""}` +
-                      `${edges.length ? `
+                      `
 
-Edges:
-${edges.join("\n")}` : ""}` }],
+${node.join("\n")}` }],
                   };
                 }
                 return { content: [{ type: "text", text: `DIAL MISSED — nothing is registered at ${dialed}. That is a POINTER FAULT, not an empty search: an address is either live or it is stale, and this one resolved to nothing. Ask the subject in words to search instead.` }], isError: true };
@@ -2160,12 +2233,72 @@ ${target.title ? `${target.title}
               // question still answers out of memories while naming which hits are definitions; this is
               // the LAYER choosing what it composes, which is the thing §3's table was always about.
               // So the over-fetch is deliberate: ask wide, filter, keep two.
-              const asked = await concepts.ask({ question, scopes: scopes.allowed, k: 8, min: FLOOR });
+              //
+              // ── RFC-100 §8 · THE DEFINITIONS SLOT IS `k`, AND THE HARD 2 WAS THE WHOLE DEFECT ──
+              //
+              // §8 collapses the read doors: `concepts({question})` retires and this becomes the only
+              // way to ask. Its body describes the work as "the kind filter comes off" — and the
+              // filter it names (the memory leg's `kind === "memory"`, below) is NOT an exclusion to
+              // remove: it is the per-kind SLOT, and taking it off would print every definition twice,
+              // once here and once in the NOTES layer. What was actually starving the answer is this
+              // line: a hard-coded TWO, against `k` for memories and `k` for chunks.
+              //
+              // MEASURED BEFORE THE CHANGE, six real questions against his live store: 16 of 28
+              // definitions scoring above the floor were dropped by `slice(0, 2)` — and the worst
+              // case is not a thinned list, it is the subject's own definition falling out. "What is
+              // a gap and where is it filed" kept `registered-document` (0.587) and `report` (0.523)
+              // and DROPPED `concept:system:gap` (0.516). A question about gaps, answered without the
+              // gap. That is the same fault as the displacement measurement §8 quotes, read from the
+              // other end — there a naive merge let definitions push dated records out, here a cap
+              // lets near-neighbours push the definition out — and both are the one thing per-kind
+              // slots exist to prevent.
+              //
+              // SO THE SLOT IS `k`, the number the caller asked for, exactly as the other two kinds
+              // already get it. The asymmetry WAS the bug; symmetry needs no further justification.
+              // The over-fetch grows with it — `ask` must return more than the slot can hold or the
+              // filter below has nothing to choose from.
+              //
+              // THE MEMORY FILTER STAYS, and it is load-bearing for the claim rather than against it:
+              // a memory is not what a thing IS, this layer's own heading says so, and the NOTES
+              // layer below is where the dated records answer. Three kinds, three slots, one result.
+              // ── RFC-085 d-sibling-hop · ASKED BY NAME YOU REACH ANYTHING ────────────────────
+              //
+              // CARRIED HERE BY THE COLLAPSE, and it had to be carried deliberately or it would have
+              // died quietly. `concepts({question, scope})` applied NO `allowed` guard on purpose —
+              // its own comment says so — because a DEFINITION is shared vocabulary: another
+              // project's concept is answerable when you name its scope, and is simply not in the
+              // comparison when you do not. Retiring that verb without this line would have deleted
+              // a pressed decision as a side effect of a refactor, which is the exact shape §8 warns
+              // about one paragraph up about the node view.
+              //
+              // THE TWO HALVES GUARD DIFFERENTLY AND BOTH ARE RIGHT. Definitions are the set's public
+              // vocabulary; MEMORIES are an agent's own lessons, and the identity-on-read guard below
+              // is autobot's own find — one shared collection would otherwise let any session read any
+              // agent's memories by naming the slot. So a foreign scope reaches the definitions and is
+              // told, in words, that the remembered shelf is not readable from here.
+              const asked = scope
+                ? await concepts.ask({ question, scope, k: Math.max(8, k * 4), min: FLOOR })
+                : await concepts.ask({ question, scopes: scopes.allowed, k: Math.max(8, k * 4), min: FLOOR });
               conceptHits = ((asked && asked.ok && Array.isArray(asked.results)) ? asked.results : [])
                 .filter((r) => r.kind !== "memory")
-                .slice(0, 2);
+                .slice(0, k);
+              // RFC-100 §1 — A SEARCH HIT IS A DIAL, AND THE COLLAPSE NEARLY TOOK IT. `how: "search"`
+              // is one of the three ripening doors; it was recorded in the `concepts({question})`
+              // branch, which §8 retires. Moving the search without moving its ledger write would have
+              // left one of the three doors recording nothing while the vocabulary still named it —
+              // caught by the dial log's own suite, which asserts all three kinds appear.
+              for (const h of conceptHits) { try { dial(h, "search"); } catch {} }
             } catch (e) { dead = e; /* other layers may still answer; the empty branch below refuses to */ }
-            const hits = wantNotes ? await search(scopes, { question, scope, k }) : [];
+            // A SCOPE OFF THE LADDER IS NOT AN ERROR ANY MORE, IT IS A NARROWER ANSWER. `search`
+            // throws for a scope this session may not read, which was right while this door was the
+            // notes door; after the collapse it is the only door, so throwing would make the sibling
+            // hop above unreachable — the definitions would be found and the answer would be an
+            // exception. The shelf that cannot be read is NAMED instead, because an absence somebody
+            // chose must never read as an absence of knowledge.
+            let foreignShelf = null;
+            const readable = !scope || scopes.allowed.includes(scope);
+            if (!readable) foreignShelf = scope;
+            const hits = wantNotes && readable ? await search(scopes, { question, scope, k }) : [];
             let sections = [];
             let withheld = [];
             if (wantDocs) {
@@ -2192,6 +2325,9 @@ ${target.title ? `${target.title}
                 withheld.map((w) => `${w.corpus} (${w.hits}, best ${Number(w.best || 0).toFixed(2)})`).join(" · ")
               : "";
             const blind = hits.failed ? `\n(warning: ${hits.failed} scope(s) could not be searched — this answer may be incomplete)` : "";
+            const foreignLine = foreignShelf
+              ? `\n\n(the DEFINITIONS in ${foreignShelf} are above — asked by name you reach any scope's vocabulary. Its MEMORIES are not readable from this session: a remembered record is an agent's own lesson, and one shared index must not become a way to read another agent's by naming its slot.)`
+              : "";
             // RFC-090 — THE SUNSET SAYS ITSELF. The legacy shelf leaving an unscoped search is a
             // choice somebody pressed, and an unannounced one reads as "nothing was ever written" —
             // the same confident zero the dead-embedder guard above exists to refuse. It also names
@@ -2211,7 +2347,7 @@ ${target.title ? `${target.title}
               throw new Error(`the store did not answer — ${dead.message}. This is NOT an empty result; nothing was searched to completion.`);
             if (!conceptHits.length && !hits.length && !sections.length)
               return {
-                content: [{ type: "text", text: `TRUE MISS — the concept set holds nothing for this, no note scores above ${FLOOR}${wantDocs ? ", and no documentation section matches" : ""}. Empty means nothing matched THAT question — try another angle before concluding it is unrecorded. If you learn the answer, remember() it (naming the concept it files under).${heldLine}${sunsetLine}` }],
+                content: [{ type: "text", text: `TRUE MISS — the concept set holds nothing for this, no note scores above ${FLOOR}${wantDocs ? ", and no documentation section matches" : ""}. Empty means nothing matched THAT question — try another angle before concluding it is unrecorded. If you learn the answer, remember() it (naming the concept it files under).${heldLine}${sunsetLine}${foreignLine}` }],
               };
             // WRITTEN FOR A READER — his rule: these are OUR logs, and they come out human. The
             // same words serve the model and the chat; nothing downstream reformats them.
@@ -2361,7 +2497,7 @@ ${target.title ? `${target.title}
               .filter((x) => x.t)
               .map(({ name, t }) => `◦ ${name} — ${[t.said, t.derived].filter(Boolean).join(" · ")}`);
             const readBlock = readLines.length ? "\n\nHow to read these shelves:\n" + readLines.join("\n") : "";
-            return { content: [{ type: "text", text: parts.join("\n\n") + readBlock + heldLine + sunsetLine + blind }] };
+            return { content: [{ type: "text", text: parts.join("\n\n") + readBlock + heldLine + sunsetLine + blind + foreignLine }] };
           } catch (e) {
             return { content: [{ type: "text", text: e.message }], isError: true };
           }
@@ -2508,12 +2644,16 @@ ${target.title ? `${target.title}
           "nearest existing concepts and the scopes they sit in — which is the answer to \"has this " +
           "been defined already\" and the first cheap step before defining anything. `scope` alone " +
           "→ every concept in that scope, complete, with its edge counts. `ref` → the concept at an " +
-          "address plus every relation into AND out of it. `question` → semantic search over " +
-          "concept bodies, where an unscoped ask reads your own ladder and `ladder` widens a " +
-          "project ask to take in the system's concepts in the same ranking.",
+          "address plus every relation into AND out of it, the documents that type it, who " +
+          "references it, the passages pointing here, and the memories filed under it as pointers " +
+          "— the same answer `context()` gives for that address, which is the point: two doors, one " +
+          "node. THERE IS NO SEARCH HERE ANY MORE (RFC-100 §8) — `question` is retired and refuses " +
+          "with the equivalent `context()` call, because one index with two similarity doors meant " +
+          "an agent picked the narrower one and never learned what the other half held. Searching " +
+          "is `context()`; this verb answers EXISTENCE, the node, the standing set and curation.",
         {
           id: z.string().optional().describe("a concept id — answers whether it exists, definitely"),
-          scope: z.string().optional().describe(`"system", "project:<code>" or "agent:<slot>" — alone it lists that scope; beside id or question it narrows`),
+          scope: z.string().optional().describe(`"system", "project:<code>" or "agent:<slot>" — alone it lists that scope; beside id it narrows`),
           ref: z
             .string()
             .optional()
@@ -2542,41 +2682,19 @@ ${target.title ? `${target.title}
             .string()
             .optional()
             .describe("the sentence that goes with the edge — what this passage is DOING for the thing it points at, in your own words. It is a claim you are making, and your slot is recorded with it."),
-          question: z.string().optional().describe("ask the concept bodies a question, in plain language"),
-          ladder: z.boolean().optional().describe("on a project-scoped question, also compare against `system` concepts in the SAME ranking"),
+          question: z.string().optional().describe("RETIRED (RFC-100 §8) — the search half of this verb is gone. Ask `context()` instead: it answers definitions, memories and chunks in one result with a slot per kind. Passing this refuses and hands you the equivalent call rather than silently ignoring it"),
+          ladder: z.boolean().optional().describe("RETIRED with `question` (RFC-100 §8) — it only ever widened the search this verb no longer performs. `context()` already reads the asker's whole ladder"),
           converging: z.boolean().optional().describe("which concepts have drifted close together — the pairs, with their scores, so a concept written twice is found by asking"),
           hold: z.string().optional().describe("TAKE UP a concept for the run you are in, by address — `concept:<scope>:<id>` or `concept:<id>`. It then stands in every prompt you are handed for as long as that run is open, and clears itself when the run closes. A hold rides a worklist: with no sourced run open this is refused"),
           drop: z.string().optional().describe("Put one down, by the same address — AND THIS IS THE JUDGMENT IN THIS LAYER. A run collects its material, so the act that shapes the set is PRUNING what the collection got wrong, not assembling it. The drop is remembered for the run's life, so re-attaching the document does not undo it. Dropping something you are not holding is not an error"),
           held: z.boolean().optional().describe("THE RELEVANT CONCEPTS standing for each of your open runs — what the work COLLECTED from the documents it attached and the procedure it follows, what you took up by hand, and how long each has stood. An empty answer is a fact about the run, not about the store"),
           run: z.string().optional().describe("Which open run a hold or drop applies to, when you have more than one — defaults to the one you touched most recently"),
           findings: z.boolean().optional().describe("THE INSTRUMENT — what the SET looks like, as named findings rather than pairs to interpret: duplicate suspects, pairs an author declared distinct on purpose, names that collide while the definitions do not, and cross-scope convergences carrying all three ways to read them. AND OVER THE REMEMBERED HALF IT INVERTS — two memories of one fact saved at different times are both true, so they arrive as CORROBORATION carrying the dates and whether the later author had read the earlier record, never as a duplicate to go and delete. It decides nothing; the deciding is yours"),
-          limit: z.number().optional().describe("how many concepts a question returns (default 5)"),
+          limit: z.number().optional().describe("RETIRED with `question` (RFC-100 §8) — it bounded the search this verb no longer performs; `context()` carries its own `limit`, which is now the per-kind slot"),
         },
         async ({ id, scope, ref, question, ladder = false, converging = false, findings = false, hold, drop, held = false, run, limit = 5, uses, relationship }) => {
           try {
             const addr = (c) => conceptStore.addressOf({ id: c.id, scope: c.scope });
-            // EVERY REACH GOES IN THE RECORD, and `by` comes off the session's identity — never from
-            // the model, the same rule as `by:` on a note. Append-only, so two agents dialling at the
-            // same moment cannot lose each other's line.
-            const dial = (c, how) => {
-              let contextTokens;
-              try { contextTokens = scopes.contextAt(); } catch { contextTokens = null; }
-              // RFC-100 §1 — AND IF THE AGENT ALREADY HOLDS IT, THE DIAL IS A DELIVERY. His ruling:
-              // the content has just been in front of it, so the hold's ledger gets an entry and its
-              // bar goes back to fresh. One funnel, so every reach through this verb ripens whatever
-              // it holds without each branch remembering to say so — which is the whole reason the
-              // usage line was centralised here in the first place. The store refuses `held` and
-              // `delivered` by name; see `recordDial` for why each is not a meeting.
-              //
-              // TELEMETRY IS NOT THE WORK: a ledger write that throws must never cost the dial, the
-              // same bargain `logDial` makes one line down.
-              try {
-                let p = null;
-                try { p = scopes.windowPos(); } catch { p = null; }
-                conceptStore.recordDial({ id: c.id, scope: c.scope, how, by: scopes.by, p });
-              } catch {}
-              return conceptStore.logDial({ id: c.id, scope: c.scope, how, by: scopes.by, session: scopes.session, contextTokens });
-            };
             const full = (c) =>
               [
                 `${addr(c)}${c.label && c.label !== c.id ? ` — ${c.label}` : ""}`,
@@ -2696,6 +2814,19 @@ ${target.title ? `${target.title}
                   "PASSAGES POINTING HERE:\n" +
                     passages.map((x) => `  ${x.key}${x.relationship ? ` — ${x.relationship}` : ""}${x.by ? ` (${x.by})` : ""}`).join("\n")
                 );
+              // RFC-100 §8 — THE MEMORIES, AS POINTERS, ON BOTH DOORS. They are already in the IN
+              // list above as `filed-under` edges, buried among the laterals in whatever order the
+              // registry happens to hold; this is the same facts read as the list a human came for —
+              // newest first, labelled, dialable. It is added HERE as well as on `context()`'s dial
+              // because `c-the-dial-answers-the-node` says the two answers MATCH for one address, and
+              // a §8 row that landed on only the surviving door would make the claim false the moment
+              // it was written.
+              const mem = conceptStore.memoriesUnder(at);
+              if (mem.length)
+                lines.push(
+                  `MEMORIES FILED HERE (${mem.length}, newest first — pointers; dial one for its body):\n` +
+                    mem.map((m) => `  ${m.address} — ${m.label}`).join("\n")
+                );
               return { content: [{ type: "text", text: lines.join("\n") }] };
             }
 
@@ -2715,31 +2846,37 @@ ${target.title ? `${target.title}
               return { content: [{ type: "text", text: `DOES NOT EXIST — nothing is filed as "${id}" in ${want}.${near}\n\nThis is a definite answer, not an empty search result.` }] };
             }
 
-            // `question` — the search. Unscoped reads the asker's own ladder, positionally.
+            // ── RFC-100 §8 · THE SEARCH HALF OF THIS VERB IS RETIRED ─────────────────────────────
+            //
+            // There was one index and two doors onto it. §8 collapses the READ: `context()` now
+            // answers definitions, memories and chunks in one result with a slot per kind, so a
+            // second similarity door over the same collection is a second way to ask one question —
+            // and the measured cost of two doors is not duplication, it is that an agent picks the
+            // narrower one and never learns what the other half held.
+            //
+            // IT REFUSES BY NAME RATHER THAN VANISHING, which is the whole of the care here. A
+            // parameter quietly dropped from a schema comes back as "unexpected argument" or, worse,
+            // is accepted and ignored — and every skill that points at this verb would then read as
+            // simply not working. The refusal names the replacement and hands back the exact call,
+            // so a caller written against the old door is one paste from the new one.
+            //
+            // WHAT STAYS IS EVERYTHING THAT IS NOT SEARCH: `id` existence (which answers *definitely
+            // not*, with the nearest names — similarity cannot say "no"), the node dial on `ref`,
+            // the standing surface, the curation instruments, and the edge writes. The `ask()`
+            // primitive underneath is untouched and is what `context()`'s definitions slot reads.
             if (question) {
-              // THE SAME FLOOR THE NOTE SEARCH USES, and for the same reason: without one this door
-              // returns whatever is in scope however little it matches, so it can never say "nothing
-              // here answers that" — which is the confident-wrong-answer failure the model was chosen
-              // for its score spread to avoid. The ask() primitive keeps min 0 because the geometry
-              // instrument needs every pair; the AGENT-FACING door is where the floor belongs.
-              const res = scope
-                ? await conceptStore.ask({ question, scope, ladder, k: limit, min: FLOOR })
-                : await conceptStore.ask({ question, scopes: scopes.allowed, k: limit, min: FLOOR });
-              if (!res.ok) return { content: [{ type: "text", text: res.why }], isError: true };
-              if (!res.results.length)
-                return {
-                  content: [{ type: "text", text: `No concept in ${[].concat(res.comparedAgainst).join(", ")} scores above ${FLOOR} on that. Nothing is filed on it yet — which is a finding, not a failed search.` }],
-                };
-              for (const r of res.results) dial(r, "search");
-              const body = res.results
-                .map((r) => {
-                  const days = r.at ? Math.max(0, Math.floor((Date.now() - r.at) / 86400000)) : null;
-                  const old = days === null ? "age unknown" : days === 0 ? "today" : days === 1 ? "1d old" : days < 60 ? `${days}d old` : `${Math.floor(days / 30)}mo old`;
-                  return `• ${conceptStore.addressOf(r)} — ${r.label}  [${r.score.toFixed(2)}, ${old}${r.via === "alias" ? `, matched its alias "${r.matched}"` : ""}]${r.text ? `\n  ${r.text.replace(/\n+/g, " ").slice(0, 300)}` : ""}`;
-                })
-                .join("\n");
+              const asCall = `context({ question: ${JSON.stringify(question)}${scope ? `, scope: ${JSON.stringify(scope)}` : ""} })`;
               return {
-                content: [{ type: "text", text: `${res.results.length} concept(s), compared against ${[].concat(res.comparedAgainst).join(", ")}:\n\n${body}` }],
+                content: [{ type: "text", text:
+                  `RETIRED — \`concepts({question})\` no longer searches (RFC-100 §8: one read door). ` +
+                  `Both doors always hit the same index; the difference was that this one answered with definitions ALONE, ` +
+                  `so a question whose answer was a dated record came back as "nothing is filed on that".\n\n` +
+                  `Ask it here instead — definitions, memories and chunks come back in one result, each kind in its own slot:\n\n` +
+                  `  ${asCall}\n\n` +
+                  `This verb still answers everything that is not a search: \`id\` for whether a concept EXISTS (definitely, with the nearest names — ` +
+                  `which is what you want before coining), \`ref\` to dial a node whole, \`scope\` to list one drawer, ` +
+                  `\`held\`/\`hold\`/\`drop\` for the standing set, \`findings\`/\`converging\` for curation, and \`uses\` to write an edge.` }],
+                isError: true,
               };
             }
 

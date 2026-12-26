@@ -279,6 +279,33 @@ const squeeze = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
 // this owns what happens at the edge.
 const CLIP_FLOOR = 0.6;
 const SENTENCE_END = /[.!?]["'’”)]?(?=\s|$)/g;
+// ── RFC-100 §8 · THE MEMORIES RIDE THE HOLD, AS ONE LINE OF POINTERS ───────────────────────────
+//
+// A memory is tied to the work's own concepts (the maintenance tie-step), so a held concept is the
+// natural carrier for the dated records about it: post-compaction the collection hands the concepts
+// back, and the gotchas filed under them are one dial away instead of needing a question nobody
+// thinks to ask. Search slots protect the search door; EDGES carry the gotchas through the standing
+// door, which is the whole of §8's bargain.
+//
+// POINTERS, NEVER PAYLOAD, AND ONE LINE REGARDLESS OF TIER. The not-add list's "no memory bodies in
+// any payload" is the bound, and it is the reason this is addresses and labels rather than bodies —
+// a dense block that quietly grew eight memory bodies would be the injection storm the gauge exists
+// to prevent, arriving through the one door the gauge does not grade. The cap is THREE shown with
+// the remainder counted, because an uncounted truncation is a complete-looking list from an
+// incomplete read, and the count is what stops this line becoming that.
+//
+// IT RIDES EVERY TIER INCLUDING `pointer`. The claim is unconditional — when a held concept reaches
+// an agent, the memories under it are visible — and a tier that withheld them would make it false
+// for the freshest holds, which are exactly the ones an agent is most likely to act on.
+const MEMORY_SHOWN = 3;
+function memoryLine(store, rec) {
+  let mem = [];
+  try { mem = store.memoriesUnder({ id: rec.id, scope: rec.scope }) || []; } catch { mem = []; }
+  if (!mem.length) return null;
+  const shown = mem.slice(0, MEMORY_SHOWN).map((m) => m.address).join(" ");
+  return `  memories=${shown}${mem.length > MEMORY_SHOWN ? ` (+${mem.length - MEMORY_SHOWN} more filed here)` : ""} — dated records under this concept, as POINTERS; dial one for its body.`;
+}
+
 const clipTo = (v, n) => {
   const t = squeeze(v);
   if (t.length <= n) return t;
@@ -511,6 +538,7 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
           if (leads.length) entry.push(`  docs=${leads.join(" ")}`);
           const proc = (c.via || []).filter((v) => /^(skill|job):/.test(String(v)));
           if (proc.length) entry.push(`  RE-READ ${proc.join(", ")} off disk — a procedure's authority is its file, and what you are holding is a paraphrase of it.`);
+          { const ml = memoryLine(concepts, rec); if (ml) entry.push(ml); }
           const home = String(rec.home || "");
           if (home) {
             // THE STANZA ENTIRE, which is every concept sharing this document's home. Named rather
@@ -528,9 +556,11 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
           // THE FRESHEST ROWS COST A LINE EACH AND SAY WHY. They were in front of the agent recently;
           // re-sending the body is the cost this whole gauge exists to avoid paying twice.
           entry.push(`- ${c.address} — ${rec.label || c.id} [${gauge}, delivered ${heldAge(c.lastDeliveredMs) || "just now"} ago${c.via && c.via.length ? `, from ${c.via.join(", ")}` : ""}] — recently in front of you, so the body is not repeated; dial the address for it.`);
+          { const ml = memoryLine(concepts, rec); if (ml) entry.push(ml); }
         } else if (tier === "sentence") {
           entry.push(`- ${c.address} — ${rec.label || c.id}${why ? `. Why: ${why}` : ""}${named.replace("]", `, ${gauge}]`)}`);
           for (const a of c.as || []) entry.push(`  as=${clipTo(a.relationship, HELD_RELATIONSHIP)} (${a.via})`);
+          { const ml = memoryLine(concepts, rec); if (ml) entry.push(ml); }
         } else {
           entry.push(`- ${c.address} — ${body}${why ? ` Why: ${why}` : ""}${named.replace("]", `, ${gauge}]`) || ` [${gauge}]`}`);
           // AND WHY THE WORK REACHED FOR IT, in the author's own words, after `Why:` rather than
@@ -540,6 +570,7 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
           for (const a of c.as || []) entry.push(`  as=${clipTo(a.relationship, HELD_RELATIONSHIP)} (${a.via})`);
           const leads = [].concat(rec.docs || []).filter(Boolean);
           if (leads.length) entry.push(`  docs=${leads.slice(0, 2).join(" ")}${leads.length > 2 ? ` (+${leads.length - 2} more on the concept)` : ""}`);
+          { const ml = memoryLine(concepts, rec); if (ml) entry.push(ml); }
         }
       }
       const cost = entry.reduce((n, l) => n + l.length + 1, 0);
@@ -788,6 +819,11 @@ function collectionBlock({ relevant, store, run = "", by, budget = COLLECTION_BU
       if (c.relationship) entry.push(`  as=${clipTo(c.relationship, HELD_RELATIONSHIP)} (${c.via})`);
       const leads = [].concat(rec.docs || []).filter(Boolean);
       if (leads.length) entry.push(`  docs=${leads.slice(0, 2).join(" ")}${leads.length > 2 ? ` (+${leads.length - 2} more on the concept)` : ""}`);
+      // RFC-100 §8 — AND AT COLLECTION TOO, which is the moment §8's own sentence names: "post-
+      // compaction the collection hands back the concepts and the dated records are one dial away".
+      // A pointer line here costs against this moment's budget like any other line, so an overflow
+      // is NAMED rather than silent — the same bargain every row in this block makes.
+      { const ml = memoryLine(concepts, rec); if (ml) entry.push(ml); }
     } else {
       // DECLARED — THE NAME AND THE AUTHOR'S SENTENCE, AND THE BODY WITHHELD ON PURPOSE. The sentence
       // is the `relationship=` where one exists (a document can both declare a concept and point at
@@ -798,6 +834,10 @@ function collectionBlock({ relevant, store, run = "", by, budget = COLLECTION_BU
       entry.push(
         `- ${c.address} — ${rec.label || c.id}${said ? `. ${said}` : ""} [declared by ${c.via}${again}] — its body is in that document, which you have just read; dial the address for it verbatim.`
       );
+      // AND THE MEMORIES EVEN HERE, where the BODY is deliberately withheld — because the reason for
+      // withholding it does not reach them. The body is in the document the agent has just read; a
+      // dated record filed under the concept is precisely what the document does NOT contain.
+      { const ml = memoryLine(concepts, rec); if (ml) entry.push(ml); }
     }
     const cost = entry.reduce((n, l) => n + l.length + 1, 0);
     if (budget !== null && spent + cost > budget) { full = true; rest.push(c); continue; }

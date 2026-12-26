@@ -191,12 +191,23 @@ section("THROUGH THE DOOR — the funnel, not the function");
   assert.strictEqual(led.at(-1).p, 0.77);
   ok("the window position rides the dial as a 0..1 fraction read off the session, not as null");
 
-  // A SEARCH IS A DIAL TOO. The question branch answers from the bodies and `how: "search"` is one of
-  // the three ripening doors, so a hold met that way must ripen as well.
+  // A SEARCH IS A DIAL TOO — AND AFTER RFC-100 §8 THE SEARCH IS `context()`. `how: "search"` is one of
+  // the three ripening doors, so a hold met that way must ripen as well; §8 retired the question half
+  // of `concepts`, and this assertion is what proves the ledger write MOVED with the search instead of
+  // being left behind on a door nobody can open any more.
   const n2 = ledgerOf("ripens", "system", ME, RUN_A).length;
-  await concepts_({ question: "a concept an agent holds and then dials" });
-  assert.ok(ledgerOf("ripens", "system", ME, RUN_A).length > n2);
-  ok("a question that surfaces a held concept ripens it too — the clip was in front of the agent");
+  await tools.context.handler({ question: "a concept an agent holds and then dials", kind: "notes" }, {});
+  assert.ok(ledgerOf("ripens", "system", ME, RUN_A).length > n2, "the definitions slot must ripen what it surfaces");
+  ok("a question that surfaces a held concept ripens it too — through context(), which is now the search door");
+
+  // AND THE RETIRED DOOR REFUSES RATHER THAN RIPENING NOTHING QUIETLY. A parameter dropped from a
+  // schema comes back as an unexpected-argument error or is accepted and ignored; either way an agent
+  // reads it as the store being broken rather than as a door that moved.
+  const n2b = ledgerOf("ripens", "system", ME, RUN_A).length;
+  const gone = await concepts_({ question: "a concept an agent holds and then dials" });
+  assert.ok(gone.isError && /RETIRED/.test((gone.content || []).map((c) => c.text).join("")), JSON.stringify(gone));
+  assert.strictEqual(ledgerOf("ripens", "system", ME, RUN_A).length, n2b, "a refusal reaches no concept, so it ripens none");
+  ok("the retired question search refuses by name and ripens nothing — a refusal is not a meeting");
 
   // AND A SESSION WITH NO WINDOW READER STILL DIALS. `serverFor` is called by callers that have no
   // usage reader at all, and the honest record there is a position of null rather than a refusal.
