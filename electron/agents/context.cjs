@@ -2512,20 +2512,35 @@ ${target.title ? `${target.title}
                   isError: true,
                 };
               const runs = openSourced();
-              const chosen = run ? runs.find((r) => r.source === run) || null : runs[0] || null;
+              // RESOLVED BY ID AS WELL AS BY SOURCE, because the ID is what every reply PRINTS.
+              // `run:` matched `r.source` only — so an agent passing the id out of "attached gap G-93
+              // on run rmy3hmyja01" resolved to nothing. Reported by buapi-3e after eliminating the
+              // run and the worklist write themselves; the id is the most natural thing to pass and
+              // it was the one string that could not work.
+              const runIdOf = (r) => String((r && r.owner) || "").replace(/^run:/, "");
+              const chosen = run ? runs.find((r) => r.source === run || runIdOf(r) === run) || null : runs[0] || null;
+
+              // AND AN UNRESOLVABLE RUN IS REFUSED FOR BOTH VERBS, which is the half that turned a
+              // typo into a silently undurable judgment. This guard sat BELOW the drop branch, so
+              // `hold` was refused by name while `drop` fell through with `chosen === null` — and a
+              // drop with no run removes the row from EVERY run and writes NO TOMBSTONE (the verb says
+              // so itself: "a drop with no run is a drop from every run, so there is nothing to
+              // tombstone against"). The agent read "Put down …", watched the count fall, and the
+              // concept came back on the next attach carrying every attribution it ever had, because
+              // nothing had been recorded against it. Measured end to end by buapi-3e across three
+              // documents; the eliminations are theirs and the reading of this branch is why.
+              if (run && !chosen) {
+                const names = runs.map((r) => `${r.source} (${runIdOf(r)})`);
+                return {
+                  content: [{ type: "text", text: `You have no open run matching "${run}" — \`run:\` takes a run's SOURCE or its id.${names.length ? ` Open right now: ${names.join(", ")}.` : " Nothing sourced is open."}` }],
+                  isError: true,
+                };
+              }
 
               if (drop) {
                 const d = conceptStore.drop({ id: target.id, scope: target.scope, ...(chosen ? { run: chosen.source } : {}), by: placeOfMe });
                 return {
-                  content: [{ type: "text", text: d.dropped ? `Put down ${conceptStore.addressOf(target)}${chosen ? ` for ${chosen.source}` : ""}. It stops standing on your next prompt.` : `You were not holding ${conceptStore.addressOf(target)}, so nothing changed.` }],
-                };
-              }
-
-              if (run && !chosen) {
-                const names = runs.map((r) => r.source);
-                return {
-                  content: [{ type: "text", text: `You have no open run with source "${run}".${names.length ? ` Open right now: ${names.join(", ")}.` : " Nothing sourced is open."}` }],
-                  isError: true,
+                  content: [{ type: "text", text: d.dropped ? `Put down ${conceptStore.addressOf(target)}${chosen ? ` for ${chosen.source}` : ""}.${d.remembered ? " It stops standing on your next prompt, and the judgment is remembered for that run — re-attaching a document that names it will not bring it back." : " It stops standing on your next prompt — but with no sourced run open there is nothing to remember it against, so a later collection may bring it back."}` : `You were not holding ${conceptStore.addressOf(target)}, so nothing changed.` }],
                 };
               }
               const h = conceptStore.hold({ id: target.id, scope: target.scope, run: chosen && chosen.source, by: placeOfMe, session: scopes.session });

@@ -307,6 +307,44 @@ async function indexOf(abs) {
   assert.match(t3, /^removed rfc RFC-920/);
   assert.match(t3, /its concepts stay standing and keep naming it/);
   assert.match(t3, /concepts\(\{drop\}\)/);
+  // ── `run:` TAKES THE ID EVERY REPLY PRINTS, AND AN UNRESOLVABLE ONE IS REFUSED FOR BOTH VERBS ──
+  // The defect buapi-3e chased to this door across three documents: `run:` was matched against the
+  // run's SOURCE only, while every tool reply names its ID ("attached gap G-93 on run rmy3hmyja01").
+  // Passing that id resolved to nothing, and the `run && !chosen` refusal sat BELOW the drop branch —
+  // so `hold` was refused by name while `drop` fell through with no run at all, which removes the row
+  // from every run and writes NO tombstone. "Put down …", the count falls, and the concept comes back
+  // on the next attach carrying every attribution it ever had.
+  {
+    const ctx = require("../electron/agents/context.cjs");
+    const ctool = ctx.toolsFor({ slot: "collect", projectCode: "collect" }).find((x) => x.name === "concepts");
+    const say = async (args) => String((((await ctool.handler(args, {})).content || [])[0] || {}).text || "");
+    const RUNSRC = "assignment:by-id";
+    const rid = worklist.newRunId();
+    worklist.writeRun(rid, "session:collect:s9", [{ id: "1", text: "the work", state: "active" }], RUNSRC);
+
+    const bogus = await say({ drop: "concept:project:collect:declared-thing", run: "assignment:not-a-run" });
+    assert.match(bogus, /no open run matching "assignment:not-a-run"/);
+    assert.match(bogus, /takes a run's SOURCE or its id/);
+    assert.match(bogus, new RegExp(rid));
+    ok("AN UNRESOLVABLE RUN IS REFUSED FOR A DROP, naming every open run by source AND id — the guard existed and sat below the drop branch, so a typo silently became a judgment nothing remembered");
+
+    const attach1 = { run: RUNSRC, attachments: [{ kind: "rfc", ref: "RFC-920" }], agent: "collect", by: "collect", session: "session:collect:s9" };
+    await concepts.collectFor(attach1);
+    const standing = () => ((concepts.heldSets({ by: "collect" }).runs || []).find((r) => r.run === RUNSRC) || { concepts: [] }).concepts;
+    assert.ok(standing().some((c) => c.id === "declared-thing"), "the fixture has to be standing before a drop means anything");
+
+    const put = await say({ drop: "concept:project:collect:declared-thing", run: rid });
+    assert.ok(!/no open run matching/.test(put), `the run ID did not resolve: ${put}`);
+    assert.match(put, /Put down concept:project:collect:declared-thing/);
+    assert.match(put, /the judgment is remembered for that run/);
+    ok("`run:` RESOLVES A RUN BY THE ID EVERY REPLY PRINTS, not only by its source — the id was the one string an agent would naturally pass and the one that could not work, and the reply now says whether the judgment was REMEMBERED or merely taken off the row");
+
+    const after = await concepts.collectFor({ ...attach1, attachments: [{ kind: "rfc", ref: "RFC-920" }, { kind: "gap", ref: "G-920" }] });
+    assert.equal(after.honouredDrops, 1, `the tombstone was not consulted: ${JSON.stringify(after.honouredDrops)}`);
+    assert.ok(!standing().some((c) => c.id === "declared-thing"), "a second document naming the concept brought it back");
+    ok("...AND THE DROP SURVIVES A LATER DOCUMENT THAT ONLY REFERENCES THE SAME CONCEPT — the durable half, which no reply can prove about itself and which is the shape three documents resurrected it in");
+  }
+
   ok("REMOVING AN ATTACHMENT SAYS WHAT IT LEAVES STANDING — the set does not shrink with the list, and an intended behaviour nobody is told about is indistinguishable from a leak");
 }
 
