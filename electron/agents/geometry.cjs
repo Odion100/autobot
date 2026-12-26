@@ -82,6 +82,39 @@ const DUPLICATE_AT = 0.88;
 const CORROBORATION_AT = 0.8;
 const BOUNDARY_GAP = 0.05;
 const ANSWERING_AT = 0.62;
+// RFC-094 — THE FAMILY READING. A generated id family (`block-*`, 62 members, 1891 emittable pairs)
+// buries its own signal: measured 2026-12-26, `system` answered 162 findings, 134 of them duplicate
+// suspects and nearly all one family against itself, with the only real pair — `block-tabs ≈
+// block-tab` at 0.978 — sitting in 133 near-identical lines. A reader who must scroll 133 pairs to
+// learn there is nothing else does not read it, which makes volume the defect rather than ordering
+// (the list was already sorted, and the signal was already first).
+//
+// COLLAPSE AT FIVE, because below that a family is not noise. `leaf-*` carries three findings and
+// reads perfectly well as three lines; collapsing it would cost a reader the pairs and buy nothing.
+const FAMILY_AT = 5;
+// AND THE OUTLIER GAP IS ITS OWN NUMBER, NOT `BOUNDARY_GAP` BORROWED. The idea is the same one
+// `boundaryFor` argues — the gap, not the score, is the finding — but the POPULATION is different:
+// `BOUNDARY_GAP` measures two concepts ranked against ONE question, this measures two pair-scores
+// inside one family's own distribution. Borrowing the constant is the coordinate-space mistake, and
+// it is not hypothetical: at 0.05 the measured `block` outlier survives and the measured
+// `capability` one DIES — the collapse would have hidden exactly one of the two things it exists to
+// preserve.
+//
+// THE VALUE IS SET FROM THE WINDOW BETWEEN TWO MEASURED POPULATIONS, not picked. Read off the live
+// store 2026-12-26, at full precision rather than the rounded display:
+//
+//   the real outlier gaps      block 0.05813  ·  capability 0.03054     ← must stay ABOVE the line
+//   the largest body step      capability 0.01684 (block's largest 0.00546)  ← must stay BELOW it
+//
+// So anything in (0.0168, 0.0305) separates signal from body, and 0.025 sits near the middle of it:
+// 0.008 of headroom over the widest step inside a family, 0.006 under the narrowest real outlier.
+//
+// IT WAS 0.03 FOR ONE RED. Set equal to the capability gap as it reads ROUNDED (0.955 − 0.925), it
+// put the real case exactly on a strict `<` and let floating point decide it — `0.955 - 0.925`
+// evaluates to 0.029999999999999916, so the measured outlier fell on the wrong side of its own
+// threshold. A boundary constant set to the value it is meant to admit is a coin flip; the suite's
+// check is on the WINDOW for that reason, not on a fixture that happens to pass.
+const FAMILY_GAP = 0.025;
 
 // The three ways to read a cross-scope convergence. Attached to the finding; never ranked, never
 // reduced to one. A `suggested` field is deliberately absent — a merge instruction is what turns an
@@ -256,7 +289,22 @@ async function boundaryFor({ question, scope, scopes, ladder = false, gap = BOUN
   if (top.length >= 2 && (top[0].score || 0) >= floor) {
     const [a, b] = top;
     const delta = a.score - b.score;
-    if (delta < gap)
+    if (delta < gap) {
+      // IT READS THE DECLARED EDGE, which it never did (2026-12-26). This was the second of two blind
+      // spots in one instrument: `findings` skipped `declaredBetween` on its cross-scope branch and
+      // this function never called it AT ALL, though it already receives `store` and needed nothing
+      // new to do so. A badly-drawn boundary between two concepts whose authors had written the edge
+      // saying what the distinction IS is a different finding from one between two nobody has
+      // separated — the first is a question that lands between two well-separated concepts (which is
+      // a COVERAGE reading, not a boundary one), the second is the boundary genuinely being undrawn.
+      //
+      // READ ONLY WHEN A FINDING IS ACTUALLY EMITTED, so a question with a clean boundary costs
+      // nothing: this reads the whole set off disk, and `boundaryFor` runs per question asked.
+      let saidSo = null;
+      try {
+        const rows = store.read().filter((r) => r && r.id && r.scope && r.kind !== "memory");
+        saidSo = declaredBetween(new Map(rows.map((r) => [key(r), r])), a, b, store.resolveRef);
+      } catch {}
       out.push({
         kind: "converging-boundary",
         ...findingScope(a, b),
@@ -265,7 +313,9 @@ async function boundaryFor({ question, scope, scopes, ladder = false, gap = BOUN
         scores: [a.score, b.score],
         delta,
         gap,
+        ...(saidSo ? { declared: saidSo } : {}),
       });
+    }
   }
   return { ok: true, question, gap, floor, ranked: top.length, topScore: top.length ? top[0].score : null, count: out.length, findings: out };
 }
@@ -304,6 +354,112 @@ function coverageOf(sections, { question = null } = {}) {
  * `{ scope }` or `{ scopes }` narrows; neither reads everything. `min` overrides DUPLICATE_AT, and is
  * reported back on the answer so a reader never has to guess which line produced the findings.
  */
+// THE FAMILY IS THE ID'S FIRST KEBAB TOKEN — and it is a WEAKER signal than `headOf`'s last token,
+// deliberately. The head is what a name IS, so a head collision is a reader-confusion finding on its
+// own; a shared PREFIX is only a naming scheme, and this file already pre-argues the counter-case in
+// `headOf`'s own comment: `the-window` / `the-build` share a first token and nothing a reader could
+// mix up. Measured — that group is real and has five members in `agent:systemview-test`. So a family
+// never upgrades a finding; it only ever GROUPS findings that converged on their own.
+const familyOf = (id) => {
+  const i = String(id || "").indexOf("-");
+  return i > 0 ? String(id).slice(0, i).toLowerCase() : null;
+};
+
+/**
+ * Group a family's findings into one line and keep its OUTLIERS standing individually.
+ *
+ * REPORTS EVIDENCE AND DECIDES NOTHING, which is what the two counter-cases force. Measured in
+ * `system`: `block-*` is 62 members whose every one declares `is-a -> concept:block`, and
+ * `capability-*` is a real 17-member family with NO shared edge at all — so a parent rule would miss
+ * capability entirely while a prefix rule would group `the-*`. Neither is the rule; the line carries
+ * BOTH readings (the member count, and the shared edge with its fraction or `prefixOnly`) and lets
+ * the reader judge.
+ *
+ * TAGS, NEVER DELETES. Every finding stays in `findings[]` with `family` and `outlier` on it, so a
+ * caller reading programmatically still gets all 134 pairs; the collapse is what a READER is shown.
+ * A reading that threw its own evidence away to be shorter would be the enumeration defect wearing
+ * a summary.
+ */
+function familiesOf(out, rows) {
+  // The family's full membership comes from the SET, not from the findings — a family of 62 whose
+  // pairs only surfaced 97 times must still say 62, or the line reports the sample as the population.
+  const members = new Map();
+  for (const r of rows) {
+    const f = familyOf(r.id);
+    if (!f) continue;
+    const k = `${r.scope}|${f}`;
+    if (!members.has(k)) members.set(k, []);
+    members.get(k).push(r);
+  }
+
+  // Only same-scope, same-family, same-kind findings group. A cross-scope pair is the reading
+  // table's case and is never one family against itself.
+  const groups = new Map();
+  for (const fnd of out) {
+    const ends = fnd.concepts || fnd.memories || [];
+    if (ends.length !== 2 || fnd.crossScope || fnd.kind === "cross-scope-convergence") continue;
+    const [a, b] = ends;
+    if (a.scope !== b.scope) continue;
+    const fa = familyOf(a.id);
+    if (!fa || fa !== familyOf(b.id)) continue;
+    const k = `${a.scope}|${fa}|${fnd.kind}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(fnd);
+  }
+
+  const families = [];
+  for (const [k, found] of groups) {
+    if (found.length < FAMILY_AT) continue;
+    const [scope, prefix, kind] = k.split("|");
+    const ms = members.get(`${scope}|${prefix}`) || [];
+
+    // WHAT THE MEMBERS DECLARE IN COMMON — the structural half of the reading. An edge every member
+    // writes is the family being real in the ontology and not only in the names; a family with none
+    // is `prefixOnly`, which is a fact about the grouping rather than a defect in the concepts.
+    const edges = new Map();
+    for (const m of ms)
+      for (const e of [...(m.relations || []), ...(m.uses || [])]) {
+        const to = String((e && (e.to || e.ref)) || "");
+        if (!to) continue;
+        const label = `${(e && e.verb) || "uses"} ${to}`;
+        edges.set(label, (edges.get(label) || 0) + 1);
+      }
+    let shared = null;
+    for (const [label, n] of edges) if (!shared || n > shared.of) shared = { edge: label, of: n };
+    const parent = shared && shared.of === ms.length && ms.length > 1 ? { ...shared, from: ms.length } : null;
+
+    // THE OUTLIERS — a pair standing clear of the NEXT pair in its own family by more than
+    // FAMILY_GAP. Sorted descending and read as a sequence, so "clear of the next" is literal: the
+    // run of outliers ends at the first pair that is not clear, which is where the family's body
+    // begins. A family whose scores are a smooth ramp has no outliers and collapses whole.
+    const scored = found.filter((f) => Number.isFinite(f.score)).sort((a, b) => b.score - a.score);
+    const outliers = [];
+    for (let i = 0; i < scored.length - 1; i++) {
+      if (scored[i].score - scored[i + 1].score < FAMILY_GAP) break;
+      outliers.push(scored[i]);
+    }
+    for (const f of found) {
+      f.family = prefix;
+      f.outlier = outliers.includes(f);
+    }
+
+    families.push({
+      kind: "family",
+      prefix,
+      scope,
+      of: kind,
+      members: ms.length,
+      pairs: found.length,
+      band: scored.length ? [scored[scored.length - 1].score, scored[0].score] : null,
+      parent,
+      prefixOnly: !parent,
+      gap: FAMILY_GAP,
+      outliers: outliers.length,
+    });
+  }
+  return families;
+}
+
 function findings({ scope, scopes, min = DUPLICATE_AT, memoryMin = CORROBORATION_AT, store = concepts } = {}) {
   const conv = store.converging({ scope, scopes, min });
   if (!conv.ok) return conv;
@@ -333,7 +489,22 @@ function findings({ scope, scopes, min = DUPLICATE_AT, memoryMin = CORROBORATION
 
     if (crossScope) {
       // No verdict, and no `suggested` field. The three readings and nothing telling the reader which.
-      out.push({ kind: "cross-scope-convergence", ...where, concepts: pair(a, b), score, readings: READING_TABLE });
+      //
+      // IT READS THE DECLARED EDGE TOO (2026-12-26). This branch used to `continue` BEFORE
+      // `declaredBetween` ran, so two authors who had written the edge saying what their cross-scope
+      // distinction IS were handed the three readings as though nobody had said anything — the one
+      // finding in the set where the answer was already in the ontology. The kind does not change,
+      // because a cross-scope pair is still the reading table's case; what changes is that the
+      // reader is shown the sentence somebody already wrote.
+      const saidSo = declaredBetween(byKey, a, b, resolveRef);
+      out.push({
+        kind: "cross-scope-convergence",
+        ...where,
+        concepts: pair(a, b),
+        score,
+        ...(saidSo ? { declared: saidSo } : {}),
+        readings: READING_TABLE,
+      });
       continue;
     }
 
@@ -365,12 +536,22 @@ function findings({ scope, scopes, min = DUPLICATE_AT, memoryMin = CORROBORATION
         const b = members[j];
         if (converged.has([key(a), key(b)].sort().join("~"))) continue;
         const declared = declaredBetween(byKey, a, b, resolveRef);
+        // AND WHETHER THE TWO ARE SIBLINGS, because the remedy differs and the finding could not say
+        // which. `capability-context-read ≈ capability-jobs-read` is two members of one family
+        // colliding on a head — an artifact of the naming scheme, and usually correct. `claim ≈
+        // block-claim` is a bare concept against its rendered face in another family, which is a
+        // MISSING EDGE: the four document kinds that have the edge written (`rfc`, `report`, `arc`,
+        // `gap`) report `declared-distinct` here while the nine that do not report a collision, so
+        // the set already shows what the remedy looks like. One word tells those apart.
+        const fa = familyOf(a.id);
+        const fb = familyOf(b.id);
         out.push({
           kind: declared ? "declared-distinct" : "name-collision",
           ...findingScope(a, b),
           concepts: pair(a, b),
           head,
           by: "name",
+          related: fa && fa === fb ? "siblings" : "cross-family",
           ...(declared ? { declared } : {}),
         });
       }
@@ -413,6 +594,10 @@ function findings({ scope, scopes, min = DUPLICATE_AT, memoryMin = CORROBORATION
   // already refused from the other direction.
   out.push(...corroborations);
 
+  // AFTER the corroborations join, so a family reading covers everything in `findings[]` rather than
+  // the concept half alone. It tags in place and returns the summaries.
+  const familyLines = familiesOf(out, rows);
+
   const counts = {};
   for (const f of out) counts[f.kind] = (counts[f.kind] || 0) + 1;
 
@@ -425,7 +610,11 @@ function findings({ scope, scopes, min = DUPLICATE_AT, memoryMin = CORROBORATION
     // different facts and only one of them is a clean vocabulary. A single `compared` number would
     // make a store with no memories in it read exactly like one whose memories nobody compared.
     comparedMemories: memConv.ok ? memConv.compared : 0,
-    thresholds: { duplicateAt: min, boundaryGap: BOUNDARY_GAP, corroborationAt: memoryMin },
+    thresholds: { duplicateAt: min, boundaryGap: BOUNDARY_GAP, corroborationAt: memoryMin, familyAt: FAMILY_AT, familyGap: FAMILY_GAP },
+    // THE FAMILIES ARE A SECOND READING OF THE SAME `findings`, never a filter over them. Every pair
+    // is still below with `family` and `outlier` on it; this is what lets a READER see 134 duplicate
+    // suspects as the few lines they actually are.
+    families: familyLines,
     count: out.length,
     counts,
     findings: out,
@@ -441,6 +630,10 @@ module.exports = {
   BOUNDARY_GAP,
   ANSWERING_AT,
   READING_TABLE,
+  FAMILY_AT,
+  FAMILY_GAP,
+  familyOf,
+  familiesOf,
   headOf,
   declaredBetween,
   provenanceOf,

@@ -3060,7 +3060,45 @@ ${target.title ? `${target.title}
                 corroboration: "CORROBORATION — observed more than once, and both records are true: closeness here is evidence, never a duplicate",
               };
               const when = (ms) => (Number.isFinite(Number(ms)) ? new Date(Number(ms)).toISOString().slice(0, 10) : "—");
-              const body = read.findings
+              // ── THE FAMILY COLLAPSE (2026-12-26) — what a READER is shown, over the same findings ──
+              //
+              // A generated family buries its own signal: `system` answered 134 duplicate suspects
+              // with the only real pair, `block-tabs ≈ block-tab` at 0.978, sitting in 133
+              // near-identical lines. The list was already sorted and the signal was already first,
+              // so ORDERING was never the defect — VOLUME was, and a reader who has to scroll 133
+              // pairs to learn there is nothing else does not read it.
+              //
+              // THE FINDINGS ARE NOT FILTERED, they are grouped: every pair is still in
+              // `read.findings` with `family` and `outlier` on it, and a caller reading
+              // programmatically gets all of them. What is collapsed is the PRINTING — and the
+              // dropped count is said out loud, because a reading that silently showed 1 of 134
+              // would be the enumeration defect wearing a summary.
+              const famOf = new Map(read.families.map((f) => [`${f.scope}|${f.prefix}|${f.of}`, f]));
+              const famKey = (fnd) => {
+                const ends = fnd.concepts || fnd.memories || [];
+                return ends.length === 2 && fnd.family ? `${ends[0].scope}|${fnd.family}|${fnd.kind}` : null;
+              };
+              const famLine = (f) => {
+                const band = f.band ? `${f.band[0].toFixed(3)}–${f.band[1].toFixed(3)}` : "no scores";
+                // BOTH READINGS, because neither rule is the rule: `block-*` is 62 members all
+                // declaring one parent, `capability-*` is a real 17-member family with NO shared edge
+                // at all. A line that printed only the structural half would call capability a false
+                // grouping, and one that printed only the prefix would call `the-*` a family.
+                const struct = f.parent
+                  ? `every member declares ${f.parent.edge} (${f.parent.from}/${f.parent.from})`
+                  : `PREFIX ONLY — no edge these members share, so this grouping is a naming scheme and not a structure`;
+                const kept = f.outliers
+                  ? `${f.outliers} shown individually below — clear of the next pair in this family by more than ${f.gap}`
+                  : `no pair in it stands clear of the next by ${f.gap}, so the family collapses whole`;
+                return `• FAMILY ${f.prefix}-* — ${f.pairs} of the ${f.of} findings are this family against itself\n    ${f.members} members in ${f.scope}, scores ${band}\n    ${struct}\n    ${kept}`;
+              };
+              const seen = new Set();
+              const shown = read.findings.filter((fnd) => {
+                const k = famKey(fnd);
+                if (!k || !famOf.has(k)) return true;
+                return fnd.outlier === true;
+              });
+              const body = shown
                 .map((fnd) => {
                   // A CORROBORATION'S ENDS ARE `memories`, NOT `concepts` — named for what they are,
                   // and read here for the same reason. A renderer that only knew one field name would
@@ -3084,9 +3122,14 @@ ${target.title ? `${target.title}
                   return `• ${KIND[fnd.kind] || fnd.kind}\n    ${ends}${detail ? `\n    ${detail}` : ""}${prov}${readings}`;
                 })
                 .join("\n\n");
+              const famBody = read.families.length ? read.families.map(famLine).join("\n\n") + "\n\n" : "";
+              const collapsed = read.findings.length - shown.length;
+              const note = collapsed
+                ? `\n\n${collapsed} pair(s) are inside the families above and are not printed individually — they are still in the findings themselves, each tagged with its family, and \`converging\` prints every pair with its score.`
+                : "";
               const tally = Object.entries(read.counts).map(([k, v]) => `${v} ${k}`).join(", ");
               return {
-                content: [{ type: "text", text: `${head} — ${read.count} finding(s): ${tally}\n\n${body}\n\nNothing here is an instruction. A duplicate suspect is a pair worth reading, and the remedy for one that is correctly two concepts is to write the edge saying what the distinction is — which is work the ontology wanted anyway. A CORROBORATION is the opposite errand: independent arrivals at one fact are the strongest signal that the fact belongs in a chapter, so the move there is to WRITE IT UP and let the records graduate, never to delete one of them.` }],
+                content: [{ type: "text", text: `${head} — ${read.count} finding(s): ${tally}\n\n${famBody}${body}${note}\n\nNothing here is an instruction. A duplicate suspect is a pair worth reading, and the remedy for one that is correctly two concepts is to write the edge saying what the distinction is — which is work the ontology wanted anyway. A CORROBORATION is the opposite errand: independent arrivals at one fact are the strongest signal that the fact belongs in a chapter, so the move there is to WRITE IT UP and let the records graduate, never to delete one of them.` }],
               };
             }
 
