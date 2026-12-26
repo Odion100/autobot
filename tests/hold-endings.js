@@ -163,6 +163,39 @@ const standingRows = (run) => concepts.heldSets({ by: BY, run }).runs.flatMap((r
   ok("releaseOrphans clears the dead and spares the living, writing touch history for both");
 }
 
+// ── the RESURRECTION trap — the release must be the attach's LAST word ──────────────────────────
+// The owner's live test caught what the first version of this suite could not: the account's
+// attach released at the excusal flip and then its own collection step re-collected the attached
+// gap's concepts, writing the freed rows straight back — release, then resurrect, inside one call.
+// Invisible here before because the scratch attachments named no registered documents, so there
+// was nothing to resurrect. This world carries one.
+{
+  const registry = require("../electron/markdown/registry.cjs");
+  const abs = path.join(SCRATCH, "G-900.md");
+  fs.writeFileSync(
+    abs,
+    `# G-900 — the resurrection bait\n\n<gap id="G-900" by="scratch"/>\n\n<ontology scope="project:scratch" label="the resurrection bait">\n<concept id="the-bait" label="the bait">\nWhat the resurrection trap holds — a concept a document declares, so the attach collects it.\n</concept>\n</ontology>\n`,
+  );
+  const up = registry.upsert({ id: "G-900", kind: "gap", path: abs });
+  assert.ok(up.ok, `the scratch gap did not register: ${JSON.stringify(up)}`);
+  const st = await concepts.stanzaOf(fs.readFileSync(abs, "utf8"), { home: abs });
+  await concepts.replaceFrom(abs, st.concepts);
+
+  openRun("r-resurrect", "skill:resurrection-trap");
+  await worklist.attach("r-resurrect", { kind: "gap", ref: "G-900" });
+  const heldRows = () => concepts.heldSets({ run: "skill:resurrection-trap" }).runs.flatMap((r) => r.concepts);
+  assert.ok(heldRows().length >= 1, "the attach collected the document's concept — the bait is set");
+  worklist.markStatus("r-resurrect", { text: "abandoned — the resurrection trap, declared" });
+  assert.ok(heldRows().length >= 1, "the bare declaration still releases nothing");
+  await worklist.attach("r-resurrect", { kind: "report", ref: "the-account" });
+  assert.strictEqual(
+    heldRows().length,
+    0,
+    "the account's attach ends the run LAST — its collection must not resurrect what the excusal released",
+  );
+  ok("the release is the attach's last word — a collected document cannot resurrect freed holds");
+}
+
 // ── THE GATE'S OWN EYE — the real files, read-only, the check that reddens for the next door ───
 // The scratch env pins are process-wide, so the real world is read by explicit path. Nothing here
 // writes: the gate asserting live state is exactly the detector the design orders, and after the

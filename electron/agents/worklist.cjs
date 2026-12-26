@@ -1231,9 +1231,6 @@ async function attach(id, { kind = "", ref = "", project = "", by = "", ts = 0 }
         require("./jobs.cjs").reported(job, String(id || ""), { path: r, label: entry.by });
       } catch {}
     }
-    // G-158 — the account half of the excusal flip: a run already declared abandoned is chased
-    // until the report arrives, so THIS attach is the moment it ends there. See releaseIfExcused.
-    releaseIfExcused(owner);
   }
 
   // ── ATTACHING IS WHAT PUTS A RUN ON ITS MATERIAL (RFC-099 §4) ────────────────────────────────
@@ -1274,6 +1271,16 @@ async function attach(id, { kind = "", ref = "", project = "", by = "", ts = 0 }
   // line. A closing account is not material the run stands on.
   const standsOn = ["arc", "rfc", "gap", "document"].includes(k);
   const saysWhy = standsOn && (relevant.empty || []).length;
+  // G-158 — THE RELEASE IS THIS VERB'S LAST WORD, after the collection, never before it. The
+  // account half of the excusal flip (a run declared abandoned is chased until the report
+  // arrives, so the attach is the moment it ends there) first ran inside the report branch above
+  // — BEFORE collectFor — and the owner's live test caught what the suite could not: the release
+  // fired, then the collection re-collected the attached gap's concepts and wrote the freed rows
+  // straight back. Release, then resurrect, inside one call; the attach's own reply even said
+  // "you have just stood this run on 2 concepts". The suite was green because its scratch
+  // attachments named no registered documents, so there was nothing to resurrect — the pin for
+  // this lives in hold-endings now, with a real registered document in the world.
+  if (k === "report") releaseIfExcused(owner);
   return relevant && relevant.ok && (relevant.collected.length || relevant.already.length || saysWhy)
     ? { ...entry, relevant }
     : entry;
