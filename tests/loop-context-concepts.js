@@ -499,6 +499,36 @@ async function main() {
     assert.strictEqual(seen.find((c) => c.id === pair[1].id).weight, 3, "the authored weight did not survive the row shape — the both-lists trap");
     assert.strictEqual(seen.find((c) => c.id === pair[0].id).weight, 1, "an unweighted row did not default to 1");
 
+    // THE SUB-UNIT HALF, AND IT IS HERE BECAUSE ITS ABSENCE HID A REAL DEFECT UNDER A GREEN SUITE.
+    // Every weight this file asserted was ABOVE 1 (3, and absent-defaults-to-1), so a `Math.max(1, …)`
+    // seed in the derivation floored every sub-unit weight to 1 and nothing went red for days. §3's own
+    // pressed claim proves `weight 0.5 reads .2816 and earns a pointer` and the parse admits [0.1, 10],
+    // so a sole author writing 0.5 must REACH the row — the band is the contract, not a floor at 1.
+    // Found by the first authored weight in the system, 2026-12-26.
+    for (const r of rowsW) if (r.run === RUN_W && r.id === pair[0].id) r.as = [{ via: "rfc:RFC-L", relationship: "the light one", weight: 0.5 }];
+    fs.writeFileSync(path.join(tmp, "concept-holds.json"), JSON.stringify(Array.isArray(holdsFile) ? rowsW : { ...holdsFile, holds: rowsW }, null, 2));
+    const subUnit = concepts.heldSets({ by: PLACE, run: RUN_W }).runs[0].concepts;
+    assert.strictEqual(
+      subUnit.find((c) => c.id === pair[0].id).weight,
+      0.5,
+      "a sole author's sub-unit weight was floored — the Math.max(1, …) seed is back, and it makes §3's proven 0.5 case unreachable from any real row",
+    );
+    // AND THE MAX SEMANTICS MUST SURVIVE THE FIX: a weightless author beside a 0.5 one is ASSERTING the
+    // default, so the row is 1. This is the case a naive `Math.min` or a plain average would get wrong,
+    // and it is why dropping the seed is the whole change rather than replacing the comparison.
+    for (const r of rowsW)
+      if (r.run === RUN_W && r.id === pair[0].id)
+        r.as = [{ via: "rfc:RFC-L", relationship: "the light one", weight: 0.5 }, { via: "rfc:RFC-D", relationship: "a second author, no weight" }];
+    fs.writeFileSync(path.join(tmp, "concept-holds.json"), JSON.stringify(Array.isArray(holdsFile) ? rowsW : { ...holdsFile, holds: rowsW }, null, 2));
+    assert.strictEqual(
+      concepts.heldSets({ by: PLACE, run: RUN_W }).runs[0].concepts.find((c) => c.id === pair[0].id).weight,
+      1,
+      "a weightless author beside a sub-unit one did not read 1 — writing no weight IS asserting the default, and max across authors is the pressed decision",
+    );
+    // Restore the light row to unweighted for the ripening assertions below, which need it bare.
+    for (const r of rowsW) if (r.run === RUN_W && r.id === pair[0].id) delete r.as;
+    fs.writeFileSync(path.join(tmp, "concept-holds.json"), JSON.stringify(Array.isArray(holdsFile) ? rowsW : { ...holdsFile, holds: rowsW }, null, 2));
+
     // IDENTICAL LEDGERS, so the clocks cannot explain any difference between the two rows.
     const TW = 1798600000000;
     for (const c of pair)

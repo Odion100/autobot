@@ -1539,8 +1539,21 @@ function heldSets({ by, run, now = Date.now() } = {}) {
       // that is a decision rather than an average: weight says how fast this context ROTS, so if one
       // planning author says it rots fast, it rots fast — averaging would let a second document that
       // merely mentioned the concept dilute a deliberate judgment about the first one's work.
+      //
+      // THE `1` SEED USED TO SIT IN THAT MAX AND IT FLOORED THE ROW AT 1, which made the pressed
+      // sub-unit half of §3 unreachable from any real row: the parse admits [0.1, 10] (:2189) and the
+      // claim's own note proves `weight 0.5 reads .2816 and earns a pointer`, but a sole author
+      // writing 0.5 stored `as[].weight: 0.5` and derived a row weight of 1. Found by the first
+      // authored weight in the system (systemview-test, 2026-12-26) and ruled here because §3 is this
+      // repo's: THE BAND IS RIGHT AND THE FLOOR WAS WRONG.
+      //
+      // The seed was never load-bearing. The inner `: 1` already defaults an author who wrote no
+      // weight, and the outer `r.as.length` already covers an empty list — so the seed only ever
+      // injected a phantom author at 1. Dropping it changes exactly the sole-sub-unit-author case and
+      // nothing else: 0.5 alone now reads 0.5, while `0.5 + a weightless author` still reads 1,
+      // which is correct under max semantics because writing no weight IS asserting the default.
       weight: Array.isArray(r.as) && r.as.length
-        ? Math.max(1, ...r.as.map((x) => (Number.isFinite(x && x.weight) && x.weight > 0 ? x.weight : 1)))
+        ? Math.max(...r.as.map((x) => (Number.isFinite(x && x.weight) && x.weight > 0 ? x.weight : 1)))
         : 1,
       named: !(Array.isArray(r.via) && r.via.length),
       heldAt: r.heldAt || null,
