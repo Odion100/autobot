@@ -20,6 +20,10 @@ process.env.AUTOBOT_CONTEXT_DIR = path.join(tmp, "context");
 process.env.AUTOBOT_CONCEPTS_COLLECTION = "ctx-concepts-chunk-inst";
 process.env.AUTOBOT_CORPORA = path.join(tmp, "corpora.json");
 process.env.AUTOBOT_DOCUMENTS = path.join(tmp, "documents.json");
+// BEFORE THE REQUIRE, like every other pin here — worklist.cjs reads its directory into a const at
+// module load, so a pin set inside main() lands after the module has already decided where to write.
+process.env.AUTOBOT_WORKLISTS_DIR = path.join(tmp, "worklists");
+fs.mkdirSync(process.env.AUTOBOT_WORKLISTS_DIR, { recursive: true });
 fs.mkdirSync(process.env.AUTOBOT_CONTEXT_DIR, { recursive: true });
 fs.writeFileSync(process.env.AUTOBOT_DOCUMENTS, "[]");
 
@@ -184,6 +188,102 @@ async function main() {
     const asked = await concepts.ask({ question: "what is a claim", scope: "project:book" });
     assert.ok(!JSON.stringify(asked).includes("corpus:book:"), "the concept search returned a passage");
     ok("...and the concept SEARCH never returns one either — a passage answers by address or by walking from something that names it, which is the other half of not crowding");
+  }
+
+  // ── 4 · RFC-100 §2 · c-a-pinned-passage-comes-back — THE RAMP, END TO END ─────────────────────
+  //
+  // His landing, reopening the room: point at the actual DOCTRINE, not only the definition, because
+  // the rule broken at 3am is prose and a docs= pointer is only dialed by an agent that already knows
+  // it needs to. A chunk-hold rides the same ledger, gauge and clocks as a concept-hold — so the
+  // claim is one walk over three tiers, and the tier boundaries come from the gauge rather than from
+  // anything this suite decides.
+  {
+    const worklist = require("../electron/agents/worklist.cjs");
+    const loop = require("../electron/agents/loopContext.cjs");
+    const stal = require("../electron/agents/staleness.cjs");
+
+    // A FOOT THAT PINS A PASSAGE, collected through the real door — the whole point is that an
+    // author writes this in markdown and the collection reads it.
+    const reg = require("../electron/markdown/registry.cjs");
+    const planPath = path.join(tmp, "RFC-940.md");
+    fs.writeFileSync(
+      planPath,
+      `<rfc>\n\n# RFC-940\n\n<ontology scope="project:book" label="pins a passage">\n` +
+        `<uses ref="${B}" relationship="the argument this plan must not break"/>\n` +
+        `<uses ref="corpus:book:method.md#How a claim is walked" />\n` +
+        `</ontology>\n`,
+    );
+    assert.ok(reg.upsert({ id: "RFC-940", kind: "rfc", path: planPath }).ok);
+    const RUN_P = "assignment:pinning";
+    const rid = worklist.newRunId();
+    worklist.writeRun(rid, "session:book:s1", [{ id: "1", text: "the work", state: "active" }], RUN_P);
+    const PLACE = worklist.placeOf("session:book:s1");
+    const rel = await concepts.collectFor({ run: RUN_P, attachments: [{ kind: "rfc", ref: "RFC-940" }], agent: PLACE, by: PLACE, session: "session:book:s1" });
+    assert.ok(rel.ok, JSON.stringify(rel));
+
+    // A CHUNK REF WITH NO SENTENCE IS REFUSED AND REPORTED — `relationship=` is mandatory on a pinned
+    // passage, because the sentence is what lets the next agent prune it, and a silent drop would
+    // leave the author believing the pin landed.
+    const nagged = (rel.unresolvedReferences || []).find((u) => u.ref.includes("How a claim is walked"));
+    assert.ok(nagged, `a sentence-less pin was accepted silently: ${JSON.stringify(rel.unresolvedReferences)}`);
+    assert.match(nagged.why, /needs relationship=/);
+    assert.match(nagged.why, /prune it/);
+    ok("A PINNED PASSAGE WITH NO SENTENCE IS REFUSED AND THE AUTHOR IS TOLD — the sentence is what lets the next agent prune it, so a silent drop would leave the foot believing its pin landed");
+
+    // THE PIN IS A HOLD, on the same row shape, answering on the same surface.
+    const standing = () => (concepts.heldSets({ by: PLACE, run: RUN_P }).runs[0] || { concepts: [] }).concepts;
+    const pinned = standing().find((c) => c.chunk === B);
+    assert.ok(pinned, `the passage did not become a hold: ${JSON.stringify(standing())}`);
+    assert.strictEqual(pinned.address, B, "a passage hold does not answer on the address field every surface prints");
+    assert.strictEqual(pinned.deliveries, 0, "a fresh pin claims a meeting");
+    ok("A FOOT'S PASSAGE REFERENCE BECOMES A HOLD ON THE SAME ROW SHAPE — it answers on the same `address` field every surface already prints, so nothing had to learn a second field to show it");
+
+    // THE RAMP, over one ledger, with the tier boundaries coming from the gauge. Each delivery is
+    // written through the real recorder so the fixture is the field the composer reads.
+    const T = 1798700000000;
+    const at = (p, now) => loop.conceptNotes([{ source: RUN_P, items: [{ text: "x", state: "active" }] }], { by: PLACE, now, p });
+    const rowOf = (t) => (t.match(new RegExp(`^- ${B.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*$`, "m")) || [""])[0];
+
+    // LIGHT — delivered a moment ago, so the heading and nothing more.
+    concepts.recordDeliveries([{ chunk: B, run: RUN_P, by: PLACE }], { moment: "collection", at: T, p: 0.5 });
+    const light = rowOf(at(0.52, T + 1000));
+    assert.match(light, /a PASSAGE: “Why the word is ordinary” in method\.md/);
+    assert.ok(!light.includes("word of art"), `the light touch handed back the prose: ${light}`);
+    // MID — the clip, which is the prose read from the FILE rather than from anything stored.
+    const mid = rowOf(at(0.85, T + 2000));
+    assert.ok(mid.includes("word of art"), `the mid tier did not hand back the passage's prose: ${mid}`);
+    // THE TIERS ARE THE GAUGE'S, not this suite's — assert the readings bracket the thirds so the
+    // walk cannot pass on a renderer that ignores S.
+    const read = (row) => Number((row.match(/S (\d\.\d\d)/) || [0, "0"])[1]);
+    assert.ok(read(light) < 1 / 3 && read(mid) >= 1 / 3, `the two tiers are not on opposite sides of the gauge: ${read(light)} vs ${read(mid)}`);
+    ok("A PINNED PASSAGE RAMPS WITH ATTENTION — the heading as a light touch and the prose as a clip, with the two readings on opposite sides of the gauge's own boundary rather than of anything this suite decided");
+
+    // ENTIRE AT RE-ABSORPTION — the big clock, which a light touch does not reset.
+    stal.write({ reabsorbBar: 0.6 });
+    const whole = rowOf(at(0.95, T + 3000));
+    assert.match(whole, /RE-ABSORB, so here is the passage entire/);
+    const full = String((ctx.sectionOf(B) || {}).body || "").replace(/\s+/g, " ").trim();
+    assert.ok(whole.includes(full), `the re-absorption clipped the passage: ${whole}`);
+    assert.ok(full.length > 0, "the fixture passage has no prose");
+    stal.write({ reabsorbBar: stal.DEFAULTS.reabsorbBar });
+    ok("...AND THE PASSAGE ENTIRE AT RE-ABSORPTION — read from the document, never from a copy on the row, so an edited file cannot leave a stale passage standing");
+
+    // THE PROSE IS NEVER STORED ON THE ROW — the same discipline §7 keeps for a chunk's position. A
+    // cached passage would be a second copy drifting against a file somebody edits.
+    const holdsRaw = fs.readFileSync(path.join(tmp, "context", "concept-holds.json"), "utf8");
+    assert.ok(!holdsRaw.includes("word of art"), "the passage's prose was cached on the hold row");
+    ok("...and the prose is NEVER on the row — the document is the copy, and a cached passage would be a second one drifting against a file somebody edits");
+
+    // A PASSAGE THE DOCUMENT NO LONGER HAS SAYS SO rather than quietly degrading to its heading,
+    // which would read exactly like the gauge working.
+    const methodPath = path.join(CORPUS_ROOT, "method.md");
+    const keep = fs.readFileSync(methodPath, "utf8");
+    fs.writeFileSync(methodPath, keep.replace("## Why the word is ordinary", "## Why the word is plain"));
+    const broken = rowOf(at(0.85, T + 4000));
+    assert.match(broken, /NO LONGER IN THE DOCUMENT/);
+    assert.match(broken, /the foot that names it needs fixing/);
+    fs.writeFileSync(methodPath, keep);
+    ok("A PINNED PASSAGE WHOSE HEADING WAS RENAMED SAYS SO — a row that quietly fell back to its heading would read exactly like the gauge doing its job, which is the one thing it must not look like");
   }
 
   assert.strictEqual(

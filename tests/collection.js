@@ -299,14 +299,14 @@ async function indexOf(abs) {
   // concept's own body ("A concept this document really declares.") and would red on a correct block.
   assert.ok(!/the document declares/.test(t1), `a references-only foot was confirmed as declaring: ${t1}`);
   assert.ok(!/\[declared by/.test(t1), `the row attributed a reference as a declaration: ${t1}`);
-  assert.match(t1, /the document points at it/);
+  assert.match(t1, /the document points at 1 concept/);
   assert.match(t1, /- concept:project:collect:declared-thing — .*\[pointed at by gap:G-920\]/);
   ok("A FOOT OF PURE REFERENCES IS CONFIRMED AS POINTING AT, NEVER AS DECLARING — the one word this mechanism exists to distinguish, said in the head that counts them AND on the row that attributes each one");
 
   const rid2 = worklist.newRunId();
   worklist.writeRun(rid2, "session:collect:s2", [{ id: "1", text: "the work", state: "active" }], "assignment:declares");
   const t2 = await said(rid2, "assignment:declares")({ kind: "rfc", ref: "RFC-920" });
-  assert.match(t2, /the document declares it/);
+  assert.match(t2, /the document declares 1/);
   assert.match(t2, /- concept:project:collect:declared-thing — .*\[declared by rfc:RFC-920\]/);
   ok("...and a document that really declares one still reads DECLARES — the control, because 'never says declares' is also what deleting the word looks like");
 
@@ -390,7 +390,7 @@ async function indexOf(abs) {
   // sentence this replaced was a row of addresses an agent could read as an acknowledgement.
   assert.match(first, /READ what follows/);
   assert.match(first, /DROP the ones it does not need/);
-  assert.match(first, /the document declares 1 of them and points at 1/);
+  assert.match(first, /the document declares 1 and points at 1 concept/);
   ok("AN ATTACH DELIVERS RATHER THAN ANNOUNCING — the reply carries a collection block that opens by saying what to do with what the run now stands on, and counts the two halves separately in its head");
 
   // THE ASYMMETRY, BOTH HALVES IN ONE BLOCK, AND THE WITHHOLDING IS THE HALF WORTH ASSERTING.

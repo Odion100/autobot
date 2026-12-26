@@ -1242,10 +1242,18 @@ function readHoldsFile() {
   }
 }
 
+// A WELL-FORMED HOLD IS EITHER SHAPE, and this filter is a THIRD place the both-lists caution
+// applies — the one I had not enumerated. `collectFor` wrote chunk rows correctly, `writeHolds` put
+// them on disk correctly, `heldSets` was taught to render them, and this read dropped every one of
+// them on the way back because a passage hold has no id and no scope. Written, present in the file,
+// and read as absent: the exact silent-drop shape slice 1 earned the caution for, two layers below
+// where I went looking for it.
+const wellFormedHold = (r) => !!r && ((isId(r.id) && isScope(r.scope)) || !!r.chunk);
+
 function readHolds() {
   const f = readHoldsFile();
   const rows = Array.isArray(f.holds) ? f.holds : [];
-  return rows.filter((r) => r && isId(r.id) && isScope(r.scope));
+  return rows.filter(wellFormedHold);
 }
 
 // WHAT THE AGENT PRUNED, AND WHY IT HAS TO BE RECORDED (RFC-099 §4). While the set was something an
@@ -1260,7 +1268,10 @@ function readHolds() {
 function readDrops() {
   const f = readHoldsFile();
   const rows = Array.isArray(f.drops) ? f.drops : [];
-  return rows.filter((r) => r && isId(r.id) && isScope(r.scope));
+  // THE SAME SHAPE RULE, for the same reason: a pruned PASSAGE leaves a tombstone with no id and no
+  // scope, and a filter that dropped it would resurrect the pin on the next attach — which is
+  // precisely what the tombstone exists to prevent.
+  return rows.filter(wellFormedHold);
 }
 
 function writeHolds(rows, drops = null) {
@@ -1268,6 +1279,10 @@ function writeHolds(rows, drops = null) {
   const keepDrops = drops === null ? readDrops() : drops;
   fs.writeFileSync(HOLDS(), JSON.stringify({ holds: rows, ...(keepDrops.length ? { drops: keepDrops } : {}) }, null, 2));
 }
+
+// RFC-100 §2 — IS THIS REF A PASSAGE? One test, shared, because `collectFor` and the composer must
+// never disagree about what counts as a corpus address — the same reason `readingOf` exists.
+const chunkAddress = (ref) => (/^corpus:[a-zA-Z0-9._-]+:[^#]+#.+$/.test(String(ref || "").trim()) ? String(ref).trim() : null);
 
 const sameHold = (a, b) => a.id === b.id && a.scope === b.scope && a.run === b.run && a.by === b.by;
 
@@ -1292,14 +1307,24 @@ const sameHold = (a, b) => a.id === b.id && a.scope === b.scope && a.run === b.r
  * @param {Array<{id:string, scope:string, run:string, by?:string|null}>} entries
  */
 function recordDeliveries(entries, { moment, at = Date.now(), p = null } = {}) {
-  const list = (Array.isArray(entries) ? entries : []).filter((e) => e && isId(e.id) && isScope(e.scope));
+  // A CHUNK-SHAPED ENTRY IS ADMITTED BY ITS OWN SHAPE (RFC-100 §2) — a chunk hold has no id and no
+  // scope, so the concept guard would have filtered every chunk delivery out silently and the ledger
+  // would have stayed empty for exactly the rows the pinned-passage claim is about.
+  const list = (Array.isArray(entries) ? entries : []).filter((e) => e && ((isId(e.id) && isScope(e.scope)) || e.chunk));
   if (!list.length) return { ok: true, recorded: 0 };
   if (!moment) return { ok: false, why: "a delivery names the door that made it — collection | boundary | worklist | nudge | reabsorb" };
   const pos = Number.isFinite(p) ? Math.max(0, Math.min(1, Number(p))) : null;
   const rows = readHolds();
   let recorded = 0;
   for (const e of list) {
-    const i = rows.findIndex((r) => r.id === e.id && r.scope === e.scope && r.run === e.run && (e.by === undefined || r.by === (e.by || null)));
+    const i = rows.findIndex(
+      (r) =>
+        String(r.chunk || "") === String(e.chunk || "") &&
+        r.id === e.id &&
+        r.scope === e.scope &&
+        r.run === e.run &&
+        (e.by === undefined || r.by === (e.by || null))
+    );
     if (i === -1) continue; // the run closed, or it was dropped mid-composition — a delivery to nothing is not an error
     const had = Array.isArray(rows[i].deliveredAt) ? rows[i].deliveredAt : [];
     rows[i] = { ...rows[i], deliveredAt: had.concat([{ at, p: pos, moment }]) };
@@ -1377,7 +1402,13 @@ function heldSets({ by, run, now = Date.now() } = {}) {
     byRun.get(r.run).push({
       id: r.id,
       scope: r.scope,
-      address: addressOf({ id: r.id, scope: r.scope }),
+      // RFC-100 §2 — A PINNED PASSAGE IS A HOLD, AND IT ANSWERS ON THE SAME ROW SHAPE. `chunk` and
+      // `justRead` are named HERE as well as written by the collection, which is the both-lists
+      // caution: a field present in only one of the two is written and silently read as absent.
+      // `address` is the chunk's own address, so every surface that prints an address keeps working
+      // without learning a second field.
+      ...(r.chunk ? { chunk: String(r.chunk), justRead: r.justRead === true } : {}),
+      address: r.chunk ? String(r.chunk) : addressOf({ id: r.id, scope: r.scope }),
       // WHAT NAMED IT (RFC-099 §4). A collected concept wears the document that declared it; one the
       // agent took up by hand wears nothing, and the empty list is the answer rather than a missing
       // key — a surface has to be able to render "I chose this one myself" without guessing.
@@ -1749,6 +1780,48 @@ async function collectFor({ run, source = "", attachments = [], agent = "", by =
     }
   };
 
+  // ONE PATH FOR A CHUNK, mirroring `take` — the dedupe, the drop-honouring and the via-merge are the
+  // same shape, because a passage named by two documents is one pinned passage named twice and two
+  // rows for one address would be counted twice on every surface.
+  //
+  // `relationship` IS MANDATORY ON A CHUNK REF (§2) and the refusal is reported rather than silent:
+  // the sentence is what lets the next agent PRUNE a pinned passage, and a passage with no stated
+  // reason is a row nobody can judge. It lands in `unresolvedReferences` because that is the channel
+  // an author already reads for "fix your foot".
+  const takeChunk = (address, via, relationship, weight = 1, home = "") => {
+    if (!relationship) {
+      unresolvedReferences.push({ via, ref: address, line: 0, why: "a pinned passage needs relationship= — the sentence is what lets the next agent prune it" });
+      return;
+    }
+    if (dropped.some((d) => String(d.chunk || "") === address)) return; // the agent pruned this passage
+    const at = rows.findIndex((r) => String(r.chunk || "") === address && r.run === src && r.by === (by || null));
+    // A CHUNK OF THE ATTACHED DOCUMENT ITSELF IS MARKED AS JUST-READ (§2's second new row). The agent
+    // has this minute read the document the passage is in, so collection owes it the heading and
+    // nothing more — recorded on the row rather than decided at render time, because only the
+    // collection knows which document the agent was reading when the hold was taken.
+    const own = !!home && address.includes(`:${String(home).split("/").pop()}#`);
+    if (at === -1) {
+      rows.push({
+        chunk: address,
+        run: src,
+        by: by || null,
+        ...(session ? { session } : {}),
+        via: [via],
+        as: [{ via, relationship, ...(weight !== 1 ? { weight } : {}) }],
+        ...(own ? { justRead: true } : {}),
+        heldAt: now,
+      });
+      changed = true;
+      collected.push({ chunk: address, address, label: address.split("#").pop(), via, how: "passage", relationship });
+    } else {
+      const v = Array.isArray(rows[at].via) ? rows[at].via : [];
+      if (!v.includes(via)) { rows[at].via = v.concat(via); changed = true; }
+      const as = Array.isArray(rows[at].as) ? rows[at].as : [];
+      if (!as.some((x) => x && x.via === via)) { rows[at].as = as.concat([{ via, relationship, ...(weight !== 1 ? { weight } : {}) }]); changed = true; }
+      already.push({ chunk: address, address, label: address.split("#").pop(), via, how: "passage", relationship });
+    }
+  };
+
   for (const n of names) {
     if (n.carriesNoDocument) {
       carriesNoDocument.push(n.via);
@@ -1777,6 +1850,21 @@ async function collectFor({ run, source = "", attachments = [], agent = "", by =
     // are still COUNTED on the refusal (that is what the reading names), they are simply not acted
     // on: an author fixes the scope first, and only then do the addresses mean anything.
     for (const r of decl.refused ? [] : decl.references) {
+      // ── RFC-100 §2 · A FOOT POINTS AT PASSAGES BESIDE DEFINITIONS ─────────────────────────────
+      //
+      // His landing, reopening the room: point at the actual DOCTRINE, not only the definition —
+      // because the rule broken at 3am is prose, and a `docs=` pointer is only ever dialed by an
+      // agent that already knows it needs to. A chunk reference rides the same ledger, gauge and
+      // clocks as a concept reference; only its payload ramp differs.
+      //
+      // BRANCHED BEFORE `resolveConcept`, which is the whole of the bug it avoids: a corpus address
+      // handed to the concept resolver answers "that address names no concept" and the leaf lands in
+      // `unresolvedReferences` as an author's typo. Correct for a mistyped concept, and exactly wrong
+      // for a deliberately pinned passage.
+      if (chunkAddress(r.ref)) {
+        takeChunk(r.ref, n.via, r.relationship, r.weight, n.home);
+        continue;
+      }
       const hit = resolveConcept(r.ref, decl.scope);
       if (!hit.found || !hit.concept) {
         // NEVER SKIPPED. A reference that resolves to nothing is a FACT about the document, and the

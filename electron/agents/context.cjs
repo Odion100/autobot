@@ -4136,7 +4136,7 @@ function stats(scopes = []) {
   };
 }
 
-module.exports = { SERVER, TOOL_NAMES, ROOT, serverFor, toolsFor, remember, search, place, obsPlace, ECHO_FLOOR, DOCTRINE,
+module.exports = { sectionOf: (address) => resolveWhat(address, ["system"]), SERVER, TOOL_NAMES, ROOT, serverFor, toolsFor, remember, search, place, obsPlace, ECHO_FLOOR, DOCTRINE,
   // RFC-090 — the sunset switch: the stamp his press writes, the read of it, and the pure predicate
   // the specs assert at its boundaries rather than sampling through behaviour.
   SUNSET_STAMP, sunsetAt, legacySilenced,

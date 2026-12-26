@@ -448,6 +448,21 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
       // new fires, this is the same delivery deciding to hand over the whole thing instead of a drip.
       const reabsorbing = big !== null && big >= bar;
       const tier = reabsorbing ? "reabsorb" : knob ? knob.earns(S) : "clip";
+      // ── RFC-100 §2 · A PINNED PASSAGE RIDES THE SAME RAMP WITH ITS OWN PAYLOADS ───────────────
+      //
+      // Same ledger, same gauge, same two clocks — only what each tier HANDS OVER differs, because a
+      // passage's "name" is its heading and its "whole" is the prose. Branched before the concept
+      // lookup, which would otherwise answer "no concept at that address" and render the row as a
+      // vanished concept — the loudest possible wrong answer about a passage that is perfectly fine.
+      if (c.chunk) {
+        const entry = chunkEntry(c, { tier, gauge: `S ${S === null ? "?" : S.toFixed(2)}${w !== 1 ? ` ×${w} weight` : ""}`, big, bar, age });
+        const cost = entry.reduce((n, l) => n + l.length + 1, 0);
+        if (budget !== null && spent + cost > budget) { full = true; rest.push(c); continue; }
+        spent += cost;
+        lines.push(...entry);
+        if (delivered) delivered.push({ chunk: c.chunk, run: set.run, by: by === undefined ? undefined : by || null });
+        continue;
+      }
       let hit = null;
       try { hit = concepts.lookup({ id: c.id, scope: c.scope }); } catch { hit = null; }
       const entry = [];
@@ -561,6 +576,54 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
 }
 
 /**
+ * RFC-100 §2 — WHAT A PINNED PASSAGE HANDS OVER AT EACH TIER.
+ *
+ * The heading is the light touch, the clip is mid, and the PASSAGE ENTIRE is the re-absorption — his
+ * landing that a foot should point at the actual doctrine and not only at the definition, because the
+ * rule broken at 3am is prose.
+ *
+ * THE PROSE IS READ HERE AND NOT STORED, the same discipline §7 keeps for a chunk's position: the
+ * document is the copy, and a passage cached on a hold row would be a second copy drifting against a
+ * file somebody edits. The read is one file per rendered row, which is why only the two paying tiers
+ * do it — the heading is already in the address.
+ *
+ * A JUST-READ PASSAGE GETS THE HEADING WHATEVER THE GAUGE SAYS at its first delivery, because the
+ * agent has this minute read the document it is in. That is the same asymmetry §2 applies to a
+ * declared concept, one rung down.
+ */
+function chunkEntry(c, { tier, gauge, big, bar, age }) {
+  const addr = String(c.chunk);
+  const heading = addr.split("#").slice(1).join("#");
+  const source = (addr.split("#")[0] || "").split(":").slice(2).join(":");
+  const named = c.via && c.via.length ? `from ${c.via.join(", ")}${age ? `, ${age}` : ""}` : age ? `pinned ${age}` : "";
+  const sentence = (c.as || []).map((a) => a.relationship).filter(Boolean)[0] || "";
+  const justRead = c.justRead === true && !c.deliveries;
+  const effective = justRead ? "pointer" : tier;
+  const head = `- ${addr} — a PASSAGE: “${heading}” in ${source}`;
+  if (effective === "pointer")
+    return [
+      `${head} [${gauge}${named ? `, ${named}` : ""}]${justRead ? " — you have just read the document it is in, so only its heading is handed back." : " — recently in front of you; dial the address for the prose."}`,
+      ...(sentence ? [`  as=${clipTo(sentence, HELD_RELATIONSHIP)}`] : []),
+    ];
+  let prose = "";
+  try { prose = String((require("./context.cjs").sectionOf(addr) || {}).body || "").replace(/\s+/g, " ").trim(); } catch { prose = ""; }
+  if (!prose)
+    // THE PASSAGE IS GONE AND THE ROW SAYS SO, never a silently thinner payload: a heading renamed or
+    // re-cut away is the author's to fix, and a row that quietly degraded to its heading would read
+    // as the gauge working.
+    return [`${head} — NO LONGER IN THE DOCUMENT. It was pinned${age ? ` ${age} ago` : ""} and that heading answers to nothing now; the foot that names it needs fixing. [${gauge}]`];
+  if (effective === "reabsorb")
+    return [
+      `${head} — RE-ABSORB, so here is the passage entire. ${prose} [${gauge}, big clock ${big === null ? "?" : big.toFixed(2)} past the ${bar} bar]`,
+      ...(sentence ? [`  as=${sentence}`] : []),
+    ];
+  return [
+    `${head} — ${clipTo(prose, HELD_BODY)} [${gauge}${named ? `, ${named}` : ""}]`,
+    ...(sentence ? [`  as=${clipTo(sentence, HELD_RELATIONSHIP)}`] : []),
+  ];
+}
+
+/**
  * RFC-100 §4 — THE ZEROTH ROW: A SOURCED RUN STANDING ON NOTHING IS TOLD SO.
  *
  * NO SECOND WATCHER, which is the design's own constraint and the reason this lives inside the same
@@ -656,12 +719,17 @@ function collectionBlock({ relevant, store, run = "", by, budget = COLLECTION_BU
   const howMany = (h) => rows.filter((c) => c.how === h).length;
   const dec = howMany("declared");
   const ref = howMany("referenced");
-  const named =
-    dec && ref
-      ? `declares ${dec} of them and points at ${ref}`
-      : ref
-        ? `points at ${ref === 1 ? "it" : "all " + ref}`
-        : `declares ${dec === 1 ? "it" : "all " + dec}`;
+  // A PASSAGE IS COUNTED AS A PASSAGE (RFC-100 §2). Folding it into "points at" would be the same
+  // flattening `712f20b` fixed one rung up — a reader told a document points at five concepts when
+  // two of them are prose cannot tell what it is now standing on.
+  const pas = howMany("passage");
+  const named = [
+    dec ? `declares ${dec}` : "",
+    ref ? `points at ${ref} concept${ref === 1 ? "" : "s"}` : "",
+    pas ? `pins ${pas} passage${pas === 1 ? "" : "s"}` : "",
+  ]
+    .filter(Boolean)
+    .join(" and ") || "names none of them";
 
   const lines = [
     `<loop-context type="collection"${run ? ` run="${run}"` : ""} collected="${rows.length}">`,
@@ -689,6 +757,27 @@ function collectionBlock({ relevant, store, run = "", by, budget = COLLECTION_BU
       // itself resolved this address, so a miss here means the concept went between the collect and
       // the render; saying so beats rendering words nothing answers to.
       entry.push(`- ${c.address} — NO LONGER IN THE STORE. ${c.via} names that address and nothing answers to it now.`);
+    } else if (c.how === "passage") {
+      // ── RFC-100 §2's TWO NEW ROWS · A PINNED PASSAGE AT COLLECTION ─────────────────────────────
+      //
+      // The asymmetry is the same one the concept rows keep, one rung down: prose from ELSEWHERE
+      // arrives as its clip, and a passage of the document the agent has just read arrives as its
+      // HEADING ONLY. `justRead` is decided by the collection, not here, because only the collection
+      // knows which document was being attached when the row was taken.
+      const heading = String(c.address).split("#").slice(1).join("#");
+      const src = (String(c.address).split("#")[0] || "").split(":").slice(2).join(":");
+      if (c.justRead) {
+        entry.push(`- ${c.address} — a PASSAGE: “${heading}”, in ${src}, which you have just read. Its heading only; dial the address for the prose. [pinned by ${c.via}${again}]`);
+      } else {
+        let prose = "";
+        try { prose = String((require("./context.cjs").sectionOf(c.address) || {}).body || "").replace(/\s+/g, " ").trim(); } catch { prose = ""; }
+        entry.push(
+          prose
+            ? `- ${c.address} — a PASSAGE: “${heading}” in ${src}. ${clipTo(prose, HELD_BODY)} [pinned by ${c.via}${again}]`
+            : `- ${c.address} — a PASSAGE the foot pins and the document no longer has: nothing answers to “${heading}” in ${src}. The foot needs fixing. [pinned by ${c.via}${again}]`
+        );
+      }
+      if (c.relationship) entry.push(`  as=${clipTo(c.relationship, HELD_RELATIONSHIP)} (${c.via})`);
     } else if (c.how === "referenced") {
       const body = clipTo(rec.body, HELD_BODY);
       const why = clipTo(rec.why, HELD_WHY);
