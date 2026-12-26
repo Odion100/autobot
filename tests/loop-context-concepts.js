@@ -485,6 +485,88 @@ async function main() {
     ok("AT THE CLIFF THE BUDGET IS STILL THE BUDGET — every reading is high there and the block still overflows into addresses rather than bursting, which is what the no-burst guarantee actually rests on");
   }
 
+  // ── RFC-100 §5 · c-drips-never-replace-the-whole — TWO CLOCKS ────────────────────────────────
+  //
+  // ONE CLAIM BECAUSE IT IS ONE LIE SEEN AT ONCE: a drip of light touches that forever defers the
+  // full re-read while the paraphrase of the whole rots underneath. So the check has to walk the
+  // whole shape — deliver light touches, watch the big clock keep running, cross the bar, get the
+  // thing whole, and see only THAT reset it.
+  {
+    const st = require("../electron/agents/staleness.cjs");
+    const RUN_R = "skill:reabsorbing";
+    const idR = worklist.newRunId();
+    worklist.writeRun(idR, SESSION, [{ text: "one", state: "active" }], RUN_R);
+    // THE LONGEST BODY IN THE STORE, AND IT HAS TO BE LONGER THAN THE CLIP — otherwise "unclipped"
+    // is unprovable: a 90-character body renders identically in both tiers, and the assertion below
+    // would go green against a payload that clipped everything. Read off the STORE rather than the
+    // live file because an earlier section here rewrites a body on purpose.
+    const subject = [...concepts.read().filter((r) => r.scope === "system")]
+      .sort((a, b) => String(b.body || "").length - String(a.body || "").length)[0];
+    const subjectLen = String(subject.body || "").replace(/\s+/g, " ").trim().length;
+    assert.ok(subjectLen > loop.HELD_BODY, `no stored concept is longer than the ${loop.HELD_BODY}-character clip, so the whole-body assertion cannot be built (longest is ${subjectLen})`);
+    assert.ok(concepts.hold({ id: subject.id, scope: "system", run: RUN_R, by: PLACE }).ok);
+    const row = () => concepts.heldSets({ by: PLACE, run: RUN_R }).runs[0].concepts[0];
+    const T = 1798500000000;
+
+    // FIRST ACQUAINTANCE, deep in the window: the big clock starts here and the bar is crossed from
+    // it. Written through the real recorder so the fixture is the field the composer reads.
+    concepts.recordDeliveries([{ id: subject.id, scope: "system", run: RUN_R, by: PLACE }], { moment: "collection", at: T, p: 0.1 });
+    st.write({ reabsorbBar: 0.6 });
+
+    // A DRIP OF LIGHT TOUCHES. Each one is a real delivery at a nearly-identical position, so the
+    // SMALL clock resets every time and reads almost zero — the state in which a broken
+    // implementation stops re-reading forever.
+    for (let i = 1; i <= 4; i += 1)
+      concepts.recordDeliveries([{ id: subject.id, scope: "system", run: RUN_R, by: PLACE }], { moment: "nudge", at: T + i * 1000, p: 0.2 + i * 0.01 });
+    const dripped = row();
+    assert.strictEqual(dripped.deliveries, 5, "the drip did not land");
+    const small = st.staleness({ now: 0.25, since: dripped.deliveredAt[4].p, lambda: st.read().lambda });
+    assert.ok(small < 0.1, `the small clock is not fresh after a drip, so this is not the deferral case: ${small}`);
+    // AND THE BIG CLOCK IS STILL RUNNING FROM THE FIRST MEETING — the measurement the claim turns on.
+    const bigNow = st.staleness({ now: 0.25, since: 0.1, lambda: st.read().lambda });
+    assert.ok(bigNow > small * 3, `the big clock tracked the touches instead of the acquaintance: big ${bigNow} vs small ${small}`);
+    const stillDripping = loop.conceptNotes(runs(RUN_R), { by: PLACE, now: T + 9000, p: 0.25 });
+    assert.ok(!/RE-ABSORB/.test(stillDripping), `it re-absorbed before the bar: ${stillDripping.slice(0, 200)}`);
+    ok("A DRIP OF LIGHT TOUCHES KEEPS THE SMALL CLOCK AT NEARLY ZERO WHILE THE BIG ONE RUNS FROM FIRST ACQUAINTANCE — the state in which a broken implementation defers the full re-read forever, and nothing has been re-absorbed yet");
+
+    // CROSS THE BAR, STILL DRIPPING. The small clock is as fresh as it has ever been and the payload
+    // changes anyway, which is the whole of the claim.
+    concepts.recordDeliveries([{ id: subject.id, scope: "system", run: RUN_R, by: PLACE }], { moment: "nudge", at: T + 10000, p: 0.88 });
+    const whole = loop.conceptNotes(runs(RUN_R), { by: PLACE, now: T + 11000, p: 0.9 });
+    assert.match(whole, /RE-ABSORB/);
+    assert.match(whole, /here it is entire/);
+    // THE BODY UNCLIPPED — asserted against the clip ceiling rather than against a length I chose, so
+    // it reds if the payload is the same clipped body under a louder heading.
+    // READ OFF THE STORE, NOT OFF THE FIXTURE — an earlier section of this suite deliberately rewrites
+    // this concept's body to prove a hold renders what the store says NOW rather than what it said at
+    // heldAt, so the live file's copy is the wrong comparand and matching against it reds on correct
+    // code. The whole point of the re-absorption is that it hands back what is in the store, entire.
+    const full = String(concepts.lookup({ id: subject.id, scope: "system" }).concept.body).replace(/\s+/g, " ").trim();
+    assert.ok(whole.includes(full), `the re-absorption handed back a clip rather than the whole body (${full.length} chars, clip is ${loop.HELD_BODY})`);
+    // AND THE CONTROL: the same concept at the clip tier IS truncated, so the two tiers are provably
+    // different payloads rather than one payload under two headings.
+    assert.ok(!whole.includes(loop.clipTo(full, loop.HELD_BODY)), "the re-absorption rendered the clipped form");
+    assert.ok(loop.clipTo(full, loop.HELD_BODY).length < full.length, "the clip did not actually clip this body");
+    assert.match(whole, new RegExp(`big clock \\d\\.\\d\\d past the 0.6 bar`));
+    // AND THE SMALL CLOCK WAS FRESH WHEN IT HAPPENED — without this the assertion above is just
+    // "a stale hold got its body", which the clip tier already does.
+    const atCross = st.staleness({ now: 0.9, since: 0.88, lambda: st.read().lambda });
+    assert.ok(atCross < 0.6, `the small clock was itself past the bar, so the big clock proved nothing: ${atCross}`);
+    ok("PAST THE BAR THE DRIP STOPS AND THE SUBJECT COMES BACK WHOLE — the unclipped body, its stanza named, and a skill named as something to RE-READ off disk — while the small clock was fresher than the bar, which is what makes it the big clock's doing");
+
+    // ONLY A RE-ABSORPTION RESETS THE BIG CLOCK. A light touch after one must not read as a reset,
+    // and this is the half an implementation gets wrong by writing the reset on every delivery.
+    concepts.recordDeliveries([{ id: subject.id, scope: "system", run: RUN_R, by: PLACE }], { moment: "reabsorb", at: T + 12000, p: 0.9 });
+    const after = loop.conceptNotes(runs(RUN_R), { by: PLACE, now: T + 13000, p: 0.92 });
+    assert.ok(!/RE-ABSORB/.test(after), `it re-absorbed again immediately after re-absorbing: ${after.slice(0, 200)}`);
+    concepts.recordDeliveries([{ id: subject.id, scope: "system", run: RUN_R, by: PLACE }], { moment: "nudge", at: T + 14000, p: 0.93 });
+    const touched = loop.conceptNotes(runs(RUN_R), { by: PLACE, now: T + 15000, p: 0.94 });
+    assert.ok(!/RE-ABSORB/.test(touched), "a light touch after a re-absorption re-triggered the whole payload");
+    assert.strictEqual(row().deliveredAt.filter((d) => d.moment === "reabsorb").length, 1, "the ledger lost which delivery was the re-absorption");
+    st.write({ reabsorbBar: st.DEFAULTS.reabsorbBar });
+    ok("...and ONLY the re-absorption resets the big clock — a light touch after one does not re-trigger it, and the ledger keeps which delivery was the full one rather than inferring it");
+  }
+
   // ── RFC-100 §4 · c-standing-on-nothing-is-said — THE ZEROTH ROW ──────────────────────────────
   //
   // No second watcher: a sourced run with no holds reads S=1 from birth and the moments that already

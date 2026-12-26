@@ -354,7 +354,9 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
   // graded against the same λ, and re-reading the file per entry would let a dial moved mid-render
   // split one block across two curves.
   const knob = (() => { try { return require("./staleness.cjs"); } catch { return null; } })();
-  const lambda = knob ? knob.read().lambda : null;
+  const dial = knob ? knob.read() : null;
+  const lambda = dial ? dial.lambda : null;
+  const bar = dial ? dial.reabsorbBar : 1;
 
   // ITERATED OVER THE RUNS AND NOT OVER THE HELD SETS (RFC-100 §4). `heldSets` answers only for runs
   // that hold something, so walking it could never reach the zeroth row — a sourced run standing on
@@ -414,7 +416,34 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
       // point to measure from, and reading that absence as "unknown, so send everything" happens to
       // give the right answer here for the wrong reason — so it is said in the branch instead.
       const S = !knob || !c.deliveries ? 1 : knob.staleness({ now: p, since: lastP, lambda });
-      const tier = knob ? knob.earns(S) : "clip";
+      // ── RFC-100 §5 · THE BIG CLOCK, WHICH A LIGHT TOUCH MAY NOT RESET ────────────────────────
+      //
+      // The small clock above runs from the LAST delivery and drives the graduated touches. The big
+      // one runs from first acquaintance and is never reset by a touch — because a drip of
+      // name-and-sentence top-ups must not forever defer the full re-read while the agent's
+      // paraphrase of the whole thing rots underneath it. Only a RE-ABSORPTION resets it, which is
+      // why `reabsorb` is its own moment in the ledger's enum rather than a flag on a boundary entry.
+      //
+      // ITS ORIGIN IS THE FIRST LEDGER ENTRY'S POSITION, NOT `heldAt`. The design says "computed from
+      // the initial heldAt" and the record cannot answer that: `heldAt` is a clock reading and the
+      // gauge needs a window POSITION, which nothing captures at hold time. Adding a `heldP` field
+      // would mean naming it in both of `save`'s carry list and `all`'s row shape — the trap that
+      // silently ate a field of mine at slice 1 — to record something the two doors that call `hold`
+      // genuinely do not observe. So the big clock starts at the FIRST MEETING, and that is defensible
+      // on its own terms rather than as a workaround: nothing can rot before it has been read, and
+      // since collection now delivers, the first meeting IS the acquaintance for every collected hold.
+      // A concept taken up by hand starts its big clock at the first moment its body was in front of
+      // the agent, which is the thing the clock is actually about.
+      const origin = (() => {
+        const log = Array.isArray(c.deliveredAt) ? c.deliveredAt : [];
+        for (let i = log.length - 1; i >= 0; i -= 1) if (log[i].moment === "reabsorb") return log[i];
+        return log[0] || null;
+      })();
+      const big = !knob || !origin ? null : knob.staleness({ now: p, since: Number.isFinite(origin.p) ? origin.p : null, lambda });
+      // PAST THE BAR THE MOMENT STOPS TOPPING UP. The bar selects a PAYLOAD, never a moment — nothing
+      // new fires, this is the same delivery deciding to hand over the whole thing instead of a drip.
+      const reabsorbing = big !== null && big >= bar;
+      const tier = reabsorbing ? "reabsorb" : knob ? knob.earns(S) : "clip";
       let hit = null;
       try { hit = concepts.lookup({ id: c.id, scope: c.scope }); } catch { hit = null; }
       const entry = [];
@@ -441,7 +470,39 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
         // can say the grading got it wrong. `?` where the absorption point was never observed, which
         // is also the case that earns the full clip.
         const gauge = `S ${S === null ? "?" : S.toFixed(2)}`;
-        if (tier === "pointer") {
+        if (tier === "reabsorb") {
+          // ── RFC-100 §5 · THE THING WHOLE ─────────────────────────────────────────────────────
+          //
+          // Past the bar the agent does not get another top-up, it gets the subject back entire: the
+          // body UNCLIPPED, and — for a concept that came from a document — every other concept that
+          // document declares, which IS its stanza. The stanza is reachable synchronously because the
+          // concepts in it are in the store; reading the file would put a parse on the hot path, and
+          // the stanza's concepts are the stanza's content.
+          //
+          // AND FOR A SKILL, THE POINTER THAT SAYS RE-READ IT. A procedure's authority is the file,
+          // not a record of it, so handing back a concept body would be handing back the paraphrase
+          // this payload exists to replace. The instruction is to go and read the thing.
+          const whole = String(rec.body || "").replace(/\s+/g, " ").trim();
+          entry.push(`- ${c.address} — RE-ABSORB. You have been topped up on this since ${heldAge(c.heldMs) || "it was taken up"} ago without reading it whole; here it is entire. ${whole}${rec.why ? ` Why: ${String(rec.why).replace(/\s+/g, " ").trim()}` : ""} [${gauge}, big clock ${big.toFixed(2)} past the ${bar} bar]`);
+          for (const a of c.as || []) entry.push(`  as=${a.relationship} (${a.via})`);
+          const leads = [].concat(rec.docs || []).filter(Boolean);
+          if (leads.length) entry.push(`  docs=${leads.join(" ")}`);
+          const proc = (c.via || []).filter((v) => /^(skill|job):/.test(String(v)));
+          if (proc.length) entry.push(`  RE-READ ${proc.join(", ")} off disk — a procedure's authority is its file, and what you are holding is a paraphrase of it.`);
+          const home = String(rec.home || "");
+          if (home) {
+            // THE STANZA ENTIRE, which is every concept sharing this document's home. Named rather
+            // than rendered when there are others: the budget is still the budget, and a re-absorption
+            // that blew it would push the holds it was rescuing into the overflow.
+            let siblings = [];
+            try { siblings = concepts.read().filter((r) => r && String(r.home || "") === home && r.id !== rec.id); } catch { siblings = []; }
+            entry.push(
+              siblings.length
+                ? `  Its stanza is ${home} — the rest of it: ${siblings.map((r) => concepts.addressOf({ id: r.id, scope: r.scope })).join(" ")}. Dial any of them, or re-read the document's foot whole.`
+                : `  Its stanza is ${home}, and it is the only concept in it.`
+            );
+          }
+        } else if (tier === "pointer") {
           // THE FRESHEST ROWS COST A LINE EACH AND SAY WHY. They were in front of the agent recently;
           // re-sending the body is the cost this whole gauge exists to avoid paying twice.
           entry.push(`- ${c.address} — ${rec.label || c.id} [${gauge}, delivered ${heldAge(c.lastDeliveredMs) || "just now"} ago${c.via && c.via.length ? `, from ${c.via.join(", ")}` : ""}] — recently in front of you, so the body is not repeated; dial the address for it.`);
