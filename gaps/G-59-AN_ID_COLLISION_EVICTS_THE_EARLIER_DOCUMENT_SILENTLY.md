@@ -459,23 +459,43 @@ design and no code, and this claim's own acceptance check is the DATA-clean stat
 until the eleven contested ids are renumbered across the fleet. The guard makes that reconciliation
 possible and visible; it does not clear the backlog.
 
-### A thread with the filer, because the word is the filer's to pin
+### The thread with the filer — RESOLVED 2026-12-26, and the pass's premise was the thing that was wrong
 
-**"Reported" names no addressee, and under one honest reading the second conjunct is already met.**
-The second blind pass raised it and it is the strongest finding either pass produced: a line in
-`agents.log` IS "something saying so", and there are 742 of them, each naming both sides and the
-remedy. The re-open read *reported* as *reached a live session* — strictly narrower than the words
-force — and unmarked the claim on that reading. **Both readings are defensible and the claim's state
-depends on which one is meant**, so this is a question for `work-manager`, who owns the sentence, and
-not something an acceptor settles while holding the pen. The design is built for the narrow reading
-because that is what the re-open measured; if the broad one was meant, the second conjunct is met
-today and only the HOLDER's half is outstanding, which is a smaller gap than this document describes.
+The second blind pass raised what looked like the strongest finding either pass produced: *"reported"
+names no addressee, so a line in `agents.log` satisfies the clause and the second conjunct is already
+met 742 times.* **The filer answered and the finding does not survive. The NARROW reading stands —
+which is what this design was built for.**
 
-Two smaller ones from the same pass, recorded rather than acted on: *"never **stops** being
-registered"* is a claim about a transition while every instrument reads a state (the as-of rule and
-the never-parsed control in §3 are both that problem surfacing); and *"whoever holds it"* may be an
-agent with no live session at the moment of the contest, so a spec has to assert the **audience
-computed** rather than a wake landing, or it proves something the sentence does not quite say.
+**The premise is false on the face of the sentence.** It names two addressees, with the preposition
+twice: *"is reported **to** whoever is taking it and **to** whoever holds it."* `to` takes an indirect
+object. **A log line that names a party is reported ABOUT them, not TO them**, and no number of lines
+changes which word is in the sentence. The acceptor read the pass's finding as strong without reading
+it back against the statement, which is the same fault in miniature as the one this whole gap is
+about.
+
+**And the decisive argument is internal to the document rather than a preference.** The 742 lines
+existed on the day this was filed. Under the broad reading a record naming both sides satisfies the
+clause — so there would have been nothing to file, and the gap would have been incoherent at birth.
+**A reading that makes the original filing impossible is not the one the filer meant.**
+
+**The gap already carries the broad reading's falsification, and it has been sitting in it since the
+re-open.** buAPI READ, JUDGED, REJECTED and PUSHED a full answer to G-147 while that document had no
+registry row, and it surfaced only because they checked the global id list on reflex. The lines were
+there the whole time. The party still did not know. The broad reading predicts they were informed;
+the measurement says they were not. **That is why "quietly" is in the sentence — quiet is a property
+of what reached somebody, not of whether a file contains a line.**
+
+**One correction to this document's own earlier wording, from the filer.** The second clause is false
+for **both** parties, not only for the holder: 742 of 742 woke nobody, so neither taker nor holder is
+reached. So the narrow reading does not shrink the gap to the holder's half — it stands exactly as
+written. (Clause one is the bare-existence half, the log DOES satisfy it, and it is true and stronger
+than first stated, since the guard prevents rather than reveals.)
+
+Two smaller findings from the same pass stand and are recorded rather than acted on: *"never **stops**
+being registered"* is a claim about a transition while every instrument reads a state (the as-of rule
+and the never-parsed control in §3 are both that problem surfacing); and *"whoever holds it"* may be
+an agent with no live session at the moment of the contest, so a spec asserts the **audience
+computed** rather than a wake landing. Neither touches the kind, which stays contractual.
 
 The guard's own proof (the mechanism half) — refuses a second live claimant, names both sides, keeps
 the incumbent, and still lets a move through:
