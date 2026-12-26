@@ -1591,16 +1591,23 @@ function heldSets({ by, run, now = Date.now() } = {}) {
  * TOUCHED what it BECOMES. Another open run's set is untouched, which is the thing that separates
  * clearing this run's holds from clearing everything.
  */
-function releaseRun({ run, by, how = "held", now = Date.now() } = {}) {
+function releaseRun({ run, by, session, how = "held", now = Date.now() } = {}) {
   if (!isSourcedRun(run)) return { ok: false, why: `a run to release is a sourced run — got ${JSON.stringify(run)}` };
+  // G-158 — THE SESSION NARROWS A RELEASE WHEN THE CALLER HAS ONE. A hold's `run` field is the
+  // SOURCE, not a run id, so two sessions of one agent can stand on the same source at once — and a
+  // DELETE of one of them must not release the other's set. The close door releases by (run, by) as
+  // it always has (session undefined = every session, the wholesale clear); a row that never
+  // recorded a session matches any, because an unattributable row kept forever is the orphan this
+  // gap is about.
+  const sameSession = (r) => session === undefined || !r.session || r.session === session;
   const rows = readHolds();
-  const going = rows.filter((r) => r.run === run && (by === undefined ? true : r.by === by));
+  const going = rows.filter((r) => r.run === run && (by === undefined ? true : r.by === by) && sameSession(r));
   const keep = rows.filter((r) => !going.includes(r));
   // AND THE RUN'S PRUNING GOES WITH ITS SET. A tombstone outliving the run it was made in would hold
   // a concept out of the NEXT piece of work for a judgment made about a different one — which is
   // exactly the "set nobody ever clears" this layer's whole lifecycle exists to prevent.
   const allDrops = readDrops();
-  const dropsKept = allDrops.filter((d) => !(d.run === run && (by === undefined ? true : d.by === (by || null))));
+  const dropsKept = allDrops.filter((d) => !(d.run === run && (by === undefined ? true : d.by === (by || null)) && sameSession(d)));
   const dropsCleared = allDrops.length - dropsKept.length;
   if (going.length || dropsCleared) writeHolds(keep, dropsKept);
   // THE RELEASE REPORTS WHAT LANDED, not what it attempted. `logDial` answers `{ok:false}` for an
@@ -1621,6 +1628,86 @@ function releaseRun({ run, by, how = "held", now = Date.now() } = {}) {
     intoTouchHistory: recorded,
     ...(unrecorded.length ? { notRecorded: unrecorded } : {}),
   };
+}
+
+// ── G-158 — NO HOLD OUTLIVES ITS RUN ───────────────────────────────────────────────────────────
+//
+// Four ways a run stops being open; RFC-095 wired the release to exactly one of them (the close,
+// worklist.cjs `if (allDone(items))`). The other endings leak: a DELETE was a bare unlink, an
+// ABANDONMENT wrote a status and returned — and the measured population was 8 orphaned holds and 1
+// orphaned drop, one of them carrying 1,745 deliveries for a run that no longer existed. The door
+// fixes live in worklist.cjs beside the doors; what lives HERE is the detector and the sweep,
+// because they are judgments about the HOLDS file and this module owns it.
+
+/**
+ * THE DETECTOR — pure, so the gate can aim it at any population: a scratch world, or the real
+ * files read without touching them. `standing` is the set of `${source} ${session}` pairs
+ * that are still ENTITLED to hold — open, not excused; the caller builds it from the run records,
+ * so this module takes no dependency on worklist/nudge shapes. A row that never recorded a session
+ * is judged on its source alone: unattributable is not a licence to stand forever.
+ */
+function orphanedHolds({ holds = [], drops = [], standing = new Set() } = {}) {
+  const sources = new Set([...standing].map((k) => String(k).split(" ")[0]));
+  const orphan = (r) =>
+    isSourcedRun(r.run) && (r.session ? !standing.has(`${r.run} ${r.session}`) : !sources.has(r.run));
+  return { holds: holds.filter(orphan), drops: drops.filter(orphan) };
+}
+
+/**
+ * THE ONE-TIME CLEARING the claim demands and the door fixes do not give: rows already orphaned by
+ * past deletes go too, not just future ones. A NAMED VERB somebody calls deliberately — never at
+ * module load and never from a read (d-the-sweep-is-a-named-verb-and-never-a-module-load-side-effect):
+ * fourteen suites reach this module without pinning the store, and a sweep at load would DELETE
+ * live rows from every one of them with nothing red.
+ *
+ * It releases through `releaseRun` itself, per (run, by, session) group, so the touch history is
+ * written for the orphans exactly as it would have been at their close — a read-time filter would
+ * hide the rows and permanently lose the absorption record, reporting success.
+ */
+function releaseOrphans({ now = Date.now() } = {}) {
+  let records = [];
+  let worklist = null;
+  try {
+    worklist = require("./worklist.cjs");
+    records = worklist.all().filter((r) => String(r.owner || "").startsWith("run:") && r.source);
+  } catch (e) {
+    return { ok: false, why: `the run records could not be read — ${e && e.message}` };
+  }
+  let excused = () => false;
+  try { excused = require("./nudge.cjs").excusedOf; } catch {}
+  const standing = new Set();
+  for (const r of records) {
+    // A done record stands for nothing (the close already released), and an excused one has ended —
+    // abandoned with its account, the chaser's own verdict. Everything else is entitled to hold.
+    if (worklist.allDone(r.items)) continue;
+    if (excused(r)) continue;
+    standing.add(`${r.source} ${r.session || ""}`);
+  }
+  const found = orphanedHolds({ holds: readHolds(), drops: readDrops(), standing });
+  const groups = new Map();
+  for (const r of [...found.holds, ...found.drops]) {
+    const k = `${r.run} ${r.by || ""} ${r.session || ""}`;
+    // A SESSION-LESS ORPHAN BUILDS A GROUP WITH session: undefined, and releaseRun with session
+    // undefined releases EVERY row under that (run, by) — which would take live rows with it. It
+    // cannot, and the guarantee is the detector's, not this loop's: `orphanedHolds` judges a
+    // session-less row on its SOURCE alone (`!sources.has(r.run)`), so if any standing run shares
+    // the source, the row was never an orphan and no group exists to over-release. One inference
+    // deep and load-bearing — refactor the orphan predicate and this loop inherits the bug
+    // silently (the peer verifier's catch, 2026-12-26).
+    if (!groups.has(k)) groups.set(k, { run: r.run, by: r.by || undefined, session: r.session || undefined });
+  }
+  let released = 0;
+  let dropsCleared = 0;
+  const touched = [];
+  for (const g of groups.values()) {
+    const out = releaseRun({ ...g, now });
+    if (out && out.ok) {
+      released += out.released || 0;
+      dropsCleared += out.dropsCleared || 0;
+      touched.push(...(out.intoTouchHistory || []));
+    }
+  }
+  return { ok: true, groups: groups.size, released, dropsCleared, intoTouchHistory: touched };
 }
 
 
@@ -2491,6 +2578,8 @@ module.exports = {
   MOMENTS,
   recordDeliveries, // RFC-100 §1 — the delivery ledger's writer; the composers call it, this module never composes
   releaseRun,
+  orphanedHolds, // G-158 — the pure detector; the gate aims it at scratch worlds and the real files
+  releaseOrphans, // G-158 — the one-time sweep, a named verb and never a module-load side effect
   HOLDS,
   HOLD_NEEDS_A_RUN,
   isSourcedRun,

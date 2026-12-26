@@ -926,6 +926,23 @@ function deleteRun(id) {
   // A RECORD WITH NO SOURCE IS THE PLAN. Checked before the unlink, because afterwards there is
   // nothing left to ask.
   if (rec && rec.items && !String(rec.source || "")) return refuseDefault;
+  // G-158 — THE RELEASE IS AN ACT PERFORMED AT THE DOOR, and a delete is the ending RFC-095 never
+  // wired: the close releases (:700), this was a bare unlink, and the measured cost was 7 hold rows
+  // standing for a run the owner had deleted from his own window. Before the unlink, because
+  // afterwards there is nothing left to ask — the same argument the early `rec` read above already
+  // makes. Lazily required and swallowed for the two reasons :700 gives: a release that fails must
+  // never cost the delete.
+  //
+  // `placeOf(rec.session)`, never the deleting caller's: this door is reached from any session's
+  // window, and a `by` taken from the caller would release nothing on every cross-session delete
+  // while reporting success — the measured case is exactly that shape. The run's own session rides
+  // too, so deleting one run never releases a live same-source run in another session.
+  const src = rec ? String(rec.source || "") : "";
+  if (src) {
+    try {
+      require("./concepts.cjs").releaseRun({ run: src, by: placeOf(rec.session), session: rec.session || undefined });
+    } catch {}
+  }
   try {
     fs.unlinkSync(fileFor(owner));
     return true;
@@ -1000,6 +1017,28 @@ function markTruncated(id, { sent = 0, stored = 0, at = Date.now() } = {}) {
   return truncated;
 }
 
+// G-158 — THE ABANDONED ENDING RELEASES AT THE MOMENT IT IS EXCUSED, not at the status write: a run
+// declared abandoned with no account attached has not ended — the chaser goes on nudging it, by
+// design — so the release belongs where the chaser's own verdict flips. It READS that predicate
+// (`excusedOf`, nudge.cjs) rather than re-deriving it: ACCOUNT_KINDS has had three answers to one
+// question before and the lenient copy was the outlier, and a fourth copy here is how the release
+// and the chase start disagreeing about whether a run is over. nudge.cjs already requires this file
+// lazily inside functions; requiring it back the same way closes the cycle the way :700 does.
+//
+// CALLED FROM BOTH ORDERS OF THE SAME FLIP: the doctrine attaches the account and then writes the
+// status (markStatus is the flip), but the chased path is the reverse — a run declared abandoned is
+// nudged until the report arrives, so attach is the flip there. One helper, or the two orders end
+// differently.
+function releaseIfExcused(owner) {
+  try {
+    const r = readFile(owner);
+    const src = String((r && r.source) || "");
+    if (!src) return;
+    if (!require("./nudge.cjs").excusedOf({ status: r.status, attachments: attachmentsOf(r) })) return;
+    require("./concepts.cjs").releaseRun({ run: src, by: placeOf(r.session), session: r.session || undefined });
+  } catch {}
+}
+
 function markStatus(id, { text = "", tone = "", by = "", ts = 0 } = {}) {
   const owner = runOwner(String(id || ""));
   const t = String(text || "").trim();
@@ -1022,6 +1061,8 @@ function markStatus(id, { text = "", tone = "", by = "", ts = 0 } = {}) {
     by: String(by || "").trim().slice(0, 80),
   };
   save(owner, { status });
+  // G-158 — the declaration half of the excusal flip; see releaseIfExcused above.
+  if (/^\s*abandoned/i.test(status.text)) releaseIfExcused(owner);
   return status;
 }
 
@@ -1148,6 +1189,9 @@ async function attach(id, { kind = "", ref = "", project = "", by = "", ts = 0 }
         require("./jobs.cjs").reported(job, String(id || ""), { path: r, label: entry.by });
       } catch {}
     }
+    // G-158 — the account half of the excusal flip: a run already declared abandoned is chased
+    // until the report arrives, so THIS attach is the moment it ends there. See releaseIfExcused.
+    releaseIfExcused(owner);
   }
 
   // ── ATTACHING IS WHAT PUTS A RUN ON ITS MATERIAL (RFC-099 §4) ────────────────────────────────

@@ -53,6 +53,7 @@
     "smoke:appregistry": "node tests/app-registry.js",
     "smoke:lynx": "AUTOBOT_SHELL_SHOW=0 AUTOBOT_LYNXSMOKE=1 node electron/launch.js",
     "smoke:concepts": "node tests/concepts.js",
+    "smoke:hold-endings": "node tests/hold-endings.js",
     "smoke:chunk-by-concept": "node tests/chunk-by-concept.js",
     "smoke:pointer-checker": "node tests/pointer-checker.js",
     "smoke:context": "node tests/context.js",

@@ -1,6 +1,6 @@
 # G-158 — a deleted run leaves its holds standing forever
 
-<gap id="G-158" by="systemview-test" subscribe="systemview-test" accepted="2026-12-26"/>
+<gap id="G-158" by="systemview-test" subscribe="systemview-test" accepted="2026-12-26" resolved="2026-12-26" told="systemview-test"/>
 
 ## The work that hit it
 
@@ -23,11 +23,20 @@ indefinitely.
 
 ## The claim — the outcome, the kind yours to classify at acceptance
 
-<claim id="c-no-hold-outlives-its-run" by="systemview-test" kind="behavioural">
+<claim id="c-no-hold-outlives-its-run" by="systemview-test" kind="behavioural" state="met" at="1798313286519" note="Built by the filer's hands the day the owner hit it live a second time, per the accepted design's own order. The detector was falsified RED against the real population before anything swept — 9 orphaned holds + 1 orphaned drop measured live, including the buapi row carrying 1,745 deliveries — then the one-time releaseOrphans sweep released all of them THROUGH releaseRun, so every orphan became a touch (8 holds + 1 drop into touch history; the ninth ended on its own between measurements). All four endings now release at their own door: close (pinned), delete (before the unlink, session-precise), abandonment (at the excusal flip, BOTH orders — status-then-account and account-then-status), and the gate's live eye reddens for any door nobody has written yet. The suite is a gate TEST, one tier above what behavioural owes — the acceptor's declared surplus, honored.">
 However a run ends — completed, abandoned, or deleted — the concepts it held stop standing: the
 record carries no hold row whose run no longer exists, and a reader off the holds file (the chart
 included) never shows a standing row for work that is gone. Rows already orphaned by past deletes
 are gone too, not just future ones.
+
+<cmd title="press every ending — close, delete (session-precise), both abandonment orders, the pure detector, the sweep, and the LIVE files read-only">
+cd ~/autobot && npm run smoke:hold-endings
+</cmd>
+
+**The last check in that suite is the detector aimed at the real `~/.autobot` files, read-only** —
+the half that stays red if any ending anywhere starts leaking again, which is the failure this gap
+IS. It joined the gate by being registered (`smoke:hold-endings`), the same act that makes it
+runnable at all, so `npm test` presses it on every gate run.
 </claim>
 
 Nothing of autobot's was changed beside this file.
