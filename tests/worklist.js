@@ -26,6 +26,14 @@ const require = createRequire(import.meta.url);
 // Only the WORKING DIRECTORY is scratch; kill() forgets the run record at the end.
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "autobot-worklist-"));
 fs.mkdirSync(path.join(scratch, "work"), { recursive: true });
+// THE CONCEPT STORE IS PINNED EVEN THOUGH THIS FILE NEVER NAMES IT, because `writeRun` collects a
+// run's procedure concepts at birth and the real session this suite drives writes real runs — so the
+// store was reached three calls down from a tool call. Env vars ride into the spawned session, which
+// is what makes one line here enough. Measured against the live holds file, 2026-12-26: this suite
+// and smoke:nudge were the two of fourteen candidates that actually mutated it.
+process.env.AUTOBOT_CONTEXT_DIR = path.join(scratch, "context");
+process.env.AUTOBOT_CONCEPTS_COLLECTION = "ctx-concepts-worklist-smoketest";
+fs.mkdirSync(process.env.AUTOBOT_CONTEXT_DIR, { recursive: true });
 
 // THE STORE IS SCRATCH TOO — set before the require, because DIR is read at module load. The
 // retention claim runs pruneRuns(now + 15 days); against the real store that swept every closed

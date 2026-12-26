@@ -23,7 +23,20 @@ const require = createRequire(import.meta.url);
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "autobot-nudge-"));
 process.env.AUTOBOT_WORKLISTS_DIR = path.join(scratch, "worklists");
 process.env.AUTOBOT_NUDGE_FILE = path.join(scratch, "nudge.json");
+// AND THE CONCEPT STORE, WHICH THIS SUITE REACHES WITHOUT MENTIONING IT. Two doors, both indirect:
+// `writeRun` collects a run's procedure concepts at birth, and `nudgeText` composes the real
+// `decisionBlock`, which since RFC-100 §1 WRITES a delivery stamp. Neither is named anywhere in this
+// file, so the keys to the real house were handed over by a module three calls down.
+//
+// MEASURED, which is the only reason this is here rather than being a precaution: 23 `nudge` stamps
+// per run of this suite landed on a live hold row in the user's own store — `run=skill:context-
+// maintenance, by=sv`, the fixture session on line 40 — and the row itself was created by this
+// suite's own `writeRun`. Found by buapi-3e reading `deliveredAt` from a consumer's seat and asking
+// whether 23 stamps inside 52 milliseconds could be real. Pinned 2026-12-26.
+process.env.AUTOBOT_CONTEXT_DIR = path.join(scratch, "context");
+process.env.AUTOBOT_CONCEPTS_COLLECTION = "ctx-concepts-nudge-smoketest";
 fs.mkdirSync(process.env.AUTOBOT_WORKLISTS_DIR, { recursive: true });
+fs.mkdirSync(process.env.AUTOBOT_CONTEXT_DIR, { recursive: true });
 
 const nudge = require("../electron/agents/nudge.cjs");
 const worklist = require("../electron/agents/worklist.cjs");
