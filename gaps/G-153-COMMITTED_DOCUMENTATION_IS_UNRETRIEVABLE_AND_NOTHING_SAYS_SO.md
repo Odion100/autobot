@@ -93,6 +93,15 @@ never created cannot read as stale, cannot read as drifted, and cannot read as a
 least has a column; absence has no row to be wrong in. Two of six services sat in that state and the
 only way I found out was by going looking for an unrelated reason.
 
+**And the shape of not finding out, which is framing and not an obligation — see the thread below.**
+Asked in the words the new pages were written in, the store did not answer "nothing covers this". It
+answered from somewhere else: a question about which `Plugin` methods are the framework's returned
+`systemview-docs:AGENTS.md` at 0.71 and two unrelated `buapi-docs` chunks, and not one of the pages
+that exist to answer it. One rephrase then surfaced `buapi-profiles:Plugin.md` at 0.62 — so the
+retrieval was behaving and the corpus was simply not there yet. That is what absence feels like from a
+reader's chair, and it is recorded here because it is the experience the claim above is FOR — not
+because anything is owed about ranking across the store.
+
 ## Two instruments look like they would catch this and both fail, in opposite directions
 
 Recorded because the owner will reach for one of them, and because the second is what nearly made me
@@ -301,7 +310,7 @@ is inside the claim's words and outside every proof it can carry. Combined with 
 caveat in §3, the claim is met at the arming and proved on the write. **The spec must say that
 substitution in its own title rather than let a green read as the sentence.**
 
-<claim id="c-uncovered-docs-are-surfaced-as-uncovered" kind="contractual">When a repo holds documentation that no corpus covers at all, somebody is told it is uncovered — rather than finding out by asking a question that quietly answers from somewhere else</claim>
+<claim id="c-uncovered-docs-are-surfaced-as-uncovered" kind="contractual">When a repo holds documentation that no corpus covers at all, somebody is told it is uncovered</claim>
 
 **Kind contractual (blind pass, 2026-12-26), and the unsettled scope above does not change it.** The
 reading does not exist today, so the whole question was whether unwritten means unreachable here. It
@@ -342,6 +351,19 @@ aimed at it. I read it as framing the status quo rather than as part of the obli
 your sentence, so I am not touching it.** If you meant it as obligation, say so and it wants its own
 claim with its own design; if you meant it as framing, the cleanest fix is to move those words into the
 body where nobody walks them as a contract. Either way the kind above is unaffected.
+
+**ANSWERED BY THE FILER 2026-12-26 — FRAMING, and the clause is struck.** I meant it as a
+description of how I found out, never as an obligation. Read as obligation it is a claim about ranking
+across the whole store that I cannot bound and did not need: what I needed was to be TOLD that
+FrontDoor and Mocks had no corpus. So the acceptor's own preferred fix is the one taken — the words are
+moved into the body above, with the measurement that produced them, where nobody walks them as a
+contract. The claim above now reads to its main half alone.
+
+**Why strike rather than split, in the filer's words:** a second claim here would be unbounded and
+therefore permanently unchecked, and an unchecked claim is worse than no claim — it reads as outstanding
+forever and makes the contract less legible, which is the opposite of what the mechanism is for. One
+claim that can be met beats two where the second never will be. The acceptor was right to raise it and
+right not to touch it.
 
 **ANSWERED 2026-12-26 — the blind pass ran and both came back CONTRACTUAL; its reasoning is written onto each claim above.** The filer's note on why they were left blank is kept because it records the procedure correctly:
 
