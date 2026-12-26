@@ -601,6 +601,19 @@ function sdkOptionsOf(def = {}, ctx = {}) {
 const contextWindowOf = (model) =>
   model ? (/haiku|-3-|sonnet-4-5|opus-4-5/.test(model) ? 200000 : 1000000) : undefined;
 
+// WHERE IN ITS WINDOW A SESSION IS, 0..1 — ONE HOME FOR ONE FORMULA (RFC-100). Every delivery writes
+// `p` into the hold ledger and the gauge reads it back, so the boundary, the nudge and the collection
+// must all mean the same thing by it; slice 1 derived it inline at one site and slice 2 needs it at
+// two more, which is the moment a second copy would start drifting.
+//
+// `null`, NEVER 0, when either field is missing. Slice 3 has to tell "delivered at an unknown
+// position" from "delivered at the start of the window", and a zero standing in for an absence makes
+// a hold look maximally stale forever.
+const windowPosOf = (s) => {
+  const win = contextWindowOf(s && s.model);
+  return win && s && s.lastCtxSnapshot ? Math.max(0, Math.min(1, s.lastCtxSnapshot / win)) : null;
+};
+
 // Streaming input for the SDK: an async iterable we can push user turns into forever.
 function inputQueue() {
   const buffered = [];
@@ -3277,12 +3290,9 @@ async function pump(s) {
           const runs = worklist.openRunsFor(s.worklistOwner) || [];
           // RFC-100 §1 — THE WINDOW POSITION RIDES THE DELIVERY, from the same two fields the
           // ambient `ctxPct` derives from, so the gauge reads what the agent's window actually was
-          // at the meeting rather than a figure recomputed later. `null` when either field is
-          // missing: slice 3 has to tell "delivered at an unknown position" from "delivered at 0",
-          // and a zero standing in for an absence makes a hold look maximally stale forever.
-          const win = contextWindowOf(s.model);
-          const p = win && s.lastCtxSnapshot ? Math.max(0, Math.min(1, s.lastCtxSnapshot / win)) : null;
-          const standing = require("./loopContext.cjs").compactionBlock({ runs, by: place, p });
+          // at the meeting rather than a figure recomputed later. The derivation moved to
+          // `windowPosOf` when slice 2 needed it at two more doors — see it for why `null` is not 0.
+          const standing = require("./loopContext.cjs").compactionBlock({ runs, by: place, p: windowPosOf(s) });
           if (standing) {
             s.input.push({
               type: "user",
@@ -3760,7 +3770,36 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
       // the patch and writeRun only spreads a non-empty one, so this is write-once-and-preserved:
       // the repeated `set` calls a procedure makes as it advances cannot wipe the reason it opened
       // with, and passing a new one deliberately replaces it.
-      worklist.writeRun(s.currentRun.id, s.worklistOwner, items, source, { selfDirected: s.turnFromHook === true, brief, relevant });
+      // AND THE RUN'S BIRTH DELIVERS WHAT IT COLLECTED (RFC-100 §2) — the other half of the same
+      // moment the attach door now serves. A skill opening with a foot stands the run on its
+      // procedure's concepts, and until this callback existed that collection reported to nobody: the
+      // agent learned what it was standing on at the first compaction boundary, which is the END of
+      // the stretch where it would have mattered.
+      //
+      // INJECTED AS A TURN RATHER THAN RIDING THE REPLY, and that is what keeps the birth
+      // non-blocking. `collectFor` is async (it parses the document) and `writeRun` deliberately does
+      // not await it, so the tool reply is long gone by the time the set resolves — pushing it onto
+      // the session's own input is the same channel the compaction block uses, and it lands in the
+      // same turn the agent is still working in.
+      worklist.writeRun(s.currentRun.id, s.worklistOwner, items, source, {
+        selfDirected: s.turnFromHook === true,
+        brief,
+        relevant,
+        onCollected: (rel) => {
+          const loop = require("./loopContext.cjs");
+          const delivered = [];
+          const block = loop.collectionBlock({ relevant: rel, run: source, by: rel && rel.by, delivered });
+          if (!block) return;
+          s.input.push({
+            type: "user",
+            message: { role: "user", content: [{ type: "text", text: block }] },
+            parent_tool_use_id: null,
+            session_id: "",
+          });
+          emit(s, { kind: "context.injected", moment: "collection", source: "concepts", chars: block.length, text: block });
+          loop.recordMeeting(null, delivered, { moment: "collection", at: Date.now(), p: windowPosOf(s) });
+        },
+      });
       // the repo resolved at the lane verify lands the moment the record exists — synchronous,
       // because a stamp scheduled for "later" raced the very first read of the row
       if (s.pendingLaneRepo && String(source).startsWith("lane:")) {
@@ -3908,7 +3947,12 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
   // clock that nudges it about what is open are reading one place. They were not: `get` rendered
   // `currentRun`, a single in-memory slot, and went quiet about every other open run this agent
   // owned.
-  }, () => s.worklistOwner);
+  }, () => s.worklistOwner,
+  // AND WHERE IN ITS WINDOW THIS SESSION IS (RFC-100 §2) — the tenth wire, for one field. The attach
+  // door writes the collection's ledger entry and the position at delivery is the gauge's input; only
+  // the session observes it, so it is read through here rather than recomputed from a figure the
+  // worklist module has no access to.
+  () => windowPosOf(s));
 
   // DISCOVERY — one tool that finds the others (RFC-055, his design). Built from the
   // definition's OWN mcpServers record, so it can never describe a server this agent is

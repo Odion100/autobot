@@ -605,7 +605,12 @@ function openRunsFor(session) {
 // items, written at the open and never by the owing agent: it is the sender's statement, not a
 // status. Anything longer than a paragraph is a document, and attach({kind:"report"}) already
 // points a run at one — this field is deliberately not a place to put a report.
-function writeRun(id, session, items, source, { selfDirected, brief, relevant } = {}) {
+// `onCollected` IS HOW THE BIRTH DELIVERS WITHOUT BLOCKING (RFC-100 §2). The collection below stays
+// fire-and-forget on purpose — a run's birth must never wait on a remark parse — so the caller that
+// can reach the agent hands in a callback instead of awaiting a promise this function keeps to
+// itself. The other two callers pass nothing and are unchanged; what they lose is a delivery they
+// have no channel for anyway (a job's run and an assigned run have no live session turn to inject).
+function writeRun(id, session, items, source, { selfDirected, brief, relevant, onCollected } = {}) {
   const owner = runOwner(id);
   let born = true;
   let hadAbandoned = false;
@@ -661,7 +666,15 @@ function writeRun(id, session, items, source, { selfDirected, brief, relevant } 
       // with G-139 (it asks the parser what a document declares). A run's birth must not block on a
       // parse, and the surrounding try already swallowed a throw — so the rejection is swallowed in
       // the same place rather than becoming an unhandled rejection that kills the shell.
-      if (born) Promise.resolve(store.collectFor({ run: src, agent: placeOf(session), by: placeOf(session), session })).catch(() => {});
+      if (born)
+        Promise.resolve(store.collectFor({ run: src, agent: placeOf(session), by: placeOf(session), session }))
+          // AND THE ANSWER REACHES THE AGENT (RFC-100 §2). The collection at birth was correct and
+          // reported nowhere for as long as it existed — the same shape this arc has measured eight
+          // times, one layer down: an instrument whose answer never arrives. The callback is
+          // swallowed with the collection it rides, because a delivery that throws must not turn a
+          // successful run birth into a rejection.
+          .then((rel) => { if (onCollected) { try { onCollected(rel); } catch {} } })
+          .catch(() => {});
       for (const addr of Array.isArray(relevant) ? relevant : []) {
         const t = store.resolveRef(String(addr || "").trim(), "system");
         if (t && t.id && t.scope) store.hold({ id: t.id, scope: t.scope, run: src, by: placeOf(session), session });
@@ -1462,7 +1475,11 @@ function milestoneRefusal(src, list, cfgFor = null, agent = "") {
   );
 }
 
-function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => "", getRun = null, checkSource = null, onTouch = null, identity = {}, getOwner = null) {
+// `getWindowPos` IS THE TENTH WIRE AND IT EXISTS FOR ONE FIELD (RFC-100 §2). The collection ledger
+// records the window position at delivery, and this door genuinely does not observe it — only the
+// session does. Threading a reader rather than recomputing it here is the same choice slice 1 made
+// at the boundary: the gauge must read what the agent's window actually was at the meeting.
+function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => "", getRun = null, checkSource = null, onTouch = null, identity = {}, getOwner = null, getWindowPos = null) {
   const { tool } = require("@anthropic-ai/claude-agent-sdk");
   return [
       tool(
@@ -1775,25 +1792,35 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
           const rel = r && r.relevant;
           let collectedLine = "";
           if (rel && rel.ok) {
-            const names = rel.collected.map((c) => c.address);
+            // THE COLLECTION NOW DELIVERS, IT DOES NOT ANNOUNCE (RFC-100 §2). This was a sentence of
+            // addresses — correct, and the thing an agent reads as an acknowledgement rather than as
+            // material. The block hands over the asymmetric payload instead: a pointed-at concept
+            // with its body, a declared one by name, every row dialable, the overflow named.
+            //
             // DECLARED AND POINTED-AT ARE THE DISTINCTION THIS WHOLE MECHANISM EXISTS TO MAKE, so the
             // sentence confirming it must not flatten them. It said "concepts this document declares"
             // for every row — and since G-139 a foot of pure `<uses ref=>` leaves collects three for
             // three while declaring nothing, so the reader standing in front of the one document whose
             // title is THE COLLECTION READS WHAT A DOCUMENT DECLARES AND NEVER WHAT IT POINTS AT was
-            // told it declared them. Found by buapi-3e doing the round trip from their own door.
-            const howMany = (h) => rel.collected.filter((c) => c.how === h).length;
-            const dec = howMany("declared"), ref = howMany("referenced");
-            const source = dec && ref
-              ? `this document declares ${dec} of and points at ${ref} of`
-              : ref
-                ? "this document points at"
-                : "this document declares";
-            collectedLine = names.length
-              ? `\nYou are now standing on ${names.length} concept${names.length === 1 ? "" : "s"} ${source}: ${names.join(", ")}. Drop any the work does not need — that is the judgment here, not picking them.`
-              : rel.already.length
-                ? `\nAlready standing on this document's ${rel.already.length} concept${rel.already.length === 1 ? "" : "s"}.`
-                : "";
+            // told it declared them. Found by buapi-3e doing the round trip from their own door. That
+            // wording now lives in the renderer, counted over BOTH halves — the fresh rows and the
+            // re-collected ones — so there is one copy of a sentence that has already been wrong once.
+            const loop = require("./loopContext.cjs");
+            const delivered = [];
+            // `rel.by` AND NOT A GUESS — the collection reports who it wrote the holds as, because
+            // this door does not know: `attach` runs the collection against the run FILE's session
+            // and `runToActOn` hands back neither. Deriving it here is how the ledger would have
+            // matched nothing and said so as `recorded: 0`.
+            const block = loop.collectionBlock({ relevant: rel, run: rel.run || run.source || "", by: rel.by, delivered });
+            if (block) {
+              collectedLine = `\n${block}`;
+              // THE LEDGER'S FIRST ENTRY IS WRITTEN HERE, which is the whole point of making collection
+              // a delivery moment: staleness is computable from the run's first minute instead of from
+              // its first compaction. Fire-and-forget through the same recorder the other two doors
+              // use — the block is the product and the ledger is derived from it, so a failed write
+              // must never cost an agent the context it just earned.
+              loop.recordMeeting(null, delivered, { moment: "collection", at: Date.now(), p: getWindowPos ? getWindowPos() : null });
+            }
             // AN EMPTY COLLECTION SAYS WHICH OF FIVE THINGS IT WAS, and only ONE of them means "go
             // index something" (G-139). This was a single sentence about an unregistered stanza,
             // emitted off a substring test, so a document that declares nothing and a document that

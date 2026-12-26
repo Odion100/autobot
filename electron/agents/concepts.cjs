@@ -1727,7 +1727,13 @@ async function collectFor({ run, source = "", attachments = [], agent = "", by =
           changed = true;
         }
       }
-      already.push(addressOf(c));
+      // THE ROW, NOT A BARE ADDRESS (RFC-100 §2). This pushed `addressOf(c)` — a string — for as
+      // long as the only consumer counted it, and every consumer still only reads `.length`. The
+      // ledger cannot live with that: `recordDeliveries` finds a hold by {id, scope, run, by}, so a
+      // re-collection reported as a string names no row and `c-a-second-meeting-never-erases-the-first`
+      // would have been unprovable at exactly the write path it is about. Same shape as a `collected`
+      // entry, so one renderer handles both halves without asking which array it came from.
+      already.push({ id: c.id, scope: c.scope, address: addressOf(c), label: c.label || c.id, via, how, ...(relationship ? { relationship } : {}) });
     }
   };
 
@@ -1816,6 +1822,12 @@ async function collectFor({ run, source = "", attachments = [], agent = "", by =
   return {
     ok: true,
     run: src,
+    // WHO THE HOLDS WERE WRITTEN AS (RFC-100 §2). The ledger finds a row by {id, scope, run, by}, so
+    // a recorder that guessed `by` from anything other than the value the write used would match
+    // nothing and report `recorded: 0` — a silent drop in the one mechanism built to stop them. The
+    // attach door cannot derive it: the collection is called inside `attach` with the run file's own
+    // session, which is not the shape `runToActOn` hands its caller. So the door that knows says so.
+    by: by || null,
     collected: landed,
     ...(lost.length ? { notStanding: lost } : {}),
     already,

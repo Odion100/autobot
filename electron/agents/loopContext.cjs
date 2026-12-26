@@ -216,6 +216,15 @@ function skillNotes(runs, cfgFor) {
 //     is reported by the gate door rather than asserted as a law nothing enforces.
 const COMPACTION_BUDGET = 6000;
 const DECISION_BUDGET = 1800;
+//   - COLLECTION_BUDGET (RFC-100 §2) — derived from the UNIT this moment has to carry, which is the
+//     other two budgets' derivation applied to a different shape. A collection is one document's
+//     stanza, and the stanzas on disk run three to eight concepts; the asymmetry means only the
+//     POINTED-AT ones cost a body (566 at the median above), while a declared one costs a name and
+//     one clipped sentence (~250). So 4,000 carries a seven-concept stanza whole at the median even
+//     if every one of them is a reference, and the overflow names the rest by address.
+//     NOT the compaction's 6,000: this moment rides a tool reply or one injected turn in the middle
+//     of work, where the compaction block is the whole of what an agent wakes up holding.
+const COLLECTION_BUDGET = 4000;
 
 // PER-ENTRY CLIPPING, because one record carrying 900 characters is a measured event on this surface
 // and not a hypothetical. A concept gets far more room than a container label (64) because the body
@@ -417,6 +426,123 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
   return out.join("\n");
 }
 
+/**
+ * RFC-100 §2 — WHAT A COLLECTION HANDS THE AGENT, in the same turn the attach or the run birth
+ * happened. The dead zone this closes is the stretch between attaching a document and the first
+ * compaction boundary, which is the hottest part of a run and was the one part delivering nothing.
+ *
+ * ASYMMETRIC BY WHAT THE CONVERSATION HAS ALREADY SEEN, and that is the whole of §2 rather than a
+ * refinement of it: a concept the document POINTS AT (`<uses ref=>`) has never had its body in front
+ * of the agent, so it arrives as its clipped block; one the document DECLARES arrives by name and
+ * the author's sentence, because reading the document that defines it is how the agent got here.
+ * Re-sending a body somebody just read is the cost this moment exists not to pay.
+ *
+ * THE DISTINCTION IS READ, NEVER INFERRED. `collectFor` records `how` on every row for exactly this
+ * reader, and the obvious inference is wrong: a reference whose author wrote no `relationship=`
+ * arrives with a null sentence, indistinguishable from a declared concept, so keying the asymmetry
+ * off the sentence would misreport the one case G-139 was filed to name.
+ *
+ * AND THE DECLARED/POINTED-AT WORDING LIVES HERE NOW, once. `712f20b` fixed that sentence in the
+ * attach reply — it called a document's references a declaration — and this block says the same
+ * thing per row AND in its head, so the reply hands the counting to this function instead of
+ * keeping a second copy of a sentence that was already wrong once.
+ *
+ * IT REPORTS WHAT IT DELIVERED AND WRITES NOTHING — `delivered` is the caller's out-array, the same
+ * seam `conceptNotes` uses, and the caller records the meeting with `moment: "collection"`. A
+ * composer that wrote to the store would put a side effect inside the one function two doors share.
+ */
+function collectionBlock({ relevant, store, run = "", by, budget = COLLECTION_BUDGET, delivered = null } = {}) {
+  if (!relevant || !relevant.ok) return "";
+  const concepts = store || require("./concepts.cjs");
+  const rows = []
+    .concat((relevant.collected || []).filter(Boolean).map((c) => ({ ...c, met: false })))
+    // A SECOND MEETING IS STILL A MEETING (§1): "attaching a document twice is two meetings with one
+    // concept, and the age of the first is part of the story." So a re-collected hold is rendered
+    // exactly like a fresh one of its kind and its ledger grows by one — the asymmetry is about what
+    // the DOCUMENT is, never about how long the hold has stood. This is the write path
+    // `c-a-second-meeting-never-erases-the-first` actually turns on, and it is why `collectFor`'s
+    // `already` had to stop being a bare address: a string names no row for the ledger to find.
+    .concat((relevant.already || []).filter((c) => c && c.id && c.scope).map((c) => ({ ...c, met: true })));
+  if (!rows.length) return "";
+
+  const howMany = (h) => rows.filter((c) => c.how === h).length;
+  const dec = howMany("declared");
+  const ref = howMany("referenced");
+  const named =
+    dec && ref
+      ? `declares ${dec} of them and points at ${ref}`
+      : ref
+        ? `points at ${ref === 1 ? "it" : "all " + ref}`
+        : `declares ${dec === 1 ? "it" : "all " + dec}`;
+
+  const lines = [
+    `<loop-context type="collection"${run ? ` run="${run}"` : ""} collected="${rows.length}">`,
+    // AN INSTRUCTION, NOT A LIST — §2's one wording requirement, and the reason is that the old
+    // reply was a sentence of addresses an agent could read as an acknowledgement. It opens with
+    // what to DO with what the run now stands on, because that is the only thing the agent has to
+    // decide at this moment.
+    `You have just stood this run on ${rows.length} concept${rows.length === 1 ? "" : "s"} — the document ${named}. READ what follows, explore any that bear on the work, and DROP the ones it does not need: the dropping is the judgment here, not the picking. Only what this conversation has not already seen is spelled out — a concept the document POINTS AT arrives with its body, one it DECLARES arrives by name, because you have just read the document that defines it. Every address is dialable verbatim for the full body.`,
+  ];
+  let spent = lines.reduce((n, l) => n + l.length + 1, 0);
+  const rest = [];
+  let full = false;
+  for (const c of rows) {
+    if (full) { rest.push(c); continue; }
+    let hit = null;
+    try { hit = concepts.lookup({ id: c.id, scope: c.scope }); } catch { hit = null; }
+    const rec = hit && hit.found ? hit.concept : null;
+    // A SECOND MEETING SAYS SO. Without it a repeat attach renders identically to a first one and the
+    // agent cannot tell "you are being re-handed this" from "this is new", which is the one thing the
+    // ledger exists to keep honest.
+    const again = c.met ? ", met again" : "";
+    const entry = [];
+    if (!rec) {
+      // ABSENCE STATED, NEVER A STALE COPY — the same rule the standing block keeps. The collection
+      // itself resolved this address, so a miss here means the concept went between the collect and
+      // the render; saying so beats rendering words nothing answers to.
+      entry.push(`- ${c.address} — NO LONGER IN THE STORE. ${c.via} names that address and nothing answers to it now.`);
+    } else if (c.how === "referenced") {
+      const body = clipTo(rec.body, HELD_BODY);
+      const why = clipTo(rec.why, HELD_WHY);
+      entry.push(`- ${c.address} — ${body}${why ? ` Why: ${why}` : ""} [pointed at by ${c.via}${again}]`);
+      // THE AUTHOR'S SENTENCE, after the body rather than instead of it: the body says what the
+      // concept is, this says what it is doing in THIS work, and a reference is precisely the case
+      // where somebody wrote that down.
+      if (c.relationship) entry.push(`  as=${clipTo(c.relationship, HELD_RELATIONSHIP)} (${c.via})`);
+      const leads = [].concat(rec.docs || []).filter(Boolean);
+      if (leads.length) entry.push(`  docs=${leads.slice(0, 2).join(" ")}${leads.length > 2 ? ` (+${leads.length - 2} more on the concept)` : ""}`);
+    } else {
+      // DECLARED — THE NAME AND THE AUTHOR'S SENTENCE, AND THE BODY WITHHELD ON PURPOSE. The sentence
+      // is the `relationship=` where one exists (a document can both declare a concept and point at
+      // it, and `collectFor` merges those into one row) and the concept's own `why` otherwise, which
+      // is the nearest thing to the author's sentence a declaration carries. The body is NOT clipped
+      // in here: it is in the document the agent has just read, and the address re-dials it whole.
+      const said = clipTo(c.relationship || rec.why, HELD_WHY);
+      entry.push(
+        `- ${c.address} — ${rec.label || c.id}${said ? `. ${said}` : ""} [declared by ${c.via}${again}] — its body is in that document, which you have just read; dial the address for it verbatim.`
+      );
+    }
+    const cost = entry.reduce((n, l) => n + l.length + 1, 0);
+    if (budget !== null && spent + cost > budget) { full = true; rest.push(c); continue; }
+    spent += cost;
+    lines.push(...entry);
+    // DELIVERED — and the same rule as every other moment: the ledger records what was RENDERED, so
+    // an overflowed row below is named and NOT recorded. The gauge asks whether the content was in
+    // front of the agent; an address is not content.
+    if (delivered) delivered.push({ id: c.id, scope: c.scope, run, by: by === undefined ? undefined : by || null });
+  }
+  if (rest.length) {
+    // OVERFLOW NAMED, which is this slice's second claim and the reason it is a claim at all: a
+    // budget must never cost an agent the knowledge that something exists. Addresses, because a
+    // count renders a decision as a number and an id stays dialable for twenty characters.
+    lines.push(
+      `- …and ${rest.length} more now standing under this run, whose bodies did not fit this moment's ${budget}-character budget — shown by address so they stay dialable: ${rest.map((c) => c.address).join(" ")}`
+    );
+  }
+  lines.push("</loop-context>");
+  return lines.join("\n");
+}
+
 function current(sessionKey, { session, deps } = {}) {
   const d = {
     openRunsFor: (deps && deps.openRunsFor) || worklist.openRunsFor,
@@ -575,4 +701,4 @@ const _reset = () => _cache.clear();
 // re-implemented this function and got 2-of-18 where the answer is 17. A consumer measuring the same
 // property had to pull the body out of this module's SOURCE TEXT to avoid repeating it. Anything that
 // wants to know whether a clip is honest calls this, never a copy of it.
-module.exports = { current, configFor, recordMeeting, renderBlock, objectiveReminder, skillNotes, conceptNotes, compactionBlock, decisionBlock, loopContextKey, clipTo, CLIP_FLOOR, COMPACTION_BUDGET, DECISION_BUDGET, HELD_BODY, HELD_WHY, HELD_RELATIONSHIP, _reset };
+module.exports = { current, configFor, recordMeeting, renderBlock, objectiveReminder, skillNotes, conceptNotes, collectionBlock, compactionBlock, decisionBlock, loopContextKey, clipTo, CLIP_FLOOR, COMPACTION_BUDGET, DECISION_BUDGET, COLLECTION_BUDGET, HELD_BODY, HELD_WHY, HELD_RELATIONSHIP, _reset };
