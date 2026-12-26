@@ -41,6 +41,7 @@ const vectors = require("../electron/apps/vectors.cjs");
 const SCRATCH = [concepts.COLLECTION()];
 for (const c of SCRATCH) vectors.drop(c);
 const before = guard.snapshot(WATCH);
+const liveHoldsBefore = guard.liveHolds();
 
 let n = 0;
 const ok = (what) => { n += 1; console.log(`  ok  ${what}`); };
@@ -711,7 +712,15 @@ main().then(
     assert.deepStrictEqual(verdict.leaked, [], `THIS SUITE WROTE INTO HIS STORE — the pins did not hold: ${verdict.leaked.join(", ")}`);
     assert.deepStrictEqual(verdict.myFiles, [], `THIS SUITE LEFT A FILE IN HIS STORE: ${verdict.myFiles.join(", ")}`);
     if (verdict.report) console.log(verdict.report);
-    ok("his concepts.json, his holds file, his collection and all three directory listings are unchanged");
+    // AND THE HOLDS FILE, WHICH THIS LINE USED TO CLAIM AND NEVER CHECKED. `concept-holds.json` was
+    // named in WATCH.files — and `compare` reads `records` and `dirs` and never `files` at all, so
+    // the most contended file in the store was listed, snapshotted, and asked nothing. The message
+    // said it was unchanged. Attributed now, by the `by` on each row, the same way the concept half
+    // is attributed: this suite's rows are a leak, anybody else's are somebody working.
+    const holdsVerdict = guard.holdsCompare(liveHoldsBefore, guard.liveHolds(), { mine: PLACE });
+    assert.deepStrictEqual(holdsVerdict.leaked, [], `THIS SUITE WROTE INTO HIS HOLDS FILE — rows under \`by: ${PLACE}\` appeared there: ${holdsVerdict.leaked.join(", ")}`);
+    if (holdsVerdict.report) console.log(holdsVerdict.report);
+    ok(`his concepts.json, his collection and all three directory listings are unchanged, and no row in his holds file is attributable to this suite (${holdsVerdict.foreign.length} foreign row(s) moved while it ran)`);
     fs.rmSync(tmp, { recursive: true, force: true });
     fs.rmSync(wltmp, { recursive: true, force: true });
     console.log(`\nloop-context-concepts: ${n} checks passed`);

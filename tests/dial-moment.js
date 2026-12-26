@@ -32,12 +32,15 @@ const concepts = require("../electron/agents/concepts.cjs");
 const ctx = require("../electron/agents/context.cjs");
 const vectors = require("../electron/apps/vectors.cjs");
 
-const liveHolds = () => {
-  const f = path.join(os.homedir(), ".autobot", "context", "concept-holds.json");
-  try { return crypto.createHash("md5").update(fs.readFileSync(f)).digest("hex"); } catch { return "absent"; }
-};
+// HIS HOLDS FILE IS WATCHED BY THE ATTRIBUTING GUARD, NOT BY A HASH. This suite used to md5 the file
+// and compare — which asks *did his holds file change*, when the question is *did I change it*. It
+// went red on 2026-12-26 reporting "the pin did not hold" about rows another of my own sessions had
+// legitimately collected one directory away; the pin had held perfectly. `concept-holds.json` is the
+// most contended file in the store after the worklists, and a hold row carries `by`, so the leak is
+// attributable by construction.
+const guard = require("./live-store-guard.cjs");
 vectors.drop(concepts.COLLECTION());
-const liveBefore = liveHolds();
+const liveBefore = guard.liveHolds();
 
 let n = 0;
 const ok = (m) => { n += 1; console.log(`  ok  ${m}`); };
@@ -224,8 +227,10 @@ section("his store");
 {
   vectors.drop(concepts.COLLECTION());
   vectors.stop();
-  assert.strictEqual(liveHolds(), liveBefore, "THIS SUITE WROTE INTO HIS LIVE HOLDS FILE — the pin did not hold");
-  ok("his concept-holds.json is byte-for-byte what it was");
+  const moved = guard.holdsCompare(liveBefore, guard.liveHolds(), { mine: ME });
+  assert.deepStrictEqual(moved.leaked, [], `THIS SUITE WROTE INTO HIS LIVE HOLDS FILE — rows under \`by: ${ME}\` appeared there: ${moved.leaked.join(", ")}`);
+  if (moved.report) console.log(moved.report);
+  ok(`no row in his concept-holds.json is attributable to this suite (${moved.foreign.length} foreign row(s) moved while it ran, reported above rather than swallowed)`);
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });

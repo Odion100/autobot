@@ -104,4 +104,59 @@ function compare(before, after, pinned, { mine = (n) => /smoketest|smoke-/.test(
   return { leaked, foreign, arrived, myFiles, report };
 }
 
-module.exports = { snapshot, compare };
+// THE HOLDS FILE NEEDS THE SAME QUESTION ASKED OF IT, AND A BARE HASH ASKS THE WRONG ONE.
+// `~/.autobot/context/concept-holds.json` is the most contended file in the store after the
+// worklists: every session that attaches a document collects concepts into it, so a suite that
+// md5s it and compares is asking *did his holds file change* when it means *did I change it*.
+// Measured 2026-12-26: smoke:dialmoment went red on exactly that, reporting "the pin did not hold"
+// about rows another session of mine had just legitimately collected. The pin had held perfectly.
+//
+// A hold row is attributable by construction — it carries `by` and `run` — so the leak is any row in
+// HIS file whose `by` is this suite's place. Everything else is somebody working, and it is REPORTED
+// rather than swallowed, for the same reason the concept half reports foreign movement: a guard that
+// hides the movement stops being evidence that the store moved at all.
+const holdsIn = (dir, file = "concept-holds.json") => {
+  const out = new Map();
+  let read = false;
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
+    read = true;
+    for (const half of ["holds", "drops"]) {
+      for (const r of Array.isArray(raw && raw[half]) ? raw[half] : []) {
+        if (!r) continue;
+        const key = `${half}|${r.by || "-"}|${r.run || "-"}|${r.scope || "?"}:${r.id || r.chunk || "?"}`;
+        out.set(key, { hash: md5(JSON.stringify(r)), by: r.by || "-" });
+      }
+    }
+  } catch {}
+  out.read = read;
+  return out;
+};
+
+/**
+ * Did THIS suite write into his holds file? `mine` names the suite's own `by` — the place its holds
+ * were taken under — and anything else that moved is reported, never failed on.
+ *
+ * Returns `{leaked, foreign, report}`. Only `leaked` is a failure.
+ */
+function holdsCompare(before, after, { mine }) {
+  const who = String(mine || "");
+  if (!who) throw new Error("holdsCompare needs the suite's own `by` — without it nothing can be attributed and every change reads as a leak");
+  const moved = [];
+  for (const [k, v] of after) if ((before.get(k) || {}).hash !== v.hash) moved.push(k);
+  for (const k of before.keys()) if (!after.has(k)) moved.push(k);
+  const leaked = moved.filter((k) => k.split("|")[1] === who).sort();
+  const foreign = moved.filter((k) => k.split("|")[1] !== who).sort();
+  let report = "";
+  if (foreign.length) {
+    const by = [...new Set(foreign.map((k) => k.split("|")[1]))].join(", ");
+    report =
+      `      (his holds file moved under the suite while it ran — ${foreign.length} row(s) by ${by}, ` +
+      `none of them this suite's: ${foreign.slice(0, 3).join(" · ")}${foreign.length > 3 ? " · …" : ""})`;
+  }
+  return { leaked, foreign, report };
+}
+
+const liveHolds = () => holdsIn(path.join(HOME(), "context"));
+
+module.exports = { snapshot, compare, holdsIn, holdsCompare, liveHolds };
