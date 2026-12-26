@@ -29,7 +29,7 @@ an agent with an open session and an empty held set is invisible to it today.
 
 ## The claim — the outcome, the kind yours to classify at acceptance
 
-<claim id="c-now-moves-as-context-is-gained" by="systemview-test">
+<claim id="c-now-moves-as-context-is-gained" by="systemview-test" kind="contractual">
 A reader off disk can answer where an agent's window stands with a figure that tracks the session's
 own cadence — moving as the agent gains context rather than freezing until the next delivery
 moment, present even for an agent that holds nothing — and the figure carries its own clock, so an
@@ -159,13 +159,24 @@ drawing 0%.
    two records become directly comparable instead of silently incompatible. `pct` may ride along as
    a convenience, but nothing should read it.
 
-### The claim's kind is OWED, and the blind pass did NOT run
+### The claim's kind — classified by the blind pass, 2026-12-26, same day
 
-**Unclassified, so it reads CONTRACTUAL** — the documented default and the strictest side. The pass
-calls for one blind subagent and this session is under a standing instruction not to spawn one. **I
-did not classify it myself**, which is the half that matters: the kind decides what proof I will owe,
-and an acceptor who declares his own claim experiential has written its spec out of existence. The
-filer's seat ran the pass for `G-155`/`G-156` and is the right place for this one.
+The pass the acceptance left to the filer's seat has RUN, under the same bounds as `G-155`/`G-156`'s:
+one blind subagent holding the bare statement, the design, and the code — none of either seat's
+reasoning. Its ruling is on the claim as `kind=`; its reason, in its own words:
+
+- **`c-now-moves-as-context-is-gained` — contractual.** "The claim asserts an interface's answer
+  between two separate processes: autobot's session process writes the per-agent usage record to
+  disk, and the systemview hub — a different process — reads it off disk and ships the figure, its
+  `at`, and the absent-vs-zero distinction to the browser through a door with a standing suite that
+  already exercises exactly this shape (fixture files in, `res.window` out). 'A reader off disk can
+  answer' is precisely what a client gets back when it asks the hub, so it stays at the top tier;
+  the 'now line reads it and moves' tail is the tested surface rendering that served answer, not a
+  judgment only an eye settles."
+
+Contractual is where silence already read it, so no obligation moved — the reader is told the
+classification happened. The writer's half of the proof lands in this claim's fold when the fix
+does; the door's half already has an addressable suite to point at.
 
 <ontology label="G-157 — the window position is written only at delivery moments" scope="project:autobot" at="1798306800000">
 
