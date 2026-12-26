@@ -1342,13 +1342,31 @@ const sameHold = (a, b) => a.id === b.id && a.scope === b.scope && a.run === b.r
  *
  * @param {Array<{id:string, scope:string, run:string, by?:string|null}>} entries
  */
+// RFC-100 §5 — AND AN ENTRY MAY NAME ITS OWN MOMENT, WHICH IS WHAT MAKES `reabsorb` WRITABLE AT ALL.
+// One call stamps one door, which is right for a door and wrong for a BLOCK: a single boundary
+// composition grades every hold separately, so one delivery can hand one row its heading, another a
+// clip, and a third the subject entire. The third of those is a RE-ABSORPTION — §5's own moment, the
+// only thing that moves the big clock's origin — and before this there was no way to say so: the
+// composer computed the tier, rendered the whole body, and the caller stamped "boundary" over it.
+//
+// Measured 2026-12-26 across all 102 `.cjs` files under electron/: `reabsorb` appeared in the enum,
+// the bar, the tier computation and the origin SCAN, and in no writer anywhere. So past the bar a
+// hold re-delivered whole at every moment forever and the origin never moved. The mechanism was
+// true, proven, and unreachable — the only `reabsorb` entry in existence was hand-written in a test,
+// which is exactly why nothing caught it.
+//
+// THE CALL'S MOMENT STAYS THE DEFAULT. An entry that names nothing is stamped with the door's name
+// as it always was, so every existing caller is unchanged.
 function recordDeliveries(entries, { moment, at = Date.now(), p = null } = {}) {
   // A CHUNK-SHAPED ENTRY IS ADMITTED BY ITS OWN SHAPE (RFC-100 §2) — a chunk hold has no id and no
   // scope, so the concept guard would have filtered every chunk delivery out silently and the ledger
   // would have stayed empty for exactly the rows the pinned-passage claim is about.
   const list = (Array.isArray(entries) ? entries : []).filter((e) => e && ((isId(e.id) && isScope(e.scope)) || e.chunk));
   if (!list.length) return { ok: true, recorded: 0 };
-  if (!moment) return { ok: false, why: "a delivery names the door that made it — collection | boundary | worklist | nudge | reabsorb | dial" };
+  if (!moment) return { ok: false, why: `a delivery names the door that made it — ${MOMENTS.join(" | ")}` };
+  const named = list.filter((e) => e.moment).map((e) => e.moment).filter((m) => !MOMENTS.includes(m));
+  if (named.length)
+    return { ok: false, why: `an entry named a moment that is not one — ${[...new Set(named)].join(", ")}; the vocabulary is ${MOMENTS.join(" | ")}` };
   const pos = Number.isFinite(p) ? Math.max(0, Math.min(1, Number(p))) : null;
   const rows = readHolds();
   let recorded = 0;
@@ -1363,7 +1381,11 @@ function recordDeliveries(entries, { moment, at = Date.now(), p = null } = {}) {
     );
     if (i === -1) continue; // the run closed, or it was dropped mid-composition — a delivery to nothing is not an error
     const had = Array.isArray(rows[i].deliveredAt) ? rows[i].deliveredAt : [];
-    rows[i] = { ...rows[i], deliveredAt: had.concat([{ at, p: pos, moment }]) };
+    // A MOMENT THE ENTRY DOES NOT NAME IS THE DOOR'S, and an unknown name is REFUSED rather than
+    // written: the origin scan matches on this string, so a typo here would be a big clock that never
+    // resets and nothing anywhere reading wrong.
+    const mine = e.moment && MOMENTS.includes(e.moment) ? e.moment : moment;
+    rows[i] = { ...rows[i], deliveredAt: had.concat([{ at, p: pos, moment: mine }]) };
     recorded += 1;
   }
   if (recorded) writeHolds(rows);
@@ -1396,6 +1418,10 @@ function recordDeliveries(entries, { moment, at = Date.now(), p = null } = {}) {
 // AGENT, so two runs holding the same concept have both genuinely been re-met — asking the caller to
 // name a run would make the answer depend on which worklist it happened to be thinking about. One
 // write for N rows, the same reason `recordDeliveries` takes a list.
+// THE MOMENT VOCABULARY, NAMED ONCE. It is matched on by the big clock's origin scan, so a second
+// spelling of any of these is a clock that never resets with nothing reading wrong.
+const MOMENTS = ["collection", "boundary", "worklist", "nudge", "reabsorb", "dial"];
+
 const RIPENING = ["lookup", "search", "traverse"];
 function recordDial({ id, scope, by, how, at = Date.now(), p = null } = {}) {
   if (!isId(id) || !isScope(scope)) return { ok: false, why: `a dial names a concept by id and scope — got ${JSON.stringify({ id, scope })}` };
@@ -2449,6 +2475,7 @@ module.exports = {
   readDrops,
   drop,
   heldSets,
+  MOMENTS,
   recordDeliveries, // RFC-100 §1 — the delivery ledger's writer; the composers call it, this module never composes
   releaseRun,
   HOLDS,

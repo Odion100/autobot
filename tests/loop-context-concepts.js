@@ -601,9 +601,39 @@ async function main() {
     assert.ok(atCross < 0.6, `the small clock was itself past the bar, so the big clock proved nothing: ${atCross}`);
     ok("PAST THE BAR THE DRIP STOPS AND THE SUBJECT COMES BACK WHOLE — the unclipped body, its stanza named, and a skill named as something to RE-READ off disk — while the small clock was fresher than the bar, which is what makes it the big clock's doing");
 
+    // ── THE CALLER, NOT THE MECHANISM — and the absence of this check is why §5 shipped half-built.
+    //
+    // Everything above proves that a `reabsorb` ENTRY does what §5 says. It proved nothing about
+    // anybody writing one: measured 2026-12-26 across all 102 `.cjs` files under electron/, the
+    // string appeared in the moment enum, the bar, the tier computation and the origin scan, and in
+    // NO writer anywhere. The four real writers — collection ×2, boundary, nudge, dial — each stamped
+    // the composing door's own name, so past the bar a hold was handed back whole, recorded as a
+    // boundary, and its origin never moved: it re-absorbed at every moment forever. The only
+    // `reabsorb` entry in existence was the hand-written one that used to be on this line, which is
+    // precisely what hid it — a fixture standing in for the production caller it was meant to prove.
+    //
+    // So this composes the real block, collects what it says it delivered, and lets the BOUNDARY door
+    // record it. The entry must come back `reabsorb` anyway.
+    const reabsorbed = [];
+    const whole2 = loop.conceptNotes(runs(RUN_R), { by: PLACE, now: T + 11000, p: 0.9, delivered: reabsorbed });
+    assert.match(whole2, /RE-ABSORB/, "the fixture stopped being past the bar, so this proves nothing");
+    assert.deepStrictEqual(
+      reabsorbed.map((d) => d.moment),
+      ["reabsorb"],
+      `the composer handed the subject back ENTIRE and did not say so — the entry it reported: ${JSON.stringify(reabsorbed)}`
+    );
+    const beforeWrite = row().deliveredAt.filter((d) => d.moment === "reabsorb").length;
+    loop.recordMeeting(concepts, reabsorbed, { moment: "boundary", at: T + 12000, p: 0.9 });
+    assert.strictEqual(
+      row().deliveredAt.filter((d) => d.moment === "reabsorb").length,
+      beforeWrite + 1,
+      "the BOUNDARY door stamped its own name over a re-absorption — the entry's moment must win over the call's"
+    );
+    assert.strictEqual(row().deliveredAt.at(-1).moment, "reabsorb");
+    ok("THE RE-ABSORPTION WRITES ITS OWN MOMENT, through the real composer and the real boundary door — the entry nobody typed by hand, which is the half that did not exist");
+
     // ONLY A RE-ABSORPTION RESETS THE BIG CLOCK. A light touch after one must not read as a reset,
     // and this is the half an implementation gets wrong by writing the reset on every delivery.
-    concepts.recordDeliveries([{ id: subject.id, scope: "system", run: RUN_R, by: PLACE }], { moment: "reabsorb", at: T + 12000, p: 0.9 });
     const after = loop.conceptNotes(runs(RUN_R), { by: PLACE, now: T + 13000, p: 0.92 });
     assert.ok(!/RE-ABSORB/.test(after), `it re-absorbed again immediately after re-absorbing: ${after.slice(0, 200)}`);
     concepts.recordDeliveries([{ id: subject.id, scope: "system", run: RUN_R, by: PLACE }], { moment: "nudge", at: T + 14000, p: 0.93 });

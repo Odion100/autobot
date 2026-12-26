@@ -482,18 +482,31 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
       // lookup, which would otherwise answer "no concept at that address" and render the row as a
       // vanished concept — the loudest possible wrong answer about a passage that is perfectly fine.
       if (c.chunk) {
-        const entry = chunkEntry(c, { tier, gauge: `S ${S === null ? "?" : S.toFixed(2)}${w !== 1 ? ` ×${w} weight` : ""}`, big, bar, age });
+        const chunked = chunkEntry(c, { tier, gauge: `S ${S === null ? "?" : S.toFixed(2)}${w !== 1 ? ` ×${w} weight` : ""}`, big, bar, age });
+        const entry = chunked.lines;
         const cost = entry.reduce((n, l) => n + l.length + 1, 0);
         if (budget !== null && spent + cost > budget) { full = true; rest.push(c); continue; }
         spent += cost;
         lines.push(...entry);
-        if (delivered) delivered.push({ chunk: c.chunk, run: set.run, by: by === undefined ? undefined : by || null });
+        if (delivered)
+          delivered.push({
+            chunk: c.chunk, run: set.run, by: by === undefined ? undefined : by || null,
+            // THE RE-ABSORPTION NAMES ITSELF — §5's moment, written where it is EARNED rather than
+            // stamped by whichever door composed the block. Only when the passage was actually handed
+            // over entire: a downgrade to its heading, or a heading that answers to nothing, is not one.
+            ...(chunked.rendered === "reabsorb" ? { moment: "reabsorb" } : {}),
+          });
         continue;
       }
       let hit = null;
       try { hit = concepts.lookup({ id: c.id, scope: c.scope }); } catch { hit = null; }
       const entry = [];
+      // WHAT THIS ROW ACTUALLY GOT, as opposed to what the gauge graded it. The ledger records the
+      // RENDER and not the grade (§5), so a concept that stopped resolving is handed an absence line
+      // and was not re-absorbed however high its big clock read.
+      let rendered = tier;
       if (!hit || !hit.found || !hit.concept) {
+        rendered = "gone";
         // ABSENCE STATED, NEVER A STALE COPY SHOWN. A relevant concept that stopped resolving says
         // so; rendering the words that stood at heldAt is the one thing this block may not do.
         entry.push(`- ${c.address} — NO LONGER IN THE STORE. It was held${age ? ` ${age} ago` : ""} and nothing answers to that address now.`);
@@ -581,7 +594,16 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
       // the entry says so: the agent was handed something about this hold at this moment, and that
       // IS the meeting. Pretending otherwise would leave a vanished concept looking never-delivered
       // and therefore permanently top of the re-injection sort, which is the opposite of useful.
-      if (delivered) delivered.push({ id: c.id, scope: c.scope, run: set.run, by: by === undefined ? undefined : by || null });
+      if (delivered)
+        delivered.push({
+          id: c.id, scope: c.scope, run: set.run, by: by === undefined ? undefined : by || null,
+          // RFC-100 §5 — THE RE-ABSORPTION NAMES ITS OWN MOMENT. Past the bar this composition handed
+          // the subject back ENTIRE, which is the one act that moves the big clock's origin; stamping
+          // it with the composing door's name instead is why the origin never moved and a hold past
+          // the bar re-delivered whole at every moment forever. Written only where it was EARNED —
+          // a concept that no longer resolves got an absence line, not the thing whole.
+          ...(rendered === "reabsorb" ? { moment: "reabsorb" } : {}),
+        });
     }
     if (rest.length) {
       // THE OVERFLOW PROMISES DIALABILITY, SO IT HAS TO KEEP IT. Found by writing the proof: a held
@@ -622,6 +644,11 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
  * agent has this minute read the document it is in. That is the same asymmetry §2 applies to a
  * declared concept, one rung down.
  */
+// RFC-100 §5 — IT RETURNS WHAT IT RENDERED, NOT ONLY THE LINES. The ledger records what was actually
+// handed over (the rule stated at the `delivered` push below), and this function can DOWNGRADE: a
+// just-read passage drops to its heading, and one whose prose has gone answers with the absence. A
+// caller that stamped the incoming `tier` would record a re-absorption for a row that was handed a
+// sentence saying the passage no longer exists.
 function chunkEntry(c, { tier, gauge, big, bar, age }) {
   const addr = String(c.chunk);
   const heading = addr.split("#").slice(1).join("#");
@@ -632,26 +659,26 @@ function chunkEntry(c, { tier, gauge, big, bar, age }) {
   const effective = justRead ? "pointer" : tier;
   const head = `- ${addr} — a PASSAGE: “${heading}” in ${source}`;
   if (effective === "pointer")
-    return [
+    return { rendered: "pointer", lines: [
       `${head} [${gauge}${named ? `, ${named}` : ""}]${justRead ? " — you have just read the document it is in, so only its heading is handed back." : " — recently in front of you; dial the address for the prose."}`,
       ...(sentence ? [`  as=${clipTo(sentence, HELD_RELATIONSHIP)}`] : []),
-    ];
+    ] };
   let prose = "";
   try { prose = String((require("./context.cjs").sectionOf(addr) || {}).body || "").replace(/\s+/g, " ").trim(); } catch { prose = ""; }
   if (!prose)
     // THE PASSAGE IS GONE AND THE ROW SAYS SO, never a silently thinner payload: a heading renamed or
     // re-cut away is the author's to fix, and a row that quietly degraded to its heading would read
     // as the gauge working.
-    return [`${head} — NO LONGER IN THE DOCUMENT. It was pinned${age ? ` ${age} ago` : ""} and that heading answers to nothing now; the foot that names it needs fixing. [${gauge}]`];
+    return { rendered: "gone", lines: [`${head} — NO LONGER IN THE DOCUMENT. It was pinned${age ? ` ${age} ago` : ""} and that heading answers to nothing now; the foot that names it needs fixing. [${gauge}]`] };
   if (effective === "reabsorb")
-    return [
+    return { rendered: "reabsorb", lines: [
       `${head} — RE-ABSORB, so here is the passage entire. ${prose} [${gauge}, big clock ${big === null ? "?" : big.toFixed(2)} past the ${bar} bar]`,
       ...(sentence ? [`  as=${sentence}`] : []),
-    ];
-  return [
+    ] };
+  return { rendered: effective, lines: [
     `${head} — ${clipTo(prose, HELD_BODY)} [${gauge}${named ? `, ${named}` : ""}]`,
     ...(sentence ? [`  as=${clipTo(sentence, HELD_RELATIONSHIP)}`] : []),
-  ];
+  ] };
 }
 
 /**
