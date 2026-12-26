@@ -377,13 +377,58 @@ export default {
   // required (its export IS the surface); the window twin is ESM in a CRA tree, so its NAMES array
   // is read off the file text by the same literal shape both files share. Transcription: both
   // lists and their two one-way differences, no verdict.
+  // THE THIRD LEG — RFC-086 slice 4. The projection (`docs/ontology/derived-blocks.md`) is a
+  // COMMITTED artifact generated from the window registry and this harness grammar, and the
+  // projector REFUSES to emit when those two disagree (`tools/project-ontology.mjs`: "the two block
+  // sources DISAGREEING about the vocabulary is the same refusal"). So comparing it against the
+  // harness is NOT a third opinion about the vocabulary — at the moment it was emitted the two
+  // agreed by construction. What it actually answers is STALENESS: is the committed file still
+  // current with respect to the harness source as it stands NOW.
+  //
+  // THAT QUESTION HAS A HOME ONLY HERE, and it is `claimKindTwins`' lesson one repo over — a
+  // definition shared across a repo boundary is current for a VERSION, not for a moment. systemview's
+  // own regeneration check re-runs the projector and diffs, which catches this perfectly WHEN
+  // SOMEBODY RUNS systemview's verify. Nothing in autobot's gate says "the edit you just made
+  // invalidated a committed artifact in a sibling repo" — and autobot is where the edit happens.
+  // Same direction as the two twins doors above: the consumer reads into the sibling tree.
+  //
+  // IT CHECKS ALL THREE EXPORTS, which the window leg does not: the projection carries NAMES, the
+  // INLINE set (as "true one-colon INLINE form" prose) and the FLOOR map (as "Fence floor N"), so a
+  // change to INLINE_NAMES or FLOOR staled the file exactly as a change to NAMES does.
+  //
+  // READABILITY IS TRANSCRIBED, NOT SWALLOWED. If the file cannot be read every set is empty and
+  // every difference reads as agreement — the same false green closed in tests/live-store-guard.cjs
+  // this week, where an unreadable pinned store made every leak read as foreign.
   async grammarTwins() {
     const winPath = "/Users/odionedwards/Systemly/systemview/src/shared/tagGrammar.js";
     const winText = readFileSync(winPath, "utf8");
     const m = /const NAMES = \[([\s\S]*?)\]/.exec(winText);
     const windowNames = m ? [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]) : [];
-    const harnessNames = [...(require("../../electron/markdown/tagGrammar.cjs").NAMES || [])];
+    const grammar = require("../../electron/markdown/tagGrammar.cjs");
+    const harnessNames = [...(grammar.NAMES || [])];
     const w = new Set(windowNames), h = new Set(harnessNames);
+
+    const projPath = "/Users/odionedwards/Systemly/systemview/docs/ontology/derived-blocks.md";
+    let projectionRead = false, projText = "";
+    try { projText = readFileSync(projPath, "utf8"); projectionRead = true; } catch {}
+    // One pass over the concepts, so each fact is attributed to the concept carrying it rather than
+    // counted loose in the file — a floor line under the wrong concept would otherwise still tally.
+    const projNames = [], projInline = [], projFloor = {};
+    let current = null;
+    for (const line of projText.split("\n")) {
+      const idm = /^<concept id="block-([^"]+)"/.exec(line);
+      if (idm) { current = idm[1]; projNames.push(current); continue; }
+      if (!current) continue;
+      if (line.includes("true one-colon INLINE form")) projInline.push(current);
+      const fm = /Fence floor (\d+)/.exec(line);
+      if (fm) projFloor[current] = Number(fm[1]);
+    }
+    const p = new Set(projNames);
+    const harnessInline = [...(grammar.INLINE_NAMES || [])];
+    const pi = new Set(projInline), hi = new Set(harnessInline);
+    const harnessFloor = grammar.FLOOR || {};
+    const floorKeys = [...new Set([...Object.keys(harnessFloor), ...Object.keys(projFloor)])].sort();
+
     return {
       windowCount: windowNames.length,
       harnessCount: harnessNames.length,
@@ -391,6 +436,25 @@ export default {
       harnessNames: [...harnessNames].sort(),
       onlyInWindow: windowNames.filter((n) => !h.has(n)).sort(),
       onlyInHarness: harnessNames.filter((n) => !w.has(n)).sort(),
+
+      // the projection leg — transcription, no verdict, same as the two above
+      projectionRead,
+      projectionPath: projPath,
+      projectionCount: projNames.length,
+      projectionNames: [...projNames].sort(),
+      onlyInProjection: projNames.filter((n) => !h.has(n)).sort(),
+      harnessNotInProjection: harnessNames.filter((n) => !p.has(n)).sort(),
+
+      projectionInline: [...projInline].sort(),
+      harnessInline: [...harnessInline].sort(),
+      onlyInProjectionInline: projInline.filter((n) => !hi.has(n)).sort(),
+      harnessInlineNotInProjection: harnessInline.filter((n) => !pi.has(n)).sort(),
+
+      projectionFloor: projFloor,
+      harnessFloor,
+      floorDisagreements: floorKeys
+        .filter((k) => (harnessFloor[k] ?? null) !== (projFloor[k] ?? null))
+        .map((k) => ({ name: k, harness: harnessFloor[k] ?? null, projection: projFloor[k] ?? null })),
     };
   },
 

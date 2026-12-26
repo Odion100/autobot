@@ -97,5 +97,137 @@
       }
     ],
     "After": []
+  },
+  {
+    "title": "RFC-086 slice 4 — THE PROJECTION IS A COMMITTED ARTIFACT AND THE CONSUMER ASSERTS IT IS CURRENT: systemview's derived-blocks.md is generated from the window registry and this harness grammar, and the projector REFUSES to emit when those two disagree — so this is not a third opinion about the vocabulary, it is the STALENESS question, asked in the repo where the edit happens. All three of the harness exports are covered (NAMES, INLINE_NAMES, FLOOR), because changing the inline set or a fence floor stales the committed file exactly as renaming a block does",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "grammarTwins"
+    },
+    "Main": [
+      {
+        "title": "read the committed projection beside the harness grammar — no fixture, the real artifact and the real export, which is the only pairing that can answer whether the file on disk is stale",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "grammarTwins"
+        },
+        "args": [],
+        "savedEvaluations": [
+          {
+            "namespace": "results.projectionRead",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.projectionCount",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 30
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.onlyInProjection",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.harnessNotInProjection",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.onlyInProjectionInline",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.harnessInlineNotInProjection",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.projectionInline",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "includes",
+                "value": "ns"
+              },
+              {
+                "name": "includes",
+                "value": "file"
+              },
+              {
+                "name": "includes",
+                "value": "report"
+              },
+              {
+                "name": "includes",
+                "value": "ui"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.floorDisagreements",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.projectionFloor.thread",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 4
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
   }
 ]
