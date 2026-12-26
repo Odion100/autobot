@@ -932,9 +932,38 @@ await sessions.kill(s.key, { forget: false }).catch(() => sessions.kill(s.key));
   const tools = worklist.toolsFor(() => {}, () => [], null, () => "", () => ({ id: rid, source: "assignment:trunc" }), null, null, {}, () => "session:trunc:s1");
   const readTool = tools.find((t) => t.name === worklist.TOOL_READ);
   const said = String((((await readTool.handler({}, {})).content || [])[0] || {}).text || "");
-  assert.match(said, /TRUNCATED: a write sent 58 items and 50 were stored/);
-  assert.match(said, /derived from the stored set, not from what was sent/);
+  assert.match(said, /a write to this run sent 58 items and 50 were stored/);
+  assert.match(said, /derived from the stored set rather than from what was sent/);
   ok("...and the READ surfaces it, because a stamp nobody reads is the same defect in a new costume");
+
+  // AND THE BANNER CARRIES ITS DATE, because the stamp PERSISTS and a tenseless sentence about a
+  // persisting stamp is in the wrong tense. buapi-6b measured it from their own seat: "a write sent
+  // 51 items and 50 were stored" is indistinguishable from "the write you just made was truncated",
+  // and they nearly re-sent a list that had dropped nothing — only the `at` field told them
+  // otherwise. The persistence is RIGHT (the caveat stays true for the run's life); the wording was
+  // not. So this asserts the two tenses are DISTINGUISHABLE, which is the whole of the fix.
+  const bannerFor = async (at) => {
+    worklist.markTruncated(rid, { sent: 58, stored: 50, at });
+    const t = worklist.toolsFor(() => {}, () => [], null, () => "", () => ({ id: rid, source: "assignment:trunc" }), null, null, {}, () => "session:trunc:s1");
+    const r = t.find((x) => x.name === worklist.TOOL_READ);
+    return String((((await r.handler({}, {})).content || [])[0] || {}).text || "");
+  };
+  const fresh = await bannerFor(Date.now());
+  const stale = await bannerFor(Date.now() - 3 * 24 * 3600 * 1000);
+  assert.match(fresh, /TRUNCATED moments ago/, fresh);
+  assert.match(stale, /TRUNCATED 3d ago/, stale);
+  assert.notStrictEqual(
+    (fresh.match(/TRUNCATED [^—]+—/) || [""])[0],
+    (stale.match(/TRUNCATED [^—]+—/) || [""])[0],
+    "a truncation three days old reads exactly like one that just happened — which is the defect"
+  );
+  // AND IT SAYS WHICH KIND OF STATEMENT IT IS, so a reader does not have to infer it from a date.
+  assert.match(stale, /STANDING CAVEAT ON THE RUN, NOT A REPORT ON YOUR LAST WRITE/);
+  assert.match(stale, /Re-send the list only if the date above is the write you just made/);
+  // The absolute time rides it too — a relative age alone cannot be checked against anything.
+  assert.match(stale, /\(\d{4}-\d{2}-\d{2} \d{2}:\d{2}Z\)/, stale);
+  ok("...and the banner CARRIES ITS DATE and names itself a standing caveat — a three-day-old truncation no longer reads as the write you just made");
+  worklist.markTruncated(rid, { sent: 58, stored: 50 });
 
   // AND IT SURVIVES THE NEXT UNRELATED WRITE, which is the passenger problem this file's own comment
   // warns about: every key a writer does not own is carried forward BY HAND, and one forgotten there

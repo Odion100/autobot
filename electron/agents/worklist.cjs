@@ -2015,8 +2015,38 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
                   // from a set the write reshaped, and nothing else on the record says the list it
                   // closed on is not the list that was sent. A stamp nobody reads is the same defect
                   // in a new costume, so it is rendered here, where somebody arriving later looks.
+                  //
+                  // AND IT CARRIES ITS DATE, because without one the sentence is in the wrong TENSE.
+                  // buapi-6b's find, measured from their own seat and confirmed here: the stamp is
+                  // written once and kept — correctly, since "what this run reads as complete came
+                  // from a once-short set" stays true for the run's whole life and dropping it on the
+                  // next clean write would erase the very caveat it exists to carry — but the banner
+                  // read "a write sent 51 items and 50 were stored", which is indistinguishable from
+                  // "the write you just made was truncated". They nearly spent a turn re-sending a
+                  // list that had dropped nothing, and only the `at` field told them otherwise.
+                  //
+                  // So the fix is the WORDING, not the persistence: say when it happened, and say out
+                  // loud that this is a standing caveat rather than a report on the last write. Those
+                  // are different facts for a reader deciding whether to send the list again.
+                  const cutAge = (ms) => {
+                    if (!Number.isFinite(ms) || ms < 0) return "";
+                    const m = Math.floor(ms / 60000);
+                    if (m < 1) return "moments ago";
+                    if (m < 60) return `${m}m ago`;
+                    const h = Math.floor(m / 60);
+                    return h < 24 ? `${h}h ago` : `${Math.floor(h / 24)}d ago`;
+                  };
                   const cut = r.truncated && Number(r.truncated.sent) > Number(r.truncated.stored)
-                    ? `\nTRUNCATED: a write sent ${r.truncated.sent} items and ${r.truncated.stored} were stored — anything this run reads as complete was derived from the stored set, not from what was sent.`
+                    ? (() => {
+                        const at = Number(r.truncated.at) || 0;
+                        const when = at
+                          ? `${cutAge(Date.now() - at)} (${new Date(at).toISOString().slice(0, 16).replace("T", " ")}Z)`
+                          : "at an unrecorded time";
+                        return `\nTRUNCATED ${when} — a write to this run sent ${r.truncated.sent} items and ${r.truncated.stored} were stored. ` +
+                          `THIS IS A STANDING CAVEAT ON THE RUN, NOT A REPORT ON YOUR LAST WRITE: it is stamped once and kept, because anything ` +
+                          `this run reads as complete was derived from the stored set rather than from what was sent, and that stays true however ` +
+                          `many clean writes follow. Re-send the list only if the date above is the write you just made.`;
+                      })()
                     : "";
                   // ── THE RELEVANT CONCEPTS COME BACK WITH THE LIST (RFC-099 §4) ──────────────
                   //
