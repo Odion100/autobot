@@ -384,22 +384,18 @@ and leaves the general question where the re-open left it — recorded, not abso
 - **It does not clear the eleven contested ids.** The data-clean half of the acceptance check still
   goes green only when the fleet renumbering completes. The guard made that reconcilable; this makes
   it audible.
-- **It does not re-classify the claim, AND THE PREMISE OF ITS CLASSIFICATION HAS JUST BEEN
-  FALSIFIED — named here rather than acted on.** The claim reads **behavioural** from a blind pass on
-  2026-12-07, whose stated reason was *"the logic is in-process harness functions behind no service
-  namespace, so no `::test`/`:::run` has a door."* The blind pass run on G-106's claims today found
-  that is not true of these modules: `systemview/modules/Test.js` already requires both
-  `electron/agents/sessions.cjs` (`:1448`) and `electron/markdown/registry.cjs` (`:1057`) and dials
-  them over the live `Autobot.Test` namespace, against a scratch registry it pins itself. Verified in
-  the tree before being written here. So the tier above behavioural is reachable, and the 2026-12-07
-  verdict rests on a fact that is no longer one.
+- **It did not re-classify the claim; a second BLIND PASS did, and the verdict is written in above.**
+  The behavioural verdict of 2026-12-07 reasoned *"no `::test`/`:::run` has a door"*; that premise was
+  falsified while this design was being written, by a blind pass on G-106's claims which found
+  `systemview/modules/Test.js` already requiring and dialling both modules. **Correcting it was not
+  mine** — this claim's kind decides what proof I owe, and promoting my own claim is the same fault as
+  demoting it — so a fresh pass was sent the bare statement, both design sections and the codebase,
+  with no verdict of mine and no sight of the existing mark. It answered **contractual**, derived
+  independently (it found `service.js:17-21` mounting the module, which I had not checked), and its
+  answer is what stands. **work-manager cannot be that pass and said so** — they filed the gap, and I
+  had already told them the direction, so there was no blindness left to offer. That refusal is the
+  rule working.
 
-  **It is not mine to correct**, and that is the whole point of the rule rather than a technicality:
-  this claim's kind decides what proof I owe, and descending-by-stale-premise is indistinguishable
-  from descending for convenience once I am the one holding the pen. What this design does is record
-  the falsification and ask for a **fresh blind pass on the statement as written** — the same way
-  G-106's was run — before anybody marks it again. Until that pass lands the behavioural mark stands,
-  because an acceptor quietly promoting his own claim is the same fault as quietly demoting it.
 - **Nothing is built.** This walk ends at the answer, which is what `gap-processing` is for.
 
 ## What I could NOT verify
@@ -427,15 +423,59 @@ the sentence actually says** — every gap leaf on disk, across every project in
 must have a registry row pointing back at that exact project and path. A displaced document fails
 it by name. Empty output is met.
 
-<claim label="a document that carries a valid registration leaf never stops being registered without something saying so — an id already in use is reported to whoever is taking it and to whoever holds it, rather than one document quietly replacing the other" id="c-no-silent-de-registration" kind="behavioural" state="unmet" by="autobot" at="1798235927274" note="STILL UNMET, AND THIS NOTE REPLACES ONE THAT WIRED A TRUE MEASUREMENT TO A FALSE CAUSE — corrected 2026-12-26, caught by work-manager reading the mark rather than the prose. The sentence has two halves and only the first is true. NEVER STOPS BEING REGISTERED: true, and stronger than first stated — the guard does not merely make an eviction visible, it PREVENTS one. Verified on three live cases buAPI reported as fresh evictions: in all three their document arrived LAST (G-135 by six minutes; G-140 and G-141 by two and nearly three MONTHS, systemview having held those numbers since 2026-10-18 and 2026-10-02), so the guard refused the taker and kept the incumbent. Nothing was evicted. The symptom is identical from the taker's side, which is why it read as one. REPORTED TO WHOEVER IS TAKING IT AND TO WHOEVER HOLDS IT: false — and the CAUSE is not what the superseded note said. It said the emit is addressed to opts.by so the holder is never addressed. That is backwards: in deliverToMembers (sessions.cjs:1806) `by` is the EXCLUSION — `if (e.by && e.by !== 'you' && s.projectCode === e.by) continue` — so naming a party there SKIPS them, and nothing is addressed to `by` at all. The real wall is the function's second line, `if (e.kind !== 'document.updated') return reached`: an empty audience returned one line before addressing is ever consulted. The collision event also carries no `members`, so it would reach nobody past that line either. And the hook path cannot be armed — neither document.collision nor document.refused is in the EVENTS table (hooks.cjs:136,157). THE MEASUREMENT IS UNCHANGED AND IS NOW LARGER: ~/.autobot/logs/agents.log holds 742 document.collision lines, 742 of them reading 'woke nobody live', and document.refused is 602 of 602. The control that makes those numbers mean something is document.updated — 698 of 6315 woke somebody through the same function. The router works; this kind is not in it. WHY IT IS A REAL COST AND NOT A LOGGING NICETY: buAPI READ, JUDGED, REJECTED AND PUSHED a full answer to G-147 while it had no registry row — neither they nor its filer could reach that answer by asking the registry, and it surfaced only because they checked the global id list on reflex. An eviction hides a problem; this hid the ANSWER to one. THE ACCEPTANCE CHECK IS STILL WRONG IN THE OTHER DIRECTION: deregistered-leaves.py reports 'DE-REGISTERED leaves: 1 — G-51 in autobot gaps/G-59-...md', which is this document's own line 12 quoting a leaf as an example. The scanner counts the prose of the gap that documents the defect. The data half is clean; the instrument that says so cannot currently say it. Also: that script is work-manager's and this repo has no bin/, so the design moves the discriminating read into registry.registrationOf. THE REPORTING HALF NOW HAS A DESIGN — this document, 'Design of the REPORTING half — 2026-12-26', 9d9b28f. Nothing is built; the walk ended at the answer. AND THIS CLAIM'S KIND RESTS ON A FALSIFIED PREMISE, NAMED HERE AND DELIBERATELY NOT ACTED ON. The behavioural verdict of 2026-12-07 reasoned 'no ::test/:::run has a door' — but systemview/modules/Test.js already requires registry.cjs (:1057) and sessions.cjs (:1448) and dials them live against a scratch registry it pins itself, which a blind pass on G-106's claims found and which was verified in the tree. The behavioural tier therefore stands on a fact that is no longer one. It is not mine to correct: this kind decides what proof I owe, and promoting my own claim is the same fault as demoting it. A FRESH BLIND PASS by a genuinely third party is owed before anybody marks this again — not work-manager, who filed it, and not systemview-test, who accepted it." metBy="systemview-test">
+<claim label="a document that carries a valid registration leaf never stops being registered without something saying so — an id already in use is reported to whoever is taking it and to whoever holds it, rather than one document quietly replacing the other" id="c-no-silent-de-registration" kind="contractual" state="unmet" by="autobot" at="1798235927274" note="STILL UNMET, AND THIS NOTE REPLACES ONE THAT WIRED A TRUE MEASUREMENT TO A FALSE CAUSE — corrected 2026-12-26, caught by work-manager reading the mark rather than the prose. The sentence has two halves and only the first is true. NEVER STOPS BEING REGISTERED: true, and stronger than first stated — the guard does not merely make an eviction visible, it PREVENTS one. Verified on three live cases buAPI reported as fresh evictions: in all three their document arrived LAST (G-135 by six minutes; G-140 and G-141 by two and nearly three MONTHS, systemview having held those numbers since 2026-10-18 and 2026-10-02), so the guard refused the taker and kept the incumbent. Nothing was evicted. The symptom is identical from the taker's side, which is why it read as one. REPORTED TO WHOEVER IS TAKING IT AND TO WHOEVER HOLDS IT: false — and the CAUSE is not what the superseded note said. It said the emit is addressed to opts.by so the holder is never addressed. That is backwards: in deliverToMembers (sessions.cjs:1806) `by` is the EXCLUSION — `if (e.by && e.by !== 'you' && s.projectCode === e.by) continue` — so naming a party there SKIPS them, and nothing is addressed to `by` at all. The real wall is the function's second line, `if (e.kind !== 'document.updated') return reached`: an empty audience returned one line before addressing is ever consulted. The collision event also carries no `members`, so it would reach nobody past that line either. And the hook path cannot be armed — neither document.collision nor document.refused is in the EVENTS table (hooks.cjs:136,157). THE MEASUREMENT IS UNCHANGED AND IS NOW LARGER: ~/.autobot/logs/agents.log holds 742 document.collision lines, 742 of them reading 'woke nobody live', and document.refused is 602 of 602. The control that makes those numbers mean something is document.updated — 698 of 6315 woke somebody through the same function. The router works; this kind is not in it. WHY IT IS A REAL COST AND NOT A LOGGING NICETY: buAPI READ, JUDGED, REJECTED AND PUSHED a full answer to G-147 while it had no registry row — neither they nor its filer could reach that answer by asking the registry, and it surfaced only because they checked the global id list on reflex. An eviction hides a problem; this hid the ANSWER to one. THE ACCEPTANCE CHECK IS STILL WRONG IN THE OTHER DIRECTION: deregistered-leaves.py reports 'DE-REGISTERED leaves: 1 — G-51 in autobot gaps/G-59-...md', which is this document's own line 12 quoting a leaf as an example. The scanner counts the prose of the gap that documents the defect. The data half is clean; the instrument that says so cannot currently say it. Also: that script is work-manager's and this repo has no bin/, so the design moves the discriminating read into registry.registrationOf. THE REPORTING HALF NOW HAS A DESIGN — this document, 'Design of the REPORTING half — 2026-12-26', 9d9b28f. Nothing is built; the walk ended at the answer. AND THIS CLAIM'S KIND RESTS ON A FALSIFIED PREMISE, NAMED HERE AND DELIBERATELY NOT ACTED ON. The behavioural verdict of 2026-12-07 reasoned 'no ::test/:::run has a door' — but systemview/modules/Test.js already requires registry.cjs (:1057) and sessions.cjs (:1448) and dials them live against a scratch registry it pins itself, which a blind pass on G-106's claims found and which was verified in the tree. The behavioural tier therefore stands on a fact that is no longer one. It is not mine to correct: this kind decides what proof I owe, and promoting my own claim is the same fault as demoting it. A FRESH BLIND PASS by a genuinely third party is owed before anybody marks this again — not work-manager, who filed it, and not systemview-test, who accepted it." metBy="systemview-test">
 
-**Kind behavioural (blind pass, 2026-12-07):** the logic is in-process harness functions behind no
-service namespace, so no `::test`/`:::run` has a door — a `:::cmd` (`node --test`, the disk scan) is
-the honest tier, matching the `A_SUBAGENT_…ENDED` precedent. **NOT marked met:** the reporting
-MECHANISM is built, live-on-restart, and proven by `node --test tests/registry.js` (the G-59 block);
-but this claim's own check is the DATA-clean state, which stays red until the eleven contested ids
-are renumbered across the fleet. The guard makes that reconciliation possible and visible — it does
-not, by itself, clear the backlog.
+**Kind CONTRACTUAL (second blind pass, 2026-12-26) — superseding the behavioural verdict of
+2026-12-07, which rested on a fact that is no longer one.** The first pass reasoned *"the logic is
+in-process harness functions behind no service namespace, so no `::test`/`:::run` has a door."* The
+second was sent the bare statement, both design sections and the codebase, with no verdict of the
+acceptor's and no sight of the existing mark, and found the door already standing:
+`systemview/service.js:17-21` mounts `.module("Test", Test)` on the live service (`serviceId:
+"Autobot"`, :6100), and `systemview/modules/Test.js` requires `electron/markdown/registry.cjs`
+(`:1057`) and `electron/agents/sessions.cjs` (`:1448`) — calling a production function on the latter
+— with `AUTOBOT_DOCUMENTS` pinned to scratch at `:39-40` against the seam at `registry.cjs:33-34`.
+**In-process and undialable are not the same fact.**
+
+**The two conjuncts differ in how much wrapping they need and not in tier.** *Never stops being
+registered* is reachable today with no new code: the registry module is already required with its
+store pinned. *Reported to both parties* needs one EXPORT, not a door — `deliverToMembers`
+(`sessions.cjs:1806`) iterates a module-private map written only inside `open()`, which is the
+identical seam `ambientAudience` was extracted and exported for one function later (`:2257`, its own
+comment saying why). The tell that it is a seam rather than a wall: `tests/wake.js:85-95` and
+`tests/documents.js` assert on this function by **regexing its source text**. Unwrapped is not
+unreachable, so the weaker conjunct does not drag the claim down.
+
+**The door owed: `Autobot.Test.registrationContest`** — real files in a scratch tree, driven through
+the real `announceDocument` so the refusal comes off the real `registerParsed`; asserting the
+incumbent's row read back from `get` rather than from `upsert`'s return, `delivered` carrying BOTH
+projectCodes, and the two recipients receiving DIFFERENT sentences. Its controls are what stop it
+passing vacuously: `by` set to the taker's own project must not skip the taker, a members value in
+the agent-slot namespace must reach nobody, a `document.updated` on the same path must not merge
+into the fault's wake, a MOVE must yield no collision, and a never-parsed document must read
+`never-parsed` rather than `refused`.
+
+**NOT marked met, and the reason is unchanged by the re-classification:** the reporting half has a
+design and no code, and this claim's own acceptance check is the DATA-clean state, which stays red
+until the eleven contested ids are renumbered across the fleet. The guard makes that reconciliation
+possible and visible; it does not clear the backlog.
+
+### A thread with the filer, because the word is the filer's to pin
+
+**"Reported" names no addressee, and under one honest reading the second conjunct is already met.**
+The second blind pass raised it and it is the strongest finding either pass produced: a line in
+`agents.log` IS "something saying so", and there are 742 of them, each naming both sides and the
+remedy. The re-open read *reported* as *reached a live session* — strictly narrower than the words
+force — and unmarked the claim on that reading. **Both readings are defensible and the claim's state
+depends on which one is meant**, so this is a question for `work-manager`, who owns the sentence, and
+not something an acceptor settles while holding the pen. The design is built for the narrow reading
+because that is what the re-open measured; if the broad one was meant, the second conjunct is met
+today and only the HOLDER's half is outstanding, which is a smaller gap than this document describes.
+
+Two smaller ones from the same pass, recorded rather than acted on: *"never **stops** being
+registered"* is a claim about a transition while every instrument reads a state (the as-of rule and
+the never-parsed control in §3 are both that problem surfacing); and *"whoever holds it"* may be an
+agent with no live session at the moment of the contest, so a spec has to assert the **audience
+computed** rather than a wake landing, or it proves something the sentence does not quite say.
 
 The guard's own proof (the mechanism half) — refuses a second live claimant, names both sides, keeps
 the incumbent, and still lets a move through:
