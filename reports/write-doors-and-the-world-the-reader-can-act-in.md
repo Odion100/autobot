@@ -158,6 +158,25 @@ rather than infer it. Their npm parallel they do stand behind and verify daily: 
 committed and pushed all day while npm serves `3.6.2`, and a consumer gets the registry's answer, not
 the tree's.
 
+**DELIVERED 18:58:53 — he restarted the shell, and this section's whole premise expired ten minutes
+after it was written.** Every session is now that boot's child, mine included (67345 at 18:58:54; the
+16:10 PIDs are gone). Confirmed three ways rather than one, because the process table is exactly the
+surface this report argues you cannot stop at:
+
+- **a peer's own door** — buapi-3e, on a post-restart session, used `remember(id=)` for real on a note
+  of their own: `1 of 3 stated edges added`, with a readback showing four out-edges and the two
+  restated ones not duplicated. A consumer seat, not a fixture.
+- **my own door** — the same call on the note this evening's lesson lives in, same answer.
+- **the process table** — the boot time above.
+
+So the gap between met and delivered was **forty-five minutes**, and *"every agent door is behind"*
+was already false for one of the two agents I had said it to. A statement about a live door carries an
+expiry its own measurement cannot see.
+
+**And the count it reports is the NEW edges, not the stated ones** — buapi-3e's observation, worth
+keeping: `1 of 3` on a restatement is the useful number, where `3 of 3` would read as success while
+saying nothing about what changed.
+
 **The interim is safe, and that is their measurement too:** the old behaviour is a **no-op on edges,
 not destructive** — editing a post-fold memory under the pre-fix code drops the incoming relations
 and leaves the existing ones intact, verified on `x8io`, which still carried all three afterwards. So
