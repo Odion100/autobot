@@ -280,6 +280,58 @@ const headingTitle = (line) => {
   return h ? h[2].trim() : null;
 };
 
+/**
+ * RFC-100 §7 — WHERE A PASSAGE SITS, SYNTHESIZED ON READ WITH NOTHING STORED.
+ *
+ * A chunk's identity already exists: it IS its position in its document, and the corpus address says
+ * so. So nothing is minted at index time and 600 chunks do not get 600 records — the position is
+ * DERIVED from the document's own heading list at answer time, which is also what makes it incapable
+ * of drifting from the file.
+ *
+ * Built HERE because this file already owns corpus resolution — `resolveWhat` reads the corpus root
+ * and cuts the section — and a second place that knew how to find a heading in a document is a second
+ * place that would disagree with the first about where a section ends.
+ */
+function chunkPosition(address) {
+  const k = instanceStore.chunkParts(address);
+  if (!k) return null;
+  const c = docs.corpusNamed && docs.corpusNamed(k.corpus);
+  if (!c || !c.root) return { ...k, found: false, why: `no corpus named "${k.corpus}" is registered here` };
+  let raw = "";
+  try { raw = fs.readFileSync(path.join(c.root, k.source), "utf8"); } catch { return { ...k, found: false, why: `${k.source} is not a file in ${k.corpus}` }; }
+  const lines = raw.split("\n");
+  const depths = headingDepths(lines);
+  // EVERY HEADING IN DOCUMENT ORDER — the chunk list, which is what "derived from the chunk list"
+  // means for a surface that cuts by heading.
+  const heads = [];
+  for (let i = 0; i < lines.length; i += 1) if (depths[i] > 0) heads.push({ i, depth: depths[i], title: headingTitle(lines[i]) });
+  const at = heads.findIndex((h) => h.title === k.heading);
+  if (at < 0) return { ...k, found: false, why: `${k.source} has no heading "${k.heading}" — it was renamed or re-cut away`, headings: heads.length };
+  const addr = (h) => `corpus:${k.corpus}:${k.source}#${h.title}`;
+  // THE PARENT IS THE NEAREST HEADING ABOVE AT A SHALLOWER DEPTH, which is the only one of the four
+  // that is not simply an index step — and the one a reader actually wants, because it says what
+  // ARGUMENT this passage is a part of.
+  let parent = null;
+  for (let i = at - 1; i >= 0; i -= 1) if (heads[i].depth < heads[at].depth) { parent = heads[i]; break; }
+  return {
+    ...k,
+    found: true,
+    depth: heads[at].depth,
+    previous: at > 0 ? addr(heads[at - 1]) : null,
+    next: at < heads.length - 1 ? addr(heads[at + 1]) : null,
+    parent: parent ? addr(parent) : null,
+    sameSource: heads.length - 1,
+    position: `${at + 1} of ${heads.length}`,
+  };
+}
+
+/** The concepts whose `docs=` names this passage — the type, read as the join reversed. */
+const chunkTypedBy = (address) =>
+  conceptStore
+    .read()
+    .filter((r) => r && r.kind !== "memory" && [].concat(r.docs || []).some((d) => String(d).trim() === String(address).trim()))
+    .map((r) => conceptStore.addressOf({ id: r.id, scope: r.scope }));
+
 function resolveWhat(what, allowedScopes) {
   const nm = /^note:(.+)@([a-zA-Z0-9._:-]+)$/.exec(String(what || ""));
   if (nm) {
@@ -2464,8 +2516,25 @@ ${target.title ? `${target.title}
                 "what it points at. A concept dialed this way also lists the documents that type it and " +
                 "the ones that reference it, so `who else references what this gap references` is a walk " +
                 "rather than a file to open. A document id resolves too, as a secondary lookup — the path " +
-                "is the key, and the id rides as an attribute precisely because an id can be renumbered."
+                "is the key, and the id rides as an attribute precisely because an id can be renumbered. " +
+                "A PASSAGE dials too — `corpus:<name>:<source>#<heading>` answers with where it sits (its " +
+                "parent heading, the passage before and after, the concept whose docs= names it) with nothing " +
+                "stored for it, so a search hit stops being a dead end."
             ),
+          uses: z
+            .string()
+            .optional()
+            .describe(
+              "WRITE AN EDGE ON THE PASSAGE in `ref` — the address it points at, a concept or another " +
+                "passage. This is the act that creates a chunk's record: a passage nobody wrote on stores " +
+                "nothing, and the first edge is what persists one. Stored ONCE and read both ways, so the " +
+                "reverse appears on the target's dial for free and writing it by hand is refused as a second " +
+                "copy of one fact. Reach for it where you would otherwise write a note ABOUT a passage."
+            ),
+          relationship: z
+            .string()
+            .optional()
+            .describe("the sentence that goes with the edge — what this passage is DOING for the thing it points at, in your own words. It is a claim you are making, and your slot is recorded with it."),
           question: z.string().optional().describe("ask the concept bodies a question, in plain language"),
           ladder: z.boolean().optional().describe("on a project-scoped question, also compare against `system` concepts in the SAME ranking"),
           converging: z.boolean().optional().describe("which concepts have drifted close together — the pairs, with their scores, so a concept written twice is found by asking"),
@@ -2476,7 +2545,7 @@ ${target.title ? `${target.title}
           findings: z.boolean().optional().describe("THE INSTRUMENT — what the SET looks like, as named findings rather than pairs to interpret: duplicate suspects, pairs an author declared distinct on purpose, names that collide while the definitions do not, and cross-scope convergences carrying all three ways to read them. AND OVER THE REMEMBERED HALF IT INVERTS — two memories of one fact saved at different times are both true, so they arrive as CORROBORATION carrying the dates and whether the later author had read the earlier record, never as a duplicate to go and delete. It decides nothing; the deciding is yours"),
           limit: z.number().optional().describe("how many concepts a question returns (default 5)"),
         },
-        async ({ id, scope, ref, question, ladder = false, converging = false, findings = false, hold, drop, held = false, run, limit = 5 }) => {
+        async ({ id, scope, ref, question, ladder = false, converging = false, findings = false, hold, drop, held = false, run, limit = 5, uses, relationship }) => {
           try {
             const addr = (c) => conceptStore.addressOf({ id: c.id, scope: c.scope });
             // EVERY REACH GOES IN THE RECORD, and `by` comes off the session's identity — never from
@@ -2508,6 +2577,45 @@ ${target.title ? `${target.title}
               // same grammar and a second door would mean an agent has to know which kind of thing it
               // is holding before it can ask. The answer says what the document IS (its self-concept)
               // and what it POINTS AT, which is the whole of "dial the node".
+              // ── RFC-100 §7 · A PASSAGE DIALS AND IS WALKABLE, WITH NOTHING STORED FOR IT ──────
+              //
+              // A search hit stops being a dead end here. The position is derived, the type is the
+              // `docs=` join reversed, and the authored edges — the only part that was ever stored —
+              // are read both ways off the single record.
+              if (instanceStore.chunkParts(ref)) {
+                const pos = chunkPosition(ref);
+                if (!pos || !pos.found)
+                  return { content: [{ type: "text", text: `DIAL MISSED — ${(pos && pos.why) || `${ref} is not a chunk address`}. That is a POINTER FAULT, not an empty search.` }], isError: true };
+                // AN EDGE WRITE RIDES THE SAME PARAMETER PAIR, because the thing you write an edge on
+                // is the thing you were just reading, and a separate verb would mean holding the
+                // address twice. `uses` present means write; absent means read.
+                if (uses) {
+                  const w = instanceStore.writeChunkEdge(ref, { ref: uses, relationship: relationship || null, by: identity.slot || identity.projectCode || null });
+                  if (!w.ok) return { content: [{ type: "text", text: w.why }], isError: true };
+                  return {
+                    content: [{ type: "text", text:
+                      `${w.created ? "FIRST EDGE on this passage, which is what created its record" : "edge added"} — ${ref}\n` +
+                      `  → ${uses}${relationship ? ` — ${relationship}` : ""}\n` +
+                      `It is stored once and read both ways: dialing ${uses} now lists this passage, and writing the reverse would be refused as a second copy of one fact.` }],
+                  };
+                }
+                const typed = chunkTypedBy(ref);
+                const row = instanceStore.chunkRow(ref);
+                const lines = [
+                  `${ref} — a passage, ${pos.position} in ${pos.source}, at heading depth ${pos.depth}.`,
+                  `  NOTHING IS STORED FOR IT${row ? ` except the ${row.uses.length} edge(s) somebody authored on it` : " — its position is derived from the document's own heading list, and no record was minted"}.`,
+                  pos.parent ? `  PART OF: ${pos.parent}` : "  PART OF: nothing — it is a top-level heading",
+                  pos.previous ? `  AFTER: ${pos.previous}` : "  AFTER: nothing — it is the first passage in the document",
+                  pos.next ? `  BEFORE: ${pos.next}` : "  BEFORE: nothing — it is the last passage in the document",
+                  typed.length ? `  DOCUMENTS: ${typed.join(" ")}` : "  DOCUMENTS: no concept's docs= names this passage",
+                ];
+                if (row && (row.uses || []).length)
+                  lines.push("  POINTS AT:\n" + row.uses.map((u) => `    ${u.ref}${u.relationship ? ` — ${u.relationship}` : ""}${u.by ? ` (${u.by})` : ""}`).join("\n"));
+                const inbound = instanceStore.chunksReferencing(ref);
+                if (inbound.length)
+                  lines.push("  POINTED AT BY:\n" + inbound.map((x) => `    ${x.key}${x.relationship ? ` — ${x.relationship}` : ""}${x.by ? ` (${x.by})` : ""}`).join("\n"));
+                return { content: [{ type: "text", text: lines.join("\n") }] };
+              }
               if (String(ref).startsWith("instance:")) {
                 const got = instanceStore.resolve(ref);
                 if (!got.found)
@@ -2559,6 +2667,14 @@ ${target.title ? `${target.title}
                     docs.referencing.map((d) => `  ${d.address}${d.docId ? ` (${d.docId})` : ""}${d.relationship ? ` — ${d.relationship}` : ""}`).join("\n")
                 );
               if (!docs.of.length && !docs.referencing.length) lines.push("DOCUMENTS: no registered stanza names this concept.");
+              // RFC-100 §7 — THE FREE REVERSE READ. An edge authored on a passage is stored once, so
+              // this direction costs nothing and is why writing the reciprocal is refused.
+              const passages = instanceStore.chunksReferencing(conceptStore.addressOf(at));
+              if (passages.length)
+                lines.push(
+                  "PASSAGES POINTING HERE:\n" +
+                    passages.map((x) => `  ${x.key}${x.relationship ? ` — ${x.relationship}` : ""}${x.by ? ` (${x.by})` : ""}`).join("\n")
+                );
               return { content: [{ type: "text", text: lines.join("\n") }] };
             }
 

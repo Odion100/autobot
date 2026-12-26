@@ -125,7 +125,8 @@
     "smoke:concept-front": "node tests/concept-front.js",
     "smoke:collection": "node tests/collection.js",
     "smoke:staleness": "node tests/staleness.js",
-    "smoke:instances": "node tests/instances.js"
+    "smoke:instances": "node tests/instances.js",
+    "smoke:chunk-instances": "node tests/chunk-instances.js"
   },
   "repository": {
     "type": "git",
