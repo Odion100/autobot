@@ -298,6 +298,16 @@ async function indexOf(abs) {
   const t2 = await said(rid2, "assignment:declares")({ kind: "rfc", ref: "RFC-920" });
   assert.match(t2, /this document declares: concept:project:collect:declared-thing/);
   ok("...and a document that really declares one still reads DECLARES — the control, because 'never says declares' is also what deleting the word looks like");
+
+  // REMOVAL DOES NOT UNCOLLECT, AND THE REPLY SAYS SO. Measured by buapi-3e using removal as the
+  // tidy-up and reading the count afterwards expecting it to fall: it does not, and the concepts
+  // keep naming a document the run no longer carries. Whether that is right is a design question;
+  // that the reader is told is not.
+  const t3 = await said(rid2, "assignment:declares")({ kind: "rfc", ref: "RFC-920", remove: true });
+  assert.match(t3, /^removed rfc RFC-920/);
+  assert.match(t3, /its concepts stay standing and keep naming it/);
+  assert.match(t3, /concepts\(\{drop\}\)/);
+  ok("REMOVING AN ATTACHMENT SAYS WHAT IT LEAVES STANDING — the set does not shrink with the list, and an intended behaviour nobody is told about is indistinguishable from a leak");
 }
 
 

@@ -1757,12 +1757,20 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
             for (const u of rel.unresolvedReferences || [])
               collectedLine += `\n${u.via} line ${u.line}: <uses ref="${u.ref}"> names no concept — ${u.why}`;
           }
+          // REMOVING AN ATTACHMENT DOES NOT UNCOLLECT, AND THE REPLY HAS TO SAY SO. The attachment
+          // list is all `removeAttachment` touches; every concept the document put the run on stays
+          // standing, still attributed to a document the run no longer carries. That may well be
+          // right — a run that stood on a vocabulary arguably keeps it — but it is the OPPOSITE of
+          // what a reader assumes, measured: buapi-3e used removal as the tidy-up and read the count
+          // afterwards expecting it to fall. An intended behaviour nobody is told about is
+          // indistinguishable from a leak, so the one place to say it is here.
+          const stillStanding = " — its concepts stay standing and keep naming it; `concepts({drop})` is what puts one down.";
           return {
             content: [{
               type: "text",
               text: r && r.error
                 ? r.error
-                : `${off ? "removed" : "attached"} ${kind} ${ref}${project ? ` (${project})` : ""} on run ${run.id}${recoveredNote(picked)}${collectedLine}`,
+                : `${off ? "removed" : "attached"} ${kind} ${ref}${project ? ` (${project})` : ""} on run ${run.id}${recoveredNote(picked)}${collectedLine}${off ? stillStanding : ""}`,
             }],
           };
         },
