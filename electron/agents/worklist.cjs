@@ -153,7 +153,7 @@ function save(owner, patch) {
     // because the chaser's stamp is bookkeeping and not movement: RFC-078's standing judge
     // (run-untouched-for-days) reads this field as "when did somebody move this", which is what
     // the comment above always promised it meant. Every ordinary write still stamps now.
-    const next = { owner, items: cur.items || [], source: cur.source, whiteboard: cur.whiteboard, session: cur.session, broughtIn: cur.broughtIn, status: cur.status, muted: cur.muted, repo: cur.repo, selfDirected: cur.selfDirected, attachments: cur.attachments, nudges: cur.nudges, brief: cur.brief, idleMin: cur.idleMin, cooldownMin: cur.cooldownMin, ctxCeilingPct: cur.ctxCeilingPct, nudgeOff: cur.nudgeOff, ...patch, updatedAt: Number(patch && patch.updatedAt) > 0 ? Number(patch.updatedAt) : Date.now() };
+    const next = { owner, items: cur.items || [], source: cur.source, whiteboard: cur.whiteboard, session: cur.session, broughtIn: cur.broughtIn, status: cur.status, muted: cur.muted, repo: cur.repo, selfDirected: cur.selfDirected, attachments: cur.attachments, nudges: cur.nudges, brief: cur.brief, idleMin: cur.idleMin, cooldownMin: cur.cooldownMin, ctxCeilingPct: cur.ctxCeilingPct, nudgeOff: cur.nudgeOff, truncated: cur.truncated, ...patch, updatedAt: Number(patch && patch.updatedAt) > 0 ? Number(patch.updatedAt) : Date.now() };
     if (!next.source) delete next.source;
     if (!next.whiteboard) delete next.whiteboard;
     if (!next.session) delete next.session;
@@ -166,6 +166,10 @@ function save(owner, patch) {
     // what he muted it expecting.
     if (!next.muted) delete next.muted;
     if (!next.repo) delete next.repo;
+    // A PASSENGER LIKE THE REST, named here by hand for the reason the comment above gives: set by
+    // one write and unknown to every later one, so leaving it out of the carry list destroys it on
+    // the next tick — which is precisely when a truncated run is still being worked.
+    if (!next.truncated) delete next.truncated;
     // ABSENT, NEVER EMPTY — the row's tell is whether a brief EXISTS, so "" would draw a quote
     // mark over nothing. It is also a passenger above: the owing agent ticking an item is a write
     // that knows nothing about the sender's statement, and would otherwise erase it.
@@ -964,6 +968,25 @@ function deleteRun(id) {
 // It carries `by` and `ts` so the row can say WHO said it and WHEN — that is what makes a statement
 // checkable rather than authoritative. Derivation does not go away; it becomes the cross-check
 // printed beside this, so a disagreement is visible instead of ranked.
+// WHAT THE WRITE WAS GIVEN, BESIDE WHAT IT KEPT — so a run that closed by arithmetic is legible to
+// somebody arriving later rather than only to whoever was looking at the reply. buapi-3e's residue
+// after the cap was made loud, and they are right that it is the half the announcement cannot reach:
+// a run reads complete because every STORED item is done, and completeness derived from a set the
+// write silently reshaped leaves nothing on the RECORD saying the list it closed on is not the list
+// that was sent. One stamp, written only when something actually went.
+function markTruncated(id, { sent = 0, stored = 0, at = Date.now() } = {}) {
+  const owner = runOwner(String(id || ""));
+  try {
+    if (!fs.existsSync(fileFor(owner))) return null;
+  } catch {
+    return null;
+  }
+  if (!(Number(sent) > Number(stored))) return null;
+  const truncated = { sent: Number(sent), stored: Number(stored), at: Number(at) || Date.now() };
+  save(owner, { truncated });
+  return truncated;
+}
+
 function markStatus(id, { text = "", tone = "", by = "", ts = 0 } = {}) {
   const owner = runOwner(String(id || ""));
   const t = String(text || "").trim();
@@ -1362,6 +1385,10 @@ function all() {
         // THE HEADLINE, when one was set. null — never undefined — so a surface can render the
         // ABSENCE of a statement, which is the ordinary case for a lane nobody has spoken about.
         status: r.status && typeof r.status === "object" && r.status.text ? r.status : null,
+        // WHAT A WRITE WAS GIVEN BESIDE WHAT IT KEPT. Projected here because `all()` builds a fixed
+        // shape — a key written to disk and not named here lands and is read by nobody, which is the
+        // stamp-nobody-reads failure this very field exists to prevent. Caught by its own test.
+        truncated: r.truncated && typeof r.truncated === "object" && Number(r.truncated.sent) > Number(r.truncated.stored) ? r.truncated : null,
         // WHICH REPO the lane's branch lives in — "" when never stamped, which old records are.
         repo: typeof r.repo === "string" ? r.repo : "",
         // ABSENT READS FALSE. No migration: every record written before this existed was
@@ -1529,6 +1556,8 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
           const runBefore = getRun ? ((getRun() || {}).id || null) : null;
           onSet(list, src, brief, relevant);
           const runAfter = getRun ? ((getRun() || {}).id || null) : null;
+          // STAMPED ON THE RUN, not only said in the reply — see markTruncated above.
+          if (dropped && runAfter) { try { markTruncated(runAfter, { sent, stored: list.length }); } catch {} }
           const runLine = src && runAfter
             ? runAfter !== runBefore
               ? `\nOPENED run ${runAfter} under ${src}${runBefore ? ` — the previous one (${runBefore}) is no longer open, so this source's record is now split across two run ids.` : "."}`
@@ -1932,6 +1961,14 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
                   // A LIST OF STEPS IS WHAT, NEVER WHY, and the why is exactly what a compaction
                   // destroys. This call is the one thing built to survive one.
                   const why = r.brief ? `\nwhy: ${r.brief}` : "";
+                  // AND WHAT A WRITE WAS GIVEN, BESIDE WHAT IT KEPT. A run reads complete because
+                  // every STORED item is done — so if a write was truncated, completeness was derived
+                  // from a set the write reshaped, and nothing else on the record says the list it
+                  // closed on is not the list that was sent. A stamp nobody reads is the same defect
+                  // in a new costume, so it is rendered here, where somebody arriving later looks.
+                  const cut = r.truncated && Number(r.truncated.sent) > Number(r.truncated.stored)
+                    ? `\nTRUNCATED: a write sent ${r.truncated.sent} items and ${r.truncated.stored} were stored — anything this run reads as complete was derived from the stored set, not from what was sent.`
+                    : "";
                   // ── THE RELEVANT CONCEPTS COME BACK WITH THE LIST (RFC-099 §4) ──────────────
                   //
                   // THE SAME ARGUMENT THE BRIEF WON, one layer along. A run's set is COLLECTED from
@@ -1943,7 +1980,7 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
                   // took up by hand are different facts about the same run: the first says what the
                   // material is, the second says what the agent decided the material was missing.
                   // Printing them identically would hide the only judgment in the whole layer.
-                  return `\n\nrun ${r.owner.replace(/^run:/, "")} (${r.source || "no source"}): ${r.done}/${r.total} done${said}${why}${relevantTail(r.source)}\n${render(r.items)}`;
+                  return `\n\nrun ${r.owner.replace(/^run:/, "")} (${r.source || "no source"}): ${r.done}/${r.total} done${said}${cut}${why}${relevantTail(r.source)}\n${render(r.items)}`;
                 })
                 .join("")
             : (() => {
@@ -2008,4 +2045,4 @@ function serverFor(...wiring) {
 // joins them to an agent's chore lines. `stampClosed` is exported for the test, which has to be
 // able to put an OLD close on the record without a time machine; nothing else should call it, the
 // close in writeRun is the only writer.
-module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, milestoneRefusal, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, abandonmentOf, markMuted, mutedOf, markNudged, stampClosed, closesSince, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
+module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, milestoneRefusal, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markTruncated, abandonmentOf, markMuted, mutedOf, markNudged, stampClosed, closesSince, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };

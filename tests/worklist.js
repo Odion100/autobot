@@ -898,6 +898,48 @@ await sessions.kill(s.key, { forget: false }).catch(() => sessions.kill(s.key));
   ok("...and an item dropped for having NO TEXT is never reported as a cap casualty — two different losses, and conflating them sends a reader to cut a list that was never too long");
 }
 
+// ---- AND THE TRUNCATION IS ON THE RECORD, FOR WHOEVER ARRIVES LATER -------------------------
+// buapi-3e's residue after the cap was made loud, and they were right that the announcement cannot
+// reach it: a run reads complete because every STORED item is done, so completeness is derived from a
+// set the write may have reshaped — and nothing on the record said the list it closed on is not the
+// list that was sent. The reply fixes the writer's blindness at the moment of the write; this fixes
+// the reader's, forever.
+{
+  const rid = worklist.newRunId();
+  worklist.writeRun(rid, "session:trunc:s1", [{ id: "1", text: "only item", state: "active" }], "assignment:trunc");
+
+  assert.equal(worklist.markTruncated(rid, { sent: 50, stored: 50 }), null, "nothing lost is nothing to stamp");
+  const row0 = worklist.all().find((x) => x.owner === worklist.runOwner(rid));
+  assert.ok(!row0.truncated, "…and no key is written on a clean write");
+  ok("A WRITE THAT LOST NOTHING STAMPS NOTHING — the record stays silent where there is nothing to say");
+
+  const st = worklist.markTruncated(rid, { sent: 58, stored: 50 });
+  assert.equal(st.sent, 58);
+  assert.equal(st.stored, 50);
+  const row = worklist.all().find((x) => x.owner === worklist.runOwner(rid));
+  assert.equal(row.truncated.sent, 58, "the count the write was GIVEN is on the run record");
+  assert.equal(row.truncated.stored, 50, "…beside the count it KEPT");
+  ok("WHAT A WRITE WAS GIVEN IS RECORDED BESIDE WHAT IT KEPT — a run that closed by arithmetic is legible to somebody who was not watching the reply");
+
+  const tools = worklist.toolsFor(() => {}, () => [], null, () => "", () => ({ id: rid, source: "assignment:trunc" }), null, null, {}, () => "session:trunc:s1");
+  const readTool = tools.find((t) => t.name === worklist.TOOL_READ);
+  const said = String((((await readTool.handler({}, {})).content || [])[0] || {}).text || "");
+  assert.match(said, /TRUNCATED: a write sent 58 items and 50 were stored/);
+  assert.match(said, /derived from the stored set, not from what was sent/);
+  ok("...and the READ surfaces it, because a stamp nobody reads is the same defect in a new costume");
+
+  // AND IT SURVIVES THE NEXT UNRELATED WRITE, which is the passenger problem this file's own comment
+  // warns about: every key a writer does not own is carried forward BY HAND, and one forgotten there
+  // is destroyed by the next tick — precisely when a truncated run is still being worked. Both halves
+  // of this field were initially wrong (the carry list and `all()`'s projection) and its own test is
+  // what caught them, which is the argument for asserting a stamp rather than trusting the writer.
+  worklist.writeRun(rid, "session:trunc:s1", [{ id: "1", text: "only item", state: "done" }], "assignment:trunc");
+  const afterTick = worklist.all().find((x) => x.owner === worklist.runOwner(rid));
+  assert.ok(afterTick.truncated, "a later list write destroyed the stamp");
+  assert.equal(afterTick.truncated.sent, 58);
+  ok("...and it SURVIVES the next unrelated write — a passenger not named in the carry list is destroyed by the very next tick, which is when a truncated run is still being worked");
+}
+
 // ---- A SOURCED WRITE SAYS WHICH RUN IT OPENED -----------------------------------------------
 // Second half of buapi-3e's report: a sourced `set` after a run has closed opens a NEW run — correct
 // and documented — and the reply said nothing, so one standing assignment's record split across two
