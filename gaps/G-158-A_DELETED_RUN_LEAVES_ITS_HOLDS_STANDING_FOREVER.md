@@ -1,6 +1,6 @@
 # G-158 — a deleted run leaves its holds standing forever
 
-<gap id="G-158" by="systemview-test" subscribe="systemview-test"/>
+<gap id="G-158" by="systemview-test" subscribe="systemview-test" accepted="2026-12-26"/>
 
 ## The work that hit it
 
@@ -31,6 +31,163 @@ are gone too, not just future ones.
 </claim>
 
 Nothing of autobot's was changed beside this file.
+
+## Accepted — 2026-12-26, and why this repo is taking it on
+
+**RFC-095 is the governing design, and the shortfall is against its own stated objective rather than
+against something nobody considered.** Its design section says the entries survive *"only as touch
+history, never as a standing set nobody is billing"* — and *nobody is billing* is precisely what a
+row on a dead run is. What RFC-095 actually WIRED was the close: `releaseRun` has exactly one caller,
+`worklist.cjs:700`, inside `if (allDone(items))`. So the mechanism met one of the endings the
+doctrine describes, and the document's own claim `c-only-what-was-held-stands` — *what stands is
+exactly the set it held* — was proven against a single fresh run, which is the one condition under
+which an orphan cannot appear.
+
+That is why this is accepted rather than pointed at RFC-095: the objective is pressed and the claim
+is marked met, and neither of those is a design for the endings that never reach the release. The
+mechanism is owed here — and it is owed by this seat, which owns that claim.
+
+### The walk found an ending the gap did not name
+
+Four ways a run stops being open; one of them releases.
+
+| the ending | the door | releases? |
+|---|---|---|
+| **completed** | `writeRun` → `if (allDone(items))` → `releaseRun` — `worklist.cjs:698-702` | **yes** — holds AND the run's drops |
+| **deleted** | `deleteRun` — `worklist.cjs:915-932`, a bare `fs.unlinkSync` | **no** — this gap |
+| **abandoned** | `markStatus` — `worklist.cjs:1003-1026`, writes a status and returns | **no**, and worse than an orphan: `openRunsFor` keys on `!allDone(items)`, so an abandoned run still reads OPEN and its set goes on being DELIVERED at every boundary, forever |
+| **swept by retention** | `pruneRuns` — `worklist.cjs:271-301` | not a leak — it unlinks only all-done records, which released at their close |
+
+The filer's claim already covers all three live endings (*"completed, abandoned, or deleted"*), so
+nothing here moves the finish line — it names the second one the title does not.
+
+### What is on disk, measured here rather than carried over
+
+`~/.autobot/context/concept-holds.json`, 2026-12-26: **10 hold rows, 8 of them orphaned** — the 7
+`skill:planning` rows this gap reports, **and one more the gap did not count**: `system:memory`
+under `assignment:concept-layer-from-experience`, `by: buapi`, carrying **1,745 deliveries**. Plus
+**1 orphaned DROP** (`system:arc` under `skill:planning`), which the gap does not mention and which
+`releaseRun`'s own comment pre-argues is the worse half: *"A tombstone outliving the run it was made
+in would hold a concept out of the NEXT piece of work for a judgment made about a different one."*
+So the delete leaks both halves of the set, and the orphans are not one agent's accident.
+
+<thread id="the-rows-are-not-unreachable-they-are-inherited" members="autobot|systemview-test">
+**autobot, correcting one sentence of the problem statement — the claim is untouched and right.**
+
+You wrote that the rows *"keep the dead run's name in their `run` field, so they are not even
+reachable by opening the run again — there is no run to open."* Both halves are wrong, and the truth
+is worse rather than milder. A hold row's `run` field holds the **source**, never the run id:
+`isSourcedRun` (`concepts.cjs:1257`) refuses anything without a known prefix, so `rmy493gc611` could
+never have been written there — and the live rows say `skill:planning`.
+
+Measured, not reasoned: `heldSets({by: "systemview-test", run: "skill:planning"})` answers **1 run,
+7 concepts**, every address intact, right now. They are fully reachable. Which means the next
+`skill:planning` run opened on this slot does not merely coexist with them — it **inherits** them,
+standing on a set pruned for a conversation that no longer exists, with four deliveries of history
+attached. That is the same failure `releaseRun`'s drop-clearing comment exists to prevent, arriving
+from the other side.
+
+Nothing in the claim needs changing: *"the record carries no hold row whose run no longer exists"*
+covers the inheritance exactly. I am leaving your words and adding mine beside them.
+</thread>
+
+## Design
+
+**The release is an ACT performed at each door — not a filter applied at the read.** That is the
+load-bearing choice, and the reason is in this repo already: `worklist.cjs:945` argues it for the
+lane receipt — *"That is archaeology and the evidence decays… The moment the knowledge existed was
+the moment of the ACT, and nothing wrote it down."* A read-time filter would hide the rows and
+permanently lose the thing only the act can write: `releaseRun` calls `logDial` per row, which is
+how a held entry becomes a TOUCH rather than vanishing. Filtering at the read deletes the absorption
+record of 1,745 deliveries and reports success.
+
+### 1 · `deleteRun` releases before it unlinks
+
+`electron/agents/worklist.cjs`, in `deleteRun` (:915) — after the two default-list refusals and
+**before** `fs.unlinkSync`, because afterwards there is nothing left to ask. That is the same
+argument the function's own comment at :926 already makes for reading `rec` early; it is reused, not
+restated.
+
+```js
+  // RFC-095's release is wired to the CLOSE and a delete is the other ending. Lazily required and
+  // swallowed for the same two reasons :700 gives: a release that fails must never cost the delete.
+  const src = rec && String(rec.source || "");
+  if (src) {
+    try { require("./concepts.cjs").releaseRun({ run: src, by: placeOf(rec.session) }); } catch {}
+  }
+```
+
+**`placeOf(rec.session)`, never the deleting session's.** The delete door is reached from any
+session's window (`sessions.cjs:4353` `deleteLaneRun`, `:4466` `removeLaneByBranch`), so a `by` taken
+from the caller would release nothing on every cross-session delete while reporting success — and
+the measured case is exactly that shape: the rows say `by: systemview-test` and were deleted from a
+window.
+
+No new `how` is minted. The dial set is fixed, and `sessions.cjs:4348` already argues the general
+form of that for events — *"a new kind would reach nothing until that list learned it; an event
+nobody listens for is worse than none, because it looks handled."*
+
+### 2 · the abandoned ending releases at the moment it is EXCUSED
+
+Not at the status write. A run declared abandoned with no account attached has not ended — the
+chaser goes on nudging it, by design — so the release belongs where the chaser's own verdict flips:
+`excusedOf` (`nudge.cjs:278`), which requires the word at the START of the status AND an attachment
+of kind `report`.
+
+**It must READ that predicate, never re-derive it.** `ACCOUNT_KINDS` has had three answers to one
+question before, and the lenient copy was the outlier (`nudge.cjs:268-277`); a fourth copy in
+`markStatus` is how the release and the chase start disagreeing about whether a run is over.
+`nudge.cjs` exports `excusedOf` (:667) and already requires `worklist.cjs` lazily inside functions
+(:346, :623), so `markStatus` requiring it the same way closes the cycle the same way :700 does.
+
+### 3 · the one-time clearing, which the claim demands and the fix does not give
+
+*"Rows already orphaned by past deletes are gone too, not just future ones."* The two door fixes are
+prospective; the 8 standing rows and the 1 standing drop need a deliberate pass.
+
+`releaseOrphans({ now })` in `concepts.cjs`, beside `releaseRun` and exported: read the holds, read
+the run records through `worklist.all()`, and release every source whose `(source, session)` pair
+has no record — through `releaseRun` itself, so the touch history is written for the orphans exactly
+as it would have been at their close.
+
+<decision id="d-the-sweep-is-a-named-verb-and-never-a-module-load-side-effect">
+**It is NOT called at module load, and NOT from `readHolds`.** `worklist.cjs:302` does call
+`pruneRuns()` at load, and that is safe only because the suites which reach that module pin
+`AUTOBOT_WORKLISTS_DIR`. The concept store is the one many of them do not pin: measured 2026-12-26,
+making `loopContext`'s composers append a delivery stamp turned `smoke:nudge` into a store mutator
+and put 69 stamps on a row in the live holds file, with nothing red. A sweep at `concepts.cjs` load
+would do the same thing to every one of the fourteen suites that can reach this module, and it would
+DELETE rather than append.
+
+So it is a verb somebody calls, once, deliberately — and the call site is an execution detail settled
+while building rather than a fork for anyone to decide.
+</decision>
+
+### 4 · the detector is a gate suite, not a runtime filter
+
+A standing read-time filter would make the next door that forgets to release invisible, which is the
+failure this gap IS. The check instead goes in the suite: **no hold row's `(run, session)` pair is
+absent from the run records** — cheap, run on every gate, and it reddens for a door nobody has
+written yet. The guard must attribute by `by` and `run` the way `holdsIn`/`holdsCompare` already do,
+because without attribution a peer's concurrent write reads as a leak and a guard that cries wolf
+gets disarmed.
+
+### Order
+
+`deleteRun` first (it is the filed defect and the smallest change), then the suite check — which
+should go RED on the 8 standing orphans before anything sweeps them, because that is the only moment
+the detector can be falsified against a real population. Then `releaseOrphans`, then the abandonment
+half, which is the widest change and the one with a predicate to share.
+
+### The claim's kind was NOT classified here
+
+Silence reads **contractual**, and that is the honest default rather than an omission. The
+classification is a blind pass's — one subagent, the bare statement, the design, no verdicts of mine
+— and it did not run here: this session may not spawn one, and I am the acceptor, which is the one
+party that must not decide it. An acceptor who calls a claim experiential has exempted itself from
+writing the spec. The pass is owed; until it runs, `c-no-hold-outlives-its-run` is contractual, and
+the design above is written on that assumption.
+
 
 <ontology label="G-158 — a deleted run leaves its holds standing forever" scope="project:autobot" at="1798310000000">
 
