@@ -49,7 +49,6 @@ presumably bounds this one the same way — stating the unknown is the owner's c
 <ontology label="G-155 — the hold stamp writes neither its window position nor its weight" scope="project:autobot" at="1798302600000">
 
 <uses ref="concept:system:gap" relationship="what this document is — a defect filed into the repo that owes the fix, at the owner's own request, keeping the filer/acceptor split"/>
-<uses ref="concept:agent:systemview-test:held-set" relationship="the record this stamp feeds — the standing half of loaded context, whose rows this gap wants placeable and gradeable"/>
-<uses ref="corpus:autobot-doc-registry:gaps/G-122-A_DIAL_CARRIES_NO_TOKEN_POSITION_SO_A_ROWS_AGE_CANNOT_BE_MEASURED_IN_CONTEXT.md#Accepted and resolved 2026-12-24 (autobot) — the caller held the number, the same way it held the session" relationship="the sibling fix whose shape (a getter read at the moment, conditionally spread, zero distinct from absent) is the precedent this stamp would follow"/>
+<uses ref="concept:agent:systemview-test:held-set" relationship="the record this stamp feeds — the standing half of loaded context, whose rows this gap wants placeable and gradeable. G-122 (named in the prose) is the sibling precedent: a getter read at the moment, conditionally spread, zero distinct from absent"/>
 
 </ontology>

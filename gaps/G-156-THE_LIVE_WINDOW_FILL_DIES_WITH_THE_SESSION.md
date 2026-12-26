@@ -45,7 +45,6 @@ Nothing of autobot's was changed beside this file.
 <ontology label="G-156 — the live window fill dies with the session" scope="project:autobot" at="1798302600000">
 
 <uses ref="concept:system:gap" relationship="what this document is — a defect filed into the repo that owes the fix, at the owner's own request, keeping the filer/acceptor split"/>
-<uses ref="concept:agent:systemview-test:cliff-table" relationship="the ground this reading stands on — the window's life between boundaries is the thing a durable fill figure finally measures"/>
-<uses ref="corpus:autobot-doc-registry:gaps/G-119-THE_DURABLE_COMPACTION_RECORD_DISCARDS_THE_TWO_NUMBERS_IT_IS_HOLDING.md#The work that hit it" relationship="the same family one event over — the boundary's numbers became durable there; this asks the same of the reading between boundaries"/>
+<uses ref="concept:agent:systemview-test:cliff-table" relationship="the ground this reading stands on — the window's life between boundaries is the thing a durable fill figure finally measures. G-119 (named in the prose) is the same family one event over: the boundary's numbers became durable there"/>
 
 </ontology>
