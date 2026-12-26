@@ -71,6 +71,29 @@ const board = () =>
   ok("a status reaches the hub with its card and its signature intact — a parameter the tool swallows is the version-skew bug");
 }
 
+// ── 2b · A STATUS THAT NAMES NO CARD IS REFUSED BY NAME, AND NOTHING IS WRITTEN ───────────────
+// buapi-3e, 2026-12-26: three cards added with `status` beside `add`. All three replies read
+// {added, title, report} — every parameter that landed, named, and silence about the one that did
+// not. The cards sat in `open` carrying an `[account]` declaration, which is the one state pair that
+// reads as a contradiction, and it took a later `brief` read to notice. The schema said "with `at`"
+// and was right; a door that is right in its description and quiet at the call is still quiet.
+{
+  calls.length = 0;
+  answer = { ok: true, added: true };
+  const out = said(await board().handler({ projectCode: "board-test", add: "a card", title: "a card", status: "reviewed — read it" }, {}));
+  assert.strictEqual(calls.length, 0, "the hub was called with a status that could not land");
+  assert.match(out, /status needs `at`/);
+  assert.match(out, /Nothing was written/);
+  // THE WAY OUT, and it differs by what else was passed: with `add` there is no id yet, so the
+  // refusal has to say where the id comes from rather than just naming the parameter.
+  assert.match(out, /Add the card first/);
+
+  const bare = said(await board().handler({ projectCode: "board-test", status: "reviewed — read it" }, {}));
+  assert.strictEqual(calls.length, 0);
+  assert.match(bare, /Pass `at: <id>` with it/);
+  ok("A STATUS WITH NO CARD TO AIM AT IS REFUSED BY NAME AND WRITES NOTHING — and the refusal names the way out differently depending on whether a card is being created or already exists");
+}
+
 // ── 3 · AN EMPTY STATUS IS A REAL VALUE, NOT A MISSING ONE ───────────────────────────────────
 // Clearing is how a wrong account comes off without taking the card with it, so the empty string
 // must survive the trip. A tool that treats "" as absent makes that impossible to express.

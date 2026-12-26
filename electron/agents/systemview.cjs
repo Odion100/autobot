@@ -998,6 +998,30 @@ function toolsFor(identity = {}) {
         },
         async (a) => {
           try {
+            // A PARAMETER THAT WILL GO NOWHERE IS REFUSED BY NAME, BEFORE THE WRITE (buapi-3e,
+            // 2026-12-26). `status` aims at a card, so it needs `at`; passed beside `add` it reaches
+            // the hub, is ignored there, and the reply answers {added, title, report} — a success
+            // naming every parameter that landed and saying nothing about the one that did not.
+            // Measured three times in one evening by one agent: three cards written with an
+            // `[account]` declaration sat in `open`, which is the one state combination that reads as
+            // a contradiction — this card owes an account and nobody has even read it — on cards
+            // whose author had written the account in the same call. The schema was right and said
+            // "with `at`"; being right in the description is not the same as being loud at the door.
+            //
+            // REFUSED RATHER THAN RESOLVED: an `add` has no card id yet, so there is nothing to aim
+            // the status AT, and guessing "the card this call is creating" would make `status` mean
+            // two different things depending on a sibling parameter — which is the shape this file
+            // already refuses for `assign` and for a drop with no run.
+            if (a.status !== undefined && a.at === undefined)
+              return text(
+                `status needs \`at\` — it is a card's account, so it has to name the card it accounts for. ` +
+                  `Nothing was written.` +
+                  (a.add
+                    ? `
+Add the card first, then stamp it: the add's reply carries the new card's id, and \`at\` takes that id (or an unambiguous part of its title).`
+                    : `
+Pass \`at: <id>\` with it — the id is in every board read, and \`at\` on its own reads that one card whole.`)
+              );
             const r = await hub("Agent", "board", { ...a, as: who });
             // THE INDEX IS PRINTED AS LINES, not as JSON. The whole purpose of `brief` is a board a
             // reader can scan to choose one card, and pretty-printed JSON spends most of its
