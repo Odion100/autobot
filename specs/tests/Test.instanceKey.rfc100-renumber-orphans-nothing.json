@@ -1,0 +1,288 @@
+[
+  {
+    "title": "`c-a-renumber-orphans-nothing` — RFC-100 §6 — THE PATH IS THE KEY AND THE ID ONLY AN ATTRIBUTE: when a document's registry id changes or is contested its instance address stands, so nothing pointing at the instance breaks",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "instanceKey"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the instance store — `conceptsReset` does not reach it, so chunk rows survive it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instancesReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rows",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "declare the concept the document points at",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "survives-a-renumber",
+              "scope": "system",
+              "body": "A concept whose referencing document gets renumbered under it.",
+              "why": "so there is a pointer to be orphaned, or not",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the document registers under one id",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instanceMint"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "home": "gaps/G-902-contested.md",
+              "scope": "system",
+              "of": [],
+              "uses": [
+                {
+                  "ref": "concept:system:survives-a-renumber",
+                  "relationship": "the subject"
+                }
+              ],
+              "docId": "G-902"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the key is derived from the PATH, with no id in it anywhere",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instanceKey"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "home": "gaps/G-902-contested.md"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.key",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "gaps/G-902-contested.md"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "THE ID CHANGES — the same file re-registers under a different number, which is what a collision forces",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instanceMint"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "home": "gaps/G-902-contested.md",
+              "scope": "system",
+              "of": [],
+              "uses": [
+                {
+                  "ref": "concept:system:survives-a-renumber",
+                  "relationship": "the subject"
+                }
+              ],
+              "docId": "G-947"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the address is unmoved — the pointer that was written before the renumber still resolves",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instanceResolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "instance:-:gaps/G-902-contested.md"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the concept still lists it, so nothing pointing at the instance was orphaned by the renumber",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instanceAbout"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "concept:system:survives-a-renumber"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.referencing",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

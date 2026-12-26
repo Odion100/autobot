@@ -1,0 +1,619 @@
+[
+  {
+    "title": "`c-the-cliff-never-bursts` — RFC-100 §4 — THE ORDER IS A CLOCK SORT AND NO READING CAN BRIBE IT: as the window nears a compaction the gauges all rise together, and the agent still gets no burst — the least recently delivered go first and the budget stays the budget, however high the readings read",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "heldOrder"
+    },
+    "Before": [
+      {
+        "title": "(world) a sourced run with nothing in it yet",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "assignment:rfc100-cliff"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.opened",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "three concepts to stand in the set",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "oldest",
+              "scope": "system",
+              "body": "The hold delivered longest ago by the clock, and the freshest by the gauge.",
+              "why": "so the two orders can disagree",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the second",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "middle",
+              "scope": "system",
+              "body": "The hold in the middle of both readings.",
+              "why": "so the sequence has a middle to hold its place",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the third",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "newest",
+              "scope": "system",
+              "body": "The hold delivered most recently by the clock, and the stalest by the gauge.",
+              "why": "so a gauge sort would have put it first",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the agent takes all three up",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdTake"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "oldest",
+              "scope": "system",
+              "run": "assignment:rfc100-cliff",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "…the second",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdTake"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "middle",
+              "scope": "system",
+              "run": "assignment:rfc100-cliff",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "…the third",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdTake"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "newest",
+              "scope": "system",
+              "run": "assignment:rfc100-cliff",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "DELIVERED SO THE CLOCK AND THE GAUGE DISAGREE: this one longest ago, but absorbed LATEST in the window",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdDeliver"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "entries": [
+                {
+                  "id": "oldest",
+                  "scope": "system",
+                  "run": "assignment:rfc100-cliff",
+                  "by": "spec-rfc100"
+                }
+              ],
+              "moment": "boundary",
+              "at": 1000,
+              "p": 0.88
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.recorded",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "…this one in between, on both readings",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdDeliver"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "entries": [
+                {
+                  "id": "middle",
+                  "scope": "system",
+                  "run": "assignment:rfc100-cliff",
+                  "by": "spec-rfc100"
+                }
+              ],
+              "moment": "boundary",
+              "at": 5000,
+              "p": 0.5
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.recorded",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "…and this one most recently by the clock, but absorbed at the very start of the window",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdDeliver"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "entries": [
+                {
+                  "id": "newest",
+                  "scope": "system",
+                  "run": "assignment:rfc100-cliff",
+                  "by": "spec-rfc100"
+                }
+              ],
+              "moment": "boundary",
+              "at": 9000,
+              "p": 0.1
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.recorded",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "AT THE CLIFF, the composed order is the CLOCK order — least recently delivered first — while the gauges run the OTHER WAY, which is the whole of the guarantee",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldOrder"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "by": "spec-rfc100",
+              "p": 0.99,
+              "now": 10000
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rows",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.order[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:system:oldest"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.order[1]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:system:middle"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.order[2]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:system:newest"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.gauges[0]",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 0.85
+              },
+              {
+                "name": "max",
+                "value": 0.95
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.gauges[2]",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 0.95
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "THE FLOOR RISES AT THE CLIFF AND THIS SAYS SO RATHER THAN DENYING IT: every reading grades top-tier at p .99, so a proof resting on 'the readings stay low' would be asserting something false",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stalenessAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "now": 0.99,
+              "since": 0.95,
+              "lambda": 3
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.S",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 0.78
+              },
+              {
+                "name": "max",
+                "value": 0.79
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.earns",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "clip"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the spread that the gauge DOES buy lives mid-window, where one set spans all three tiers off its own absorption points",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stalenessAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "now": 0.9,
+              "since": 0.88,
+              "lambda": 3
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.S",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "max",
+                "value": 0.2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.earns",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "pointer"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the same window position, a different hold, a different tier — per-hold normalization is what makes that possible at all",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stalenessAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "now": 0.9,
+              "since": 0.1,
+              "lambda": 3
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.S",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 0.7
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.earns",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "clip"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

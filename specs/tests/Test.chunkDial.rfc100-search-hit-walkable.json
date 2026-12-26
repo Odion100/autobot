@@ -1,0 +1,152 @@
+[
+  {
+    "title": "`c-a-search-hit-can-be-walked-from` — RFC-100 §7 — A PASSAGE SAYS WHERE IT SITS, WITH NOTHING STORED FOR IT: dialing a chunk answers with its heading, the passage before and after, and the concept whose docs= names it — so a search hit stops being a dead end",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "chunkDial"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the instance store — `conceptsReset` does not reach it, so chunk rows survive it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instancesReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rows",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "a passage dials and its address parses into corpus, source and heading",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "chunkDial"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "corpus:how-we-work:claims.md#What a claim is"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.parts.corpus",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "how-we-work"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.parts.source",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "claims.md"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.parts.heading",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "What a claim is"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "AND NOTHING IS STORED FOR IT — a passage nobody wrote on has no record, which is why the position has to be derived",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "chunkDial"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "corpus:how-we-work:claims.md#What a claim is"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.stored",
+            "expected_type": "null",
+            "validations": [],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a malformed address is refused by SHAPE rather than answered emptily — an address that resolves to nothing must not read like a passage with no neighbours",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "chunkDial"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "not-an-address"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.parts",
+            "expected_type": "null",
+            "validations": [],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

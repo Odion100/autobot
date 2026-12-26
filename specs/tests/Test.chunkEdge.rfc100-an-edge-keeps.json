@@ -1,0 +1,236 @@
+[
+  {
+    "title": "`c-an-edge-written-on-a-passage-keeps` — RFC-100 §7 — AN AUTHORED EDGE IS WHAT PERSISTS A RECORD: when an agent writes an edge on a chunk the next reader who dials that chunk meets the edge and its sentence — and chunks nobody wrote on still store nothing",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "chunkEdge"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the instance store — `conceptsReset` does not reach it, so chunk rows survive it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instancesReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rows",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "declare the concept the passage will point at",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "pointed-at-by-a-passage",
+              "scope": "system",
+              "body": "A concept a passage is doing something for.",
+              "why": "so the edge has a target",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "before anybody writes on it, the passage stores NOTHING",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "chunkDial"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "corpus:how-we-work:claims.md#A failing proof, and a delegated one"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.stored",
+            "expected_type": "null",
+            "validations": [],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "an agent writes an edge on the passage, in its own words",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "chunkEdge"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "corpus:how-we-work:claims.md#A failing proof, and a delegated one",
+              "ref": "concept:system:pointed-at-by-a-passage",
+              "relationship": "what this passage is DOING for the thing it points at",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and now the dial meets the edge and the sentence that came with it — the write is what made a record exist at all",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "chunkDial"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "corpus:how-we-work:claims.md#A failing proof, and a delegated one"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.stored.uses",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "read from the OTHER END for free — stored once, so the reverse appears on the target without a second copy",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "chunksReferencing"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "concept:system:pointed-at-by-a-passage"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.referencing",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

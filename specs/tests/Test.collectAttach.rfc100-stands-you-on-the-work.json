@@ -1,0 +1,187 @@
+[
+  {
+    "title": "`c-attaching-stands-you-on-the-work-now` — RFC-100 §2 — THE COLLECTION IS HANDED OVER IN THE SAME TURN: on attaching a document or opening a skill with a foot the agent is handed what it now stands on — a referenced concept as its clipped block, a declared one as its name and the author's sentence — and the hold's ledger starts then, not at the next boundary",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "collectAttach"
+    },
+    "Before": [
+      {
+        "title": "(world) a registered document whose foot both declares a concept and points at one, plus a sourced run to attach it to",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "documents": [
+                {
+                  "id": "RFC-911",
+                  "kind": "rfc",
+                  "file": "RFC-911.md",
+                  "text": "<rfc>\n\n# RFC-911 — a design with a foot that both declares and points\n\n<ontology scope=\"system\" label=\"A design with a foot\">\n<concept id=\"declared-by-this-doc\" label=\"declared by this doc\">\nA concept this document really declares, with a body long enough that withholding it is visible: the\ndeclared half of a collection is a NAME and the author's sentence, never the body, because the body is\none dial away and the slot it would take belongs to something the agent has not met.\n\n**Why:** so attaching a document does not pay for prose the agent can ask for.\n<relation verb=\"relates-to\" to=\"concept:system:pointed-at-by-this-doc\" relationship=\"the other half of the asymmetry\" />\n</concept>\n<concept id=\"pointed-at-by-this-doc\" label=\"pointed at by this doc\">\nA concept this document POINTS AT rather than declares, whose clipped body is what a collection hands\nover — because the agent is being stood on somebody else's vocabulary and has no other way to it.\n</concept>\n</ontology>\n"
+                }
+              ],
+              "runs": [
+                "assignment:rfc100-attach"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.documents",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.opened",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "attaching hands the block over THERE AND THEN, rather than leaving it for the next boundary",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectAttach"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:rfc100-attach",
+              "kind": "rfc",
+              "ref": "RFC-911",
+              "project": "autobot"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.saysAttached",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.saysStanding",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.saysPrune",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "POINTS AT arrives with its body"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the hold's LEDGER STARTS AT THE ATTACH — its first entry names `collection` as the door that made it, read across the whole set because the collection stamps its own author and not the caller's",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldLedger"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.holds",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].lastMoment",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "collection"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].deliveries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

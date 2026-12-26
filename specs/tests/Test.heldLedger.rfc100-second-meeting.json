@@ -1,0 +1,336 @@
+[
+  {
+    "title": "`c-a-second-meeting-never-erases-the-first` — RFC-100 §1 — THE HISTORY GROWS BY ONE: when a run meets the same concept again the ledger gains an entry and the first acquaintance keeps its date, so attaching a document twice is two meetings with one concept rather than one meeting rewritten",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "heldLedger"
+    },
+    "Before": [
+      {
+        "title": "(world) a clean store and a sourced run — `conceptsReset` alone leaves the HOLDS file standing, so a spec that only resets concepts reads the previous spec's holds",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "assignment:rfc100-spec"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.opened",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.standing",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "declare the concept",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "met-twice",
+              "scope": "system",
+              "body": "A concept a run meets more than once.",
+              "why": "so the second meeting has a first to not erase",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the agent takes it up",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdTake"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "met-twice",
+              "scope": "system",
+              "run": "assignment:rfc100-spec",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the FIRST meeting, early in the window",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdDeliver"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "entries": [
+                {
+                  "id": "met-twice",
+                  "scope": "system",
+                  "run": "assignment:rfc100-spec",
+                  "by": "spec-rfc100"
+                }
+              ],
+              "moment": "collection",
+              "at": 1000,
+              "p": 0.1
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.recorded",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the SECOND meeting, much later in the same window",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdDeliver"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "entries": [
+                {
+                  "id": "met-twice",
+                  "scope": "system",
+                  "run": "assignment:rfc100-spec",
+                  "by": "spec-rfc100"
+                }
+              ],
+              "moment": "worklist",
+              "at": 9000,
+              "p": 0.8
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.recorded",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "two entries stand, and the first keeps its own position and door",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldLedger"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.holds",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].deliveries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].firstPosition",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0.1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].lastMoment",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "worklist"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].moments",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "includes",
+                "value": "collection"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "taking the same hold again is the SAME hold, not a second row — so nothing was duplicated to make room for the entry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdTake"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "met-twice",
+              "scope": "system",
+              "run": "assignment:rfc100-spec",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.already",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

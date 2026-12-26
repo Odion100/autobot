@@ -1,0 +1,136 @@
+[
+  {
+    "title": "`c-standing-on-nothing-is-said` — RFC-100 §4 — AN EMPTY RUN IS TOLD IT IS EMPTY: when a sourced run holds nothing the agent is told so at the moments that already fire, with which empty it is and what to do about it — and collecting real holds is what ends the telling",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "heldOrder"
+    },
+    "Before": [
+      {
+        "title": "(world) a sourced run with nothing attached and nothing held",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "assignment:rfc100-empty"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.opened",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the run is TOLD it is standing on nothing, and told WHICH empty it is — no document attached at all",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldOrder"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "by": "spec-rfc100",
+              "p": 0.5
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rows",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 100
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "standing on nothing"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and it carries the MOVE rather than only the diagnosis — the verb that ends the telling",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldOrder"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "by": "spec-rfc100",
+              "p": 0.5
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "attach"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

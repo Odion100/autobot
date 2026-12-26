@@ -1,0 +1,258 @@
+[
+  {
+    "title": "`c-one-equation-two-surfaces` — RFC-100 §3 — THE GAUGE LIVES ONCE AND ANSWERS THE PINNED VALUES: at λ three, a hold absorbed at twenty percent and read at ninety reads about point seven one, and one absorbed at seventy reads about point five six — so the curve the user sees and the grading the scheduler does cannot disagree",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "stalenessAt"
+    },
+    "Before": [
+      {
+        "title": "the knob stands at its default, which is the value the pins were computed at",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stalenessKnob"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.lambda",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.defaults.lambda",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "absorbed at twenty percent, read at ninety — RFC-100's first pinned value",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stalenessAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "now": 0.9,
+              "since": 0.2,
+              "lambda": 3
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.S",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 0.7149
+              },
+              {
+                "name": "max",
+                "value": 0.7151
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.earns",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "clip"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "absorbed at seventy percent, read at ninety — the second pinned value, and a DIFFERENT tier off the same equation",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stalenessAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "now": 0.9,
+              "since": 0.7,
+              "lambda": 3
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.S",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 0.5632
+              },
+              {
+                "name": "max",
+                "value": 0.5633
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.earns",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "sentence"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "λ→0 degrades to the plain relative delta rather than to 0/0 — the sanity check on the whole curve",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stalenessAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "now": 0.6,
+              "since": 0.2,
+              "lambda": 0
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.S",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 0.4999
+              },
+              {
+                "name": "max",
+                "value": 0.5001
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a window that RESTARTED under the hold wraps to spent, never to a negative that clamps to fresh",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stalenessAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "now": 0.1,
+              "since": 0.8,
+              "lambda": 3
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.S",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "an unobserved absorption point is a THIRD answer and is not zero — the grader reads it as the whole payload",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stalenessAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "now": 0.9,
+              "lambda": 3
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.earns",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "clip"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

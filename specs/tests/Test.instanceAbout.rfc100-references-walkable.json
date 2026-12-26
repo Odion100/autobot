@@ -1,0 +1,256 @@
+[
+  {
+    "title": "`c-references-become-walkable` — RFC-100 §6 — A DEFINITION LISTS WHO POINTS AT IT: when a concept is dialed, the documents that reference it come back as its instances and the walk continues through them, so *who else references what this gap references* is answerable without opening a file",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "instanceAbout"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the instance store — `conceptsReset` does not reach it, so chunk rows survive it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instancesReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rows",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "declare the concept two documents will both point at",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "shared-subject",
+              "scope": "system",
+              "body": "A concept more than one document references.",
+              "why": "so the reverse walk has more than one step",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the first document references it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instanceMint"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "home": "gaps/G-900-the-first-one.md",
+              "scope": "system",
+              "of": [],
+              "uses": [
+                {
+                  "ref": "concept:system:shared-subject",
+                  "relationship": "the subject this gap is about"
+                }
+              ],
+              "docId": "G-900"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the second document references the same thing",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instanceMint"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "home": "RFCs/RFC-901-the-second-one.md",
+              "scope": "system",
+              "of": [],
+              "uses": [
+                {
+                  "ref": "concept:system:shared-subject",
+                  "relationship": "the mechanism this design settles"
+                }
+              ],
+              "docId": "RFC-901"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "standing at the DEFINITION, both documents are listed as the things referencing it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instanceAbout"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "address": "concept:system:shared-subject"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.referencing",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the walk continues — one of those documents dials as a node in its own right",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instanceResolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "instance:-:gaps/G-900-the-first-one.md"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

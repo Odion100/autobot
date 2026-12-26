@@ -1123,8 +1123,13 @@ export default {
     return {
       text,
       saysAttached: /^attached /.test(text),
-      saysStanding: /You are now standing on/.test(text),
-      saysPrune: /Drop any the work does not need/.test(text),
+      // THESE TWO WENT STALE WHEN SLICE 2 REWROTE THE BLOCK, and a stale phrase-flag is worse than no
+      // flag: it reads `false` forever beside a block that plainly says the thing, so a spec asserting
+      // it would be asserting the wording of a sentence nobody writes any more. Re-aimed at the phrases
+      // the composer actually emits, and a spec should lean on the TEXT for anything load-bearing —
+      // a boolean cannot say which sentence it was looking for.
+      saysStanding: /You have just stood this run on/.test(text),
+      saysPrune: /DROP the ones it does not need/.test(text),
       saysUnindexed: /needs indexing before the run can stand on it/.test(text),
       standing: concepts.heldSets({ by: HELD_PLACE, run }),
     };
@@ -2083,9 +2088,13 @@ export default {
    * stale" would have moved the judgment inside the thing being judged.
    */
   async heldLedger({ by, now } = {}) {
-    const sets = concepts.heldSets({ by, ...(now === undefined ? {} : { now }) });
+    // `heldSets` answers `{ok, runs, total}` — the sets are UNDER `runs`, not the answer itself.
+    // Probed before this door asserted anything, which is how the first shape got caught: reading it
+    // as the array returned 0 runs while the composer standing on the same store found three rows.
+    const answer = concepts.heldSets({ by, ...(now === undefined ? {} : { now }) }) || {};
+    const sets = Array.isArray(answer.runs) ? answer.runs : [];
     const out = [];
-    for (const set of Array.isArray(sets) ? sets : []) {
+    for (const set of sets) {
       for (const c of set.concepts || []) {
         const log = Array.isArray(c.deliveredAt) ? c.deliveredAt : [];
         out.push({
@@ -2103,10 +2112,58 @@ export default {
         });
       }
     }
-    return { runs: Array.isArray(sets) ? sets.length : 0, holds: out };
+    return { ok: answer.ok === true, runs: sets.length, total: answer.total === undefined ? null : answer.total, holds: out };
+  },
+
+  /**
+   * THE ORDER THE SCHEDULER ACTUALLY COMPOSES — addresses in the sequence they are delivered, with
+   * each row's gauge beside it.
+   *
+   * This is the door `c-the-cliff-never-bursts` needs and the gauge cannot give. The gauge DOES rise
+   * at the cliff — measured at λ3, p .99: readings run .49 to .97 and the whole set grades top tier —
+   * so a proof resting on "the readings stay low" would be asserting something false. What holds the
+   * guarantee is that the ORDER is a CLOCK sort, least-recently-delivered first, and no reading can
+   * bribe it. An implementation that sorted by S would look like §4 and have broken it, which is why
+   * the order has to be readable from outside rather than inferred from the tiers.
+   *
+   * Transcription: it runs the real composition and reports the sequence. It does not check it.
+   */
+  async heldOrder({ by, p = null, budget = null, now } = {}) {
+    const wl = require("../../electron/agents/worklist.cjs");
+    const runs = wl.openRunsFor(HELD_SESSION) || [];
+    const block = loopContext.conceptNotes(runs, {
+      store: concepts,
+      by,
+      ...(now === undefined ? {} : { now }),
+      ...(budget === null ? {} : { budget }),
+      p,
+    });
+    const text = String(block || "");
+    // The composed block names each row by address on its own line; reading the sequence off the
+    // rendered text is deliberate — it is the order an AGENT meets, not an internal array.
+    const order = [...text.matchAll(/^[-•*]?\s*((?:concept|corpus):[^\s—]+)/gm)].map((m) => m[1]);
+    const gauges = [...text.matchAll(/S (\d\.\d+)/g)].map((m) => Number(m[1]));
+    return { order, gauges, rows: order.length, chars: text.length, block: text };
   },
 
   // ── RFC-100 · INSTANCES, AND THE CHUNK THAT IS ONE TOO ────────────────────────────────────────
+
+  /**
+   * WORLD ONLY — empty the instance store.
+   *
+   * `conceptsReset` empties the concept registry and its derived space and does NOT reach this file,
+   * so chunk rows and document nodes survive it. Two §7 specs asserted "a passage nobody wrote on
+   * stores nothing" and went red against an edge an EARLIER spec in the same service process had
+   * written — the assertion was right and the world was dirty. Pinned like every other door here, and
+   * it refuses outright if the path it is about to empty is not the scratch one.
+   */
+  async instancesReset() {
+    const file = instances.FILE();
+    const no = mustBeScratch("instancesReset", file);
+    if (no) return no;
+    writeFileSync(file, JSON.stringify([]));
+    return { file, rows: instances.all().length };
+  },
 
   /** The key a home resolves to — the PATH, with the registry id riding as an attribute. */
   async instanceKey({ home } = {}) {
@@ -2120,8 +2177,22 @@ export default {
 
   /** Dial an address — a concept, an instance, or a passage — and report what resolved. */
   async instanceResolve({ ref } = {}) {
+    // `resolve` answers a WRAPPER — `{found, instance}` — so handing it straight to `addressOf` reads
+    // no `key` and returns the empty string. The first version of this door did exactly that and
+    // reported `resolved: true` beside `address: ""`, which the spec caught and a reading would not.
     const at = instances.resolve(ref);
-    return { ref, resolved: !!at, at: at || null, address: at ? instances.addressOf(at) : null };
+    const row = (at && (at.instance || at.chunk || at.concept)) || at || null;
+    return {
+      ref,
+      resolved: !!(at && (at.found === undefined ? at : at.found)),
+      at: at || null,
+      row,
+      // What the foot declared this document IS — read off the node itself, because `about()` answers
+      // for a CONCEPT address (who types and references it) and not for an instance's own typing.
+      of: (row && Array.isArray(row.of) ? row.of : []),
+      uses: (row && Array.isArray(row.uses) ? row.uses : []),
+      address: row && row.key ? instances.addressOf(row) : "",
+    };
   },
 
   /** What an address is typed BY and referenced BY, named separately rather than joined. */
@@ -2170,7 +2241,10 @@ export default {
       comparedPairs: (conv.pairs || []).length,
       chunksInPairs: pairNames.filter(isChunk),
       instanceRows: instances.all().length,
-      chunkRowsStored: instances.all().filter((r) => r && r.chunk).length,
+      // A CHUNK ROW IS `kind: "chunk"` — it does not carry a `chunk` FIELD, which is what the first
+      // version of this door counted and why it reported zero while a row plainly existed. Found by the
+      // spec rather than by reading, which is the whole argument for writing the spec.
+      chunkRowsStored: instances.all().filter((r) => r && r.kind === "chunk").length,
     };
   },
 

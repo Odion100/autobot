@@ -1,0 +1,190 @@
+[
+  {
+    "title": "`c-overflow-is-named` — RFC-100 §2 — WHAT WAS LEFT OUT IS NAMED: when a collection brings more than the moment's budget carries, the agent is told by name what did not fit — never a silent truncation, because a budget must not be able to cost an agent the knowledge that it holds something",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "heldOrder"
+    },
+    "Before": [
+      {
+        "title": "(world) the same footed document and a sourced run",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "documents": [
+                {
+                  "id": "RFC-911",
+                  "kind": "rfc",
+                  "file": "RFC-911.md",
+                  "text": "<rfc>\n\n# RFC-911 — a design with a foot that both declares and points\n\n<ontology scope=\"system\" label=\"A design with a foot\">\n<concept id=\"declared-by-this-doc\" label=\"declared by this doc\">\nA concept this document really declares, with a body long enough that withholding it is visible: the\ndeclared half of a collection is a NAME and the author's sentence, never the body, because the body is\none dial away and the slot it would take belongs to something the agent has not met.\n\n**Why:** so attaching a document does not pay for prose the agent can ask for.\n<relation verb=\"relates-to\" to=\"concept:system:pointed-at-by-this-doc\" relationship=\"the other half of the asymmetry\" />\n</concept>\n<concept id=\"pointed-at-by-this-doc\" label=\"pointed at by this doc\">\nA concept this document POINTS AT rather than declares, whose clipped body is what a collection hands\nover — because the agent is being stood on somebody else's vocabulary and has no other way to it.\n</concept>\n</ontology>\n"
+                }
+              ],
+              "runs": [
+                "assignment:rfc100-overflow"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.documents",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "attach it, so the run genuinely stands on more than a tiny budget can carry",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectAttach"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:rfc100-overflow",
+              "kind": "rfc",
+              "ref": "RFC-911",
+              "project": "autobot"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.saysAttached",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.saysStanding",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.text",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "stood this run on 2 concepts"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "at a budget far too small for the set, the composition still NAMES by address what it is standing on — read without a `by` filter, because the collection stamps its own author rather than the caller's",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldOrder"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "p": 0.9,
+              "budget": 220
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "concept:system:"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and at a budget that carries everything, nothing is reported missing — the two readings together are what make the first one evidence",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldOrder"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "p": 0.9,
+              "budget": 8000
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rows",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

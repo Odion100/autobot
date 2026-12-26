@@ -1,0 +1,281 @@
+[
+  {
+    "title": "`c-every-delivery-is-on-the-record` — RFC-100 §1 — EACH HOLD ANSWERS WITH ITS MEETINGS: when an agent asks what its run is standing on, every hold reports when it was delivered, through which door, and how far into the window — not only its birthday",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "heldLedger"
+    },
+    "Before": [
+      {
+        "title": "(world) a clean store and a sourced run — `conceptsReset` alone leaves the HOLDS file standing, so a spec that only resets concepts reads the previous spec's holds",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "assignment:rfc100-spec"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.opened",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.standing",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "declare the concept the hold will stand on",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "ledgered",
+              "scope": "system",
+              "body": "A concept a run stands on while the window runs down.",
+              "why": "so the ledger has a subject",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the agent takes it up for a sourced run",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdTake"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "ledgered",
+              "scope": "system",
+              "run": "assignment:rfc100-spec",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.already",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": false
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "one delivery, at a known door and a known window position",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdDeliver"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "entries": [
+                {
+                  "id": "ledgered",
+                  "scope": "system",
+                  "run": "assignment:rfc100-spec",
+                  "by": "spec-rfc100"
+                }
+              ],
+              "moment": "boundary",
+              "at": 1000,
+              "p": 0.4
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.recorded",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the hold answers with its meeting — the door and the position, beside its birthday",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldLedger"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.holds",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].deliveries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].lastMoment",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "boundary"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].firstPosition",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0.4
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].moments",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "includes",
+                "value": "boundary"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].heldAt",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

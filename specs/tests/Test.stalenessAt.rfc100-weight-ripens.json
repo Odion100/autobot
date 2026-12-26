@@ -1,0 +1,275 @@
+[
+  {
+    "title": "`c-weight-ripens-never-reorders` — RFC-100 §3 — WEIGHT IS ROT SPEED AND λ IS SHAPE: a weighted reference ripens sooner off an identical ledger — bigger payloads earlier, the full re-read before lighter peers — while the delivery order and the budget never move",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "stalenessAt"
+    },
+    "Before": [
+      {
+        "title": "the knob stands at its default",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stalenessKnob"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.lambda",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the unweighted reading at one position — the baseline every weighted row is compared against",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stalenessAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "now": 0.9,
+              "since": 0.7,
+              "lambda": 3,
+              "weight": 1
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.S",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 0.5632
+              },
+              {
+                "name": "max",
+                "value": 0.5633
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.earns",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "sentence"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the SAME ledger at weight two ripens into the next tier — the reading is multiplied, never the exponent",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stalenessAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "now": 0.9,
+              "since": 0.7,
+              "lambda": 3,
+              "weight": 2
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.S",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 0.9999
+              },
+              {
+                "name": "max",
+                "value": 1.0001
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.earns",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "clip"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a light row rots SLOWER off that same ledger, which is the other direction of the same knob",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stalenessAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "now": 0.9,
+              "since": 0.7,
+              "lambda": 3,
+              "weight": 0.5
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.S",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 0.2816
+              },
+              {
+                "name": "max",
+                "value": 0.2817
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.earns",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "pointer"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the bound IS the claim — a weight can never make a hold more than spent",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stalenessAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "now": 0.9,
+              "since": 0.2,
+              "lambda": 3,
+              "weight": 10
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.S",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and λ is untouched by any of it: the row reports the one shape every row shares",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "stalenessAt"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "now": 0.9,
+              "since": 0.7,
+              "lambda": 3,
+              "weight": 2
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.lambda",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 3
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.weight",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,512 @@
+[
+  {
+    "title": "`c-drips-never-replace-the-whole` — RFC-100 §5 — TWO CLOCKS, AND ONLY A FULL DELIVERY RESETS THE BIG ONE: while light touches keep a hold's small clock fresh the big clock still runs from first acquaintance, and past the bar the agent gets the thing whole",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "heldLedger"
+    },
+    "Before": [
+      {
+        "title": "(world) a sourced run",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "runs": [
+                "assignment:rfc100-drips"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.opened",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the concept the run will be topped up on without ever re-reading",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "dripped",
+              "scope": "system",
+              "body": "A concept kept fresh by light touches while its big clock runs on underneath.",
+              "why": "so a drip can be told from a re-read",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the agent takes it up",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdTake"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "dripped",
+              "scope": "system",
+              "run": "assignment:rfc100-drips",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "FIRST ACQUAINTANCE, at the very start of the window",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdDeliver"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "entries": [
+                {
+                  "id": "dripped",
+                  "scope": "system",
+                  "run": "assignment:rfc100-drips",
+                  "by": "spec-rfc100"
+                }
+              ],
+              "moment": "collection",
+              "at": 1000,
+              "p": 0.02
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.recorded",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a light touch",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdDeliver"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "entries": [
+                {
+                  "id": "dripped",
+                  "scope": "system",
+                  "run": "assignment:rfc100-drips",
+                  "by": "spec-rfc100"
+                }
+              ],
+              "moment": "nudge",
+              "at": 3000,
+              "p": 0.3
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.recorded",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "another light touch",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdDeliver"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "entries": [
+                {
+                  "id": "dripped",
+                  "scope": "system",
+                  "run": "assignment:rfc100-drips",
+                  "by": "spec-rfc100"
+                }
+              ],
+              "moment": "nudge",
+              "at": 6000,
+              "p": 0.6
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.recorded",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and a third, each one keeping the SMALL clock fresh",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdDeliver"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "entries": [
+                {
+                  "id": "dripped",
+                  "scope": "system",
+                  "run": "assignment:rfc100-drips",
+                  "by": "spec-rfc100"
+                }
+              ],
+              "moment": "nudge",
+              "at": 9000,
+              "p": 0.9
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.recorded",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the big clock still runs from FIRST ACQUAINTANCE — three drips later its origin is exactly where it started, and no drip has counted as a re-absorption",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldLedger"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "by": "spec-rfc100",
+              "now": 9500
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.holds",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "lengthEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].deliveries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 4
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].firstPosition",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0.02
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].lastMoment",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "nudge"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].reabsorbedAt",
+            "expected_type": "null",
+            "validations": [],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "SO PAST THE BAR THE SUBJECT COMES BACK WHOLE — the agent is told it has been topped up without reading it, and handed the thing entire",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldOrder"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "by": "spec-rfc100",
+              "p": 0.91,
+              "now": 9500
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rows",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "RE-ABSORB"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "without reading it whole"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "AND ONLY THAT FULL DELIVERY RESETS IT: a `reabsorb` entry moves the big clock's origin, which is the one moment a drip can never stand in for",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdDeliver"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "entries": [
+                {
+                  "id": "dripped",
+                  "scope": "system",
+                  "run": "assignment:rfc100-drips",
+                  "by": "spec-rfc100"
+                }
+              ],
+              "moment": "reabsorb",
+              "at": 9600,
+              "p": 0.92
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.recorded",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "the origin has moved, and the row stops asking to be re-read",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldLedger"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "by": "spec-rfc100",
+              "now": 9700
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.holds[0].deliveries",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 5
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].reabsorbedAt",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0.92
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.holds[0].lastMoment",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "reabsorb"
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]

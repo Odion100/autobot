@@ -1,0 +1,303 @@
+[
+  {
+    "title": "`c-a-stanza-is-a-node-you-can-dial` — RFC-100 §6 — A DOCUMENT WITH A FOOT IS A NODE: dialing its instance address answers with the document itself — typed by its self-concept, carrying its references as edges — and a skill's foot answers the same way despite having no registry row at all",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "instanceResolve"
+    },
+    "Before": [
+      {
+        "title": "(world) empty the instance store — `conceptsReset` does not reach it, so chunk rows survive it",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instancesReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rows",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "(world) empty the concept registry and its derived space",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsReset"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.concepts",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 0
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "declare the self-concept a stanza's foot opens with",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "conceptsDeclare"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "id": "footed",
+              "scope": "system",
+              "body": "The concept a document's foot declares itself to be.",
+              "why": "so the instance has something to be typed by",
+              "by": "spec-rfc100"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "a document with a foot mints its own node — keyed on the PATH, with the registry id riding as an attribute",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instanceMint"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "home": "RFCs/RFC-900-a-document-with-a-foot.md",
+              "scope": "system",
+              "of": [
+                "concept:system:footed"
+              ],
+              "uses": [],
+              "docId": "RFC-900"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "the address dials and resolves to the document as a node",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instanceResolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "instance:-:RFCs/RFC-900-a-document-with-a-foot.md"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.address",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "instance:"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and it is TYPED — what the foot declared it IS comes back on the node itself, not from the concept's side of the walk",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instanceResolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "instance:-:RFCs/RFC-900-a-document-with-a-foot.md"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.of",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.of[0]",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "concept:system:footed"
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "A SKILL'S FOOT ANSWERS THE SAME WAY, with no registry row anywhere — the path is the key, so registration was never the thing that made it dialable",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instanceMint"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "home": "skills/a-procedure/SKILL.md",
+              "scope": "system",
+              "of": [
+                "concept:system:footed"
+              ],
+              "uses": []
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "dialed, the skill's node resolves exactly like the registered document's",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "instanceResolve"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "ref": "instance:-:skills/a-procedure/SKILL.md"
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.resolved",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]
