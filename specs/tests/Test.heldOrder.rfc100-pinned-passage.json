@@ -1,0 +1,413 @@
+[
+  {
+    "title": "`c-a-pinned-passage-comes-back` — RFC-100 §2/§7 — A FOOT PINS A PASSAGE AND THE PASSAGE IS RE-MET AS ATTENTION DECAYS: attaching the document holds the chapter itself, and the agent meets it again on a ramp — the heading as a light touch, the clip in the middle, the passage entire at re-absorption",
+    "namespace": {
+      "serviceId": "Autobot",
+      "moduleName": "Test",
+      "methodName": "heldOrder"
+    },
+    "Before": [
+      {
+        "title": "(world) a registered document whose FOOT pins a passage — outside any concept, which is the shape that reaches the collection at all",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectWorld"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "documents": [
+                {
+                  "id": "RFC-922",
+                  "kind": "rfc",
+                  "file": "RFC-922.md",
+                  "text": "<rfc>\n\n# RFC-922 — a design standing on a chapter\n\n<ontology scope=\"system\" label=\"A foot that pins a passage\">\n<uses ref=\"corpus:how-we-work:claims.md#What a claim is\" relationship=\"the chapter this design is standing on\" />\n<concept id=\"pins-a-passage\" label=\"pins a passage\">\nA concept whose document also pins a passage, so the run stands on prose as well as on a definition.\n\n**Why:** so the rule broken at 3am arrives held rather than being found again.\n</concept>\n</ontology>\n"
+                }
+              ],
+              "runs": [
+                "assignment:rfc100-pinned"
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.documents",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.opened",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "attaching holds BOTH — the definition the foot declares and the chapter it points at",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "collectRead"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "run": "assignment:rfc100-pinned",
+              "attachments": [
+                {
+                  "kind": "rfc",
+                  "ref": "RFC-922",
+                  "project": "autobot"
+                }
+              ]
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.ok",
+            "expected_type": "boolean",
+            "validations": [
+              {
+                "name": "boolEquals",
+                "value": true
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.collected",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "and the passage is a hold in its own right, on the same row shape as a concept, with its ledger already started",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldLedger"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {},
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.holds",
+            "expected_type": "array",
+            "validations": [
+              {
+                "name": "minLength",
+                "value": 2
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ],
+    "Main": [
+      {
+        "title": "ABSORBED AT THE START OF THE WINDOW AND READ LATE — the middle of the ramp: the clipped body, not the heading and not the whole chapter",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdDeliver"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "entries": [
+                {
+                  "chunk": "corpus:how-we-work:claims.md#What a claim is",
+                  "run": "assignment:rfc100-pinned",
+                  "by": "spec-held"
+                }
+              ],
+              "moment": "collection",
+              "at": 1000,
+              "p": 0.02
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.recorded",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "…read at nine tenths, the agent meets the CLIP — the passage's own words, cut",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldOrder"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "p": 0.9,
+              "now": 2000
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rows",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "a PASSAGE: “What a claim is” in claims.md"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "A claim is a sentence that makes something checkable"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 700
+              },
+              {
+                "name": "max",
+                "value": 1600
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "…and a little further into the same window, with the SAME ledger, the big clock crosses the bar and the chapter comes back ENTIRE",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldOrder"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "p": 0.93,
+              "now": 2000
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rows",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "RE-ABSORB, so here is the passage entire"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 2200
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "A LIGHT TOUCH PUTS IT BACK TO THE HEADING: delivered again just before the cliff, the agent is handed the heading and the address and told why the prose is not repeated",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "holdDeliver"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "entries": [
+                {
+                  "chunk": "corpus:how-we-work:claims.md#What a claim is",
+                  "run": "assignment:rfc100-pinned",
+                  "by": "spec-held"
+                }
+              ],
+              "moment": "nudge",
+              "at": 1500,
+              "p": 0.85
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.recorded",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 1
+              }
+            ],
+            "save": true
+          }
+        ]
+      },
+      {
+        "title": "…so the same hold, the same window position, now costs a line instead of a chapter — the ramp runs both ways",
+        "namespace": {
+          "serviceId": "Autobot",
+          "moduleName": "Test",
+          "methodName": "heldOrder"
+        },
+        "args": [
+          {
+            "name": "arg1",
+            "input": {
+              "p": 0.9,
+              "now": 2000
+            },
+            "input_type": "object",
+            "data_type": "",
+            "targetValues": []
+          }
+        ],
+        "savedEvaluations": [
+          {
+            "namespace": "results.rows",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "numEquals",
+                "value": 2
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.block",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "recently in front of you"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.chars",
+            "expected_type": "number",
+            "validations": [
+              {
+                "name": "min",
+                "value": 300
+              },
+              {
+                "name": "max",
+                "value": 900
+              }
+            ],
+            "save": true
+          }
+        ]
+      }
+    ]
+  }
+]
