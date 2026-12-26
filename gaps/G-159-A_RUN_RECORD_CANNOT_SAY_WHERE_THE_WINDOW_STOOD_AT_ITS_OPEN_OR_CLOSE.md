@@ -24,13 +24,25 @@ assistant message — sitting one read away at the instant a run opens or closes
 
 ## The claim
 
-<claim id="c-a-run-is-born-and-closed-at-a-position" by="systemview-test">
+<claim id="c-a-run-is-born-and-closed-at-a-position" by="systemview-test" kind="contractual">
 A reader off the run records can answer where the agent's window stood when a run OPENED and —
 once it has closed — where it stood at the CLOSE, each as a real measurement with its own clock,
 absent when nothing was measured rather than zero. So a chart feet a run's bar where the agent
 actually stood at its birth (lined up with now, growing as the window grows), a closed run keeps
 the length it had at its close, and a run from before the record existed reads as unplaced rather
 than born at the empty window.
+
+<run title="a run is born at a position — the newest skill run answers with a derived fraction and its own clock" project="systemview-test">
+The wire-level contract, green from the first skill run a measured agent opens AFTER the shell
+restart arms the writer. Until that run exists the newest row honestly answers null and this
+block is RED — which is why the claim is not yet marked met: the mark follows this green, seen,
+never presumed.
+
+- Hub.Agent.loadedRows {"agent": "systemview-test"} {title="ask where this agent's newest skill run was born"}
+  - results.skills[0].pos.p >= 0
+  - results.skills[0].pos.p <= 1
+  - results.skills[0].pos.at >= 1
+</run>
 
 <cmd title="press the stamps — born raw, once, never drifting; close keeps its first value; absent/torn/windowless stamp nothing; zero tokens is a real reading">
 cd ~/autobot && npm run smoke:run-positions
@@ -40,6 +52,19 @@ cd ~/autobot && npm run smoke:run-positions
 cd ~/Systemly/systemview && yarn test:api
 </cmd>
 </claim>
+
+**The kind is the blind pass's ruling — contractual, 2026-12-26, same bounds as G-155 through
+G-158's** (one blind subagent: the bare claim, the design, the code; neither seat's verdicts). Its
+reason, in its own words: *"the claim's spine is an interface sentence… the writer and the reader
+are genuinely two separate processes: autobot's `writeRun` stamps raw `{tokens, window, at}` into
+the run file, and the systemview hub's `loadedRows` — a different repo, a different process, an
+HTTP door the browser asks — reads those records and answers with `pos`/`closeP`. The properties
+the claim names — raw measurement with its own clock, fraction derived by the reader never a
+stored pct, absent-not-zero — are precisely the semantics that must survive that process boundary…
+The closing 'so a chart feet a run's bar' clause does not pull the whole claim down to
+experiential, because nothing in it needs an eye — foot-at-open, length-kept-at-close,
+unplaced-on-absence are deterministic geometry a test answers; the chart sentence is the stakes,
+not the check."*
 
 ## One seat, both halves — accepted, designed and built the same hour
 
