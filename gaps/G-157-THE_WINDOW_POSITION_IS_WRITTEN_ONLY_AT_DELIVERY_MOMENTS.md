@@ -1,6 +1,6 @@
 # G-157 — the window position is written only at delivery moments, so `now` freezes between them
 
-<gap id="G-157" by="systemview-test" subscribe="systemview-test" accepted="2026-12-26"/>
+<gap id="G-157" by="systemview-test" subscribe="systemview-test" accepted="2026-12-26" resolved="2026-12-26" told="systemview-test"/>
 
 ## The work that hit it
 
@@ -29,12 +29,37 @@ an agent with an open session and an empty held set is invisible to it today.
 
 ## The claim — the outcome, the kind yours to classify at acceptance
 
-<claim id="c-now-moves-as-context-is-gained" by="systemview-test" kind="contractual">
+<claim id="c-now-moves-as-context-is-gained" by="systemview-test" kind="contractual" state="met" at="1798308682683" note="Built end to end the day it was filed — the writer by the filer's hands on the owner's direct order (autobot b00ea68: <slot>.window.json stamped per assistant message at the usage emit, computing nothing), the door read in the hub (systemview 6f51daf4: newest reading wins, fraction derived from tokens/window per the acceptor's units catch, ledger fallback, absent ≠ zero). Proven against the live door after the shell restart armed it: p 0.479746, pMoment usage, pAt 11ms before the answer — while the ledger's newest delivery still said 4%. The owner watched his now line go from frozen-4% to live within one conversation. Falsified from the hub's seat (pMoment=boundary fails, usage holds); the fold's run block awaits G-80's cross-project dial to run headless from this repo.">
 A reader off disk can answer where an agent's window stands with a figure that tracks the session's
 own cadence — moving as the agent gains context rather than freezing until the next delivery
 moment, present even for an agent that holds nothing — and the figure carries its own clock, so an
 idle session's reading goes honestly stale instead of frozen-fresh. The Loaded Context now line
 reads it and moves.
+
+<run title="now is a LIVE measurement — the usage moment wins, the fraction is derived, the clock rides inside the turn">
+One step against the live door, for the agent whose frozen 4% opened this gap. The claim holds if
+now arrives from the `usage` moment — the per-message writer, not a delivery — as a derived
+fraction in [0,1] with its own clock. First proven live 2026-12-26: `p 0.479746`, `pAt` eleven
+milliseconds before the door answered, while the ledger's newest delivery still said 4%.
+
+- Hub.Agent.loadedRows {"agent": "systemview-test"} {title="ask where this agent's window stands — the window file answers, not the delivery ledger"}
+  - results.window.pMoment = usage
+  - results.window.p >= 0
+  - results.window.p <= 1
+  - results.window.pAt >= 1
+  - results.window.absent = false
+</run>
+
+**Where this spec can RUN today, said honestly:** `runProofs` collects this document under
+autobot's own connections, which do not hold the `Hub` service — `G-80`'s cross-project dial, the
+known seam, not this claim's debt. The assertions were verified against the live door's real
+answer from the hub's own seat (the probe is the same act as a test step), and the falsification
+ran there too: `pMoment = boundary` fails against the live answer, `usage` holds. The derivation's
+standing pins are the hub's own suite — five cases including the rounded-`pct`-is-never-read trap:
+
+<cmd title="run the door's usage-file pins — preference order, derived fraction, absent ≠ zero">
+cd ~/Systemly/systemview && yarn test:api
+</cmd>
 </claim>
 
 The filer's one bound, carried forward from `G-156` because it still rules: a reading that can go
