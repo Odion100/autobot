@@ -4005,6 +4005,10 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
       const live = sessions.get(key);
       return live && Number.isFinite(live.lastCtxSnapshot) ? live.lastCtxSnapshot : null;
     },
+    // RFC-100 §1 — the same reading as a FRACTION of the model's window, for the dial's ledger entry.
+    // `windowPosOf` is the one home for that formula (slice 2 extracted it when a third door needed
+    // it); passing the session record rather than the number is what keeps it that way.
+    windowPos: () => windowPosOf(sessions.get(key)),
   });
 
   // SYSTEMVIEW — the agent face of the hub (RFC-056): tests, probe-grade calls, logs, stats, the

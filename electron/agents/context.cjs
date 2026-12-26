@@ -1776,6 +1776,13 @@ function toolsFor(identity = {}) {
     // reading from its first turn — a field that looks measured and is a constant. Closed over like
     // `by` and `session` for the same reason: the model cannot say where in its own context it is.
     contextAt: typeof identity.contextTokens === "function" ? identity.contextTokens : () => null,
+    // RFC-100 §1 — WHERE IN THE WINDOW, as a FRACTION. `contextAt` is a token count and the gauge
+    // reads a 0..1 position, so the division needs the model's window — which lives on the session
+    // record, not here. A GETTER for the same reason as the two above: `serverFor` runs once when the
+    // session opens and this moves with every assistant message, so a closed-over value would stamp
+    // every dial with the reading from the first turn. `null` where the caller has no reader, never
+    // 0 — slice 3's gauge has to tell *position unknown* from *the very start of the window*.
+    windowPos: typeof identity.windowPos === "function" ? identity.windowPos : () => null,
   };
 
   return [
@@ -2554,6 +2561,20 @@ ${target.title ? `${target.title}
             const dial = (c, how) => {
               let contextTokens;
               try { contextTokens = scopes.contextAt(); } catch { contextTokens = null; }
+              // RFC-100 §1 — AND IF THE AGENT ALREADY HOLDS IT, THE DIAL IS A DELIVERY. His ruling:
+              // the content has just been in front of it, so the hold's ledger gets an entry and its
+              // bar goes back to fresh. One funnel, so every reach through this verb ripens whatever
+              // it holds without each branch remembering to say so — which is the whole reason the
+              // usage line was centralised here in the first place. The store refuses `held` and
+              // `delivered` by name; see `recordDial` for why each is not a meeting.
+              //
+              // TELEMETRY IS NOT THE WORK: a ledger write that throws must never cost the dial, the
+              // same bargain `logDial` makes one line down.
+              try {
+                let p = null;
+                try { p = scopes.windowPos(); } catch { p = null; }
+                conceptStore.recordDial({ id: c.id, scope: c.scope, how, by: scopes.by, p });
+              } catch {}
               return conceptStore.logDial({ id: c.id, scope: c.scope, how, by: scopes.by, session: scopes.session, contextTokens });
             };
             const full = (c) =>

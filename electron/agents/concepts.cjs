@@ -1299,7 +1299,7 @@ const sameHold = (a, b) => a.id === b.id && a.scope === b.scope && a.run === b.r
  * a guess: slice 3's gauge has to be able to tell *delivered at an unknown position* from
  * *delivered at the very start of the window*, and a zero standing in for an absence makes a hold
  * look maximally stale forever. `moment` names the door: collection | boundary | worklist | nudge |
- * reabsorb.
+ * reabsorb | dial.
  *
  * ONE WRITE FOR N HOLDS, because a single composition delivers a whole set and N writes would be N
  * chances to interleave with another session's hold or drop.
@@ -1312,7 +1312,7 @@ function recordDeliveries(entries, { moment, at = Date.now(), p = null } = {}) {
   // would have stayed empty for exactly the rows the pinned-passage claim is about.
   const list = (Array.isArray(entries) ? entries : []).filter((e) => e && ((isId(e.id) && isScope(e.scope)) || e.chunk));
   if (!list.length) return { ok: true, recorded: 0 };
-  if (!moment) return { ok: false, why: "a delivery names the door that made it — collection | boundary | worklist | nudge | reabsorb" };
+  if (!moment) return { ok: false, why: "a delivery names the door that made it — collection | boundary | worklist | nudge | reabsorb | dial" };
   const pos = Number.isFinite(p) ? Math.max(0, Math.min(1, Number(p))) : null;
   const rows = readHolds();
   let recorded = 0;
@@ -1328,6 +1328,56 @@ function recordDeliveries(entries, { moment, at = Date.now(), p = null } = {}) {
     if (i === -1) continue; // the run closed, or it was dropped mid-composition — a delivery to nothing is not an error
     const had = Array.isArray(rows[i].deliveredAt) ? rows[i].deliveredAt : [];
     rows[i] = { ...rows[i], deliveredAt: had.concat([{ at, p: pos, moment }]) };
+    recorded += 1;
+  }
+  if (recorded) writeHolds(rows);
+  return { ok: true, recorded };
+}
+
+// RFC-100 §1 — A DIAL OF A CONCEPT YOU ALREADY HOLD IS A DELIVERY.
+//
+// His ruling, pressed into §1 as `9056f3af`: an agent dialing something it holds has just had the
+// content in front of it, so the dial writes the ledger like any other door and the hold's bar goes
+// back to fresh. The usage log already recorded the reach; this is the same event landing on the
+// hold row, where the gauge can read it.
+//
+// A DIAL IS NOT A REABSORB, and the distinction is load-bearing rather than tidy. `dial` was given
+// its own name beside `reabsorb` in the same list, so the SMALL clock resets here and the big clock
+// still resets only on a `reabsorb` entry. The reason is `context(question)`: a dial there hands
+// back a CLIPPED body, and resetting a big clock on a clipped body is precisely the
+// drip-replaces-the-whole failure §5 exists to forbid. (systemview-fc, confirming the reading:
+// "your context(question) argument is the load-bearing one".)
+//
+// TWO `how` VALUES ARE REFUSED BY NAME, because the funnel this is called from carries five:
+//   · `held` is a RELEASE — a hold being let go as its run closes. The content was never in front of
+//     anybody, and a phantom delivery as a ledger's LAST entry lies at the one place somebody reads
+//     it for a post-mortem.
+//   · `delivered` belongs to the delivery sites, which append their own entry at their own moment.
+//     Writing here too would make every boundary delivery read as two meetings with one concept.
+// So `lookup | search | traverse` ripen a hold and nothing else does.
+//
+// AND IT RECORDS ON EVERY RUN THAT HOLDS IT, not on one. A dial puts the content in front of the
+// AGENT, so two runs holding the same concept have both genuinely been re-met — asking the caller to
+// name a run would make the answer depend on which worklist it happened to be thinking about. One
+// write for N rows, the same reason `recordDeliveries` takes a list.
+const RIPENING = ["lookup", "search", "traverse"];
+function recordDial({ id, scope, by, how, at = Date.now(), p = null } = {}) {
+  if (!isId(id) || !isScope(scope)) return { ok: false, why: `a dial names a concept by id and scope — got ${JSON.stringify({ id, scope })}` };
+  // NOT AN ERROR AND NOT A SILENT PASS: a refused `how` is correct behaviour with a reason attached,
+  // so a caller that logs the answer can tell "nothing to ripen" from "this door does not ripen".
+  if (!RIPENING.includes(how))
+    return { ok: true, recorded: 0, why: `${how} does not ripen a hold — only ${RIPENING.join(" | ")} put the content in front of the agent` };
+  const who = by || null;
+  const pos = Number.isFinite(p) ? Math.max(0, Math.min(1, Number(p))) : null;
+  const rows = readHolds();
+  let recorded = 0;
+  for (let i = 0; i < rows.length; i += 1) {
+    const r = rows[i];
+    // A CHUNK HOLD CAN NEVER MATCH — it has no id and no scope — which is right: a concept dial is
+    // not a meeting with a passage, even one pinned by the same foot.
+    if (!r || r.chunk || r.id !== id || r.scope !== scope || (r.by || null) !== who) continue;
+    const had = Array.isArray(r.deliveredAt) ? r.deliveredAt : [];
+    rows[i] = { ...r, deliveredAt: had.concat([{ at, p: pos, moment: "dial" }]) };
     recorded += 1;
   }
   if (recorded) writeHolds(rows);
@@ -2344,6 +2394,7 @@ module.exports = {
   reindex,
   ladderFor,
   logDial,
+  recordDial,
   dials,
   // RFC-099 slice 5 — the fork: the reading, the verdict record, and the demand it rests on
   candidates,
