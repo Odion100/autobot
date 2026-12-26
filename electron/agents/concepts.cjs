@@ -1272,6 +1272,44 @@ function writeHolds(rows, drops = null) {
 const sameHold = (a, b) => a.id === b.id && a.scope === b.scope && a.run === b.run && a.by === b.by;
 
 /**
+ * RFC-100 §1 — A DELIVERY IS APPENDED, NEVER REWRITTEN.
+ *
+ * A hold has always recorded its birth and nothing after, so "has this agent actually SEEN what it
+ * is standing on, and when" was unanswerable from disk and staleness was judged by feel. The memory
+ * record solved this for itself with a five-door usage ledger precisely because a zero that cannot
+ * tell *unused* from *delivered-by-design* lies; a hold had the same blindness and no ledger.
+ *
+ * `{at, p, moment}` per meeting. `at` is the clock. `p` is window position as a 0..1 fraction —
+ * what the gauge reads — and it is `null` where the calling door genuinely does not know it, never
+ * a guess: slice 3's gauge has to be able to tell *delivered at an unknown position* from
+ * *delivered at the very start of the window*, and a zero standing in for an absence makes a hold
+ * look maximally stale forever. `moment` names the door: collection | boundary | worklist | nudge |
+ * reabsorb.
+ *
+ * ONE WRITE FOR N HOLDS, because a single composition delivers a whole set and N writes would be N
+ * chances to interleave with another session's hold or drop.
+ *
+ * @param {Array<{id:string, scope:string, run:string, by?:string|null}>} entries
+ */
+function recordDeliveries(entries, { moment, at = Date.now(), p = null } = {}) {
+  const list = (Array.isArray(entries) ? entries : []).filter((e) => e && isId(e.id) && isScope(e.scope));
+  if (!list.length) return { ok: true, recorded: 0 };
+  if (!moment) return { ok: false, why: "a delivery names the door that made it — collection | boundary | worklist | nudge | reabsorb" };
+  const pos = Number.isFinite(p) ? Math.max(0, Math.min(1, Number(p))) : null;
+  const rows = readHolds();
+  let recorded = 0;
+  for (const e of list) {
+    const i = rows.findIndex((r) => r.id === e.id && r.scope === e.scope && r.run === e.run && (e.by === undefined || r.by === (e.by || null)));
+    if (i === -1) continue; // the run closed, or it was dropped mid-composition — a delivery to nothing is not an error
+    const had = Array.isArray(rows[i].deliveredAt) ? rows[i].deliveredAt : [];
+    rows[i] = { ...rows[i], deliveredAt: had.concat([{ at, p: pos, moment }]) };
+    recorded += 1;
+  }
+  if (recorded) writeHolds(rows);
+  return { ok: true, recorded };
+}
+
+/**
  * Take up a concept for the run in hand.
  *
  * Refuses three ways and each refusal says which: a malformed address, a concept that is not there,
@@ -1352,6 +1390,20 @@ function heldSets({ by, run, now = Date.now() } = {}) {
       named: !(Array.isArray(r.via) && r.via.length),
       heldAt: r.heldAt || null,
       heldMs: r.heldAt ? Math.max(0, now - r.heldAt) : null,
+      // RFC-100 §1 — THE LEDGER, AND IT IS NAMED HERE BECAUSE THIS LITERAL IS WHERE A NEW FIELD DIES.
+      // This row shape is hand-written, so a field added to the record and not added here is written
+      // to disk and silently dropped on every read. That failure is measured and mine: `truncated`
+      // went in on 2026-12-25, reported success through both halves of it, and only its own test
+      // caught it. The slice text carries the warning; this is the half of it that is code.
+      deliveredAt: Array.isArray(r.deliveredAt)
+        ? r.deliveredAt.filter((d) => d && Number.isFinite(d.at) && d.moment).map((d) => ({ at: d.at, p: Number.isFinite(d.p) ? d.p : null, moment: d.moment }))
+        : [],
+      // DERIVED FOR THE READER, never stored: the two questions a surface actually asks — how many
+      // meetings, and how long since the last one. `null` where there has never been a delivery,
+      // which is a different fact from a delivery long ago and must not render as one.
+      deliveries: Array.isArray(r.deliveredAt) ? r.deliveredAt.length : 0,
+      lastDeliveredAt: Array.isArray(r.deliveredAt) && r.deliveredAt.length ? r.deliveredAt[r.deliveredAt.length - 1].at : null,
+      lastDeliveredMs: Array.isArray(r.deliveredAt) && r.deliveredAt.length ? Math.max(0, now - r.deliveredAt[r.deliveredAt.length - 1].at) : null,
     });
   }
   const runs = [...byRun.entries()].map(([r, concepts]) => ({
@@ -2154,6 +2206,7 @@ module.exports = {
   readDrops,
   drop,
   heldSets,
+  recordDeliveries, // RFC-100 §1 — the delivery ledger's writer; the composers call it, this module never composes
   releaseRun,
   HOLDS,
   HOLD_NEEDS_A_RUN,

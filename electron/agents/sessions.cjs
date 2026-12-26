@@ -3275,7 +3275,14 @@ async function pump(s) {
         try {
           const place = worklist.placeOf(s.worklistOwner);
           const runs = worklist.openRunsFor(s.worklistOwner) || [];
-          const standing = require("./loopContext.cjs").compactionBlock({ runs, by: place });
+          // RFC-100 §1 — THE WINDOW POSITION RIDES THE DELIVERY, from the same two fields the
+          // ambient `ctxPct` derives from, so the gauge reads what the agent's window actually was
+          // at the meeting rather than a figure recomputed later. `null` when either field is
+          // missing: slice 3 has to tell "delivered at an unknown position" from "delivered at 0",
+          // and a zero standing in for an absence makes a hold look maximally stale forever.
+          const win = contextWindowOf(s.model);
+          const p = win && s.lastCtxSnapshot ? Math.max(0, Math.min(1, s.lastCtxSnapshot / win)) : null;
+          const standing = require("./loopContext.cjs").compactionBlock({ runs, by: place, p });
           if (standing) {
             s.input.push({
               type: "user",

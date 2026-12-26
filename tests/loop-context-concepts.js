@@ -316,6 +316,82 @@ async function main() {
   }
   ok(`what is held is askable — ${asked.runs.length} runs, ${asked.total} concepts, every one with its hold age and a dialable address`);
 
+  // ── RFC-100 §1 · THE DELIVERY LEDGER ────────────────────────────────────────────────────────
+  //
+  // A hold has always recorded its birth and nothing after, so "has this agent actually SEEN what it
+  // is standing on" was unanswerable from disk. These assert the record, its append-only honesty,
+  // and the one case that would make slice 4's sort bribable if it were wrong.
+  const ledgerOf = (run) => concepts.heldSets({ by: PLACE, run }).runs[0].concepts;
+
+  for (const c of ledgerOf(RUN_A)) {
+    assert.deepStrictEqual(c.deliveredAt, [], `a never-delivered hold invented a meeting: ${c.address}`);
+    assert.strictEqual(c.deliveries, 0);
+    assert.strictEqual(c.lastDeliveredAt, null, "never delivered must read null, not 0 — they are different facts");
+    assert.strictEqual(c.lastDeliveredMs, null);
+  }
+  ok("a hold that has never been delivered says so — an empty ledger and NULL for the last meeting, which is a different fact from a meeting long ago and must never render as one");
+
+  // THE BOUNDARY DOOR RECORDS. Composed through the real function with a real window position, and
+  // the assertion is on the STORE rather than on the returned string: a block that renders and
+  // records nothing is exactly the shape this slice exists to close.
+  const T1 = 1798300000000;
+  const b1 = loop.compactionBlock({ runs: runs(RUN_A), by: PLACE, now: T1, p: 0.42 });
+  assert.ok(b1, "the boundary composed nothing to record against");
+  const afterOne = ledgerOf(RUN_A);
+  const met = afterOne.filter((c) => c.deliveries > 0);
+  assert.ok(met.length >= 1, `the boundary delivered bodies and recorded no meeting: ${JSON.stringify(afterOne.map((c) => c.deliveries))}`);
+  for (const c of met) {
+    assert.strictEqual(c.deliveredAt[0].moment, "boundary", `the door did not name itself on ${c.address}`);
+    assert.strictEqual(c.deliveredAt[0].at, T1);
+    assert.strictEqual(c.deliveredAt[0].p, 0.42, "the window position at the meeting was not kept");
+    assert.strictEqual(c.lastDeliveredAt, T1);
+  }
+  ok(`the boundary door writes the meeting — ${met.length} hold(s) carry when, which door, and how far into the window, asserted on the STORE rather than on the string it returned`);
+
+  // APPEND, NEVER REWRITE — and heldAt is the invariant that proves it is a history rather than a
+  // latest-value field. This is the one write path that could quietly erase a first acquaintance.
+  const bornAt = new Map(afterOne.map((c) => [c.address, c.heldAt]));
+  const T2 = T1 + 60000;
+  loop.compactionBlock({ runs: runs(RUN_A), by: PLACE, now: T2, p: 0.77 });
+  for (const c of ledgerOf(RUN_A).filter((x) => x.deliveries > 0)) {
+    assert.strictEqual(c.deliveries, 2, `the second meeting replaced the first on ${c.address}`);
+    assert.strictEqual(c.deliveredAt[0].at, T1, "the first meeting lost its date");
+    assert.strictEqual(c.deliveredAt[1].at, T2);
+    assert.strictEqual(c.deliveredAt[1].p, 0.77);
+    assert.strictEqual(c.heldAt, bornAt.get(c.address), `heldAt moved on ${c.address} — first acquaintance is not a latest-value field`);
+  }
+  ok("a second meeting GROWS the history and the first acquaintance keeps its date — the ledger is append-only and heldAt is never rewritten by a delivery");
+
+  // AND A POSITION THE DOOR DOES NOT KNOW STAYS NULL. A zero standing in for an absence would make
+  // the hold look maximally stale forever, which is the gauge reading a guess as a measurement.
+  loop.compactionBlock({ runs: runs(RUN_A), by: PLACE, now: T2 + 1 });
+  for (const c of ledgerOf(RUN_A).filter((x) => x.deliveries > 2)) {
+    assert.strictEqual(c.deliveredAt[2].p, null, "an unknown window position was coerced to a number");
+  }
+  ok("...and a door that does not know the window position records NULL rather than zero — slice 3 has to tell an unknown position from the start of the window");
+
+  // THE CONTROL, AND IT IS THE LOAD-BEARING ONE: an OVERFLOWED hold is named by address and is NOT
+  // delivered. If an address counted, a hold could sit under the budget forever, be named in the
+  // overflow line at every moment, and read as freshly delivered — which makes the unbribable sort
+  // bribable by exactly the holds it exists to rescue.
+  //
+  // THE BUDGET IS DERIVED FROM THE RENDERED BLOCK RATHER THAN GUESSED: the bodies are real system
+  // concepts and a hand-picked number either carries all of them or none, which makes the control
+  // prove nothing in both directions. Cutting at the second entry's own offset splits them exactly.
+  const unbudgeted = loop.conceptNotes(runs(RUN_A), { by: PLACE });
+  const firstEntry = unbudgeted.indexOf("- concept:");
+  const secondEntry = unbudgeted.indexOf("\n- concept:", firstEntry + 1);
+  assert.ok(secondEntry > 0, "this run holds fewer than two concepts, so the overflow control cannot be built");
+  const splitBudget = secondEntry;
+  const tinyBefore = ledgerOf(RUN_A).map((c) => [c.address, c.deliveries]);
+  loop.compactionBlock({ runs: runs(RUN_A), by: PLACE, now: T2 + 2, p: 0.5, budget: splitBudget });
+  const tinyAfter = new Map(ledgerOf(RUN_A).map((c) => [c.address, c.deliveries]));
+  const grew = tinyBefore.filter(([a, d]) => tinyAfter.get(a) > d);
+  const stood = tinyBefore.filter(([a, d]) => tinyAfter.get(a) === d);
+  assert.ok(grew.length >= 1, "a tiny budget recorded nothing at all — the composition delivered no body");
+  assert.ok(stood.length >= 1, `nothing overflowed at a ${splitBudget}-character budget, so this control proves nothing: ${JSON.stringify(tinyBefore)}`);
+  ok(`an OVERFLOWED hold is named by address and NOT recorded as met — ${grew.length} delivered, ${stood.length} left standing at their old count, which is what keeps the re-injection sort unbribable`);
+
   // ── c-a-hand-written-section-still-stands ───────────────────────────────────────────────────
   //
   // Pinned to the ARTIFACT — the section's own text under its own heading — rather than to "exactly

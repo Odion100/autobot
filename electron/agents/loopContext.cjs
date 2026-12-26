@@ -316,7 +316,19 @@ const heldAge = (ms) => {
  * NO MINIMUM IS FORCED. A budget too small for one entry yields pointers alone, and that is the
  * honest answer rather than a degenerate one — the agent still learns what it is standing on.
  */
-function conceptNotes(runs, { store, by, now = Date.now(), budget = null } = {}) {
+/**
+ * RFC-100 §1 — IT REPORTS WHAT IT DELIVERED AND WRITES NOTHING. `delivered` is an out-array the
+ * caller supplies; each hold whose BODY was actually rendered is pushed into it, and the caller
+ * records the meeting with its own `moment` name. A composer that wrote to the store would be a
+ * side effect in the one function three doors share, and the test seams here all pass a `store`.
+ *
+ * AN OVERFLOWED HOLD IS NOT DELIVERED, and that is the load-bearing line rather than a detail. The
+ * overflow prints an ADDRESS; the gauge asks whether the CONTENT has been in front of the agent. If
+ * an address counted, a hold could sit permanently at the bottom of the budget, be named in the
+ * overflow line at every moment, and read as freshly delivered forever — which makes slice 4's
+ * unbribable sort bribable by exactly the holds it exists to rescue.
+ */
+function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delivered = null } = {}) {
   const concepts = store || require("./concepts.cjs");
   const sources = new Set((runs || []).map((r) => r && r.source).filter(Boolean));
   if (!sources.size) return "";
@@ -376,6 +388,11 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null } = {})
       if (budget !== null && spent + cost > budget) { full = true; rest.push(c); continue; }
       spent += cost;
       lines.push(...entry);
+      // DELIVERED — the body is in the block. Recorded even when the concept no longer resolves and
+      // the entry says so: the agent was handed something about this hold at this moment, and that
+      // IS the meeting. Pretending otherwise would leave a vanished concept looking never-delivered
+      // and therefore permanently top of the re-injection sort, which is the opposite of useful.
+      if (delivered) delivered.push({ id: c.id, scope: c.scope, run: set.run, by: by === undefined ? undefined : by || null });
     }
     if (rest.length) {
       // THE OVERFLOW PROMISES DIALABILITY, SO IT HAS TO KEEP IT. Found by writing the proof: a held
@@ -507,9 +524,11 @@ const endedNote = (ended) =>
  * the reader is looking at and what it is for right now, which at this one moment is different from
  * what it is for on an ordinary turn.
  */
-function compactionBlock({ runs, by, store, now = Date.now(), budget = COMPACTION_BUDGET } = {}) {
+function compactionBlock({ runs, by, store, now = Date.now(), budget = COMPACTION_BUDGET, p = null } = {}) {
   const { live, ended } = partitionEnded(runs);
-  const set = conceptNotes(live, { store, by, now, budget });
+  const delivered = [];
+  const set = conceptNotes(live, { store, by, now, budget, delivered });
+  recordMeeting(store, delivered, { moment: "boundary", at: now, p });
   if (!set) return "";
   return (
     "WHAT YOUR OPEN RUNS ARE STANDING ON — the concepts collected from the documents each run " +
@@ -529,11 +548,23 @@ function compactionBlock({ runs, by, store, now = Date.now(), budget = COMPACTIO
  * Narrower than the boundary's budget on purpose: this rides inside a message whose own instruction
  * is the point of it, and a block larger than the message it is attached to buries that instruction.
  */
-function decisionBlock({ runs, by, store, now = Date.now(), budget = DECISION_BUDGET } = {}) {
+function decisionBlock({ runs, by, store, now = Date.now(), budget = DECISION_BUDGET, p = null } = {}) {
   const { live, ended } = partitionEnded(runs);
-  const set = conceptNotes(live, { store, by, now, budget });
+  const delivered = [];
+  const set = conceptNotes(live, { store, by, now, budget, delivered });
+  recordMeeting(store, delivered, { moment: "nudge", at: now, p });
   if (!set) return endedNote(ended).trim();
   return `WHAT THIS RUN IS STANDING ON, since you are about to decide something about it:\n\n${set}${endedNote(ended)}`;
+}
+
+/**
+ * RFC-100 §1 — one place the three doors record through, so a fourth door cannot forget half of it.
+ * Fire-and-forget by construction: composing a block must never fail because the ledger could not be
+ * written, and a lost entry costs a slightly stale gauge rather than a lost prompt.
+ */
+function recordMeeting(store, delivered, { moment, at, p }) {
+  if (!delivered || !delivered.length) return;
+  try { (store || require("./concepts.cjs")).recordDeliveries(delivered, { moment, at, p }); } catch { /* the block is the product; the ledger is derived */ }
 }
 
 const _reset = () => _cache.clear();
@@ -544,4 +575,4 @@ const _reset = () => _cache.clear();
 // re-implemented this function and got 2-of-18 where the answer is 17. A consumer measuring the same
 // property had to pull the body out of this module's SOURCE TEXT to avoid repeating it. Anything that
 // wants to know whether a clip is honest calls this, never a copy of it.
-module.exports = { current, configFor, renderBlock, objectiveReminder, skillNotes, conceptNotes, compactionBlock, decisionBlock, loopContextKey, clipTo, CLIP_FLOOR, COMPACTION_BUDGET, DECISION_BUDGET, HELD_BODY, HELD_WHY, HELD_RELATIONSHIP, _reset };
+module.exports = { current, configFor, recordMeeting, renderBlock, objectiveReminder, skillNotes, conceptNotes, compactionBlock, decisionBlock, loopContextKey, clipTo, CLIP_FLOOR, COMPACTION_BUDGET, DECISION_BUDGET, HELD_BODY, HELD_WHY, HELD_RELATIONSHIP, _reset };
