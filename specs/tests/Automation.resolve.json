@@ -88,7 +88,7 @@
     ],
     "Main": [
       {
-        "title": "the PUREE listing's add-to-cart \u2014 same words as the cat's, different container",
+        "title": "the PUREE listing's add-to-cart — same words as the cat's, different container",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Automation",
@@ -133,7 +133,7 @@
         ]
       },
       {
-        "title": "the CAT listing's add-to-cart \u2014 the container level picks the other listing",
+        "title": "the CAT listing's add-to-cart — the container level picks the other listing",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Automation",
@@ -167,7 +167,7 @@
         ]
       },
       {
-        "title": "REORDER the page \u2014 every stored concrete path now points at the other product",
+        "title": "REORDER the page — every stored concrete path now points at the other product",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Plugin",
@@ -295,7 +295,7 @@
     ]
   },
   {
-    "title": "on a cold domain with nothing learned, resolution answers structurally \u2014 not from memory, not from vision",
+    "title": "on a cold domain with nothing learned, resolution answers STRUCTURALLY — memory misses, the container rung misses, and the a11y tree plus the live container map still descend to the right one of two identical buttons, with no vision and no learned page",
     "namespace": {
       "serviceId": "Autobot",
       "moduleName": "Automation",
@@ -343,7 +343,7 @@
         "savedEvaluations": []
       },
       {
-        "title": "stand on the page \u2014 but do NOT identify it",
+        "title": "stand on the page — but do NOT identify it",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Automation",
@@ -365,7 +365,7 @@
     ],
     "Main": [
       {
-        "title": "resolve the search box on a never-learned page",
+        "title": "resolve the dog listing's add-to-cart on a never-learned page — the SAME target the memory entry resolves, reached without memory, which is the whole comparison",
         "namespace": {
           "serviceId": "Autobot",
           "moduleName": "Automation",
@@ -375,9 +375,9 @@
           {
             "name": "arg1",
             "input": {
-              "container": "the product listings",
-              "item": "the product search box",
-              "type": "typeable"
+              "container": "the puree dog food product listing",
+              "item": "add to cart",
+              "type": "clickable"
             },
             "input_type": "object",
             "data_type": "",
@@ -392,6 +392,39 @@
               {
                 "name": "isOneOf",
                 "value": "structural,container"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.container",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "nth-of-type\\(1\\)"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.selector",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "isLike",
+                "value": "button"
+              }
+            ],
+            "save": true
+          },
+          {
+            "namespace": "results.innerText",
+            "expected_type": "string",
+            "validations": [
+              {
+                "name": "strEquals",
+                "value": "Add to cart"
               }
             ],
             "save": true
