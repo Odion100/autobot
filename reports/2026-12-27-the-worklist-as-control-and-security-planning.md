@@ -7,7 +7,7 @@
 - **run** — `skill:planning`
 - **subject** — when the worklist should check an agent that is working with no open run. The security half is recorded and PARKED
 - **outcome** — NOT KNOWN YET. It commits to mechanism, so it is probably an RFC; too early to declare
-- **landed (live)** — the threshold is MEASURED rather than chosen, and is a derived BAND: silent below, asks inside, nudges above · it fires at idle and asks TWO questions · the answer is recorded with the objective facts beside it, or it is only nagging · the nudge does NOT draft the run
+- **landed (live)** — the threshold is MEASURED rather than chosen · a derived band: silent below, asks inside, nudges above · the line is SUSPICIOUS and per-agent, rising on clean answers and dropping on a drought · a no counts only if a run follows · it fires at idle and asks TWO questions · the answer is recorded with the objective facts beside it, or it is only nagging · the nudge does NOT draft the run
 - **landed (parked, security)** — two purposes two mechanisms · the system writes the row on contact · it encumbers rather than authorizes · so admission and tagging must be one act
 - **still open** — what the threshold is · what carries authority · what happens on a hit
 - **live** — nothing built; this is the conversation
@@ -78,6 +78,57 @@ retire itself is an experiment.
 **Files changed is the counter, because it is the cheapest honest signal** — `file.changed` already
 fires on every write under the session's cwd. Whether commits are worth counting beside it is open;
 his own read was that he was not sure both matter.
+
+</decision>
+
+<decision label="The line is SUSPICIOUS and personal — it rises on clean answers and drops on a drought" id="d-suspicious-and-personal" owner="odion" state="decided" chose="a per-agent line that raises when the agent keeps answering clean and lowers when it has not caught anything in a while" over="a fixed band with random sampling inside it">
+
+**He described it in character and it is a complete feedback loop.** *Are you on a run? No. Okay,
+cool — fifteen calls was inside a run for him, I am not going to bug him. Unless he passes that
+number. He passed it. You on a run? Yes. Okay, I will be at eighteen.* And later: *damn, it has
+been a while, I ain't caught him. I know my boy be skipping runs. Let me bring it down.*
+
+**Two opposing pressures, which is what makes it an algorithm and not a threshold.** A clean answer
+RAISES the line — I asked and wasted the question, so I will wait longer next time. A DROUGHT lowers
+it — I have not caught anything in a long while, and the explanation is either that nothing is
+happening or that I have stopped looking where it happens. Suspicion is the thing that goes down.
+
+**And this is a better fix for the censoring than the random probe I had.** A probe fires on a
+coin-flip for no reason; the drought fires BECAUSE nothing has been caught, which is exactly the
+signal that the line has drifted above the behaviour. The probing is purposeful, and its rate is
+governed by catch rate rather than by a constant somebody picks.
+
+**The line is PERSONAL, and that is the part he said almost in passing** — *I know MY BOY be
+skipping runs.* It is a per-agent number carrying what amounts to a reputation: an agent repeatedly
+caught is watched closer; an agent always on a run is left alone. One system-wide number could
+never do this, because the whole point is that agents differ.
+
+**And his own drought rule is what stops the reputation locking in.** A per-agent line creates a
+trust spiral — the agent that is never caught gets asked less, so it gets caught less, so it gets
+asked even less. The drought breaks it from the other end: a long quiet period is itself the
+trigger to go looking again, so trust decays rather than compounding.
+
+**The floor is a real constraint, in his words:** *it is my job to catch you, but it is also my job
+not to go down too low.* Annoyance is a budget being spent, and an algorithm allowed to drive its
+line to zero in pursuit of a catch has stopped being a reminder.
+
+</decision>
+
+<decision label="Score the follow-through, not the answer" id="d-score-the-follow-through" owner="systemview-test" state="decided" chose="a NO counts as a catch only when the agent then opens a run" over="every no is a catch">
+
+**Otherwise the loop drives the line to zero.** There are two different NOs: *no, and I should have
+been* — a catch — and *no, and I did not need to be* — which means the line is too LOW and should
+go up, not down. If every no scores as a catch, suspicion only ever increases and the thing nags
+constantly.
+
+**And the agent cannot be the judge of which one it is**, for the reason already recorded here: it
+is the same agent that skipped the run, and *that was just an errand* is the answer that costs it
+nothing.
+
+**So read the ACTION rather than the claim.** Asked, answered no, and then opened a run — the agent
+agreed, by doing it, and that is a catch nobody has to adjudicate. Answered no, kept working, and
+the work ended with the turn — a clean no, and evidence the line sits too low. The follow-through
+is free to observe and is much harder to game than a sentence.
 
 </decision>
 
