@@ -1,0 +1,136 @@
+<!doctype html>
+<!-- THE STELLAR LOGOS — the source of truth the captures are rendered from.
+
+     His ruling 2026-12-27: there are TWO logos — the bare mark (always was the logo) and the
+     CORNER ICON from the node view: the same mark wearing two elliptical orbits with pips
+     holding them, "a full stellar logo because it has the middle, but it also shows the nodes."
+     The third figure is not a logo: the DISTANCE SYSTEM (a node as it appears far away on the
+     node view — a tilted miniature of the whole chart) is a graphic for the websites.
+
+     Rendered large and by geometry (borders + SVG, no raster), so a capture at any window
+     scale stays crisp. `brand/capture.cjs` photographs each figure on transparent, dark and
+     light grounds into this folder. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Stellar logos</title>
+    <style>
+      :root {
+        --accent: #7cc4ff;
+        --ring-fine: rgba(124, 196, 255, 0.28);
+        --ring: rgba(124, 196, 255, 0.45);
+        --glow: drop-shadow(0 0 48px rgba(124, 196, 255, 0.55));
+        --pip-glow: 0 0 20px rgba(124, 196, 255, 0.65);
+      }
+      body.light {
+        --accent: #135d89;
+        --ring-fine: rgba(22, 48, 74, 0.35);
+        --ring: rgba(22, 48, 74, 0.5);
+        --glow: drop-shadow(0 2px 20px rgba(22, 48, 74, 0.3));
+        --pip-glow: 0 0 14px rgba(22, 98, 143, 0.5);
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { background: transparent; display: flex; gap: 80px; padding: 60px; align-items: center; }
+      body.dark { background: #04070c; }
+      body.light { background: #f0f5fb; }
+
+      .figure { display: grid; place-items: center; }
+
+      /* 1 · THE MARK — the logo as it has always been. */
+      #mark { width: 440px; height: 440px; }
+      #mark svg { display: block; filter: var(--glow); }
+
+      /* 2 · THE NODE LOGO — the corner icon at 8x: the mark holding two orbits with pips.
+         Same geometry as home-n2's .nicon, scaled by arithmetic, not transform. */
+      #node { position: relative; width: 480px; height: 400px; }
+      #node .no {
+        position: absolute; left: 50%; top: 50%;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        border: 3px solid var(--ring-fine);
+      }
+      #node .no1 { width: 256px; height: 168px; }
+      #node .no2 { width: 384px; height: 264px; }
+      #node .np {
+        position: absolute; width: 26px; height: 26px;
+        background: var(--accent);
+        transform: rotate(45deg);
+        box-shadow: var(--pip-glow);
+      }
+      #node svg { position: relative; display: block; filter: var(--glow); }
+
+      /* 3 · THE DISTANCE SYSTEM — a node seen from far away on the node view: the whole chart
+         in miniature, tilted. A graphic, not a logo. */
+      #system { position: relative; width: 520px; height: 400px; transform: rotate(-14deg); }
+      #system .so {
+        position: absolute; left: 50%; top: 50%;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        border: 2px solid var(--ring-fine);
+      }
+      #system .so1 { width: 220px; height: 120px; }
+      #system .so2 { width: 320px; height: 180px; }
+      #system .so3 { width: 420px; height: 240px; }
+      #system .so4 { width: 480px; height: 280px; border-style: dashed; opacity: 0.7; }
+      #system .sp {
+        position: absolute; width: 16px; height: 16px;
+        background: var(--accent);
+        transform: rotate(45deg);
+        box-shadow: var(--pip-glow);
+      }
+      #system svg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); filter: var(--glow); }
+    </style>
+  </head>
+  <body>
+    <div class="figure" id="mark">
+      <svg width="400" height="400" viewBox="0 0 100 100" aria-label="Stellar — the mark">
+        <g fill="var(--accent)" transform="rotate(18 50 50)">
+          <path d="M50 2 C56 36 64 44 98 50 C64 56 56 64 50 98 C44 64 36 56 2 50 C36 44 44 36 50 2 Z" />
+          <path d="M78 6 C80 16 84 20 94 22 C84 24 80 28 78 38 C76 28 72 24 62 22 C72 20 76 16 78 6 Z" opacity="0.85" />
+          <path d="M20 68 C21.5 74 24 76.5 30 78 C24 79.5 21.5 82 20 88 C18.5 82 16 79.5 10 78 C16 76.5 18.5 74 20 68 Z" opacity="0.7" />
+        </g>
+      </svg>
+    </div>
+
+    <div class="figure" id="node" aria-label="Stellar — the node logo"></div>
+
+    <div class="figure" id="system" aria-label="Stellar — a node in the distance"></div>
+
+    <script>
+      // The node logo's pips and the system's pips, placed by the same bearing arithmetic the
+      // node view uses — off-vertical, alternating sides, nothing on the star.
+      const place = (el, cls, rings, bearings, cx, cy, half) => {
+        bearings.forEach((b) => {
+          const ring = rings[b.r];
+          const rad = (b.a * Math.PI) / 180;
+          const p = document.createElement("span");
+          p.className = cls;
+          p.style.left = (cx + ring.rx * Math.cos(rad) - half) + "px";
+          p.style.top = (cy + ring.ry * Math.sin(rad) - half) + "px";
+          el.appendChild(p);
+        });
+      };
+
+      const node = document.getElementById("node");
+      node.innerHTML =
+        '<span class="no no1"></span><span class="no no2"></span>' +
+        '<svg width="136" height="136" viewBox="0 0 100 100"><g fill="var(--accent)" transform="rotate(18 50 50)">' +
+        '<path d="M50 2 C56 36 64 44 98 50 C64 56 56 64 50 98 C44 64 36 56 2 50 C36 44 44 36 50 2 Z" />' +
+        '<path d="M78 6 C80 16 84 20 94 22 C84 24 80 28 78 38 C76 28 72 24 62 22 C72 20 76 16 78 6 Z" opacity="0.85" /></g></svg>';
+      place(node, "np",
+        [{ rx: 128, ry: 84 }, { rx: 192, ry: 132 }],
+        [{ r: 1, a: -30 }, { r: 0, a: 150 }, { r: 1, a: 205 }],
+        240, 200, 13);
+
+      const system = document.getElementById("system");
+      system.innerHTML =
+        '<span class="so so1"></span><span class="so so2"></span><span class="so so3"></span><span class="so so4"></span>' +
+        '<svg width="76" height="76" viewBox="0 0 100 100"><g fill="var(--accent)" transform="rotate(18 50 50)">' +
+        '<path d="M50 2 C56 36 64 44 98 50 C64 56 56 64 50 98 C44 64 36 56 2 50 C36 44 44 36 50 2 Z" /></g></svg>';
+      place(system, "sp",
+        [{ rx: 110, ry: 60 }, { rx: 160, ry: 90 }, { rx: 210, ry: 120 }],
+        [{ r: 0, a: 34 }, { r: 1, a: -30 }, { r: 1, a: 210 }, { r: 2, a: -8 }, { r: 2, a: 188 }],
+        260, 200, 8);
+    </script>
+  </body>
+</html>
