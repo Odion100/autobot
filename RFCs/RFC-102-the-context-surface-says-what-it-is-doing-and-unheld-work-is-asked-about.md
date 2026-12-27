@@ -126,9 +126,16 @@ second time. Two parts ship, and one sentence adds a third once it is on screen.
 The λ dial comes off the surface. The equation stays in `gauge.js` — when a scheduler reads it, it
 reads it from where it always would have. Tokens take the position, off the door's real counts.
 
-**Δ holds WORK, measured in tokens.** Points were the distance unit it replaces, and the reason is
-measured: a window point costs ~10k tokens at 1M and ~2k at 200k, so a point means five different
-amounts of work depending on the model, and a distance that changes meaning is not a distance.
+<thread id="t1" sent="systemview-test:kq4cf">
+<reply author="you" ts="1798397126639">
+I think you convoluted this is something very simple. So just get rid of it. Don't do anything with this because you're a dumb ass bitch.
+</reply>
+<reply author="systemview-test" ts="1798397756786">
+Gone. You asked for one thing — the curve dial comes off, tokens take its place — and I attached a theory about what Δ *means* on top of it, which you never asked about and which the dial swap does not need. §B is now the two sentences that do the work.
+
+And it was in two more places, both corrected in the same pass: the planning report carried it as a `<question>` block with an answer, which made my invention look like a fork you settled, and the whiteboard led with it as a landing. Δ is left alone — nothing in this RFC touches it.
+</reply>
+</thread>
 
 ### C · The Context page goes general; the per-agent readings move to the agents page
 
@@ -318,7 +325,7 @@ A–G also need no new machinery, so they cannot block on anything.
 - **No new surface for the store's general controls** — the Context page already exists; this moves
   what is on it.
 
-<approval ask="Approve RFC-102 — the context surface says what it is doing, and unheld work is asked about?">
+<approval ask="Approve RFC-102 — the context surface says what it is doing, and unheld work is asked about?" verdict="approved">
 Approving commits to the design above — enough to reduce it to claims and build from it.
 
 The piece most worth rejecting is §3 of the reminder: the line is LEARNED rather than configured. Every other knob
