@@ -299,7 +299,7 @@ function declaredUnaccounted(run) {
   return !excusedOf(run);
 }
 
-function nudgeText(run, cfg, { session } = {}) {
+function nudgeText(run, cfg, { session, delivered } = {}) {
   const done = Number(run.done) || 0;
   const total = Number(run.total) || 0;
   const active = String(run.active || "").trim();
@@ -344,7 +344,11 @@ function nudgeText(run, cfg, { session } = {}) {
   let standing = "";
   try {
     const place = require("./worklist.cjs").placeOf(run.session || session);
-    const block = require("./loopContext.cjs").decisionBlock({ runs: [run], by: place });
+    // NEVER RECORDED HERE — composing is not delivering. This text is built by the pick, and the
+    // pick is run by the SEND path and by the countdown PREVIEW alike (that is the countdown's
+    // whole promise); recording at compose made every preview poll a fake delivery. The caller
+    // that actually pushes the message records `delivered`, with the position it landed at.
+    const block = require("./loopContext.cjs").decisionBlock({ runs: [run], by: place, record: false, delivered });
     if (block) standing = `\n\n${block}`;
   } catch {}
 
@@ -495,7 +499,10 @@ function pickNudge({ runs = [], session = "", now = Date.now(), quietMin = 0, ct
   // most likely still holding in its head.
   candidates.sort((a, b) => (Number(a.updatedAt) || 0) - (Number(b.updatedAt) || 0));
   const run = candidates[0];
-  return { run, text: nudgeText(run, cfg, { session }), ...cycleOf(run, cfg) };
+  // `delivered` rides the pick so the one caller that actually SENDS can record what arrived —
+  // the preview caller reads the same answer and records nothing, which is the whole fix.
+  const delivered = [];
+  return { run, text: nudgeText(run, cfg, { session, delivered }), delivered, ...cycleOf(run, cfg) };
 }
 
 // A QUIET SUBAGENT NUDGES THE AGENT THAT SPAWNED IT — his ask, 2026-11-09, and the gap it closes is

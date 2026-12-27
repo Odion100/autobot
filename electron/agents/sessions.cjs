@@ -2080,6 +2080,19 @@ function maybeNudge(s, quietMin) {
       session_id: "",
     });
     s.nextTurnFromHook = true;
+    // THE DELIVERY IS RECORDED AT THE PUSH, not at the compose — the pick runs for the countdown
+    // preview too, and recording there flooded the ledger with a stamp per poll (125+ fake
+    // deliveries on one row in an hour, measured 2026-12-26). This is the one place the block
+    // actually reaches a session, and it lands POSITIONED: the same two fields the nudge's own
+    // ceiling reads, as a fraction — so a real nudge is a real re-absorption and the chart can
+    // replant the row's foot where it genuinely re-entered the window. Absent is not zero: no
+    // snapshot, null position, a delivery that honestly does not know where it landed.
+    try {
+      if (Array.isArray(picked.delivered) && picked.delivered.length) {
+        const pNow = win && s.lastCtxSnapshot ? Math.min(1, s.lastCtxSnapshot / win) : null;
+        require("./concepts.cjs").recordDeliveries(picked.delivered, { moment: "nudge", at: Date.now(), p: pNow });
+      }
+    } catch {}
     const counted = worklist.markNudged(run.owner) || {};
     emit(s, {
       kind: "run.nudged",

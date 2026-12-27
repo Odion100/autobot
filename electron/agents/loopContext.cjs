@@ -1018,11 +1018,18 @@ function compactionBlock({ runs, by, store, now = Date.now(), budget = COMPACTIO
  * Narrower than the boundary's budget on purpose: this rides inside a message whose own instruction
  * is the point of it, and a block larger than the message it is attached to buries that instruction.
  */
-function decisionBlock({ runs, by, store, now = Date.now(), budget = DECISION_BUDGET, p = null } = {}) {
+function decisionBlock({ runs, by, store, now = Date.now(), budget = DECISION_BUDGET, p = null, record = true, delivered = [] } = {}) {
   const { live, ended } = partitionEnded(runs);
-  const delivered = [];
   const set = conceptNotes(live, { store, by, now, budget, delivered, p });
-  recordMeeting(store, delivered, { moment: "nudge", at: now, p });
+  // A DELIVERY IS RECORDED WHERE IT REACHES A SESSION, and composing is not reaching. The window's
+  // countdown preview (`nudgePicks`) runs the same pick that fires — deliberately — which means it
+  // COMPOSES this block every ~10s poll, and recording at compose turned the preview into a flood:
+  // measured 2026-12-26, 125+ position-less "nudge" deliveries on one row in under an hour (and it
+  // explains the 1,745-delivery orphan G-158 found — weeks of ticks). The pure-function-that-
+  // starts-writing trap, in the live shell via the preview door. `record: false` is the preview's
+  // honest mode: the caller collects `delivered` and the SEND site records what actually arrived,
+  // with the position it arrived at.
+  if (record) recordMeeting(store, delivered, { moment: "nudge", at: now, p });
   if (!set) return endedNote(ended).trim();
   return `WHAT THIS RUN IS STANDING ON, since you are about to decide something about it:\n\n${set}${endedNote(ended)}`;
 }
