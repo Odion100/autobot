@@ -1287,7 +1287,65 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
     // COINING IS ITS OWN VISIBLE PATH: the only route that mints a concept is the one that says it
     // is minting one. The observation stands as the coined concept's first body — the raw material
     // standing in for the crystal until maintenance folds it (RFC-088's promotion motion).
-    const made = await concepts.save({ id: name, scope: p.scope, label: t, body, from: [], docs: [] });
+    //
+    // ── RFC-101 §3.2 — A COIN STATES ITS ANCHORS, AND IT IS CHECKED BEFORE ANYTHING IS MINTED ────
+    //
+    // THE ORDER IS THE FIX, and it was a measured leak rather than a missing feature. The mint used
+    // to run here and the memory's edge law ran forty lines BELOW it, so `remember({coin:true})`
+    // with no edges MINTED THE CONCEPT AND THEN REFUSED THE SAVE: the agent was told no, and the
+    // store kept an empty drawer with its name on it — the exact thing the claim forbids, happening
+    // on the refusal path where nobody would look for it. Measured 2026-12-27 against a scratch
+    // store through this door: refused `law=edge`, and `orphan-drawer-probe` standing in the rows
+    // afterwards. Checking first is what makes the refusal a refusal rather than a half-write.
+    //
+    // AND THE ANCHORS ARE THE SAVE'S OWN STATED EDGES, minus the coin itself — recorded here rather
+    // than escalated, because the plan leaves WHERE a coin's anchors come from open. The design
+    // already says the first observation's BODY becomes the coin's body; its EDGES becoming the
+    // coin's first anchors is the same move, and it is what makes "a coin is collected when its last
+    // anchor leaves" reachable at all — a mint with `relations: []` has no anchor for the sweep to
+    // read, which is why the old one could never be collected.
+    //
+    // A SELF-EDGE IS NOT AN ANCHOR. An edge pointing back at the concept being minted satisfies the
+    // memory's edge law (which only counts) while saying nothing about what the coin is ABOUT, so it
+    // is filtered out and a coin left with none is refused. That is the empty drawer arriving by the
+    // other door.
+    const anchorsFor = (who) => {
+      const stated = []
+        .concat(Array.isArray(relations) ? relations : [])
+        .map((r) => r && typeof r.to === "string" ? { verb: String(r.verb || "relates-to"), to: r.to.trim(), relationship: r.relationship } : null)
+        .filter(Boolean);
+      const usesStated = []
+        .concat(Array.isArray(uses) ? uses : [])
+        .map((u) => u && typeof u.ref === "string" ? { ref: u.ref.trim(), relationship: u.relationship } : null)
+        .filter(Boolean);
+      const isSelf = (ref) => {
+        const at = concepts.resolveRef(ref, p.scope);
+        return !!at && at.id === who && at.scope === p.scope;
+      };
+      return {
+        relations: stated.filter((r) => !isSelf(r.to)),
+        uses: usesStated.filter((u) => !isSelf(u.ref)),
+      };
+    };
+    const anchors = anchorsFor(name);
+    if (!anchors.relations.length && !anchors.uses.length) {
+      const broke = {
+        law: "coin-anchor",
+        why:
+          "a coined concept states ONE OR MORE anchors — edges to things that already exist — and they " +
+          "are what hold it in the store: a coin nobody can reach from anything is a drawer with a name " +
+          "on it. An edge pointing back at the concept being coined is not an anchor",
+        accepts:
+          'any verb to any concept that already exists, `relates-to` included — e.g. relations: ' +
+          '[{ verb: "relates-to", to: "concept:<an existing id>" }]. State it on the save that coins it',
+      };
+      try { concepts.logRefusal({ law: broke.law, scope: p.scope, concept: name, title: t, why: broke.why }); } catch {}
+      return { ...(await refusal(broke.why)), ...broke };
+    }
+    const made = await concepts.save({
+      id: name, scope: p.scope, label: t, body, from: [], docs: [],
+      relations: anchors.relations, uses: anchors.uses,
+    });
     if (!made.ok) return refusal(`coin refused: ${made.why}`);
     hit = { found: true, via: "coined", concept: made.concept, address: made.address };
     coined = true;

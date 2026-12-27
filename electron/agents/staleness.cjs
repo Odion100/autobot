@@ -36,7 +36,7 @@ const FILE = () => path.join(DIR(), "staleness.json");
 // because the FILE is the shared surface — systemview's dial writes `{lambda, reabsorbBar}` as one
 // object — and a reader that dropped the field it does not use would erase the other side's setting
 // on its next write.
-const DEFAULTS = { lambda: 3, reabsorbBar: 0.75, maxDelta: 25 };
+const DEFAULTS = { lambda: 3, reabsorbBar: 0.75, maxDelta: 25, window: 0 };
 
 // λ'S RANGE IS THE DIAL'S, AND IT IS HALF NEGATIVE — which this side got wrong until 2026-12-26.
 // systemview's door declares `LAMBDA_MIN = -6` / `LAMBDA_MAX = 6` (`api/staleness.js`) and its own
@@ -70,6 +70,25 @@ const DELTA_MIN = 1;
 const DELTA_MAX = 50;
 const deltaRange = (v) => Math.max(DELTA_MIN, Math.min(DELTA_MAX, Number(v)));
 
+// THE WINDOW — RFC-101 §3.5, the fourth field, in DAYS. How long a store record may go unreached
+// before the sweep takes it. His words when he set the design: "I can speed up how quick they get
+// deleted… turn it off, turn it on, change how many days" — so the unit is the one he said, and the
+// dial reads in the same unit it is stored in rather than converting at one end.
+//
+// ZERO IS A REAL POSITION AND IT MEANS NO CLOCK (§3.5), which is why the range starts there rather
+// than at one: "I can stop this" is half of what the control is for, and a floor of 1 would make the
+// off position unreachable from the dial that is supposed to own it.
+//
+// AND IT DEFAULTS TO OFF — my call, recorded here rather than escalated, because the plan says what
+// the field IS and not what it starts at. The clock DELETES, and a destructive default that nobody
+// chose is the one kind of default worth refusing to write: this ships the mechanism inert, and the
+// store starts expiring on the turn he makes, not on the release. The horizon guard below is the
+// second belt and not a substitute for this one — it protects the first runs after he turns it on,
+// which is a different failure from shipping it already running.
+const WINDOW_MIN = 0;
+const WINDOW_MAX = 365;
+const windowRange = (v) => Math.max(WINDOW_MIN, Math.min(WINDOW_MAX, Math.round(Number(v))));
+
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** The knob, with every missing or malformed field falling back to the default rather than to NaN. */
@@ -80,12 +99,14 @@ function read() {
   const lambda = num(o.lambda);
   const bar = num(o.reabsorbBar);
   const delta = num(o.maxDelta);
+  const win = num(o.window);
   return {
     // CLAMPED, NOT REFUSED — the door refuses loudly and this side is the reader of a file a human
     // can edit by hand, so an out-of-range value here is brought into range rather than thrown.
     lambda: lambda === null ? DEFAULTS.lambda : dialRange(lambda),
     reabsorbBar: bar === null ? DEFAULTS.reabsorbBar : Math.max(0, Math.min(1, bar)),
     maxDelta: delta === null ? DEFAULTS.maxDelta : deltaRange(delta),
+    window: win === null ? DEFAULTS.window : windowRange(win),
   };
 }
 
@@ -99,12 +120,15 @@ function read() {
 function write(patch = {}) {
   const cur = read();
   // EVERY FIELD IS CARRIED OR IT IS ERASED — this literal is the merge contract, and a field added
-  // to `read()` but not here would be deleted by the next write of any OTHER field, silently. Three
-  // owners now: λ is the dial's, the bar is the scheduler's, Δ is his fire distance.
+  // to `read()` but not here would be deleted by the next write of any OTHER field, silently. Four
+  // owners now: λ is the dial's, the bar is the scheduler's, Δ is his fire distance, and the window is
+  // the store's own clock (RFC-101 §3.5) — added to both halves in one edit, because this comment is
+  // the warning and writing the reader alone is the failure it describes.
   const next = {
     lambda: num(patch.lambda) === null ? cur.lambda : dialRange(patch.lambda),
     reabsorbBar: num(patch.reabsorbBar) === null ? cur.reabsorbBar : Math.max(0, Math.min(1, Number(patch.reabsorbBar))),
     maxDelta: num(patch.maxDelta) === null ? cur.maxDelta : deltaRange(patch.maxDelta),
+    window: num(patch.window) === null ? cur.window : windowRange(patch.window),
   };
   try {
     fs.mkdirSync(DIR(), { recursive: true });
@@ -192,4 +216,4 @@ function earns(S) {
   return CLIP;
 }
 
-module.exports = { read, write, staleness, weigh, earns, DEFAULTS, LAMBDA_MIN, LAMBDA_MAX, DELTA_MIN, DELTA_MAX, FILE, POINTER, SENTENCE, CLIP };
+module.exports = { read, write, staleness, weigh, earns, DEFAULTS, LAMBDA_MIN, LAMBDA_MAX, DELTA_MIN, DELTA_MAX, WINDOW_MIN, WINDOW_MAX, FILE, POINTER, SENTENCE, CLIP };

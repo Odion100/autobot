@@ -795,7 +795,21 @@ function collect({ gone = [], rows = [] } = {}) {
 
   const collected = [];
   const keep = rows.filter((rec) => {
-    if (!rec || rec.kind !== "memory") return true;
+    if (!rec) return true;
+    // ── RFC-101 §3.2/§3.3 — A COIN IS COLLECTED LIKE A MEMORY; A DOCUMENT'S CONCEPT NEVER IS ──────
+    //
+    // The sweep used to read `kind !== "memory"` and return early, so a SCOPE-MINTED concept could
+    // never be collected however long its last anchor had been gone. RFC-101 §3.2 says a coin is
+    // collected when its last anchor leaves "exactly as a memory is" — which was not true, measured
+    // 2026-12-27: a coin with one anchor, that anchor removed, came back `collected: []`.
+    //
+    // `home` IS THE WHOLE PREDICATE and it already existed — `replaceFrom` stamps the declaring
+    // document's path on every concept a document declares, so a document's concept carries one and a
+    // scope-minted coin carries null. That is §3.3's "only a document is safe" readable off the row
+    // with no new field: 143 of the 158 concepts in the live store are document-declared and stay
+    // untouchable here; the 15 without a home are the population this governs.
+    const homed = !!(rec.home && String(rec.home).trim());
+    if (rec.kind !== "memory" && homed) return true;
     const refs = edgeTargetsOf(rec);
     if (!refs.length) return true;
     const at = refs.map((ref) => resolveRef(ref, rec.scope));
@@ -810,6 +824,105 @@ function collect({ gone = [], rows = [] } = {}) {
   });
 
   return { rows: keep, collected, count: collected.length };
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * ── THE CLOCK (RFC-101) — SILENCE TAKES A RECORD, AND AGE TAKES NOTHING ────────────────────────
+ *
+ * IT READS THE LEDGER, NEVER THE BIRTHDAY, and that is the whole reason a clock is admissible here
+ * at all. RFC-099 refused one and was right to: the record dialed every week for eight months and the
+ * record untouched for eight months are the same AGE and are not the same record. `demandOn().last`
+ * is the most recent reach through ANY door; where nothing ever reached it, the record's own `at`
+ * stands in, so a record that has never been read is measured from when it was written.
+ *
+ * ANY DOOR COUNTS, `delivered` INCLUDED (§3.1). A subscribed memory that meets an agent at every
+ * compaction is never looked up and is working every day; counting pull-doors alone would expire
+ * exactly the records the system chose to push. That is the piece the approval names as most worth
+ * rejecting, and it lives in `demandOn` rather than here — this function asks for `last` and does
+ * not get to decide which doors made it.
+ *
+ * WHAT IT GOVERNS IS STORE RECORDS AND NOTHING ELSE (§3.3): memories, and concepts minted into a
+ * scope. A concept a DOCUMENT declares carries `home` and is never on the clock — its life is the
+ * document's, already owned by the re-index. The same predicate `collect` uses, for the same reason.
+ *
+ * IT DECIDES AND IT DOES NOT WRITE. The caller owns the file, exactly as `collect` is written, so the
+ * arithmetic is testable without a store and the one write stays in one place.
+ */
+function expiring({ windowDays = 0, now = Date.now(), rows = null, dialRows = null } = {}) {
+  const win = Math.max(0, Math.round(Number(windowDays) || 0));
+  const all = rows || read();
+  const windowMs = win * DAY_MS;
+
+  // ZERO MEANS NO CLOCK (§3.5) — answered before anything else is read, so "he turned it off" costs
+  // nothing and can never half-run.
+  if (!win) return { ran: false, why: "the window is zero — no clock", expired: [], count: 0, windowDays: win };
+
+  const log = dialRows || dials({});
+  // THE HORIZON — the oldest evidence there is. An empty ledger is a horizon of nothing, which must
+  // read as "no evidence" and not as "all the evidence is recent": the first branch below is what
+  // stops a fresh install deleting the store on its first arrival.
+  let oldest = null;
+  for (const r of log) if (r && typeof r.ts === "number" && (oldest === null || r.ts < oldest)) oldest = r.ts;
+  const horizonMs = oldest === null ? 0 : Math.max(0, now - oldest);
+
+  // ── THE GUARD (§3.4) — THE SWEEP DOES NOT RUN ON EVIDENCE THAT DID NOT EXIST YET ──────────────
+  //
+  // The ledger spans days where the window is weeks, so an unguarded first run reads "never reached"
+  // off a log that simply had not been written yet and collects most of the store. The failure is
+  // total and silent, and a refusal somebody can see beats a deletion nobody can undo — so this
+  // refuses and SAYS WHICH, rather than running on a shorter record and reporting a successful sweep.
+  if (horizonMs < windowMs) {
+    return {
+      ran: false,
+      refused: "horizon",
+      why:
+        `the sweep stood down: what has been reached only goes back ${Math.floor(horizonMs / DAY_MS)} day(s), ` +
+        `and the window is ${win} — a record can look unreached simply because the ledger is younger than the question`,
+      horizonDays: Math.floor(horizonMs / DAY_MS),
+      windowDays: win,
+      expired: [],
+      count: 0,
+    };
+  }
+
+  const expired = [];
+  for (const rec of all) {
+    if (!rec) continue;
+    const homed = !!(rec.home && String(rec.home).trim());
+    if (rec.kind !== "memory" && homed) continue; // a document is holding it — §3.3
+    const last = demandOn({ id: rec.id, scope: rec.scope }, log).last ?? Number(rec.at || 0);
+    if (!(now - last > windowMs)) continue;
+    expired.push({
+      id: rec.id,
+      scope: rec.scope,
+      kind: rec.kind === "memory" ? "memory" : "concept",
+      address: addressOf(rec) || `concept:${rec.scope}:${rec.id}`,
+      silentDays: Math.floor((now - last) / DAY_MS),
+    });
+  }
+  return { ran: true, expired, count: expired.length, windowDays: win, horizonDays: Math.floor(horizonMs / DAY_MS) };
+}
+
+/**
+ * THE CLOCK'S ONE WRITE — take what `expiring` named, and let `collect` cascade one hop.
+ *
+ * THE SECOND HALF IS NOT AN EXTRA: a coin going silent is a subject LEAVING, which is the trigger
+ * `collect` already exists for (RFC-099 §2.5), so the memories whose last subject was a swept coin go
+ * in the same write rather than being left pointing at nothing. One hop and no further — collected
+ * rows are never added to `gone`, which is `collect`'s own no-cascade rule and stays intact.
+ */
+function sweepExpired({ windowDays = 0, now = Date.now() } = {}) {
+  const rows = readForWrite();
+  const verdict = expiring({ windowDays, now, rows });
+  if (!verdict.ran || !verdict.count) return { ...verdict, collected: [], wrote: false };
+
+  const goneKeys = new Set(verdict.expired.map((e) => `${e.scope}|${e.id}`));
+  const left = rows.filter((r) => !(r && goneKeys.has(`${r.scope}|${r.id}`)));
+  const swept = collect({ gone: verdict.expired.map((e) => ({ id: e.id, scope: e.scope })), rows: left });
+  write(swept.rows);
+  return { ...verdict, collected: swept.collected, wrote: true };
 }
 
 /**
@@ -2793,4 +2906,7 @@ module.exports = {
   memoryLaws,
   collect,
   retire,
+  expiring,      // RFC-101 — the clock's pure decider: who has gone silent, and whether it may run at all
+  sweepExpired,  // RFC-101 — the clock's one write, cascading through collect for one hop
+  DAY_MS,
 };

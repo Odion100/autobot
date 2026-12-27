@@ -2932,6 +2932,33 @@ async function sweepDocuments(opts = {}) {
         const retention = require("../markdown/retention.cjs");
         retention.retireExpired(documents.read(), { absPathOf: documents.absPathOf });
       } catch {}
+      // RFC-101 — THE STORE'S OWN CLOCK RIDES HERE, beside the document retention above, because this
+      // is the moment housekeeping already happens: no new process and no timer of its own.
+      //
+      // THE DECIDING IS NOT HERE AND MUST NOT MOVE HERE. `concepts.sweepExpired` owns the arithmetic,
+      // the horizon guard and the write; this is the CALL SITE and nothing else. `how-we-work/code.md`
+      // is why — a module does not reach sideways into another's business, and the store's other two
+      // sweeps (`collect`, `releaseOrphans`) already live in `concepts.cjs` as named verbs. The plan
+      // named this function as where the sweep rides, which is this line; reading that as "write the
+      // expiry into sessions.cjs" would have put the store's logic in the session module.
+      //
+      // IT REPORTS WHAT IT TOOK (§3.4) — handed back on the sweep's own result so the arrival that ran
+      // it can say so, by count and address, rather than leaving a smaller store to be discovered.
+      let expiry = null;
+      try {
+        const staleness = require("./staleness.cjs");
+        // REQUIRED LOCALLY, like every other reach for the store in this file. `concepts` is NOT a
+        // module-level binding here — it is assigned inside one function (`concepts = require(…)` at
+        // the loop-context composer) — so naming it bare in this scope throws a ReferenceError
+        // straight into a `catch {}` and the sweep silently never runs, which is the one failure
+        // mode a destructive feature must not have.
+        expiry = require("./concepts.cjs").sweepExpired({ windowDays: staleness.read().window });
+      } catch (e) {
+        // AND THE FAILURE IS SAID, not swallowed. A bare catch here means "the clock did not run and
+        // nobody knows", which reads downstream as "nothing expired" — the same shape as a clean
+        // sweep. The arrival's answer carries the error so an absence is never mistaken for a result.
+        expiry = { ran: false, error: String((e && e.message) || e) };
+      }
       let parsed = 0;
       let unchanged = 0;
       for (const row of documents.read()) {
@@ -2952,7 +2979,7 @@ async function sweepDocuments(opts = {}) {
         } catch {}
       }
       sweepDoneAt = Date.now();
-      return { parsed, unchanged };
+      return { parsed, unchanged, expiry };
     } finally {
       sweepInFlight = null;
     }

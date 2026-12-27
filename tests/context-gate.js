@@ -83,7 +83,15 @@ test("one home is structural — a list-shaped concept is refused by shape", asy
 });
 
 test("coining is declared — coin:true mints the concept and the observation is its first", async () => {
-  const r = await ctx.remember(scopes, { text: "The gate smoke thing is a deliberate fixture.", title: "gate smoke thing", concept: "gate-smoke-thing", coin: true, subscribe: "no", relations: [{ verb: "relates-to", to: "concept:gate-smoke-thing", relationship: "the subject of this fixture record" }] });
+  // RFC-101 §3.2 — THE ANCHOR THIS FIXTURE USED TO POINT AT ITSELF. It stated
+  // `to: "concept:gate-smoke-thing"` — the concept being coined — which satisfied the memory's edge
+  // law (that one only COUNTS edges) while saying nothing about what the coin was about, and the
+  // coin minted with no reachable anchor. That is the empty-drawer case the plan names, sitting in
+  // the suite as a fixture, so the new rule fires here first: a self-edge is not an anchor. The
+  // record keeps its tie to its own subject through the `concept:` filing (the `filed-under` edge
+  // asserted below), which is what that self-relation was reaching for and the wrong instrument for.
+  await concepts.save({ id: "gate-smoke-anchor", scope: SCOPE, body: "a pre-existing fixture concept, so a coin in this suite has something real to be about." });
+  const r = await ctx.remember(scopes, { text: "The gate smoke thing is a deliberate fixture.", title: "gate smoke thing", concept: "gate-smoke-thing", coin: true, subscribe: "no", relations: [{ verb: "relates-to", to: `concept:${SCOPE}:gate-smoke-anchor`, relationship: "what this fixture record is about, stated so the coin has an anchor that is not itself" }] });
   assert.ok(!r.refused, `expected a save, got refusal: ${r.why}`);
   assert.strictEqual(r.coined, true);
   const lk = concepts.lookup({ id: "gate-smoke-thing", scope: SCOPE });

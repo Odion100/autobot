@@ -162,7 +162,7 @@ const near = (got, want, tol = 0.005) => Math.abs(got - want) <= tol;
   // AND THE FILE IS THE ONE THE OTHER SIDE WILL OPEN — asserted by path, because "one home" is a
   // claim about an address and a module agreeing with itself proves nothing about that.
   assert.strictEqual(st.FILE(), path.join(process.env.AUTOBOT_CONTEXT_DIR, "staleness.json"));
-  assert.deepStrictEqual(JSON.parse(fs.readFileSync(st.FILE(), "utf8")), { lambda: 5, reabsorbBar: 0.4, maxDelta: st.DEFAULTS.maxDelta });
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(st.FILE(), "utf8")), { lambda: 5, reabsorbBar: 0.4, maxDelta: st.DEFAULTS.maxDelta, window: st.DEFAULTS.window });
 
   // ── Δ IS THE THIRD FIELD, AND THE MERGE CARRIES ALL THREE (his fire distance, 2026-12-26) ──────
   // "I should be able to control what the delta is" — the dial's write must reach the file the
@@ -215,6 +215,29 @@ const near = (got, want, tol = 0.005) => Math.abs(got - want) <= tol;
   assert.strictEqual(st.read().lambda, -6, "a value below the dial's floor was not brought to it");
   fs.writeFileSync(st.FILE(), JSON.stringify({ lambda: 40 }));
   assert.strictEqual(st.read().lambda, 6, "a value above the dial's ceiling was not brought to it");
+
+  // ── THE WINDOW IS THE FOURTH FIELD (RFC-101 §3.5) — ITS BOUNDS PINNED AT THIS END TOO ─────────
+  //
+  // Same reason, stated once by λ above and true of every field on this file: the bounds are retyped
+  // on this side because the door reaches here as prose rather than as a package, so widening one
+  // side alone re-opens the drift that drew λ at −6 while the scheduler graded it at 0 for a day.
+  //
+  // AND ZERO IS A VALUE, NOT A REFUSAL. "I can stop this" is half of what the control is for, so a
+  // floor of 1 would make the off position unreachable from the dial that owns it — this asserts the
+  // floor IS zero rather than merely that zero survives.
+  assert.strictEqual(st.WINDOW_MIN, 0, "the window's floor is no longer zero — his off switch has gone");
+  assert.strictEqual(st.WINDOW_MAX, 365, "autobot's window ceiling is no longer the door's");
+  fs.writeFileSync(st.FILE(), JSON.stringify({ window: -5 }));
+  assert.strictEqual(st.read().window, 0, "a negative window was not brought to the floor");
+  fs.writeFileSync(st.FILE(), JSON.stringify({ window: 9999 }));
+  assert.strictEqual(st.read().window, 365, "a window above the ceiling was not brought to it");
+  fs.writeFileSync(st.FILE(), JSON.stringify({ window: 30.6 }));
+  assert.strictEqual(st.read().window, 31, "the window is in whole days and was not rounded");
+  fs.writeFileSync(st.FILE(), JSON.stringify({ lambda: 5, window: 30 }));
+  st.write({ lambda: 2 });
+  assert.strictEqual(st.read().window, 30, "writing λ erased the window — the merge is missing the fourth owner");
+  st.write({ window: 0 });
+  assert.strictEqual(st.read().window, 0, "zero did not land — the off position must be writable through the merge");
 
   // THE GUARD WAS ON SIGN AND HAD TO BE ON ZERO — `!(den > 0)` returned 1 for EVERY negative-λ
   // reading, which the old clamp hid completely. This is the assertion that would have caught it.
