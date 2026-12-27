@@ -254,6 +254,17 @@ the origin) and currently indistinguishable from just-started. The row says whic
 **And weight is drawn, beside `held 2m`.** It is the one number that explains why two rows of the
 same age drift differently; without it the drift is unreadable from the surface built to show it.
 
+**The row says WHERE it came from, not only which run.** Today every row on a run reads
+`run skill:rfc-execution` — the same string on all nine, so the column carries no information. What
+differs is the VIA: `claim` arrived from the procedure's own foot, `cliff-table` from the attached
+document. Both are already stored on the hold as `as: [{ via, relationship }]`, and neither is
+drawn. Where the via is not the run's own skill, the row names the document it came from.
+
+**And the via is what makes §D safe.** Folding two rows into one LOSES information if a row only
+ever said which run held it — but a concept held through two vias, drawn as one row naming both, is
+pure gain: the fold stops the double delivery and the row still answers where it came from. So §D's
+fold and this are one change, not two that happen to touch the same row.
+
 <claim id="c-a-row-says-when-it-is-standing-in-for-a-missing-measurement" by="systemview-test" kind="behavioural">
 When a row is drawn at the now-line because the delivery budget cut it off and nothing ever measured
 it, he reads that from the row itself, without comparing it against its neighbours.
@@ -262,6 +273,12 @@ it, he reads that from the row itself, without comparing it against its neighbou
 <claim id="c-a-held-row-shows-its-weight" by="systemview-test" kind="behavioural">
 When he looks at a held row the door shipped a weight for, he sees that weight beside how long the
 row has been held; when the door shipped none, the row says so rather than drawing a figure.
+</claim>
+
+<claim id="c-a-held-row-says-where-it-came-from" by="systemview-test" kind="behavioural">
+When he looks at a held row, he sees where it came from — the procedure's own foot, or the document
+that was attached, named — and a concept that arrived by more than one route is one row naming both
+rather than one row per route.
 </claim>
 
 ### G · The panel survives being narrowed
@@ -276,8 +293,7 @@ figures, and no reading is clipped.
 
 ### Do the surface claims add up to A–G?
 
-Thirteen claims over seven sections. They hold where the sections make a promise a stranger can
-stand in front of and read: the row opening under a pressed control, the token reading where the
+The claims hold where the sections make a promise a stranger can stand in front of and read: the row opening under a pressed control, the token reading where the
 dial was, each page's contents, one row per concept and per skill, a row disclosing its own standing
 in, the weight, the narrowing.
 
@@ -470,8 +486,8 @@ long and how low are the builder's to set.
 
 ### Do the reminder claims add up to 1–7?
 
-Thirteen claims over eight sections, and the asymmetry is deliberate: §4, §6 and §8 carry the
-behaviour that can fail silently, so they carry the most checking.
+The reminder carries more checking than the surface, and the asymmetry is deliberate: §4, §6 and §8
+hold the behaviour that can fail silently.
 
 **The three zones are one claim, not three.** They are mutually defining — a silence below the band
 is only evidence against an ask inside it — so three separate claims would each be satisfied by a
@@ -615,8 +631,9 @@ either way.
 
 ## Claims
 
-**The accounting.** Twenty-six claims: thirteen on the surface, thirteen on the reminder. Twenty-two
-contractual, three behavioural, one experiential — the row's standing-in disclosure and its weight,
+**The accounting.** The bar above derives the totals and the split by kind; nothing here types them,
+because every typed count in this document has rotted at least once already. What the bar cannot say
+is WHY the kinds fall as they do — three behavioural and one experiential — the row's standing-in disclosure and its weight,
 because no service door can place a chosen row in a rendered page without writing his live store;
 the expiry window's one-value-two-pages, because `api/staleness.js` resolves its file eagerly at
 require time so no per-call fixture can redirect it, and a proof that writes the real file turns his
