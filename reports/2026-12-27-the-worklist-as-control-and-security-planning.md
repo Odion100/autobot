@@ -1,21 +1,27 @@
-# The worklist as a method of control — and as security
+# The worklist checking an agent — leeway first, security parked
 
 <report id="worklist-as-control-planning" as="planning" retain="30d" by="systemview-test"/>
 
 <glance>
 - **agent** — systemview-test
 - **run** — `skill:planning`
-- **subject** — requiring agents to run on the worklist: as a control surface, and as a security boundary
+- **subject** — when the worklist should check an agent that is working with no open run. The security half is recorded and PARKED
 - **outcome** — NOT KNOWN YET. It commits to mechanism, so it is probably an RFC; too early to declare
-- **landed** — two purposes, two mechanisms · the system writes the row on contact, the agent never opens it · it ENCUMBERS rather than authorizes · so it must fail closed by making admission and tagging one act
+- **landed (live)** — the trigger is turns-that-wrote, default 2, configurable · the nudge arrives with the run already drafted
+- **landed (parked, security)** — two purposes two mechanisms · the system writes the row on contact · it encumbers rather than authorizes · so admission and tagging must be one act
 - **still open** — what the threshold is · what carries authority · what happens on a hit
 - **live** — nothing built; this is the conversation
 </glance>
 
 <decisions/>
 
-Filed into autobot because the worklist lives here. Opened mid-conversation, early on purpose: the
-thinking is his and it is still moving.
+Filed into autobot because the worklist lives here.
+
+**THE LIVE QUESTION IS LEEWAY, AND THE SECURITY HALF IS PARKED.** His call: the security thinking
+was ideas he wanted out of his head, not work being started — *right now we're not doing security*.
+It is kept below because it is good and because parking is not deleting, but nothing in it is
+being built, and the thing to settle is the simple one: how much work may an agent do before the
+worklist says something.
 
 **THIS IS THE ENFORCEMENT HALF OF STELLAR OS'S TWO-CHANNEL FINDING** —
 <file project="systemview-test">reports/2026-12-23-nodes-the-connected-harness.md</file>, the
@@ -26,7 +32,9 @@ harness change means no harness check — so the split it names is currently a d
 boundary. Everything below is about making it one, and the scope of what gets gated is drawn
 straight off that finding: talking is free, acting is credentialed.
 
-## Where this came from
+## The security half — PARKED, recorded, not being built
+
+### Where this came from
 
 Agents today open their own runs and the system chases them. The idea is that this is not only
 bookkeeping — it is a **control surface**, and in some scenarios a **security boundary**: an agent
@@ -41,7 +49,57 @@ And the explicit limit, in the same breath: **this must not be always-on.** Requ
 every exchange makes the system annoying to talk to. Nobody should open a run because he said go
 change a button.
 
-## What exists today, measured rather than assumed
+## The leeway question — the one being settled
+
+**What the reminder is for**, in his words: *hey bro, if you're putting in a certain amount of
+work, you should do it on a run.* Not a refusal. A nudge, from a system that can see you working.
+
+**And the bound that shapes it:** it must not fire on an errand. Nobody opens a run because he
+said go change a button. A reminder that fires on every exchange is a reminder that gets ignored,
+which is worse than no reminder at all because it also teaches the agent to ignore the next one.
+
+<decision label="The trigger is turns-that-wrote, not volume of work" id="d-turns-that-wrote" owner="systemview-test" state="decided" chose="count the distinct turns in which a durable write happened since the last run closed; two is the default" over="count file edits|count commits|count elapsed time|count tool calls">
+
+**The principle comes from the run's own definition rather than from a number somebody liked.** A
+run exists so work survives past the sentence that started it, and the nudge that chases it is the
+only thing keeping a task alive past that sentence. So the thing worth detecting is precisely
+**work that outlives the turn it started in** — not work that is large.
+
+**Why the other candidates are worse.** Counting EDITS punishes a careful single errand: twelve
+small writes in one turn is still one errand, and the agent that split its work cleanly gets
+nagged. Counting COMMITS is close but late — the reminder arrives after the work is already
+durable, which is the wrong moment to be told to record it. Counting TIME or TOOL CALLS measures
+effort rather than persistence, and effort is not what a run protects.
+
+**TURNS-THAT-WROTE measures the thing itself.** One turn of writing is an errand; it ends with the
+sentence that started it and owes nothing. A second turn means the work came back — and work that
+comes back is work somebody could forget, which is what a run is for.
+
+**Two is the default and it is a decision rather than a measurement** — made here so it can be
+walked back rather than escalated. Change-a-button is one turn and stays free. It is configurable
+per his ask, because the right number genuinely differs by scenario.
+
+</decision>
+
+<decision label="The nudge arrives with the run already drafted" id="d-the-nudge-carries-the-draft" owner="systemview-test" state="decided" chose="the reminder offers a run composed from what the agent actually did" over="the reminder says 'you should open a run'">
+
+**Because the reason agents skip the run is the cost of opening one, not forgetting.** A reminder
+that adds work to the moment it fires is a reminder that gets deferred, and a deferred reminder is
+the state this is trying to end.
+
+**The system already holds the material.** It can see which files were written, across which
+turns, and what was committed — so the nudge can carry a drafted list rather than an instruction
+to go and write one. The agent corrects it rather than authoring it, which is both cheaper and
+more honest: the draft describes what HAPPENED, where an agent writing from memory describes what
+it meant to do.
+
+**It also makes the reminder self-evidencing.** A nudge that can show the three turns of writing it
+is reacting to is one an agent cannot reasonably argue with, and one a human reading the row can
+check.
+
+</decision>
+
+### What exists today, measured rather than assumed
 
 **`source` is provenance, `owner` is ownership — orthogonal on purpose** (`worklist.cjs`): whose
 plan is this, and where did these steps come from. Two questions, one structure.
@@ -129,12 +187,11 @@ it is landed here rather than left to the build.
 
 ## What is still open
 
-**What the hygiene threshold actually measures.** It should be principled rather than a number
-pulled out of the air, and the run's own definition offers one: a run exists so work survives past
-the sentence that started it. By that reading, work that **outlives the turn it started in** is
-work that owes a run — and a one-turn button change owes nothing, which is exactly the case he said
-must stay free. Other candidates worth weighing: writes since the last run closed, a second commit
-with no run open, edits touching more than N files.
+**Where the configuration lives, and what it is keyed on** — per agent, per scenario, or a system
+default with overrides. His ask was that it be configurable; which axis it varies on is not settled.
+
+**Whether the nudge ever escalates.** It is a reminder today. If an agent ignores three of them, is
+that still a reminder.
 
 **What the security scope is** — which calls are gated. Not a threshold; a list, and the Stellar
 OS finding above already enumerates it: the ACTING channel. Talking is free.
