@@ -500,5 +500,66 @@ async function indexOf(abs) {
 }
 
 
+// ── THE HAND DOOR FOR PASSAGES (his landing 2026-12-26) ─────────────────────────────────────────
+//
+// "It's not only concepts… there'll be important chunks that I want to point to" — an agent pins a
+// corpus passage to one of its OPEN runs by hand, and the pin lives exactly like a foot-pinned one:
+// same ledger row shape, same rendering, same tombstone the collection honours, same release at the
+// run's end. The lifecycle is the whole argument — he rejected free injection because an injected
+// thing never knows when to go away; a pin riding a run does.
+{
+  const RUNH = "assignment:chunkhand";
+  const WHO = "collectsmoke";
+  const ADDR = "corpus:how-we-work:claims.md#What a claim is";
+
+  // the one shared test — the doors and the collection must never disagree about what a passage is
+  assert.strictEqual(concepts.chunkAddress(ADDR), ADDR, "the shared address test refused a well-formed corpus address");
+  assert.strictEqual(concepts.chunkAddress("concept:system:claim"), null, "a concept address read as a passage");
+
+  // refused without a sourced run — a pin rides a worklist, like every hold
+  const noRun = concepts.holdChunk({ chunk: ADDR, relationship: "the chapter this work stands on", by: WHO });
+  assert.strictEqual(noRun.ok, false, "a hand pin with no run was accepted — it would be held by nothing");
+  assert.strictEqual(noRun.refused, true, "the no-run refusal lost its shape");
+
+  // refused without the sentence — takeChunk's own rule, enforced at the hand too
+  const noWhy = concepts.holdChunk({ chunk: ADDR, run: RUNH, by: WHO });
+  assert.strictEqual(noWhy.ok, false, "a hand pin with no relationship was accepted — nobody could ever prune it");
+  assert.ok(/relationship/.test(noWhy.why), `the refusal does not name what is missing: ${noWhy.why}`);
+
+  // held, rendered, and deduped
+  const h = concepts.holdChunk({ chunk: ADDR, relationship: "the chapter this work stands on", run: RUNH, by: WHO });
+  assert.strictEqual(h.ok, true, `the pin was refused: ${JSON.stringify(h)}`);
+  const again = concepts.holdChunk({ chunk: ADDR, relationship: "a second sentence", run: RUNH, by: WHO });
+  assert.strictEqual(again.already, true, "the same passage pinned twice on one run made two rows");
+  const sets = concepts.heldSets({ by: WHO, run: RUNH });
+  const rows = (sets.runs || []).flatMap((r) => r.held || r.concepts || r.rows || []);
+  const mine = rows.find((r) => r.chunk === ADDR);
+  assert.ok(mine, `heldSets does not render the hand pin: ${JSON.stringify(sets)}`);
+  assert.strictEqual(mine.address, ADDR, "the pin's address is not the corpus address every surface prints");
+  assert.strictEqual((mine.as || []).some((a) => a.relationship === "the chapter this work stands on"), true, "the sentence did not survive to the row");
+  assert.strictEqual((mine.via || []).length, 0, "a hand pin wears a via — it would render as a document's naming instead of 'pinned'");
+  ok("A PASSAGE IS PINNED BY HAND onto an open run — refused without a run, refused without the sentence, deduped, and rendered on the same row shape as a foot-pinned chunk");
+
+  // dropped, remembered — and the COLLECTION honours the hand tombstone
+  const d = concepts.dropChunk({ chunk: ADDR, run: RUNH, by: WHO });
+  assert.strictEqual(d.dropped, 1, "the drop removed nothing");
+  assert.strictEqual(d.remembered, true, "the drop left no tombstone — a re-attach would resurrect the judgment");
+  const pinDoc = doc("RFC-905", `<rfc>\n\n# RFC-905\n\n<ontology scope="project:collect" label="pins the same passage">\n<uses ref="${ADDR}" relationship="the same passage, pinned by a foot" />\n</ontology>\n`);
+  void pinDoc;
+  const re = await concepts.collectFor({ run: RUNH, attachments: [{ kind: "rfc", ref: "RFC-905" }], by: WHO });
+  const back = (re.collected || []).concat(re.already || []).filter((c) => c.chunk === ADDR);
+  assert.strictEqual(back.length, 0, `the foot resurrected a passage the hand had pruned: ${JSON.stringify(back)}`);
+  ok("...and the hand DROP is remembered against the run — a document whose foot pins the same passage does not bring it back");
+
+  // the run's end releases a hand pin like everything else on the ledger
+  const h2 = concepts.holdChunk({ chunk: "corpus:how-we-work:code.md#Where code lives", relationship: "kept to the end to watch the release", run: RUNH, by: WHO });
+  assert.strictEqual(h2.ok, true);
+  concepts.releaseRun({ run: RUNH, by: WHO });
+  const after = concepts.heldSets({ by: WHO, run: RUNH });
+  const left = (after.runs || []).flatMap((r) => r.held || r.concepts || r.rows || []);
+  assert.strictEqual(left.length, 0, `the run's release left hand pins standing: ${JSON.stringify(left)}`);
+  ok("...and the run's RELEASE clears a hand pin — the lifecycle that made pinning acceptable where injection was not");
+}
+
 console.log(`\n${n} assertions, all green — RFC-099 slice 7 and RFC-100 §2: the run collects its material, nothing arrives that the work did not name, and the collection HANDS IT OVER\n`);
 process.exit(0);

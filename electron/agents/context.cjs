@@ -2681,12 +2681,12 @@ ${target.title ? `${target.title}
           relationship: z
             .string()
             .optional()
-            .describe("the sentence that goes with the edge — what this passage is DOING for the thing it points at, in your own words. It is a claim you are making, and your slot is recorded with it."),
+            .describe("the sentence that goes with the edge — what this passage is DOING for the thing it points at, in your own words. It is a claim you are making, and your slot is recorded with it. ALSO REQUIRED beside a `hold:` that names a passage — there it says what the pinned passage is doing for the WORK, and it is what lets the next agent prune the pin."),
           question: z.string().optional().describe("RETIRED (RFC-100 §8) — the search half of this verb is gone. Ask `context()` instead: it answers definitions, memories and chunks in one result with a slot per kind. Passing this refuses and hands you the equivalent call rather than silently ignoring it"),
           ladder: z.boolean().optional().describe("RETIRED with `question` (RFC-100 §8) — it only ever widened the search this verb no longer performs. `context()` already reads the asker's whole ladder"),
           converging: z.boolean().optional().describe("which concepts have drifted close together — the pairs, with their scores, so a concept written twice is found by asking"),
-          hold: z.string().optional().describe("TAKE UP a concept for the run you are in, by address — `concept:<scope>:<id>` or `concept:<id>`. It then stands in every prompt you are handed for as long as that run is open, and clears itself when the run closes. A hold rides a worklist: with no sourced run open this is refused"),
-          drop: z.string().optional().describe("Put one down, by the same address — AND THIS IS THE JUDGMENT IN THIS LAYER. A run collects its material, so the act that shapes the set is PRUNING what the collection got wrong, not assembling it. The drop is remembered for the run's life, so re-attaching the document does not undo it. Dropping something you are not holding is not an error"),
+          hold: z.string().optional().describe("TAKE UP a concept for the run you are in, by address — `concept:<scope>:<id>` or `concept:<id>` — OR A PASSAGE, by its corpus address `corpus:<name>:<source>#<heading>` (his landing 2026-12-26: 'I want you to remember how we work in this particular portion' is a passage pinned to a run). It then stands in every prompt you are handed for as long as that run is open, and clears itself when the run closes. A passage hold REQUIRES `relationship:` — the sentence that lets the next agent prune it — and is refused if the address answers to nothing. A hold rides a worklist: with no sourced run open this is refused"),
+          drop: z.string().optional().describe("Put one down, by the same address (a concept's, or a pinned passage's corpus address) — AND THIS IS THE JUDGMENT IN THIS LAYER. A run collects its material, so the act that shapes the set is PRUNING what the collection got wrong, not assembling it. The drop is remembered for the run's life, so re-attaching the document does not undo it. Dropping something you are not holding is not an error"),
           held: z.boolean().optional().describe("THE RELEVANT CONCEPTS standing for each of your open runs — what the work COLLECTED from the documents it attached and the procedure it follows, what you took up by hand, and how long each has stood. An empty answer is a fact about the run, not about the store"),
           run: z.string().optional().describe("Which open run a hold or drop applies to, when you have more than one — defaults to the one you touched most recently"),
           findings: z.boolean().optional().describe("THE INSTRUMENT — what the SET looks like, as named findings rather than pairs to interpret: duplicate suspects, pairs an author declared distinct on purpose, names that collide while the definitions do not, and cross-scope convergences carrying all three ways to read them. AND OVER THE REMEMBERED HALF IT INVERTS — two memories of one fact saved at different times are both true, so they arrive as CORROBORATION carrying the dates and whether the later author had read the earlier record, never as a duplicate to go and delete. It decides nothing; the deciding is yours"),
@@ -2900,10 +2900,16 @@ ${target.title ? `${target.title}
             };
 
             if (hold || drop) {
-              const target = conceptStore.resolveRef(String(hold || drop).trim(), scope || scopes.default);
-              if (!target)
+              // RFC-100 §2's HAND DOOR (his landing 2026-12-26) — a hold or drop may name a PASSAGE
+              // beside a concept, by the same corpus address a foot pins. The test is the collection's
+              // own (`chunkAddress`), branched BEFORE the concept resolver for exactly the reason
+              // collectFor branches there: a corpus address handed to resolveRef answers "not a
+              // concept address", which is correct for a typo and exactly wrong for a passage.
+              const asChunk = conceptStore.chunkAddress(String(hold || drop).trim());
+              const target = asChunk ? null : conceptStore.resolveRef(String(hold || drop).trim(), scope || scopes.default);
+              if (!asChunk && !target)
                 return {
-                  content: [{ type: "text", text: `"${hold || drop}" is not a concept address. They look like \`concept:<id>\` (your own scope) or \`concept:<scope>:<id>\` — the same form \`docs=\` and \`to=\` take.` }],
+                  content: [{ type: "text", text: `"${hold || drop}" is not a concept address. They look like \`concept:<id>\` (your own scope) or \`concept:<scope>:<id>\` — the same form \`docs=\` and \`to=\` take. A PASSAGE holds too: \`corpus:<name>:<source>#<heading>\`.` }],
                   isError: true,
                 };
               const runs = openSourced();
@@ -2932,6 +2938,29 @@ ${target.title ? `${target.title}
                 };
               }
 
+              if (drop && asChunk) {
+                const d = conceptStore.dropChunk({ chunk: asChunk, ...(chosen ? { run: chosen.source } : {}), by: placeOfMe });
+                return {
+                  content: [{ type: "text", text: d.dropped ? `Put down the passage ${asChunk}${chosen ? ` for ${chosen.source}` : ""}.${d.remembered ? " It stops standing on your next prompt, and the judgment is remembered for that run — re-attaching a document that pins it will not bring it back." : " It stops standing on your next prompt — but with no sourced run open there is nothing to remember it against, so a foot that pins it may bring it back."}` : `You were not holding ${asChunk}, so nothing changed.` }],
+                };
+              }
+              if (hold && asChunk) {
+                // THE PASSAGE MUST ANSWER BEFORE IT IS PINNED. A hand pin of a dead address would
+                // deliver "NO LONGER IN THE DOCUMENT" forever — honest at delivery, but the honest
+                // moment is NOW, while the author who typed the heading is standing here to fix it.
+                const sec = resolveWhat(asChunk, ["system"]);
+                if (!sec || !String((sec && sec.body) || "").trim())
+                  return {
+                    content: [{ type: "text", text: `POINTER FAULT — ${asChunk} answers to nothing. The heading may have been renamed or re-cut, or the corpus name is off; ask context("<the subject>") to find where that passage lives now, then hold the address it prints.` }],
+                    isError: true,
+                  };
+                const h = conceptStore.holdChunk({ chunk: asChunk, relationship, run: chosen && chosen.source, by: placeOfMe, session: scopes.session });
+                if (!h.ok) return { content: [{ type: "text", text: h.why }], isError: true };
+                const others = runs.length > 1 && !run ? `\n\nYou have ${runs.length} sourced runs open and this rode the one you touched most recently. Pass \`run:\` to aim it at another: ${runs.map((r) => r.source).join(", ")}.` : "";
+                return {
+                  content: [{ type: "text", text: `${h.already ? "Already holding" : "Holding"} the passage ${h.address} for ${chosen.source}. Its heading stands in every prompt you are handed — the prose one dial away, re-delivered whole when it goes stale — until you drop it or that run closes.${others}` }],
+                };
+              }
               if (drop) {
                 const d = conceptStore.drop({ id: target.id, scope: target.scope, ...(chosen ? { run: chosen.source } : {}), by: placeOfMe });
                 return {

@@ -1501,6 +1501,69 @@ function drop({ id, scope, run, by } = {}) {
 }
 
 /**
+ * RFC-100 §2's HAND DOOR — take up a PASSAGE for the run in hand, by corpus address.
+ *
+ * His landing, 2026-12-26: "it's not only concepts… there'll be important chunks that I want to
+ * point to" — an agent told to remember how we work in a particular portion pins that portion to one
+ * of its open runs. Same ledger, same gauge, same clocks as a stanza-pinned chunk: `takeChunk`
+ * writes the collected shape, this writes the hand shape (empty `via`, so every surface already
+ * renders it "pinned"), and the lifecycle answer that made him reject free injection holds — the
+ * pin rides the run, so it knows when to go away.
+ *
+ * `relationship` is MANDATORY, the same rule `takeChunk` enforces on a foot: the sentence is what
+ * lets the next agent prune it. And NO `weight` here, on purpose — weight is authored where the
+ * plan is made (RFC-100 §3) and is deliberately not dialable at run time; a hand pin rots at 1.
+ *
+ * This door does NOT check the passage exists — it writes the ledger. Existence is the caller's to
+ * verify where the corpus lives (context.cjs can resolve the address synchronously; this module
+ * requiring it back would be a cycle), and delivery states the absence anyway (`chunkEntry`'s
+ * "NO LONGER IN THE DOCUMENT" arm) rather than thinning silently.
+ */
+function holdChunk({ chunk, relationship, run, by, session, now = Date.now() } = {}) {
+  const address = chunkAddress(chunk);
+  if (!address)
+    return { ok: false, why: `a chunk hold names a passage — \`corpus:<name>:<source>#<heading>\` — got ${JSON.stringify(String(chunk || ""))}` };
+  if (!isSourcedRun(run))
+    return { ok: false, refused: true, why: HOLD_NEEDS_A_RUN, prefixes: RUN_PREFIXES, run: run || null };
+  const sentence = String(relationship || "").trim();
+  if (!sentence)
+    return { ok: false, why: "a pinned passage needs relationship= — the sentence is what lets the next agent prune it. Say what this passage is DOING for the work, in your own words." };
+  const who = by || null;
+  const rows = readHolds();
+  const already = rows.find((r) => r && String(r.chunk || "") === address && r.run === run && (r.by || null) === who);
+  if (already) return { ok: true, held: already, already: true, address };
+  const rec = { chunk: address, run, by: who, ...(session ? { session } : {}), via: [], as: [{ via: "hand", relationship: sentence }], heldAt: now };
+  rows.push(rec);
+  writeHolds(rows);
+  return { ok: true, held: rec, already: false, address };
+}
+
+/**
+ * Put a passage down. The same judgment as a concept drop, remembered the same way: the tombstone
+ * is what `takeChunk` honours on the next attach (its first check is this exact `{chunk, run}`
+ * shape), so pruning a foot-pinned passage survives re-attaching the document that pinned it.
+ */
+function dropChunk({ chunk, run, by } = {}) {
+  const address = chunkAddress(chunk);
+  if (!address)
+    return { ok: false, why: `a chunk drop names a passage — \`corpus:<name>:<source>#<heading>\` — got ${JSON.stringify(String(chunk || ""))}` };
+  const rows = readHolds();
+  const keep = rows.filter((r) => !(r && String(r.chunk || "") === address && (run === undefined || r.run === run) && (by === undefined || (r.by || null) === by)));
+  const went = rows.length - keep.length;
+  let remembered = false;
+  if (isSourcedRun(run)) {
+    const drops = readDrops();
+    if (!drops.some((d) => d && String(d.chunk || "") === address && d.run === run && (by === undefined || (d.by || null) === (by || null)))) {
+      drops.push({ chunk: address, run, by: by === undefined ? null : by || null, at: Date.now() });
+      writeHolds(keep, drops);
+      remembered = true;
+    }
+  }
+  if (went && !remembered) writeHolds(keep);
+  return { ok: true, dropped: went, held: went > 0, ...(remembered ? { remembered: true } : {}) };
+}
+
+/**
  * What is held, per run, with how long each has been held.
  *
  * PER RUN and not flat, because the budget is per run and a set with no scope on it cannot answer
@@ -2570,6 +2633,9 @@ module.exports = {
   VERDICTS,
   converging,
   hold,
+  holdChunk, // RFC-100 §2's hand door — his landing 2026-12-26: agents pin PASSAGES to a run, not only concepts
+  dropChunk,
+  chunkAddress, // the one shared test for "is this ref a passage" — the doors must never disagree with the collection
   collectFor,
   readingsFor,
   readDrops,
