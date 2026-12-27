@@ -767,8 +767,19 @@ function flushTurnEndHooks(s) {
     dels.clear();
     for (const [tag, m] of heldDels) { try { pushDelivery(s, tag, m); } catch {} }
   }
-  // THE FIRE'S CARRIER (his design, 2026-12-26): rows latched by the snapshot scan re-deliver HERE
-  // — "we wait for you to stop" — as their own turn, visible in the chat like any held delivery.
+  // THE FIRE'S CARRIER. ROWS LATCHED BY THE SNAPSHOT SCAN RE-DELIVER HERE, AND THIS IS NOT WHAT HE
+  // DECIDED — it is what the input queue permits. His landing, stated twice and never in question,
+  // is that A FIRE INTERRUPTS: "fires interrupt BY DESIGN, mid-conversation included — the dials
+  // own the cadence, never politeness." This comment used to quote him as "we wait for you to
+  // stop", which is the opposite of his ruling and is how the drift stayed invisible for a day
+  // while he watched a bar cross Δ and nothing arrived.
+  //
+  // IT WAITS BECAUSE PUSHING MID-TURN LOSES THE FIRE, not because waiting is right: a push onto a
+  // busy session's queue is DISCARDED, not deferred — fireCompaction below carries the measurement
+  // off his own BUApp transcript (enqueued 11:36:12.729, removed 11:36:15.099, never dequeued).
+  // So moving this call, or dropping the toolsInFlight guard, makes the fire vanish on exactly the
+  // busy sessions it most needs to reach. The gap is open as G-162 and the channel it names is the
+  // tool stream — the one path that already reaches an agent mid-turn.
   try { flushFiredHolds(s); } catch { /* the fire never blocks the boundary */ }
   const pend = s.pendingHooks;
   if (!pend || !pend.size) return;

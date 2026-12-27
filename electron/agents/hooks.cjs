@@ -114,7 +114,7 @@ const EVENTS = [
   // Emitted at the measurement that detected the crossing — per usage snapshot, never on a clock —
   // and the built-in carrier re-delivers the row at turn end regardless of any hook. Positions are
   // window FRACTIONS (0..1); `drift` and `delta` are window-percent points, the chart's own units.
-  { name: "hold.fired", what: "a held row's weighted drift crossed Δ — the context this agent is standing on has gone a whole frame stale. `address` is the concept or pinned passage, `run` the worklist it rides; the turn-end carrier re-delivers it whether or not anything hooks this", fields: ["run", "address", "weight", "foot", "now", "drift", "delta", "by"] },
+  { name: "hold.fired", what: "a held row's weighted drift crossed Δ — the context this agent is standing on has gone a whole frame stale. `address` is the concept or pinned passage, `run` the worklist it rides. The carrier re-delivers it whether or not anything hooks this — at TURN-END today, which is a limit of the input queue and not the design: a fire was landed as an INTERRUPT, and a push onto a busy session's queue is discarded rather than deferred (G-162)", fields: ["run", "address", "weight", "foot", "now", "drift", "delta", "by"] },
   { name: "message.landed", what: "a cross-session message arrived", fields: ["from", "text"] },
   { name: "status", what: "the session narrated its own state", fields: ["status"] },
   // PAGE EVENTS (RFC-005 §7.1) — the browser already SEES these, so making them triggers is
