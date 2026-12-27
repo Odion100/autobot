@@ -7,7 +7,7 @@
 - **run** — `skill:planning`
 - **subject** — when the worklist should check an agent that is working with no open run. The security half is recorded and PARKED
 - **outcome** — NOT KNOWN YET. It commits to mechanism, so it is probably an RFC; too early to declare
-- **landed (live)** — the threshold is MEASURED rather than chosen · a derived band: silent below, asks inside, nudges above · the line is SUSPICIOUS and per-agent, rising on clean answers and dropping on a drought · a no counts only if a run follows · it fires at idle and asks TWO questions · the answer is recorded with the objective facts beside it, or it is only nagging · the nudge does NOT draft the run
+- **landed (live)** — REAL RUNS are the free population and the line is derived off their BOTTOM · the threshold is MEASURED rather than chosen · a derived band: silent below, asks inside, nudges above · the line is SUSPICIOUS and per-agent, rising on clean answers and dropping on a drought · a no counts only if a run follows · it fires at idle and asks TWO questions · the answer is recorded with the objective facts beside it, or it is only nagging · the nudge does NOT draft the run
 - **landed (parked, security)** — two purposes two mechanisms · the system writes the row on contact · it encumbers rather than authorizes · so admission and tagging must be one act
 - **still open** — what the threshold is · what carries authority · what happens on a hit
 - **live** — nothing built; this is the conversation
@@ -78,6 +78,41 @@ retire itself is an experiment.
 **Files changed is the counter, because it is the cheapest honest signal** — `file.changed` already
 fires on every write under the session's cwd. Whether commits are worth counting beside it is open;
 his own read was that he was not sure both matter.
+
+</decision>
+
+<decision label="REAL RUNS are the free population, and the line comes from their BOTTOM" id="d-real-runs-are-the-population" owner="odion" state="decided" chose="learn mostly from completed real runs; interrogation becomes the small correction on top" over="learn only from interrogations">
+
+**The data source nobody has to be nagged for.** Every run that actually happens is a sample of
+what legitimately run-worthy work looks like — how many files it touched, how long it ran — and it
+costs nothing to collect, because nobody was asked anything. The agent just worked.
+
+**And it inverts what I had.** I was treating interrogation as the primary source, with real runs
+unconsidered. Interrogation data is EXPENSIVE — a turn spent, and the answer comes from the agent
+that skipped the run. Real-run data is FREE and unimpeachable: no question was put, so there was
+nothing to shade. The free population should carry the weight; the asking becomes a small
+correction on top of it. Which is also his point that the drought prevents nagging — the asking is
+rare by construction, not by restraint.
+
+**THE LINE IS THE BOTTOM OF REAL RUNS, NOT THEIR PEAK — his sentence, and it is the whole
+calibration.** The peak says how big work gets; it says nothing about where work STARTS deserving a
+run. The smallest legitimate runs are what sits against the boundary.
+
+**But not the literal minimum, which is what he meant by "you can't really detect" it.** The low
+tail is contaminated: a careful agent opens a run for a one-file change out of discipline, and that
+is evidence about the AGENT, not evidence that one file deserves a run. A raw minimum collapses to
+one and takes the line with it. So the number is DERIVED off that tail — a low percentile, not a
+minimum — which is his *you don't treat the number as a real thing, you derive from it*.
+
+**Each population answers a question the other cannot, which is why both stay.** Real runs show
+where run-worthy work starts IN PRACTICE — plentiful, free, and blind to exactly one thing: work
+that should have had a run and did not, because by definition it is not in the set. Interrogation
+is the only probe into that invisible region. Cheap evidence for the common case, expensive
+evidence for the case that matters.
+
+**And the sampling point already exists as an event.** A run's size is only knowable when it
+CLOSES, and `run.finished` and `run.abandoned` both fire with the run's identity on them. Nothing
+has to be invented to take the measurement.
 
 </decision>
 
@@ -306,8 +341,9 @@ matter. They measure different things: files is HOW MUCH, a commit is *somebody 
 worth keeping*. Recording both and deciding later is cheaper than choosing now, and the band is
 derived either way.
 
-**What the band is derived BY** — the maths is not settled. What is settled is what it must not be:
-a stored number, or an average over answers that sit on both sides of the boundary.
+**What the band is derived BY** — the maths is not settled. What IS settled: not a stored number,
+not an average over answers straddling the boundary, and not the raw minimum of real-run sizes. A
+low percentile of the real-run tail is the shape, and which percentile is open.
 
 **The one thing genuinely missing from the machinery**, and it is small: no ambient field says
 whether a session is on a run. `ctxPct`, `quietMin`, `humanQuietMin`, `agentsWorking` and the
