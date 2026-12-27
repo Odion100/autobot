@@ -9,7 +9,7 @@
 - **outcome** — NOT KNOWN YET. It commits to mechanism, so it is probably an RFC; too early to declare
 - **landed (live)** — REAL RUNS are the free population and the line is derived off their BOTTOM · the threshold is MEASURED rather than chosen · a derived band: silent below, asks inside, nudges above · the line is SUSPICIOUS and per-agent, rising on clean answers and dropping on a drought · a no counts only if a run follows · it fires at idle and asks TWO questions · the answer is recorded with the objective facts beside it, or it is only nagging · the nudge does NOT draft the run
 - **landed (parked, security)** — two purposes two mechanisms · the system writes the row on contact · it encumbers rather than authorizes · so admission and tagging must be one act
-- **still open** — what the threshold is · what carries authority · what happens on a hit
+- **still open** — nothing of his; the remaining calls are the builder's
 - **live** — nothing built; this is the conversation
 </glance>
 
@@ -334,36 +334,38 @@ it is landed here rather than left to the build.
 
 </decision>
 
+## The work
+
+<tasks label="The work">
+<group label="The one missing piece">
+<task at="1798392000000">Stamp an ambient field saying whether the session is on a run — `openRun`, absent when there is none. It is the only thing the hook vocabulary lacks, and with it the whole feature is one hook</task>
+</group>
+<group label="The loop">
+<task at="1798392000000" from="d-real-runs-are-the-population">Record every closed run's size off `run.finished` and `run.abandoned` — the free population</task>
+<task at="1798392000000" from="d-suspicious-and-personal">Derive the per-agent line off the low tail of that population; raise on a clean answer, drop on a drought, floor it</task>
+<task at="1798392000000" from="d-fires-at-idle-asks-two">The hook: on `idle`, inside the band, ask the two questions</task>
+<task at="1798392000000" from="d-the-answer-is-the-product">Record the answer, the follow-through, and the objective facts together</task>
+</group>
+</tasks>
+
 ## What is still open
 
-**Whether commits are counted beside file changes** — his own read was that he was unsure both
-matter. They measure different things: files is HOW MUCH, a commit is *somebody decided this was
-worth keeping*. Recording both and deciding later is cheaper than choosing now, and the band is
-derived either way.
+**Nothing of his.** Everything this conversation raised is either decided above, parked with the
+security half, or a builder's call that does not need him — the percentile the line is derived at,
+and how the band's arithmetic is written. Those get made while building and recorded where they can
+be walked back, which is what a decision block is for.
 
-**What the band is derived BY** — the maths is not settled. What IS settled: not a stored number,
-not an average over answers straddling the boundary, and not the raw minimum of real-run sizes. A
-low percentile of the real-run tail is the shape, and which percentile is open.
+The four things that read as open an hour ago, and why none of them were:
 
-**The one thing genuinely missing from the machinery**, and it is small: no ambient field says
-whether a session is on a run. `ctxPct`, `quietMin`, `humanQuietMin`, `agentsWorking` and the
-quota fields are stamped on every event; "is there an open run" is not askable in a `when`. Add it
-and this whole feature is one hook — no poll, no skill, and the leeway is a number in a `when`
-clause that is already per-agent because carrying already is.
-
-**Whether the nudge ever escalates.** It is a reminder today. If an agent ignores three of them, is
-that still a reminder.
-
-**What the security scope is** — which calls are gated. Not a threshold; a list, and the Stellar
-OS finding above already enumerates it: the ACTING channel. Talking is free.
-
-**What happens on a hit, and who it reaches.** Detection is not the hard part: the system can
-already see a session working and already knows whether a sourced run is open. Refuse? Nudge? Tell
-a manager? Different answers for the two mechanisms.
-
-**The coupling risk, named so it is not discovered later:** if the run becomes a security token,
-the chase machinery and the authorization machinery share a structure, and a bug in the nudge
-becomes a vulnerability. Worth deciding whether the credential rides the run or sits beside it.
+- **Commits counted beside file changes** — decided: record both. They measure different things and
+  the band derives either way, so choosing now buys nothing.
+- **Whether the nudge escalates** — decided: it does not. A reminder that escalates has become the
+  gate, and the gate is the parked security half. Keeping them apart is the first decision in this
+  document.
+- **What happens on a hit** — already answered for the live half: it asks, and the answer is
+  recorded. The other answers belonged to security.
+- **The security scope, and the coupling risk** — not open, PARKED. Different word, and the
+  difference matters: parked means recorded and not being worked, not awaiting anybody.
 
 <ontology label="The worklist as control and security" scope="project:autobot" at="1798390700000">
 
