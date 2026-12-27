@@ -193,15 +193,18 @@ and for the budget. A second collection AMENDS the standing row and restarts its
 released when the LAST run holding it closes. Ownership stays plural; the row and the delivery go
 singular.
 
-**And it duplicates per VIA, not only per run.** Measured 2026-12-27 on a single
-`skill:rfc-execution` run after its procedure gained a foot: the document points at `rfc`, `run` and
-`press`, the skill points at the same three, and the collection reported **12 concepts where 9 are
-distinct** — each of those three twice, in one run, from one agent. So the per-concept rule has to
-fold vias as well as runs; ownership stays plural on both axes.
+**The STORE already folds vias correctly — the REPORT does not, and that is the whole of the second
+defect.** Measured 2026-12-27 on one `skill:rfc-execution` run after its procedure gained a foot:
+the document points at `rfc`, `run` and `press`, the skill points at the same three, and the
+collection block announced **12 concepts**. The holds file holds **9 rows, none duplicated by
+concept and run** — `rfc`, `run` and `press` each one row carrying two `as` entries, one per via.
+So the keying is right on this axis and needs no change; what miscounts is the block the agent
+reads.
 
-The collection block gets the same treatment: its overflow line re-lists concepts it has already
-shown, so `…and 4 more` was really 2 — and in the measurement above the overflow carried the
-duplicates itself.
+The overflow line is the same defect in its other half: it re-lists concepts it has already shown,
+so `…and 4 more` was really 2 — and in the measurement above the overflow carried the per-via
+duplicates itself. One fix serves both: the block counts and lists DISTINCT rows, and a row reached
+by two vias names both rather than appearing twice.
 
 <claim id="c-one-concept-is-one-row" by="systemview-test" reviewers="autobot">
 When two of an agent's open runs have collected the same concept, he sees one row for it rather than
