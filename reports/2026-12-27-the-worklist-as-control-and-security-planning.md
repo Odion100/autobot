@@ -1,6 +1,6 @@
 # The worklist checking an agent — leeway first, security parked
 
-<report id="worklist-as-control-planning" as="planning" retain="30d" by="systemview-test"/>
+<report id="worklist-as-control-planning" as="planning" retain="permanent" by="systemview-test"/>
 
 <glance>
 - **agent** — systemview-test
@@ -10,7 +10,7 @@
 - **landed (live)** — REAL RUNS are the free population and the line is derived off their BOTTOM · the threshold is MEASURED rather than chosen · a derived band: silent below, asks inside, nudges above · the line is SUSPICIOUS and per-agent, rising on clean answers and dropping on a drought · a no counts only if a run follows · it fires at idle and asks TWO questions · the answer is recorded with the objective facts beside it, or it is only nagging · the nudge does NOT draft the run
 - **landed (parked, security)** — two purposes two mechanisms · the system writes the row on contact · it encumbers rather than authorizes · so admission and tagging must be one act
 - **still open** — nothing of his; the remaining calls are the builder's
-- **live** — nothing built; this is the conversation
+- **live** — RFC-102 carries the decisions; this report keeps the argument that produced them
 </glance>
 
 <decisions/>

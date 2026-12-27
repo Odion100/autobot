@@ -8,11 +8,11 @@ Both halves came out of one planning session: the surface he reads his own conte
 reminder for work that nothing is holding. They are one document because they were one
 conversation.
 
-**The argument behind each half lives in its own planning report, and both expire in 30 days** —
+**The argument behind each half lives in its own planning report, and both are PERMANENT** —
 <file>reports/2026-12-27-loaded-context-controls-planning.md</file> for the surface, and
 <file project="autobot">reports/2026-12-27-the-worklist-as-control-and-security-planning.md</file>
-for the reminder. What survives them is this document: the decisions graduated here, and the
-reports keep the reasoning that produced them until they retire.
+for the reminder. The decisions graduated here; the reports keep the argument that produced them,
+and they do not expire — a design whose reasoning retires is one nobody can roll back.
 
 **Terms**
 
