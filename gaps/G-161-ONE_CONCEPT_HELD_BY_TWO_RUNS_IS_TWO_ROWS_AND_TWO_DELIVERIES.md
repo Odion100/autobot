@@ -82,6 +82,48 @@ Weight steepens a hold's own reading (RFC-100), so it is the single number that 
 rows of the same age are drifting at different rates. Without it on the row, the drift is
 unexplainable from the surface — which is the whole reason he is looking at it.
 
+## 5 — A corrected foot never reaches a hold that is already standing
+
+Found 2026-12-27 while closing a `skill:claim-authoring` run on RFC-102. The run's collection block
+delivered `concept:system:press` with this sentence:
+
+```
+as=the verdict here decides one question the body cannot: whether a knob in this system may set
+   itself, when every other one is a number he sets
+```
+
+That sentence had been **corrected in the document 23 minutes earlier** — it described a verdict as
+pending after his press had landed, which is exactly the rot the close-the-document step exists to
+catch. The delivery carried the pre-correction text anyway.
+
+**It is not indexer latency, and the code says so.** `concepts.cjs:2321` writes the sentence onto the
+hold row at collection time, in `as: [{ via, relationship }]`. The amend branch at 2332 guards on the
+VIA: `if (!as.some((x) => x && x.via === via))`. So a re-collection through the same via appends
+nothing and refreshes nothing — the stored sentence stands for the life of the hold, and the only
+thing that clears it is the run closing.
+
+**Why that is worse than cosmetic.** The foot is reviewed at close precisely because
+`relationship=` sentences are prose wearing metadata's clothes and rot exactly like body text. That
+review is the one mechanism in the system for fixing a rotten sentence — and it cannot reach the
+agents currently standing on it. An author corrects the document; every run already holding that
+concept goes on being told the wrong thing until it closes, with nothing on either side disclosing
+the divergence.
+
+**The fix is NOT overwrite-always, and the code explains why** (the comment at 2317): two different
+vias legitimately carry two different sentences about one concept, and a single `relationship` field
+would have dropped the second. So the narrow fix is per-via: when the same via re-collects and the
+document's sentence has changed, that via's sentence is refreshed, and the others are left alone.
+
+**This is the sentence half of §1's row half.** §1 says a second collection should amend the standing
+ROW; this says the amend has to reach the SENTENCE ON it, which the present guard specifically
+prevents.
+
+<claim id="c-a-corrected-relationship-reaches-a-standing-hold" by="systemview-test">
+When an author corrects what a document says a concept is doing for the work, an agent already
+holding that concept through that document is told the corrected sentence rather than the one it was
+first collected with.
+</claim>
+
 <claim id="c-one-concept-is-one-row-and-one-delivery" by="systemview-test">
 When two of an agent's open runs collect the same concept, the agent is told about it once and sees
 one row for it, and that row only goes away when the last run holding it closes.
