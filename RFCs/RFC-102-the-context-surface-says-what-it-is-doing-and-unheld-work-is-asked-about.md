@@ -121,6 +121,22 @@ otherwise needs a second surface invented to hold it.
 A third part may belong in the row; it did not survive the transcript and is not being guessed at a
 second time. Two parts ship, and one sentence adds a third once it is on screen.
 
+**Two things found while building, both holes in this section rather than in the build.**
+
+**The expiry dial is not on the rail this section rebuilds.** It lives in `LoadedClocks` (the
+`expires` range, writing `staleness({ window })`), while the `records` toggle and the dials §A
+describes are `LoadedTenancy`'s. So the fact §A named as its headline — *the expiry window says
+system-wide here* — cannot be carried by a row built only on the tenancy rail. The row is a rule for
+EVERY control on the rail, and the expiry dial gets one when §C brings the two views together; until
+then the system-wide control that rail actually has is Δ, which writes `maxDelta` into the same
+`~/.autobot/context/staleness.json` that the expiry window is a third field of.
+
+**And repurposing `records` retires a test, which is a consequence worth naming rather than
+discovering.** `LoadedTenancy.test.js` pins that pressing `records` reveals a record's path. §A says
+that toggle stops revealing paths, so the pin goes with the behaviour — it is not a regression to
+work around, and a build that keeps the paths to keep the test green has quietly declined the
+section. Whoever lands A retires that assertion deliberately, with the reason in place.
+
 <claim id="c-a-control-explains-itself-where-it-sits" by="systemview-test">
 When he presses any control on the Loaded Context rail, a row opens directly under that control
 saying what the control is and how far its setting reaches.
