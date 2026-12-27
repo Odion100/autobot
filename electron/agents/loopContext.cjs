@@ -698,7 +698,7 @@ function firedBlock({ rows, store } = {}) {
   try { bar = require("./staleness.cjs").read().reabsorbBar; } catch { /* the default stands */ }
   const lines = [
     `<relevant-concepts type="fire" fired="${list.length}">`,
-    `THESE FIRED — each drifted a whole Δ past where you last absorbed it, so here it is entire. The foot replants at this delivery: the bar starts over, and it will fire again after the next Δ of drift. Check each against what you are doing before moving on.`,
+    `THESE FIRED — each drifted a whole Δ past where you last absorbed it, so here it is entire. The foot replants at this delivery: the bar starts over, and it will fire again after the next Δ of drift. Before reading each: say in one clause what you believe it holds and where your work stands against it — THEN read, and let the difference tell you what drifted. Explore what the diff makes worth opening (a memories= pointer is one dial); nothing obliges you to study every body.`,
   ];
   for (const c of list) {
     const firedAt = c.fired && Number.isFinite(c.fired.p) ? ` — fired at ${(c.fired.p * 100).toFixed(1)}%` : "";
