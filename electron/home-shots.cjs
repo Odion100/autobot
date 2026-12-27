@@ -1,6 +1,6 @@
 // PHOTOGRAPH THE LANDING PAGES — `npm run shots:home`.
 //
-// The Star Fleet bake-off produces four pages that have to be judged in two colour schemes, and a
+// The Stellar OS home has to be judged in two colour schemes, and a
 // description of a design is worth nothing. This loads each one in a real window with the home
 // page's own preload and captures it, so what gets looked at is what the shell would actually draw.
 //
