@@ -121,6 +121,16 @@ otherwise needs a second surface invented to hold it.
 A third part may belong in the row; it did not survive the transcript and is not being guessed at a
 second time. Two parts ship, and one sentence adds a third once it is on screen.
 
+<claim id="c-a-control-explains-itself-where-it-sits" by="systemview-test">
+When he presses any control on the Loaded Context rail, a row opens directly under that control
+saying what the control is and how far its setting reaches.
+</claim>
+
+<claim id="c-the-expiry-row-says-the-window-is-system-wide" by="systemview-test">
+When he presses the expiry dial, its row tells him the window is one number for every shell rather
+than this agent's.
+</claim>
+
 ### B · Curve out, tokens in
 
 The λ dial comes off the surface. The equation stays in `gauge.js` — when a scheduler reads it, it
@@ -137,6 +147,11 @@ And it was in two more places, both corrected in the same pass: the planning rep
 </reply>
 </thread>
 
+<claim id="c-no-control-turns-the-curve-and-the-reading-is-tokens" by="systemview-test">
+When he reads the rail's reading row, he finds a token count drawn from the counts the page already
+receives — and on none of the rail's three views is there a control that turns the curve.
+</claim>
+
 ### C · The Context page goes general; the per-agent readings move to the agents page
 
 | general — the STORE | per-agent — this agent's CONTEXT |
@@ -149,6 +164,28 @@ This is what answers *where is my control* rather than signposting around it: on
 system-wide dial is simply where it belongs. One control reachable from more than one page is a
 feature — you reach it from where you already are.
 
+**Both pages restore from their address.** The rail is a `cliff:<agent>` centre tab opened by a
+press today, so nothing can reach it by URL — every check of it is a click-path that breaks when the
+navigator moves. The page being built here carries the agent in its address and restores the rail
+from it, which is the same thing the Context page already does for its own state.
+
+<claim id="c-the-context-page-holds-the-store-and-not-one-agents-readings" by="systemview-test">
+When he opens the Context page he finds the store's general controls — the expiry window, the corpora
+and who carries each, the concept set — and none of one agent's own readings: no cliff table, no held
+set, no delivery ledger.
+</claim>
+
+<claim id="c-an-agents-own-context-is-on-the-agents-page" by="systemview-test">
+When he opens an agent, he finds that agent's loaded context and what it cost in tokens, its cliff
+table, its held set and its delivery ledger — and reaches them from the page's own address rather
+than by pressing his way in.
+</claim>
+
+<claim id="c-one-dial-two-pages-one-value" by="systemview-test" kind="behavioural">
+When he turns the expiry window from one of the pages offering it and then reads it on another, he
+gets the value he just set.
+</claim>
+
 ### D · One concept is one row and one delivery
 
 Per-run keying is right for OWNERSHIP — a hold clears when its run closes. It is wrong for the row
@@ -159,10 +196,31 @@ singular.
 The collection block gets the same treatment: its overflow line currently re-lists concepts it has
 already shown, so `…and 4 more` was really 2.
 
+<claim id="c-one-concept-is-one-row" by="systemview-test" reviewers="autobot">
+When two of an agent's open runs have collected the same concept, he sees one row for it rather than
+one per run, and the second collection restarted that row's clock.
+</claim>
+
+<claim id="c-a-concept-is-released-when-the-last-run-holding-it-closes" by="systemview-test">
+When an agent closes one of two runs holding a concept, he sees the row still standing; when it
+closes the second, the row is gone from the held list rather than greyed in it.
+</claim>
+
+<claim id="c-an-agent-is-told-about-a-concept-once" by="systemview-test" reviewers="autobot">
+When a run collects a concept the agent is already holding, the block the agent meets carries that
+concept's body once, and the overflow count beneath it covers only the concepts it has not already
+listed.
+</claim>
+
 ### E · A loaded skill has one row
 
 240 rows is a call log. The panel answers which procedures are LOADED — a question about the
 present — so one row per skill, its clock restarting on the latest run.
+
+<claim id="c-a-loaded-skill-has-one-row" by="systemview-test">
+When he looks at which procedures an agent has loaded, each skill appears once carrying the state of
+its latest run, rather than once for every time it was ever walked.
+</claim>
 
 ### F · A row discloses when it is standing in, and shows its weight
 
@@ -172,10 +230,44 @@ the origin) and currently indistinguishable from just-started. The row says whic
 **And weight is drawn, beside `held 2m`.** It is the one number that explains why two rows of the
 same age drift differently; without it the drift is unreadable from the surface built to show it.
 
+<claim id="c-a-row-says-when-it-is-standing-in-for-a-missing-measurement" by="systemview-test" kind="behavioural">
+When a row is drawn at the now-line because the delivery budget cut it off and nothing ever measured
+it, he reads that from the row itself, without comparing it against its neighbours.
+</claim>
+
+<claim id="c-a-held-row-shows-its-weight" by="systemview-test" kind="behavioural">
+When he looks at a held row the door shipped a weight for, he sees that weight beside how long the
+row has been held; when the door shipped none, the row says so rather than drawing a figure.
+</claim>
+
 ### G · The panel survives being narrowed
 
 As it narrows, labels go before readings — the figure keeps its number and loses its name. One rule
 across the rail, so narrowing one panel teaches how all of them behave.
+
+<claim id="c-a-narrowed-panel-keeps-its-numbers" by="systemview-test" kind="experiential">
+When he narrows the rail past the width its labels fit in, every panel drops its labels and keeps its
+figures, and no reading is clipped.
+</claim>
+
+### Do the surface claims add up to A–G?
+
+Thirteen claims over seven sections. They hold where the sections make a promise a stranger can
+stand in front of and read: the row opening under a pressed control, the token reading where the
+dial was, each page's contents, one row per concept and per skill, a row disclosing its own standing
+in, the weight, the narrowing.
+
+**Three things in A–G are deliberately not claimed.** The equation staying in `gauge.js` has no
+published surface — removing the dial and the equation in one motion looks identical from outside,
+and the cost only arrives when a scheduler goes looking, so it rides the commit rather than a claim.
+The row's third part is the thing he refused to guess at twice, and a claim would be a guess wearing
+a contract. And the `records` toggle's file paths are leaving; nothing checks for the absence of a
+debugging affordance.
+
+**The weakest of the thirteen is the page split.** As first written it named only what each page
+HAS, and both halves were already true — a builder could add the general controls, leave the rail
+mounted where it was, and argue it met. It now names what must no longer be there. That is a check a
+stranger can fail.
 
 ## The design — the reminder
 
@@ -187,6 +279,12 @@ stamped alongside `ctxPct` and `quietMin` on every session event.
 This is the whole of the new machinery. With it the feature is one hook: no poll, no skill, no
 second surface, and the leeway is a number in a `when` clause that is already per-agent because
 carrying already is.
+
+<claim id="c-a-hook-can-ask-whether-the-session-is-on-a-run" by="systemview-test" reviewers="autobot|work-manager">
+When somebody writes a hook against a session event, they can match on the source of that session's
+open sourced run — and on a session with no run the field is absent rather than empty, so a hook
+asking whether it exists gets a true answer.
+</claim>
 
 ### 2 · The population is real runs, and it is free
 
@@ -200,6 +298,11 @@ both costs nothing and deciding now costs a guess.
 
 This population is free and unimpeachable: nobody was asked anything, so there was nothing to
 shade.
+
+<claim id="c-a-closing-run-records-what-it-cost" by="systemview-test" reviewers="work-manager">
+When an agent closes a run, whether it finished or it was abandoned, what the run cost is recorded
+with it — the files it changed, the commits it made, the turns it took and the time it ran.
+</claim>
 
 ### 3 · The line is derived off the BOTTOM of that population
 
@@ -217,6 +320,16 @@ because the premise is that agents differ.
 
 **It is derived, never stored.** Every other derived number here follows the same rule — the claims
 bar recounts, an arc folds from its objectives. A stored threshold is a number that was true once.
+
+**And it is readable on demand**, with the population size and the percentile it came off. A derived
+number nobody can ask for is indistinguishable from a stored one, so the read is what makes the rule
+above observable rather than asserted.
+
+<claim id="c-the-line-comes-off-the-agents-own-closed-runs-and-is-never-stored" by="systemview-test" reviewers="autobot">
+When anybody asks what an agent's line is, they get a number computed at that moment from that
+agent's own closed runs, carrying the size of the population it came off and the percentile taken —
+and there is no stored threshold anywhere for it to have been read from instead.
+</claim>
 
 ### 4 · The band, and the three zones
 
@@ -236,6 +349,13 @@ So the band is the sampling region:
 The asking concentrates where the information is, and the band self-narrows as answers accumulate,
 so the asking reduces with nobody switching it off.
 
+<claim id="c-what-happens-at-idle-depends-on-the-band" by="systemview-test" reviewers="autobot">
+When an agent hands back a turn with no open run, what it gets depends on where the work sits against
+its band — nothing below it, a question inside it, and a nudge with no question above it — all three
+measured in the one recorded quantity the build declares; and as answers accumulate the band narrows,
+so the agent is asked less often than it was at the start with nobody having switched anything off.
+</claim>
+
 ### 5 · The ask, at idle
 
 On `idle`, inside the band, with `openRun` absent: *you have been doing work — did you forget to
@@ -253,6 +373,21 @@ reminder checkable instead of nagging.
 
 **It does not escalate.** A reminder that escalates has become a gate, and the gate is the parked
 security half.
+
+<claim id="c-the-ask-arrives-at-the-handback-and-shows-what-it-saw" by="systemview-test">
+When an agent is asked whether it forgot to open a run, the question reaches it as it hands the turn
+back rather than mid-write, and names the turns, the files and the commits it is reacting to.
+</claim>
+
+<claim id="c-the-ask-obeys-the-bounds-already-on-a-nudge" by="systemview-test">
+When an agent is inside its cooldown, nudged off, or in a session past the context ceiling, it is not
+asked — the same bounds that already hold for every other nudge.
+</claim>
+
+<claim id="c-an-agent-stopped-mid-run-is-not-asked-twice" by="systemview-test">
+When an agent stops mid-list with a run still open, it gets the stalled-run nudge that already exists
+and no second question beside it about having no run.
+</claim>
 
 ### 6 · The record is the product
 
@@ -279,6 +414,18 @@ counted as a catch the line would drive to zero:
 An answer that never arrives is recorded as unanswered, not as missing — silence is its own row.
 Nothing blocks waiting for a reply.
 
+<claim id="c-every-answer-and-every-silence-is-a-row" by="systemview-test" reviewers="autobot">
+When an agent answers the ask, its claim is recorded beside the objective facts — the files, the
+commits, the turns, the time, and the line with the population and percentile it came off; and when
+it never answers, the next idle records the ask as unanswered rather than leaving no row at all.
+</claim>
+
+<claim id="c-the-follow-through-is-what-scores" by="systemview-test" reviewers="autobot">
+When an agent says it was only an errand and then opens a run, it is scored a catch; when it says the
+same and nothing further is recorded against it before the session goes quiet, it is scored a clean
+no and counted as evidence the line sits too low.
+</claim>
+
 ### 7 · The feedback
 
 - a **clean answer** raises the line — the question was wasted, wait longer next time;
@@ -290,6 +437,37 @@ Nothing blocks waiting for a reply.
 The drought is also what stops the per-agent line locking in. A reputation otherwise spirals — the
 agent never caught is asked less, so is caught less, so is asked even less. A long quiet stretch is
 itself the trigger to look again, so trust decays rather than compounds.
+
+<claim id="c-trust-decays-rather-than-compounds" by="systemview-test" reviewers="autobot">
+When an agent's answers keep coming back clean its line rises, and when it has gone a stretch with no
+catch its line falls — and however far it is driven down it stops at a floor, where how clean, how
+long and how low are the builder's to set.
+</claim>
+
+### Do the reminder claims add up to 1–7?
+
+Ten claims over seven sections, and the asymmetry is deliberate: §4 and §6 carry the behaviour that
+can fail silently, so they carry the most checking.
+
+**The three zones are one claim, not three.** They are mutually defining — a silence below the band
+is only evidence against an ask inside it — so three separate claims would each be satisfied by a
+picker that simply never fires, and none of the three would catch it. One door fed three work sizes
+answers all three in one look. The band's self-narrowing folds into the same claim for the same
+reason: it is the same band read against a larger population.
+
+**What the claims force that the prose alone would not.** That the population includes ABANDONED
+runs, which is the rarer path and the one that silently biases the low tail toward work that
+completed. That `openRun` is ABSENT rather than an empty string, a one-character decision that
+propagates into every hook anybody writes later. That a silence produces a row, since the absence of
+a row is otherwise indistinguishable from nobody having been silent yet. And that the line arrives
+with the population it came off, which is the only thing standing between "derived" and a config key
+that calls itself derived.
+
+**What is still uncheckable, named rather than hidden.** Which recorded quantity the line is measured
+in is the build's to declare — §2 left it open on purpose, and the claim requires only that the
+declaration exists and that all three zones use the same one. The percentile, how clean is clean,
+how long a drought runs and where the floor sits are all the builder's, by the design's own words.
+A claim cannot be stricter than the design it checks.
 
 ## Slices
 
@@ -343,6 +521,26 @@ either way.
 
 ## Claims
 
+**The accounting.** Twenty-three claims: thirteen on the surface, ten on the reminder. Nineteen
+contractual, three behavioural, one experiential — the row's standing-in disclosure and its weight,
+because no service door can place a chosen row in a rendered page without writing his live store;
+the expiry window's one-value-two-pages, because `api/staleness.js` resolves its file eagerly at
+require time so no per-call fixture can redirect it, and a proof that writes the real file turns his
+real clock; and the narrowing, because container queries do not evaluate in jsdom and a DOM read
+cannot tell a clipped figure from an intact one.
+
+**The author did not pick the kinds.** Every step down that ladder exempts the author from writing a
+spec, so a blind pass classified all twenty-three against the real doors in both repos, and its
+answers are what is written above. A second blind pass derived the design's promises without seeing
+any list; five of its findings became claims, and two became amendments to the design itself — §3's
+line is now readable on demand and §6's row carries the population and percentile, because as the
+design stood nothing could ever have held it to "derived, never stored."
+
+**One promise was declined.** That the slices land in the stated order is checkable off the commit
+record, and it is not a claim: it has no user, and nothing a reader gets. The risk it points at is
+real — the ask shipping before the record surface throws every answer away invisibly — and slice 6
+sits before slice 7 for exactly that reason. It is in the ordering, not in the contract.
+
 <approval ask="Is this the complete list of claims for RFC-102?">
 Pressing this approves the set of claims as the contract — as agreed now, editable later in the open
 when the design moves. A behaviour missing from it is one we agreed not to check, so read for what
@@ -354,6 +552,6 @@ is NOT here.
 <uses ref="concept:system:rfc" relationship="what this document is — one planning session argued before the code, carrying both halves it produced: the surface he reads his context on, and the reminder for work nothing is holding"/>
 <uses ref="concept:agent:systemview-test:cliff-table" relationship="the surface the first half rebuilds — what survives a compaction and what does not, which is what every control on that page is drawing, and what the explainer row has to make legible"/>
 <uses ref="concept:system:run" relationship="the subject on both sides — the thing whose absence is being detected, and the thing whose closed instances are the free population the line is derived from"/>
-<uses ref="concept:system:press" relationship="the verdict here decides one question the body cannot: whether a knob in this system may set itself, when every other one is a number he sets"/>
+<uses ref="concept:system:press" relationship="two presses, and they decide different things — the design press, which landed, settled that a knob in this system may set itself where every other one is a number he sets; the completeness press settles whether the claims below are the whole contract"/>
 
 </ontology>
