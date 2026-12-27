@@ -55,8 +55,9 @@ const PRELOAD = path.join(__dirname, "home-preload.cjs");
 // under `.systemview/` (machine state, already gitignored) so an `::image[...]` chip in the chat
 // resolves project-relative and he sees the picture instead of a path.
 const OUT = process.env.AUTOBOT_SHOTS_DIR || path.join(__dirname, "..", ".systemview", "starfleet");
-// One home since 2026-12-27 ("I use C") — both schemes, two shots.
-const PAGES = ["home-c.html"];
+// One home since 2026-12-27 ("I use C") — plus, while the node-view bake-off stands, its three
+// candidates. The n-pages leave this list when he picks and the losers are deleted.
+const PAGES = ["home-c.html", "home-n1.html", "home-n2.html", "home-n3.html"];
 const SCHEMES = ["dark", "light"];
 
 app.whenReady().then(async () => {

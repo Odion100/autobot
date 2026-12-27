@@ -134,6 +134,31 @@
       "</style>",
     ].join("\n");
 
+    // ── THE BAKE-OFF, ROUND THREE (2026-12-27) — temporary by construction. His commission:
+    // three candidates for how OTHER NODES appear on the node view (the distance). This row is
+    // PREVIEW ONLY: pressing one navigates this tab to that candidate and writes NOTHING —
+    // d-last-press-is-not-a-pick: a switcher keeps where he stopped clicking, never what he
+    // chose. His pick is said out loud; then the losers, and this row with them, are deleted.
+    const CANDIDATES = [
+      ["home-c.html", "C"],
+      ["home-n1.html", "N1 distance"],
+      ["home-n2.html", "N2 corner"],
+      ["home-n3.html", "N3 free"],
+    ];
+    const here = (location.pathname.split("/").pop() || "").split("?")[0];
+    for (const [file, text] of CANDIDATES) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = text;
+      b.title = "node-view candidate — preview only, nothing is saved";
+      if (file === here) b.style.color = "var(--sf-ink)";
+      else b.addEventListener("click", () => { location.href = file; });
+      bar.appendChild(b);
+    }
+    const sep1 = document.createElement("span");
+    sep1.className = "sf-sep";
+    bar.appendChild(sep1);
+
     // THREE-STATE, not a toggle — auto is a real position and the one the page ships in, so it has
     // to be reachable rather than lost the first time the button is pressed. The label says when
     // there is no shell to follow, so "auto" never silently means something else.
