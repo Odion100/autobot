@@ -143,7 +143,7 @@
       ["home-c.html", "C"],
       ["home-n1.html", "N1 distance"],
       ["home-n2.html", "N2 corner"],
-      ["home-n3.html", "N3 free"],
+      // N3 died on his verdict 2026-12-27 — "the free one is the lamest, I don't want that one."
     ];
     const here = (location.pathname.split("/").pop() || "").split("?")[0];
     for (const [file, text] of CANDIDATES) {
