@@ -446,7 +446,7 @@ long and how low are the builder's to set.
 
 ### Do the reminder claims add up to 1–7?
 
-Twelve claims over eight sections, and the asymmetry is deliberate: §4, §6 and §8 carry the
+Thirteen claims over eight sections, and the asymmetry is deliberate: §4, §6 and §8 carry the
 behaviour that can fail silently, so they carry the most checking.
 
 **The three zones are one claim, not three.** They are mutually defining — a silence below the band
@@ -493,11 +493,20 @@ ledger's last `rfc-execution` load for `systemview-test` is `1798383249385`, and
 post-compaction snapshot rather than from disk. The panel cannot tell that from a load made this
 minute, and cannot tell either from no load at all. Three states, one reading.
 
-**The reminder is the same shape as §5's, on a different event.** On `run.started` with a `source`
-matching `^skill:`, when the ledger holds no load of that skill for this agent in this session:
-*you opened a run under this procedure — did you load it, or are you running it from memory?* The
-ask shows the last load's age, because that is the answer in most cases. It does not block, it does
-not gate, and it obeys §5's bounds.
+**The reminder is the sibling of §5's, and the trigger is a run with NO LOAD — not a run that names
+an unloaded skill.** On `run.started`, when the ledger holds no `Skill` call for this agent in this
+session: *you opened a run and loaded no procedure — is there one for this?* Keying it on
+`source: ^skill:` would catch only the runs that already admit a procedure and would miss every
+`assignment:` run doing work a skill exists for, which is the larger half.
+
+Where the source DOES name a skill the ledger has no load for, the ask names it and shows the last
+load's age, because that is the answer in most cases. Either way it does not block, does not gate,
+and obeys §5's bounds.
+
+**And a third reading the ledger already supports: the skill changed under you.** The load carries a
+timestamp and the skill file carries an mtime, so *your copy is older than the file* is computable
+today. That is sharper than age — it names a procedure that moved mid-run, which is the case that
+costs a wrong instruction rather than a vague one.
 
 **What makes this cheap is the same thing that made §1 cheap.** No poll, no new store, no second
 surface: a ledger read and a `when` clause. The ledger is already written on every call and already
@@ -509,9 +518,15 @@ actually loaded and how long ago, separately from whether a run is following it 
 being run from memory does not read the same as one just taken up.
 </claim>
 
-<claim id="c-a-run-under-an-unloaded-skill-is-asked-about" by="systemview-test" reviewers="autobot|work-manager">
-When an agent opens a run under a skill it has not loaded in that session, it is asked whether it
-loaded the procedure or is running it from memory, and is told how long ago the last load was.
+<claim id="c-a-run-with-no-skill-loaded-is-asked-about" by="systemview-test" reviewers="autobot|work-manager">
+When an agent opens a run having loaded no procedure at all in that session, it is asked whether one
+exists for the work — and when the run names a skill the agent has not loaded, the ask names that
+skill and how long ago it was last loaded.
+</claim>
+
+<claim id="c-an-agent-is-told-when-a-loaded-skill-changed-under-it" by="systemview-test" reviewers="autobot">
+When a procedure's file changes after an agent loaded it, the agent is told its copy is older than
+the file rather than being left to follow an instruction that has since been countermanded.
 </claim>
 
 ## Slices
@@ -569,7 +584,7 @@ either way.
 
 ## Claims
 
-**The accounting.** Twenty-five claims: thirteen on the surface, twelve on the reminder. Twenty-one
+**The accounting.** Twenty-six claims: thirteen on the surface, thirteen on the reminder. Twenty-two
 contractual, three behavioural, one experiential — the row's standing-in disclosure and its weight,
 because no service door can place a chosen row in a rendered page without writing his live store;
 the expiry window's one-value-two-pages, because `api/staleness.js` resolves its file eagerly at
