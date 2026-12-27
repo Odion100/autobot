@@ -46,6 +46,10 @@ contextBridge.exposeInMainWorld("autobotHome", {
   openManage: () => ipcRenderer.invoke("tabs", "openManage"),
   openSetup: () => ipcRenderer.invoke("tabs", "openSetup"),
   apps: async () => (await ipcRenderer.invoke("tabs", "state")).apps,
+  // THE DISTANCE (n8/n22): what other nodes this one knows of. `{ known: null }` while no node
+  // registry exists — "no way of knowing" is a different truth from "zero nodes" and the page
+  // says each honestly. Entries, when they exist, arrive as { id, name, access }.
+  nodes: () => ipcRenderer.invoke("home:nodes"),
   openApp: (appId) => ipcRenderer.invoke("tabs", "openApp", { appId }),
   go: (input) => {
     let url = input;

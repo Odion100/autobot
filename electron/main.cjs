@@ -1165,6 +1165,15 @@ ipcMain.on("app:theme", (e) => { e.returnValue = { dark: themeDark }; });
 // of a sendSync exception; it writes nothing.
 ipcMain.on("home:version", (e) => { e.returnValue = "c"; });
 
+// THE DISTANCE — the node view's other half (the Stellar OS room, n8/n22). The home page asks
+// what other nodes this one knows of, and the honest answer today is that NO REGISTRY EXISTS:
+// `known: null` means "this shell has no way of knowing", which is a different fact from
+// `known: []` ("a registry exists and the organization has one node"). The page renders the two
+// differently on purpose — null is "distance unmapped", [] is "alone". When node identity lands
+// (the room's open question: what a node IS, what a grant says about one), this handler reads
+// the registry and each entry arrives as { id, name, access } for the page to draw pressable.
+ipcMain.handle("home:nodes", () => ({ known: null }));
+
 // NAMED, so the smokes can drive the real verb instead of reimplementing it. A test that calls a
 // copy of the logic proves the copy.
 async function handleTabs(_e, action, payload = {}) {

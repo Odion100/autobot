@@ -36,6 +36,20 @@ ipcMain.on("app:theme", (e) => { e.returnValue = { dark: shotDark }; });
 // answers like main does, for a stale page that still asks.
 ipcMain.on("home:version", (e) => { e.returnValue = "c"; });
 
+// THE DISTANCE, as main answers it. `{ known: null }` is today's truth (no node registry), and the
+// page must say "distance unmapped" for it. The FIXTURE answer exists so the render path — the one
+// branch that cannot run live until node identity exists — is still proven to draw: the last
+// capture flips to it and photographs two named nodes, one open, one locked. A fixture in a test
+// harness, never shown live as if real.
+let nodesAnswer = { known: null };
+const NODES_FIXTURE = {
+  known: [
+    { id: "haven", name: "Haven", access: "full" },
+    { id: "forge", name: "Forge", access: "none" },
+  ],
+};
+ipcMain.handle("home:nodes", () => nodesAnswer);
+
 const PRELOAD = path.join(__dirname, "home-preload.cjs");
 // IN THE REPO, not /tmp — a shot he cannot reference is a shot he has to be told about. These land
 // under `.systemview/` (machine state, already gitignored) so an `::image[...]` chip in the chat
@@ -101,7 +115,12 @@ app.whenReady().then(async () => {
                color: body.color,
                marks: document.querySelectorAll("svg").length,
                inputs: document.querySelectorAll("input").length,
-               wordmark: (document.querySelector("h1")?.textContent || "").trim().slice(0, 40),
+               // .wordmark, not h1 — the page has no h1, and the old selector printed
+               // wordmark="" on every run while reading as a probe of the real element.
+               // (No backticks in this comment: it lives inside a template literal.)
+               wordmark: (document.querySelector(".wordmark")?.textContent || "").trim().slice(0, 40),
+               legend: (document.getElementById("legend")?.textContent || "").trim().slice(0, 80),
+               dnodes: document.querySelectorAll(".dnode").length,
              };
            })()`
         )
@@ -133,6 +152,29 @@ app.whenReady().then(async () => {
     }
   }
 
+  // THE FIXTURE PASS — the distance DRAWN. The null answer's honesty is proven by the captures
+  // above (legend "distance unmapped", zero .dnode); this one proves the branch that cannot run
+  // live until node identity exists: two named nodes render, access said, the legend counts them.
+  nodesAnswer = NODES_FIXTURE;
+  shotDark = true;
+  nativeTheme.themeSource = "dark";
+  problems.length = 0;
+  await win.loadFile(path.join(__dirname, "home-c.html"));
+  await new Promise((r) => setTimeout(r, 900));
+  const drawn = await win.webContents
+    .executeJavaScript(
+      `({ dnodes: [...document.querySelectorAll(".dnode")].map((n) => n.textContent.trim().replace(/\\s+/g, " ")),
+          legend: document.getElementById("legend").textContent.trim() })`
+    )
+    .catch((e) => ({ error: String((e && e.message) || e), dnodes: [] }));
+  fs.writeFileSync(path.join(OUT, "home-c-distance-fixture.png"), (await win.capturePage()).toPNG());
+  const fixtureOk =
+    !drawn.error &&
+    drawn.dnodes.length === 2 &&
+    /haven/i.test(drawn.dnodes[0]) && /open to you/i.test(drawn.dnodes[0]) &&
+    /forge/i.test(drawn.dnodes[1]) && /locked/i.test(drawn.dnodes[1]) &&
+    /2 nodes in range/i.test(drawn.legend);
+
   for (const r of results) {
     if (r.missing) {
       console.log(`  ${r.page}: NOT WRITTEN YET`);
@@ -141,11 +183,15 @@ app.whenReady().then(async () => {
     console.log(
       `  ${r.page} @ ${r.scheme}: media=${r.scheme === r.scheme ? r.scheme : "?"} attr=${r.themeAttr} ` +
         `bg=${r.bg} scenery=${r.scenery ? "yes" : "no"} bar=${r.bar ? r.barTabs.join("/") : "MISSING"} liveFlip=${r.liveFlip ? "PASS" : "FAIL"} svg=${r.marks} input=${r.inputs} ` +
-        `wordmark="${r.wordmark}"${r.problems && r.problems.length ? ` ERRORS: ${r.problems.join(" | ")}` : ""}`
+        `wordmark="${r.wordmark}" legend="${r.legend}" dnodes=${r.dnodes}${r.problems && r.problems.length ? ` ERRORS: ${r.problems.join(" | ")}` : ""}`
     );
   }
+  console.log(
+    `  distance fixture: ${fixtureOk ? "PASS" : "FAIL"} — ${JSON.stringify(drawn)}${problems.length ? ` ERRORS: ${problems.join(" | ")}` : ""}`
+  );
   console.log(`\nshots in ${OUT}`);
   const broken = results.filter((r) => !r.missing && (!r.liveFlip || (r.problems && r.problems.length)));
-  if (broken.length) console.log(`\n${broken.length} of ${results.length} captures had a problem`);
-  app.exit(broken.length ? 3 : 0);
+  const bad = broken.length + (fixtureOk ? 0 : 1);
+  if (bad) console.log(`\n${bad} of ${results.length + 1} captures had a problem`);
+  app.exit(bad ? 3 : 0);
 });

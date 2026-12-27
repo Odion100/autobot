@@ -7,9 +7,13 @@
     <style>
       /* THE HOME — Stellar OS's node view (the plan's n8/n18). The mark is the Stellar star at
          the centre: THIS NODE. Each installed application holds an orbit around it, named and
-         numbered like something on a plate; other nodes will stand in the distance as the stars
-         this page already paints, pressable once node identity exists. Opening an application is
-         a departure — the chart eases forward and the course vector lights.
+         numbered like something on a plate. THE DISTANCE is the view's other half: a layer where
+         other NODES stand as named glints, each saying whether you have access before you ask
+         (n8's gradient — a locked node still appears). No node registry exists yet, so today the
+         shell answers `known: null` and the legend states it — "distance unmapped" — rather than
+         painting stars that pretend to be machines. The slide out to another node (his "sliding,
+         three-dimensional depiction") arrives when there is somewhere real to slide to. Opening
+         an application is a departure — the chart eases forward and the course vector lights.
 
          The whole page is still, by design. This window opens dozens of times a day on a machine
          already running several Electron apps, so there is no idle animation anywhere: the only
@@ -124,6 +128,37 @@
       .d1 { transform: translate3d(calc(var(--px, 0) * 3px), calc(var(--py, 0) * 3px), 0); }
       .d2 { transform: translate3d(calc(var(--px, 0) * 8px), calc(var(--py, 0) * 8px), 0); }
       .d3 { transform: translate3d(calc(var(--px, 0) * 16px), calc(var(--py, 0) * 16px), 0); }
+
+      /* ---- THE DISTANCE ----------------------------------------------------------------
+         Other NODES, when this one knows of any — real machines, named, their access said. Not
+         scenery: the anonymous stars behind this are paint, and this layer only ever draws what
+         the shell's registry answered. It rides the slowest parallax of all, so a node reads as
+         farther away than every painted star. */
+      .distance {
+        position: fixed; inset: 0; z-index: 1; pointer-events: none;
+        transform: translate3d(calc(var(--px, 0) * 1.5px), calc(var(--py, 0) * 1.5px), 0);
+      }
+      .dnode {
+        position: absolute; left: var(--x); top: var(--y);
+        transform: translate(-50%, -50%);
+        display: grid; justify-items: center; gap: 7px;
+      }
+      .dnode .glint {
+        width: 7px; height: 7px; border-radius: 50%;
+        background: var(--star);
+        box-shadow: 0 0 12px var(--accent), 0 0 3px var(--star);
+      }
+      .dnode .dname {
+        font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase;
+        color: var(--dim);
+      }
+      .dnode .daccess {
+        font-size: 8.5px; letter-spacing: 0.16em; text-transform: uppercase;
+        color: var(--faint);
+      }
+      .dnode[data-access="full"] .daccess { color: var(--accent); }
+      /* A locked node still APPEARS — dimmer, glow withdrawn, and saying so (n8). */
+      .dnode[data-access="none"] .glint { opacity: 0.45; box-shadow: none; }
       /* Paper fibre on the plate, film grain in the dark. Static, never blended — a blend mode
          here would force the layers above it to re-composite on every parallax frame. */
       .grain {
@@ -421,6 +456,7 @@
       <div class="d2" id="d2"></div>
       <div class="d3" id="d3"></div>
     </div>
+    <div class="distance" id="distance"></div>
     <div class="grain" aria-hidden="true"></div>
     <div class="vignette" aria-hidden="true"></div>
     <div class="frame" aria-hidden="true"></div>
@@ -702,9 +738,50 @@
           chart.after(note);
         };
 
-        const setLegend = (count, preview) => {
+        /* ---- THE DISTANCE -------------------------------------------------------------
+           Fixed stations, like the berths: deterministic, kept to the edges so a named node
+           never collides with the chart. Drawn ONLY from what the shell answered — `null` (no
+           registry exists yet) draws nothing and the legend says "distance unmapped"; an empty
+           array is a real reading, "alone". A node renders named with its access said before
+           you ask (n8). The press INTO a node's applications arrives with the node layer
+           itself — until a node has doors, a distant node is a fact, not a control. */
+        const STATIONS = [
+          { x: 12, y: 22 }, { x: 88, y: 16 }, { x: 7, y: 74 },
+          { x: 93, y: 68 }, { x: 30, y: 8 }, { x: 72, y: 90 },
+        ];
+        const ACCESS = { none: "locked", some: "partial", full: "open to you" };
+        const renderDistance = (known) => {
+          if (!Array.isArray(known)) return;
+          const layer = document.getElementById("distance");
+          known.slice(0, STATIONS.length).forEach((node, i) => {
+            const el = document.createElement("div");
+            el.className = "dnode";
+            el.dataset.access = node.access || "none";
+            el.style.setProperty("--x", STATIONS[i].x + "%");
+            el.style.setProperty("--y", STATIONS[i].y + "%");
+            el.innerHTML =
+              '<span class="glint" aria-hidden="true"></span>' +
+              '<span class="dname mono"></span><span class="daccess mono"></span>';
+            el.querySelector(".dname").textContent = node.name || node.id || "node";
+            el.querySelector(".daccess").textContent = ACCESS[node.access] || ACCESS.none;
+            layer.appendChild(el);
+          });
+        };
+
+        const setLegend = (count, preview, known) => {
           const parts = ["This node"];
           parts.push("<b>" + (count ? count + (count === 1 ? " application" : " applications") : "no applications") + "</b>");
+          const d = document.createElement("span");
+          if (!Array.isArray(known)) {
+            d.textContent = "distance unmapped";
+            d.title = "No node registry exists yet — other nodes stand here, named and pressable, once node identity is settled.";
+          } else if (known.length) {
+            d.innerHTML = "<b></b>";
+            d.firstChild.textContent = known.length + (known.length === 1 ? " node" : " nodes") + " in range";
+          } else {
+            d.textContent = "alone — no other nodes";
+          }
+          parts.push(d.outerHTML);
           if (preview) parts.push("preview");
           legend.innerHTML = parts.join(" &middot; ");
         };
@@ -744,6 +821,15 @@
           } catch {
             apps = null;
           }
+          // The distance, from the same bridge: null means "no registry" — outside the shell,
+          // or inside it before node identity exists — and both are drawn as exactly that.
+          let known = null;
+          try {
+            known = (await bridge?.nodes?.())?.known ?? null;
+          } catch {
+            known = null;
+          }
+          renderDistance(known);
           // No bridge at all (the page opened on its own) is a different thing from a bridge
           // reporting an empty node: the first shows the chart it WOULD show, the second says
           // plainly that nothing is installed.
@@ -758,7 +844,7 @@
           }
           if (apps.length) build(apps, preview);
           else emptyChart();
-          setLegend(apps.length, preview);
+          setLegend(apps.length, preview, known);
         })();
       })();
     </script>
