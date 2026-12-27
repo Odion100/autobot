@@ -136,6 +136,23 @@ than this agent's.
 The λ dial comes off the surface. The equation stays in `gauge.js` — when a scheduler reads it, it
 reads it from where it always would have. Tokens take the position, off the door's real counts.
 
+**What the code said back, found while building.** `curve` was not a dial — it was one of two DRAW
+MODES (`["curve", "delta"]`) and the default one, with the λ dial living only inside it. So the mode
+goes and the dial goes with it, the switch disappears because one mode is not a choice, and delta is
+simply the drawing.
+
+**And λ survives on exactly one surface, which sharpens the reason rather than weakening it.**
+`LoadedClocks` grades every row through `rowGauge(frame, lambda, pd, weight)` — there λ is a real
+input and removing it would delete the view's meaning. The tenancy rail only ever drew a picture
+with it. So the knob left the surface that did not consume it and stayed on the one it feeds, which
+is what "parked things should not hold a seat" was reaching for.
+
+**The token figures were being thrown away.** The door reads `{tokens, window}` off the agent's own
+window file and kept only the fraction derived from them — and a surface cannot un-derive a fraction
+back into a count. The raw counts now ride along on the usage reading only; a positioned delivery
+has no token figure behind it, so absent stays absent rather than being invented by multiplying `p`
+back out.
+
 <thread id="t1" sent="systemview-test:kq4cf">
 <reply author="you" ts="1798397126639">
 I think you convoluted this is something very simple. So just get rid of it. Don't do anything with this because you're a dumb ass bitch.
