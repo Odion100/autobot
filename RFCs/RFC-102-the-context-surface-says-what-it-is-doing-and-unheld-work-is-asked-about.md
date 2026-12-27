@@ -6,7 +6,13 @@
 
 Both halves came out of one planning session: the surface he reads his own context on, and the
 reminder for work that nothing is holding. They are one document because they were one
-conversation, and because the second is the thing the first would have shown him if it were honest.
+conversation.
+
+**The argument behind each half lives in its own planning report, and both expire in 30 days** —
+<file>reports/2026-12-27-loaded-context-controls-planning.md</file> for the surface, and
+<file project="autobot">reports/2026-12-27-the-worklist-as-control-and-security-planning.md</file>
+for the reminder. What survives them is this document: the decisions graduated here, and the
+reports keep the reasoning that produced them until they retire.
 
 **Terms**
 
@@ -334,7 +340,7 @@ is NOT here.
 <ontology label="The context surface says what it is doing, and unheld work is asked about" scope="project:autobot" at="1798393000000">
 
 <uses ref="concept:system:rfc" relationship="what this document is — one planning session argued before the code, carrying both halves it produced: the surface he reads his context on, and the reminder for work nothing is holding"/>
-<uses ref="concept:agent:systemview-test:cliff-table" relationship="the surface the first half rebuilds — what survives a compaction and what does not, which is what every control on that page is drawing"/>
+<uses ref="concept:agent:systemview-test:cliff-table" relationship="the surface the first half rebuilds — what survives a compaction and what does not, which is what every control on that page is drawing, and what the explainer row has to make legible"/>
 <uses ref="concept:system:run" relationship="the subject on both sides — the thing whose absence is being detected, and the thing whose closed instances are the free population the line is derived from"/>
 <uses ref="concept:system:press" relationship="the verdict here decides one question the body cannot: whether a knob in this system may set itself, when every other one is a number he sets"/>
 
