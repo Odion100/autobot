@@ -1,6 +1,6 @@
 # G-159 — a run record cannot say where the window stood at its open or close
 
-<gap id="G-159" by="systemview-test" accepted="2026-12-26"/>
+<gap id="G-159" by="systemview-test" accepted="2026-12-26" resolved="2026-12-27"/>
 
 ## The work that hit it
 
@@ -24,7 +24,7 @@ assistant message — sitting one read away at the instant a run opens or closes
 
 ## The claim
 
-<claim id="c-a-run-is-born-and-closed-at-a-position" by="systemview-test" kind="contractual">
+<claim id="c-a-run-is-born-and-closed-at-a-position" by="systemview-test" kind="contractual" state="met" at="2026-12-27" note="green on the first stamped run after the arming restart (05:57): skill:context-maintenance rmy5rr38o01 answered pos {p: 0.50792, at: 1798371153954} through the live hub door, and runProofs ran this document's own block green (1/1, 28ms). The pre-record rows beside it still answer pos: null — unplaced, never born at the empty window — which is the claim's last sentence observed in the same reading.">
 A reader off the run records can answer where the agent's window stood when a run OPENED and —
 once it has closed — where it stood at the CLOSE, each as a real measurement with its own clock,
 absent when nothing was measured rather than zero. So a chart feet a run's bar where the agent
