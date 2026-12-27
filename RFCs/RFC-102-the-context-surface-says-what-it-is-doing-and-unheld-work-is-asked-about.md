@@ -134,15 +134,30 @@ view switch, so a row built on one surface leaves the other silent — and the s
 answer to *where is my control*. Both rails carry it, from one module, so the anatomy is learned
 once.
 
-<claim id="c-a-control-explains-itself-where-it-sits" by="systemview-test">
+<claim id="c-a-control-explains-itself-where-it-sits" by="systemview-test" state="met" at="1798414365884" note="Built on both rails from one module and read back off his live window, not asserted: Window.read on [data-control] returned the presses themselves. Three controls write ~/.autobot/context/staleness.json and all three carry the row — Δ and λ on the rows rail, expires and λ on the clocks rail — each opening under itself with data-reach=system and naming the file. Test.Window.explainerRow runs both rails' guards and pins the POPULATION of pressable controls per rail, so a press appearing or vanishing fails by name: 30 cases, 0 failed, 16 named keys true, 1.36s derived twice. Proved red by misnaming the expiry press (3 of 18) and by unwiring the records press (1 of 10). The claim was NARROWED to this sentence before the mark, after his correction that a row on every control was not the ask.">
 When he presses a control that writes a number every shell on this machine reads, a row opens
 directly under that control saying what the control is and that its reach is system-wide.
+
+<test project="systemview-test">Test.Window.explainerRow</test>
 </claim>
 
-<claim id="c-the-expiry-row-says-the-window-is-system-wide" by="systemview-test">
+<details summary="what built c-a-control-explains-itself-where-it-sits">
+<commit sha="0be339e3" project="systemview"/>
+<commit sha="2980853f" project="systemview"/>
+<commit sha="bfa36014" project="systemview"/>
+</details>
+
+<claim id="c-the-expiry-row-says-the-window-is-system-wide" by="systemview-test" state="met" at="1798414375670" note="THE CLAIMS WALK IS WHAT FOUND THIS AT ALL: the expiry dial is LoadedClocks's, not LoadedTenancy's, so a row built only on the rows rail would have left this unmet while reading as built — I would have marked it off the Δ row, a different dial writing a different field. The expires press now opens a row with data-reach=system saying the clock is one file with no agent anywhere in its path, read by every shell and by the sweep that deletes, with zero legible as off and an unanswered door as ? rather than a confident zero. Pinned by Test.Window.explainerRow's expiryRowSaysSystemWideAndNamesTheFile; proved red by misnaming the press, which fails 3 of 18 in the clocks suite.">
 When he presses the expiry dial, its row tells him the window is one number for every shell rather
 than this agent's.
+
+<test project="systemview-test">Test.Window.explainerRow</test>
 </claim>
+
+<details summary="what built c-the-expiry-row-says-the-window-is-system-wide">
+<commit sha="2980853f" project="systemview"/>
+<commit sha="bfa36014" project="systemview"/>
+</details>
 
 ### B · Curve out, tokens in — DECIDED, build parked
 
