@@ -767,6 +767,9 @@ function flushTurnEndHooks(s) {
     dels.clear();
     for (const [tag, m] of heldDels) { try { pushDelivery(s, tag, m); } catch {} }
   }
+  // THE FIRE'S CARRIER (his design, 2026-12-26): rows latched by the snapshot scan re-deliver HERE
+  // — "we wait for you to stop" — as their own turn, visible in the chat like any held delivery.
+  try { flushFiredHolds(s); } catch { /* the fire never blocks the boundary */ }
   const pend = s.pendingHooks;
   if (!pend || !pend.size) return;
   const held = [...pend.values()];
@@ -1804,6 +1807,33 @@ function coalesceText(content) {
     else out.push(b);
   }
   return out;
+}
+
+// THE FIRE'S CARRIER. Composes every latched row for this slot into one `<relevant-concepts
+// type="fire">` block, pushes it as its own turn (the queue is idle at this boundary, so it
+// dequeues into a turn — the same reason held deliveries flush here), announces it on the stream,
+// and then — AT THE PUSH, never at a compose (the tick flood's lesson, 5b4a7e7) — records the
+// delivery POSITIONED with moment "fire" and consumes the latches in one write. That record is the
+// replant: the foot moves to this delivery and the bar starts over.
+function flushFiredHolds(s) {
+  const place = String(s.projectCode || "").toLowerCase() || null;
+  if (!place) return;
+  let concepts;
+  try { concepts = require("./concepts.cjs"); } catch { return; }
+  const pending = concepts.firedPending({ by: place });
+  if (!pending.length) return;
+  let block = "";
+  try { block = require("./loopContext.cjs").firedBlock({ rows: pending, store: concepts }); } catch { block = ""; }
+  if (!block) return;
+  s.input.push({
+    type: "user",
+    message: { role: "user", content: [{ type: "text", text: block }] },
+    parent_tool_use_id: null,
+    session_id: "",
+  });
+  s.nextTurnFromHook = true;
+  try { emit(s, { kind: "context.injected", moment: "fire", chars: block.length, text: block }); } catch {}
+  concepts.consumeFired({ by: place, p: windowPosOf(s), at: Date.now() });
 }
 
 function pushDelivery(s, tag, m) {
@@ -3388,6 +3418,21 @@ async function pump(s) {
               } catch {
                 /* telemetry never breaks the stream */
               }
+            }
+            // THE FIRE'S SCAN (his design, 2026-12-26) — detection AT the measurement, because
+            // there is no time factor: this snapshot is the one moment "now" moves, so it is the
+            // one moment a crossing can happen. The scan latches each crossing on its row (edge-
+            // triggered — a latched row is skipped until the carrier consumes it at turn end) and
+            // hands back what fired for the emit, so anything can hook `hold.fired` mid-turn.
+            try {
+              const place = String(s.projectCode || "").toLowerCase() || null;
+              const pNow = win && s.lastCtxSnapshot ? Math.min(1, s.lastCtxSnapshot / win) : null;
+              if (place && pNow !== null) {
+                const scan = require("./concepts.cjs").fireScan({ pNow, by: place });
+                for (const f of scan.fired || []) emit(s, { kind: "hold.fired", ...f, delta: scan.delta });
+              }
+            } catch {
+              /* the fire never breaks the stream */
             }
           }
         }

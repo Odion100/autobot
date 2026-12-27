@@ -64,7 +64,7 @@ const EVENTS = [
   // reminder, domain context. `text` carries the characters VERBATIM, which is what a surface
   // showing what an agent is running on needs; anything recomposed answers what the block would say
   // now rather than what the agent received.
-  { name: "context.injected", what: "standing context was composed into a prompt — `moment` says which LAYER (the subscribed-notes shelf at a boundary or on every turn, or the composed loop-context block), and `text` carries the exact characters the agent was handed rather than a recomposition", fields: ["moment", "source", "chars", "text"], values: { moment: ["post-compaction", "every-turn", "loop-context"] } },
+  { name: "context.injected", what: "standing context was composed into a prompt — `moment` says which LAYER (the subscribed-notes shelf at a boundary or on every turn, or the composed loop-context block), and `text` carries the exact characters the agent was handed rather than a recomposition", fields: ["moment", "source", "chars", "text"], values: { moment: ["post-compaction", "every-turn", "loop-context", "fire"] } },
   { name: "assistant.text", what: "the agent spoke", fields: ["text", "done"], values: { done: [true, false] } },
   { name: "assistant.thinking", what: "the agent thought out loud", fields: ["text", "done"], values: { done: [true, false] } },
   { name: "tool.call", what: "the agent called a tool", fields: ["tool", "summary", "input.command", "input.file_path"] },
@@ -110,6 +110,11 @@ const EVENTS = [
   { name: "run.finished", what: "an execution's list went all-done — the only thing that marks a procedure complete", fields: ["source", "id"] },
   { name: "run.step", what: "a run's ACTIVE item advanced — a step was reached. `step` is the item's declared id (a skill's MILESTONE marker, matching however the agent worded the item); `item` is the agent's own wording. {\"step\": \"save\"} fires at a named milestone; {\"item\": {\"contains\": \"…\"}} matches free text", fields: ["source", "id", "item", "step", "index", "done", "total"] },
   { name: "run.abandoned", what: "a run was declared abandoned — the OTHER ending (run.finished is all-done; this is the explicit stop). Read `why` (the stated reason — reasonable?), `done`/`total` (where it died — dropped too early?), `nudges` (how often it was chased first — timely?), `accounted` (true=an account was attached, false=dropped with NO explanation, the case most worth catching)", fields: ["source", "id", "why", "done", "total", "nudges", "attachments", "accounted"], values: { accounted: [true, false] } },
+  // THE FIRE (his design, 2026-12-26: "it's basically hooks… we may also want to hook onto it").
+  // Emitted at the measurement that detected the crossing — per usage snapshot, never on a clock —
+  // and the built-in carrier re-delivers the row at turn end regardless of any hook. Positions are
+  // window FRACTIONS (0..1); `drift` and `delta` are window-percent points, the chart's own units.
+  { name: "hold.fired", what: "a held row's weighted drift crossed Δ — the context this agent is standing on has gone a whole frame stale. `address` is the concept or pinned passage, `run` the worklist it rides; the turn-end carrier re-delivers it whether or not anything hooks this", fields: ["run", "address", "weight", "foot", "now", "drift", "delta", "by"] },
   { name: "message.landed", what: "a cross-session message arrived", fields: ["from", "text"] },
   { name: "status", what: "the session narrated its own state", fields: ["status"] },
   // PAGE EVENTS (RFC-005 §7.1) — the browser already SEES these, so making them triggers is

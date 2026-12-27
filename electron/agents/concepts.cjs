@@ -1420,7 +1420,7 @@ function recordDeliveries(entries, { moment, at = Date.now(), p = null } = {}) {
 // write for N rows, the same reason `recordDeliveries` takes a list.
 // THE MOMENT VOCABULARY, NAMED ONCE. It is matched on by the big clock's origin scan, so a second
 // spelling of any of these is a clock that never resets with nothing reading wrong.
-const MOMENTS = ["collection", "boundary", "worklist", "nudge", "reabsorb", "dial"];
+const MOMENTS = ["collection", "boundary", "worklist", "nudge", "reabsorb", "dial", "fire"];
 
 const RIPENING = ["lookup", "search", "traverse"];
 function recordDial({ id, scope, by, how, at = Date.now(), p = null } = {}) {
@@ -1561,6 +1561,131 @@ function dropChunk({ chunk, run, by } = {}) {
   }
   if (went && !remembered) writeHolds(keep);
   return { ok: true, dropped: went, held: went > 0, ...(remembered ? { remembered: true } : {}) };
+}
+
+// ═══ THE FIRE — his design, 2026-12-26 ══════════════════════════════════════════════════════════
+//
+// A held row whose weighted drift crosses Δ FIRES: `w × (p_now − p_foot) × 100 ≥ Δ`. The foot is the
+// row's newest positioned delivery (the same foot the chart draws), Δ is the knob's field in the one
+// home (staleness.json `maxDelta`), and the weight is the row's max-across-authors (heldSets' rule).
+// Fire → re-deliver → restart: the shell emits `hold.fired` at the crossing, the turn-end carrier
+// re-delivers the row whole in the chat, and the positioned record of that delivery replants the
+// foot — so the inequality is false again until the next Δ of real drift. No time factor anywhere:
+// positions only move at measurements, so an idle session cannot fire.
+//
+// EDGE-TRIGGERED WITH A LATCH. The crossing stamps `fired: {at, p}` on the row, once; a latched row
+// is skipped by every later scan, and the latch is consumed by the carrier's delivery. The latch is
+// the only state, and it lives on the row — released with the run like everything else here.
+
+/** The row's effective weight — the heaviest claim any author made (heldSets' own rule, one home). */
+const rowWeightOf = (r) =>
+  Array.isArray(r && r.as) && r.as.length
+    ? Math.max(...r.as.map((x) => (Number.isFinite(x && x.weight) && x.weight > 0 ? Math.min(10, Math.max(0.1, x.weight)) : 1)))
+    : 1;
+
+/** The row's foot — its newest positioned delivery, or null (no foot, cannot fire — born-on-now's rule). */
+const footOf = (r) => {
+  const log = Array.isArray(r && r.deliveredAt) ? r.deliveredAt : [];
+  for (let i = log.length - 1; i >= 0; i -= 1) if (log[i] && Number.isFinite(log[i].p)) return log[i].p;
+  return null;
+};
+
+/**
+ * PURE — which of these rows cross Δ at this position. No reads, no writes, no clock: the suite
+ * proves the arithmetic without a session. Latched rows are skipped (edge-triggering), footless
+ * rows are skipped (nothing to measure from), and a position behind the foot is a compaction
+ * between the delivery and this read — the window restarted, nothing fires on a wrap.
+ */
+function crossings({ holds, pNow, delta } = {}) {
+  const p = Number(pNow);
+  const D = Number(delta);
+  if (!Number.isFinite(p) || !Number.isFinite(D) || D <= 0) return [];
+  const out = [];
+  for (const r of Array.isArray(holds) ? holds : []) {
+    if (!r || r.fired) continue;
+    const foot = footOf(r);
+    if (foot === null || p < foot) continue;
+    const w = rowWeightOf(r);
+    const drift = (p - foot) * 100;
+    if (w * drift >= D) out.push({ row: r, foot, weight: w, drift });
+  }
+  return out;
+}
+
+/**
+ * The scan a measurement runs: latch every crossing for `by` at this position, and hand back what
+ * fired so the caller can emit it. Δ defaults to the one home's `maxDelta` — the knob he dials.
+ */
+function fireScan({ pNow, by, delta, now = Date.now() } = {}) {
+  const who = by || null;
+  if (!who || !Number.isFinite(Number(pNow))) return { ok: true, fired: [] };
+  let D = Number(delta);
+  if (!Number.isFinite(D)) {
+    try { D = require("./staleness.cjs").read().maxDelta; } catch { return { ok: true, fired: [] }; }
+  }
+  const rows = readHolds();
+  const mine = rows.filter((r) => (r.by || null) === who);
+  const crossed = crossings({ holds: mine, pNow, delta: D });
+  if (!crossed.length) return { ok: true, fired: [] };
+  const hit = new Set(crossed.map((c) => c.row));
+  const next = rows.map((r) => (hit.has(r) ? { ...r, fired: { at: now, p: Number(pNow) } } : r));
+  writeHolds(next);
+  return {
+    ok: true,
+    delta: D,
+    fired: crossed.map((c) => ({
+      run: c.row.run,
+      address: c.row.chunk ? String(c.row.chunk) : addressOf({ id: c.row.id, scope: c.row.scope }),
+      weight: c.weight,
+      foot: c.foot,
+      now: Number(pNow),
+      drift: c.drift,
+      by: who,
+    })),
+  };
+}
+
+/** The latched rows waiting on the carrier, projected for the composer (one shape with heldSets'). */
+function firedPending({ by } = {}) {
+  const who = by || null;
+  return readHolds()
+    .filter((r) => (r.by || null) === (who === null ? r.by || null : who) && r.fired)
+    .map((r) => ({
+      id: r.id,
+      scope: r.scope,
+      ...(r.chunk ? { chunk: String(r.chunk) } : {}),
+      address: r.chunk ? String(r.chunk) : addressOf({ id: r.id, scope: r.scope }),
+      via: Array.isArray(r.via) ? r.via : [],
+      as: Array.isArray(r.as) ? r.as.filter((x) => x && x.via && (x.relationship || x.weight)).map((x) => ({ via: x.via, relationship: x.relationship || null, weight: Number.isFinite(x.weight) && x.weight > 0 ? x.weight : 1 })) : [],
+      weight: rowWeightOf(r),
+      run: r.run,
+      by: r.by || null,
+      heldAt: r.heldAt || null,
+      deliveries: Array.isArray(r.deliveredAt) ? r.deliveredAt.length : 0,
+      fired: { at: r.fired.at || null, p: Number.isFinite(r.fired.p) ? r.fired.p : null },
+    }));
+}
+
+/**
+ * The carrier's one write: the fire's delivery, POSITIONED, and the latch consumed — atomically,
+ * because a replant without the unlatch refires forever and an unlatch without the replant never
+ * restarts the bar. `p` falls back to the latch's own position when the caller cannot observe one:
+ * slightly stale and real beats null, which would leave the old foot standing and refire next scan.
+ */
+function consumeFired({ by, p, at = Date.now() } = {}) {
+  const who = by || null;
+  const rows = readHolds();
+  let consumed = 0;
+  const next = rows.map((r) => {
+    if (!r || !r.fired || (who !== null && (r.by || null) !== who)) return r;
+    const pos = Number.isFinite(p) ? Math.max(0, Math.min(1, Number(p))) : Number.isFinite(r.fired.p) ? r.fired.p : null;
+    const had = Array.isArray(r.deliveredAt) ? r.deliveredAt : [];
+    const { fired, ...rest } = r;
+    consumed += 1;
+    return { ...rest, deliveredAt: had.concat([{ at, p: pos, moment: "fire" }]) };
+  });
+  if (consumed) writeHolds(next);
+  return { ok: true, consumed };
 }
 
 /**
@@ -2636,6 +2761,10 @@ module.exports = {
   holdChunk, // RFC-100 §2's hand door — his landing 2026-12-26: agents pin PASSAGES to a run, not only concepts
   dropChunk,
   chunkAddress, // the one shared test for "is this ref a passage" — the doors must never disagree with the collection
+  crossings, // THE FIRE (his design 2026-12-26) — the pure arithmetic: which rows cross Δ at this position
+  fireScan, // the measurement's scan: latch crossings, hand back what fired for the emit
+  firedPending, // the latched rows waiting on the turn-end carrier
+  consumeFired, // the carrier's one write: positioned fire delivery + latch consumed, atomically
   collectFor,
   readingsFor,
   readDrops,

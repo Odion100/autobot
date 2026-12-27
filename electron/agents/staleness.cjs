@@ -36,7 +36,7 @@ const FILE = () => path.join(DIR(), "staleness.json");
 // because the FILE is the shared surface — systemview's dial writes `{lambda, reabsorbBar}` as one
 // object — and a reader that dropped the field it does not use would erase the other side's setting
 // on its next write.
-const DEFAULTS = { lambda: 3, reabsorbBar: 0.75 };
+const DEFAULTS = { lambda: 3, reabsorbBar: 0.75, maxDelta: 25 };
 
 // λ'S RANGE IS THE DIAL'S, AND IT IS HALF NEGATIVE — which this side got wrong until 2026-12-26.
 // systemview's door declares `LAMBDA_MIN = -6` / `LAMBDA_MAX = 6` (`api/staleness.js`) and its own
@@ -62,6 +62,14 @@ const LAMBDA_MIN = -6;
 const LAMBDA_MAX = 6;
 const dialRange = (v) => Math.max(LAMBDA_MIN, Math.min(LAMBDA_MAX, Number(v)));
 
+// Δ — HIS FIRE DISTANCE, the third field (his design, 2026-12-26: "I should be able to control
+// what the delta is"). Window-percent points a held row may drift past its foot before it fires:
+// `w × (now − foot) × 100 ≥ maxDelta`. The band is the dial's own (systemview `clampBaseDelta`,
+// delta.js — 1..50, junk → 25), retyped here exactly as λ's bounds are retyped, pinned both ends.
+const DELTA_MIN = 1;
+const DELTA_MAX = 50;
+const deltaRange = (v) => Math.max(DELTA_MIN, Math.min(DELTA_MAX, Number(v)));
+
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** The knob, with every missing or malformed field falling back to the default rather than to NaN. */
@@ -71,11 +79,13 @@ function read() {
   const o = raw && typeof raw === "object" ? raw : {};
   const lambda = num(o.lambda);
   const bar = num(o.reabsorbBar);
+  const delta = num(o.maxDelta);
   return {
     // CLAMPED, NOT REFUSED — the door refuses loudly and this side is the reader of a file a human
     // can edit by hand, so an out-of-range value here is brought into range rather than thrown.
     lambda: lambda === null ? DEFAULTS.lambda : dialRange(lambda),
     reabsorbBar: bar === null ? DEFAULTS.reabsorbBar : Math.max(0, Math.min(1, bar)),
+    maxDelta: delta === null ? DEFAULTS.maxDelta : deltaRange(delta),
   };
 }
 
@@ -88,9 +98,13 @@ function read() {
  */
 function write(patch = {}) {
   const cur = read();
+  // EVERY FIELD IS CARRIED OR IT IS ERASED — this literal is the merge contract, and a field added
+  // to `read()` but not here would be deleted by the next write of any OTHER field, silently. Three
+  // owners now: λ is the dial's, the bar is the scheduler's, Δ is his fire distance.
   const next = {
     lambda: num(patch.lambda) === null ? cur.lambda : dialRange(patch.lambda),
     reabsorbBar: num(patch.reabsorbBar) === null ? cur.reabsorbBar : Math.max(0, Math.min(1, Number(patch.reabsorbBar))),
+    maxDelta: num(patch.maxDelta) === null ? cur.maxDelta : deltaRange(patch.maxDelta),
   };
   try {
     fs.mkdirSync(DIR(), { recursive: true });
@@ -178,4 +192,4 @@ function earns(S) {
   return CLIP;
 }
 
-module.exports = { read, write, staleness, weigh, earns, DEFAULTS, LAMBDA_MIN, LAMBDA_MAX, FILE, POINTER, SENTENCE, CLIP };
+module.exports = { read, write, staleness, weigh, earns, DEFAULTS, LAMBDA_MIN, LAMBDA_MAX, DELTA_MIN, DELTA_MAX, FILE, POINTER, SENTENCE, CLIP };

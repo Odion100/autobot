@@ -162,7 +162,26 @@ const near = (got, want, tol = 0.005) => Math.abs(got - want) <= tol;
   // AND THE FILE IS THE ONE THE OTHER SIDE WILL OPEN — asserted by path, because "one home" is a
   // claim about an address and a module agreeing with itself proves nothing about that.
   assert.strictEqual(st.FILE(), path.join(process.env.AUTOBOT_CONTEXT_DIR, "staleness.json"));
-  assert.deepStrictEqual(JSON.parse(fs.readFileSync(st.FILE(), "utf8")), { lambda: 5, reabsorbBar: 0.4 });
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(st.FILE(), "utf8")), { lambda: 5, reabsorbBar: 0.4, maxDelta: st.DEFAULTS.maxDelta });
+
+  // ── Δ IS THE THIRD FIELD, AND THE MERGE CARRIES ALL THREE (his fire distance, 2026-12-26) ──────
+  // "I should be able to control what the delta is" — the dial's write must reach the file the
+  // scheduler grades from, and no owner's save may erase another's. Three owners now; every pair
+  // of writes is checked because the erasure is silent and reads as "the dial didn't save".
+  assert.strictEqual(st.read().maxDelta, st.DEFAULTS.maxDelta, "a file with no maxDelta is not the default");
+  st.write({ maxDelta: 6 });
+  assert.strictEqual(st.read().maxDelta, 6, "Δ did not land in the file");
+  assert.strictEqual(st.read().lambda, 5, "writing Δ erased λ");
+  assert.strictEqual(st.read().reabsorbBar, 0.4, "writing Δ erased the bar");
+  st.write({ lambda: 2 });
+  assert.strictEqual(st.read().maxDelta, 6, "writing λ erased Δ — the merge literal dropped the third field");
+  st.write({ lambda: 5 }); // restore — the gauge check below pins against λ=5
+  // the band is the dial's own (1..50), clamped on read like every hand-editable field
+  st.write({ maxDelta: 500 });
+  assert.strictEqual(st.read().maxDelta, st.DELTA_MAX, "an absurd Δ was not clamped to the band");
+  st.write({ maxDelta: 0.2 });
+  assert.strictEqual(st.read().maxDelta, st.DELTA_MIN, "a sub-1 Δ was not clamped up");
+  st.write({ maxDelta: 25 });
   // THE EQUATION READS THE FILE WHEN NO λ IS PASSED, which is what makes it one knob rather than a
   // default repeated at every call site.
   assert.ok(near(st.staleness({ now: 0.9, since: 0.2 }), st.staleness({ now: 0.9, since: 0.2, lambda: 5 })), "the gauge ignored the knob's file");

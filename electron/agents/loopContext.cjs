@@ -682,6 +682,49 @@ function chunkEntry(c, { tier, gauge, big, bar, age }) {
 }
 
 /**
+ * THE FIRE'S BLOCK (his design, 2026-12-26) — the turn-end carrier's payload: every latched row,
+ * handed back ENTIRE. A fire is past staleness arguing by definition — the row drifted a whole Δ —
+ * so there is no tier to grade: a chunk gets its passage whole (chunkEntry's re-absorb arm), a
+ * concept its body whole with its sentences and the memories filed under it (his mid-run reminders:
+ * "even in the middle of your run, you would be reminded to check the test"). The caller records
+ * the delivery positioned with moment "fire" — the replant — and consumes the latch; this function
+ * only composes.
+ */
+function firedBlock({ rows, store } = {}) {
+  const list = (Array.isArray(rows) ? rows : []).filter(Boolean);
+  if (!list.length) return "";
+  const concepts = store || require("./concepts.cjs");
+  let bar = 0.75;
+  try { bar = require("./staleness.cjs").read().reabsorbBar; } catch { /* the default stands */ }
+  const lines = [
+    `<relevant-concepts type="fire" fired="${list.length}">`,
+    `THESE FIRED — each drifted a whole Δ past where you last absorbed it, so here it is entire. The foot replants at this delivery: the bar starts over, and it will fire again after the next Δ of drift. Check each against what you are doing before moving on.`,
+  ];
+  for (const c of list) {
+    const firedAt = c.fired && Number.isFinite(c.fired.p) ? ` — fired at ${(c.fired.p * 100).toFixed(1)}%` : "";
+    const gauge = `${c.weight !== 1 ? `×${c.weight} weight, ` : ""}run ${c.run}${firedAt}`;
+    if (c.chunk) {
+      lines.push(...chunkEntry(c, { tier: "reabsorb", gauge, big: 1, bar, age: heldAge(c.heldAt ? Date.now() - c.heldAt : null) }).lines);
+      continue;
+    }
+    let hit = null;
+    try { hit = concepts.lookup({ id: c.id, scope: c.scope }); } catch { hit = null; }
+    if (!hit || !hit.found || !hit.concept) {
+      // ABSENCE STATED, NEVER A STALE COPY — and the fire still counts as the meeting.
+      lines.push(`- ${c.address} — NO LONGER IN THE STORE. It fired, and nothing answers to that address now. [${gauge}]`);
+      continue;
+    }
+    const rec = hit.concept;
+    const whole = String(rec.body || "").replace(/\s+/g, " ").trim();
+    lines.push(`- ${c.address} — ${whole}${rec.why ? ` Why: ${String(rec.why).replace(/\s+/g, " ").trim()}` : ""} [${gauge}]`);
+    for (const a of c.as || []) if (a.relationship) lines.push(`  as=${a.relationship} (${a.via})`);
+    { const ml = memoryLine(concepts, rec); if (ml) lines.push(ml); }
+  }
+  lines.push("</relevant-concepts>");
+  return lines.join("\n");
+}
+
+/**
  * RFC-100 §4 — THE ZEROTH ROW: A SOURCED RUN STANDING ON NOTHING IS TOLD SO.
  *
  * NO SECOND WATCHER, which is the design's own constraint and the reason this lives inside the same
@@ -1052,4 +1095,4 @@ const _reset = () => _cache.clear();
 // re-implemented this function and got 2-of-18 where the answer is 17. A consumer measuring the same
 // property had to pull the body out of this module's SOURCE TEXT to avoid repeating it. Anything that
 // wants to know whether a clip is honest calls this, never a copy of it.
-module.exports = { current, configFor, recordMeeting, renderBlock, objectiveReminder, skillNotes, conceptNotes, collectionBlock, compactionBlock, decisionBlock, loopContextKey, clipTo, CLIP_FLOOR, COMPACTION_BUDGET, DECISION_BUDGET, COLLECTION_BUDGET, HELD_BODY, HELD_WHY, HELD_RELATIONSHIP, _reset };
+module.exports = { current, configFor, recordMeeting, renderBlock, objectiveReminder, skillNotes, conceptNotes, collectionBlock, compactionBlock, decisionBlock, firedBlock, loopContextKey, clipTo, CLIP_FLOOR, COMPACTION_BUDGET, DECISION_BUDGET, COLLECTION_BUDGET, HELD_BODY, HELD_WHY, HELD_RELATIONSHIP, _reset };
