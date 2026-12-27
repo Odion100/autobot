@@ -913,15 +913,60 @@ function expiring({ windowDays = 0, now = Date.now(), rows = null, dialRows = nu
  * in the same write rather than being left pointing at nothing. One hop and no further — collected
  * rows are never added to `gone`, which is `collect`'s own no-cascade rule and stays intact.
  */
+function logSweep(record = {}) {
+  try {
+    fs.mkdirSync(ROOT(), { recursive: true });
+    fs.appendFileSync(SWEEPS(), JSON.stringify(record) + "\n");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, why: String((e && e.message) || e) };
+  }
+}
+
+/** Every run of the clock, newest last — what it took or why it stood down. */
+function sweeps({ since } = {}) {
+  let text = "";
+  try { text = fs.readFileSync(SWEEPS(), "utf8"); } catch { return []; }
+  const out = [];
+  for (const line of text.split("\n")) {
+    if (!line.trim()) continue;
+    try {
+      const row = JSON.parse(line);
+      if (since && !(row.ts >= since)) continue;
+      out.push(row);
+    } catch { /* a torn line is skipped, never fatal */ }
+  }
+  return out;
+}
+
 function sweepExpired({ windowDays = 0, now = Date.now() } = {}) {
   const rows = readForWrite();
   const verdict = expiring({ windowDays, now, rows });
-  if (!verdict.ran || !verdict.count) return { ...verdict, collected: [], wrote: false };
+  // THE REFUSALS ARE RECORDED TOO, not only the removals. "The sweep stood down because the ledger is
+  // younger than the window" is the single most useful line this log can carry — it is the state the
+  // store will be in for weeks after the clock is first turned on, and without a record of it the
+  // only observable is that nothing happens, which is indistinguishable from the feature being off.
+  if (!verdict.ran || !verdict.count) {
+    logSweep({ ts: now, ran: !!verdict.ran, refused: verdict.refused || null, why: verdict.why || null, windowDays: verdict.windowDays, horizonDays: verdict.horizonDays ?? null, count: 0, took: [] });
+    return { ...verdict, collected: [], wrote: false };
+  }
 
   const goneKeys = new Set(verdict.expired.map((e) => `${e.scope}|${e.id}`));
   const left = rows.filter((r) => !(r && goneKeys.has(`${r.scope}|${r.id}`)));
   const swept = collect({ gone: verdict.expired.map((e) => ({ id: e.id, scope: e.scope })), rows: left });
   write(swept.rows);
+  // WRITTEN AFTER THE WRITE, so the log can never claim a removal that did not land. It must never
+  // cost the sweep — the rule every other log in this family keeps.
+  logSweep({
+    ts: now,
+    ran: true,
+    refused: null,
+    windowDays: verdict.windowDays,
+    horizonDays: verdict.horizonDays ?? null,
+    count: verdict.count,
+    took: verdict.expired.map((e) => ({ address: e.address, kind: e.kind, silentDays: e.silentDays })),
+    cascaded: swept.collected.map((c) => `concept:${c.scope}:${c.id}`),
+  });
   return { ...verdict, collected: swept.collected, wrote: true };
 }
 
@@ -1040,6 +1085,14 @@ const REFUSALS = () => path.join(ROOT(), "memory-refusals.jsonl");
 // The fork's own record (RFC-099 §3.5) — one line per verdict, so a judgment is not re-litigated by
 // the next pass over the same stale shelf.
 const FORKS = () => path.join(ROOT(), "memory-forks.jsonl");
+// RFC-101 §3.4 — THE SWEEP'S OWN RECORD. One line per run of the clock, taken or refused, so a
+// removal is never a thing that merely happened: what went, by address, and how long it had been
+// silent. A blind pass on this design found the arrival DISCARDS the sweep's return value
+// (`sweepDocuments().catch(() => {})`, sessions.cjs), so "the agent is told" was false in
+// production — this is the half that makes the record exist at all, and the delivery to an arriving
+// agent is the other half and is owed (autobot G-160). A deletion nobody can read about afterwards
+// is the exact failure the design's own safety section is about.
+const SWEEPS = () => path.join(ROOT(), "store-sweeps.jsonl");
 
 function logDial({ id, scope, how, by, session, contextTokens, at = Date.now() } = {}) {
   if (!isId(id) || !isScope(scope) || !HOW.includes(how)) return { ok: false, why: `a dial is {id, scope, how} with how one of ${HOW.join(" | ")}` };
@@ -2908,5 +2961,8 @@ module.exports = {
   retire,
   expiring,      // RFC-101 — the clock's pure decider: who has gone silent, and whether it may run at all
   sweepExpired,  // RFC-101 — the clock's one write, cascading through collect for one hop
+  logSweep,      // RFC-101 §3.4 — the sweep's own record, refusals included
+  sweeps,        // RFC-101 §3.4 — read it back; what the arrival's delivery will compose from (G-160)
+  SWEEPS,
   DAY_MS,
 };

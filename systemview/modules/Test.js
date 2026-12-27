@@ -2169,6 +2169,24 @@ export default {
     return concepts.sweepExpired({ windowDays, now: now === undefined ? Date.now() : now });
   },
 
+  // THE JOIN, and it exists because a blind pass found nothing exercising it. Every other door here
+  // takes the window as an ARGUMENT, so a sweep hard-wired to the default would satisfy all of them
+  // while ignoring the dial entirely — "the next sweep expires on the number he set" was asserted by
+  // handing the sweep the number, which proves the sweep and says nothing about the setting. This is
+  // the production line (`sessions.cjs`: sweepExpired({ windowDays: staleness.read().window })) and
+  // nothing else: it reads the file and hands what it finds to the clock.
+  async expirySweepAtKnob({ now } = {}) {
+    const windowDays = staleness.read().window;
+    const verdict = concepts.sweepExpired({ windowDays, now: now === undefined ? Date.now() : now });
+    return { readFromFile: windowDays, ...verdict };
+  },
+
+  /** The sweep's own record — what the clock did, refusals included (RFC-101 §3.4). */
+  async expirySweeps({ since } = {}) {
+    const rows = concepts.sweeps({ since });
+    return { rows, count: rows.length, file: concepts.SWEEPS(), last: rows.length ? rows[rows.length - 1] : null };
+  },
+
   /** The grading, named — three tiers, and `null` earning the whole thing. */
   async stalenessEarns({ S } = {}) {
     return { S: S === undefined ? null : S, tier: staleness.earns(S === undefined ? null : S) };
