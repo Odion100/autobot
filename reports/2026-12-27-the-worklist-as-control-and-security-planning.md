@@ -7,7 +7,7 @@
 - **run** — `skill:planning`
 - **subject** — requiring agents to run on the worklist: as a control surface, and as a security boundary
 - **outcome** — NOT KNOWN YET. It commits to mechanism, so it is probably an RFC; too early to declare
-- **landed** — the two purposes are separate mechanisms, not one feature with a dial
+- **landed** — two purposes, two mechanisms · the system writes the row on contact, the agent never opens it · it ENCUMBERS rather than authorizes · so it must fail closed by making admission and tagging one act
 - **still open** — what the threshold is · what carries authority · what happens on a hit
 - **live** — nothing built; this is the conversation
 </glance>
@@ -74,20 +74,56 @@ different control. Some calls are gated; the gated ones are gated always.
 
 </decision>
 
-<decision label="A self-signed run is not a gate" id="d-a-self-signed-run-is-not-a-gate" owner="systemview-test" state="decided" chose="authority must come from outside the agent, as `managers` already does" over="let the run itself be the credential">
+<decision label="The system writes the row on contact — the agent never opens it" id="d-written-on-contact-not-by-the-agent" owner="odion" state="decided" chose="the moment someone accesses you, the system puts a row on your worklist naming who" over="the agent opens a run and that run is the credential">
 
-**The load-bearing constraint, and it is easy to miss**: the agent is the thing that opens the
-worklist. If a tricked agent can open its own run and that run authorizes the act, the gate is
-self-signed and the security half buys nothing — it just adds a step to the trick.
+**This is his design and it answers the self-signed problem before it exists.** I had raised it as
+the load-bearing hole — the agent opens its own worklist, so a tricked agent just opens a run and
+the gate is self-signed. He had already anticipated it, from the other end: the agent does not open
+this one. **Access is what writes it.** Somebody reaches you, and a row lands saying who you are
+talking to. Nothing the agent does creates or removes it.
 
-**So the credential cannot be "a run exists."** It has to be something the agent cannot write about
-itself. `managers` is the existing proof that this shape works here: a list in settings, read by
-the verb, refusing by name. `correction:` is the matching precedent on the source side — a value
-written by the system when work is handed over, which an agent may not choose for itself.
+**`correction:` is the existing proof of exactly this shape** — the one source written BY the
+system when work is handed over, which an agent may not choose for its own list. A visitor row is
+the same move on a different trigger: contact rather than assignment.
 
-**What follows, concretely:** a security-bearing run needs its AUTHORIZER on it, not only its kind.
-`assignment:` says what kind of work this is. It does not say who authorized it, and today nothing
-does.
+**It is not work, and the word "worklist" is carrying it rather than describing it** — his own
+caveat: *we are only calling it a worklist; it is not the typical worklist*. A run has meant work
+in flight. This is a STANDING CONDITION on the session — true for as long as the visitor is there,
+tracking no steps and completing nothing.
+
+</decision>
+
+<decision label="It ENCUMBERS, it does not authorize" id="d-encumbrance-not-credential" owner="systemview-test" state="decided" chose="the row restricts what the agent may do; with no row the agent is unrestricted" over="the row is a credential the agent must hold in order to act">
+
+**I had this backwards and his sentence corrects it:** *when you try to act, that worklist is
+preventing you.* Preventing. The row is not a permit that grants action — it is a TAG that takes
+action away. The default is open; a visitor arriving ADDS a restriction.
+
+**Which dissolves the leeway question for the security half entirely.** The earlier reading made
+security a threshold problem — how much work before a run is required — and every threshold is
+something an attacker aims at. Under the inversion there is no threshold, because the trigger is
+not volume, it is an EVENT: somebody showed up. His constraint that this must not be annoying is
+satisfied by construction rather than by tuning — an ordinary session has no visitor, carries no
+row, and nothing is ever required of it. Leeway was only ever a hygiene question.
+
+**And the row carries WHO, not what-was-authorized.** The question a gated call asks is not "who
+sanctioned this work" but "who is in the room" — the system knows who the user is and how much
+access they have, so the row names the counterparty and the rights follow from them.
+
+</decision>
+
+<decision label="An encumbrance fails OPEN, and admission must be the same act as tagging" id="d-fails-open" owner="systemview-test" state="decided" chose="writing the row and admitting the visitor are one operation, not two" over="write the row when a visitor connects">
+
+**The one real cost of the inversion, said plainly because it is the half his design pays for.** A
+credential model fails CLOSED — no credential, no action, so a failure to issue one is merely
+inconvenient. An encumbrance model fails OPEN — no row, full rights. If the write fails, or a
+visitor arrives through a path that does not write one, the agent is unrestricted and does not know
+it. Silence looks identical to safety.
+
+**So the write cannot be a step that happens after admission.** It has to be the same operation: a
+visitor is not connected until the row exists, and losing the row disconnects them. Two separate
+acts can disagree; one cannot. This is cheap to decide now and very hard to retrofit, which is why
+it is landed here rather than left to the build.
 
 </decision>
 
@@ -100,7 +136,8 @@ work that owes a run — and a one-turn button change owes nothing, which is exa
 must stay free. Other candidates worth weighing: writes since the last run closed, a second commit
 with no run open, edits touching more than N files.
 
-**What the security scope is** — which calls are gated. Not a threshold; a list.
+**What the security scope is** — which calls are gated. Not a threshold; a list, and the Stellar
+OS finding above already enumerates it: the ACTING channel. Talking is free.
 
 **What happens on a hit, and who it reaches.** Detection is not the hard part: the system can
 already see a session working and already knows whether a sourced run is open. Refuse? Nudge? Tell
