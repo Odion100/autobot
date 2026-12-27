@@ -7,7 +7,7 @@
 - **run** — `skill:planning`
 - **subject** — when the worklist should check an agent that is working with no open run. The security half is recorded and PARKED
 - **outcome** — NOT KNOWN YET. It commits to mechanism, so it is probably an RFC; too early to declare
-- **landed (live)** — the threshold is MEASURED rather than chosen · it fires at idle and asks TWO questions · the answer is recorded with the objective facts beside it, or it is only nagging · the nudge does NOT draft the run
+- **landed (live)** — the threshold is MEASURED rather than chosen, and is a derived BAND: silent below, asks inside, nudges above · it fires at idle and asks TWO questions · the answer is recorded with the objective facts beside it, or it is only nagging · the nudge does NOT draft the run
 - **landed (parked, security)** — two purposes two mechanisms · the system writes the row on contact · it encumbers rather than authorizes · so admission and tagging must be one act
 - **still open** — what the threshold is · what carries authority · what happens on a hit
 - **live** — nothing built; this is the conversation
@@ -78,6 +78,36 @@ retire itself is an experiment.
 **Files changed is the counter, because it is the cheapest honest signal** — `file.changed` already
 fires on every write under the session's cwd. Whether commits are worth counting beside it is open;
 his own read was that he was not sure both matter.
+
+</decision>
+
+<decision label="A threshold censors its own data — so it is a BAND, and the band is where it asks" id="d-the-band-is-the-sampling-region" owner="odion" state="decided" chose="three zones — silent below, ASK inside the band, nudge without asking above — and the band is derived, never stored" over="one threshold that rises as the data comes in">
+
+**His catch, and it would have broken the learning quietly.** A threshold censors its own sampling:
+once it only asks at or above N, every observation it ever gets again is at or above N. The number
+can ratchet UP and can never come back down, because it has stopped looking at the region that
+would tell it to. It would have looked like convergence and been a blind spot widening.
+
+**And he is right that what the data gives is a BOUNDARY with a fuzzy band around it, not an
+average.** The answers plot "did this need a run" against how much changed, and somewhere they
+flip from mostly-no to mostly-yes. An average over that is meaningless — half the inputs are on
+the wrong side of the thing being measured.
+
+**So the band is the SAMPLING REGION, and that solves both problems with one move.** Three zones:
+
+| | what it does | why |
+|---|---|---|
+| **below the band** | silent | clearly an errand — his change-a-button case, free, by measurement rather than by rule |
+| **inside the band** | ASKS | this is where the system genuinely does not know, so it is the only place an answer carries information |
+| **above the band** | nudges, does not ask | the answer is known; asking would spend a turn to learn nothing |
+
+**It concentrates the nagging exactly where the information is**, and it self-narrows: as answers
+accumulate the band tightens, so the asking reduces on its own with nobody turning it off. Which is
+his *maybe it does not need to settle* made precise — **it does not settle, it narrows.**
+
+**And the band is DERIVED, never stored.** The same rule as every other number in this system: the
+claims bar recounts, an arc's state folds from its objectives, nothing is typed by hand. A stored
+threshold is a number that was true once; a derived one cannot disagree with the answers under it.
 
 </decision>
 
@@ -221,7 +251,12 @@ it is landed here rather than left to the build.
 ## What is still open
 
 **Whether commits are counted beside file changes** — his own read was that he was unsure both
-matter.
+matter. They measure different things: files is HOW MUCH, a commit is *somebody decided this was
+worth keeping*. Recording both and deciding later is cheaper than choosing now, and the band is
+derived either way.
+
+**What the band is derived BY** — the maths is not settled. What is settled is what it must not be:
+a stored number, or an average over answers that sit on both sides of the boundary.
 
 **The one thing genuinely missing from the machinery**, and it is small: no ambient field says
 whether a session is on a run. `ctxPct`, `quietMin`, `humanQuietMin`, `agentsWorking` and the
