@@ -110,36 +110,33 @@ Half of what this design needs is built. Naming it is what keeps the RFC small.
 
 ## The design — the surface
 
-### A · The explainer row replaces the paths toggle
+### A · A control whose reach can surprise says so on its own face
 
-Press a control and a row opens directly under it: **what it is**, and **how it applies**. The
-`records` toggle stops revealing file paths and becomes this.
+Press **Δ** or **expires** and a row opens directly under it: what the control is, and how far its
+setting reaches. Those two write `maxDelta` and `window` into
+`~/.autobot/context/staleness.json` — one file, no agent anywhere in its path, read by every shell
+on this machine and by the sweep that does the deleting. So a reader who believes he is adjusting
+his own chart is adjusting the machine, and the rail said that only in a `title=` attribute:
+transient, unselectable, unreachable from a keyboard, and gone the moment the eye moves to the dial
+it describes.
 
-*How it applies* is where the expiry dial says **system-wide, not this agent's** — the fact that
-otherwise needs a second surface invented to hold it.
+**THE ROW IS FOR A REACH SURPRISE, NOT FOR EVERY CONTROL — his correction, 2026-12-27:** *"Why is
+there a since thing and suddenly records do the same thing that since does, both unnecessary and
+not my ask?"* A floor on a read and a toggle over a view cannot bite anybody; explaining them costs
+a press each and teaches a reader that the loud row and the quiet one are the same kind of thing.
+`since` is a label. What `records` becomes is open and is his to say — the word has promised the
+four records since the page was built and has delivered their file paths instead, which is
+debugging output on a page that is not for debugging.
 
-A third part may belong in the row; it did not survive the transcript and is not being guessed at a
-second time. Two parts ship, and one sentence adds a third once it is on screen.
-
-**Two things found while building, both holes in this section rather than in the build.**
-
-**The expiry dial is not on the rail this section rebuilds.** It lives in `LoadedClocks` (the
-`expires` range, writing `staleness({ window })`), while the `records` toggle and the dials §A
-describes are `LoadedTenancy`'s. So the fact §A named as its headline — *the expiry window says
-system-wide here* — cannot be carried by a row built only on the tenancy rail. The row is a rule for
-EVERY control on the rail, and the expiry dial gets one when §C brings the two views together; until
-then the system-wide control that rail actually has is Δ, which writes `maxDelta` into the same
-`~/.autobot/context/staleness.json` that the expiry window is a third field of.
-
-**And repurposing `records` retires a test, which is a consequence worth naming rather than
-discovering.** `LoadedTenancy.test.js` pins that pressing `records` reveals a record's path. §A says
-that toggle stops revealing paths, so the pin goes with the behaviour — it is not a regression to
-work around, and a build that keeps the paths to keep the test green has quietly declined the
-section. Whoever lands A retires that assertion deliberately, with the reason in place.
+**The two dials are on two different rails, and both carry the row.** `expires` is `LoadedClocks`'s
+(the range writing `staleness({ window })`); Δ is `LoadedTenancy`'s. They are siblings behind a
+view switch, so a row built on one surface leaves the other silent — and the silent one was the
+answer to *where is my control*. Both rails carry it, from one module, so the anatomy is learned
+once.
 
 <claim id="c-a-control-explains-itself-where-it-sits" by="systemview-test">
-When he presses any control on the Loaded Context rail, a row opens directly under that control
-saying what the control is and how far its setting reaches.
+When he presses a control that writes a number every shell on this machine reads, a row opens
+directly under that control saying what the control is and that its reach is system-wide.
 </claim>
 
 <claim id="c-the-expiry-row-says-the-window-is-system-wide" by="systemview-test">
