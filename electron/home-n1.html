@@ -198,11 +198,17 @@
         width: 160px;
         padding: 9px 12px 10px;
         border: 1px solid var(--plate-bd); border-radius: 8px;
-        background: var(--plate-bg);
+        /* SOLID ground, not the translucent plate token — an unfolded manifest can reach over
+           the chart's own labels, and text over text is unreadable both ways (seen live). */
+        background: var(--field-bg);
         text-align: left;
         opacity: 0; visibility: hidden;
         transition: opacity 0.2s ease, visibility 0s linear 0.2s;
       }
+      /* And the layer holding an OPEN node rises above the stage for exactly as long as the
+         manifest is out — idle, the distance stays deep (under the vignette, behind the
+         chart), which is what makes it the distance. */
+      .distance:has(.dnode[aria-expanded="true"]) { z-index: 4; }
       .dnode[aria-expanded="true"] .dmanifest {
         opacity: 1; visibility: visible;
         transition: opacity 0.2s ease;
@@ -246,6 +252,13 @@
 
       /* ---- CHROME ---------------------------------------------------------------------- */
       header, .stage { position: relative; z-index: 3; }
+      /* THE STAGE MUST NOT SWALLOW THE DISTANCE. It spans the viewport above the distance
+         layer, so without this a pointer aimed at a distant node died on the stage's
+         transparent box — no cursor, no hover, no click (his live report 2026-12-27; the
+         authoring check used a synthetic click, which bypasses hit-testing and hid it).
+         The stage goes transparent to the pointer and every control it owns opts back in. */
+      .stage { pointer-events: none; }
+      .stage .app, .stage form, .stage input, .stage button, .stage .overflow { pointer-events: auto; }
       header {
         display: flex; align-items: baseline; justify-content: space-between;
         gap: 20px; flex: none;
