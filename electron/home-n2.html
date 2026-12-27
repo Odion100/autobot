@@ -28,6 +28,18 @@
          registry exists yet, so the replicas are SAMPLES and the stack's foot says "preview" —
          the same honesty the chart already practices with sample apps.
 
+         AND THE PRESS (his correction, voice, 2026-12-27): "you click it and it'll probably
+         just, you know, come into view." Every replica is a PLACE, so pressing one GOES there:
+         the chart swaps to that node — its applications take the orbits, named on plates like
+         home's own — and the legend stands out with the visited node's name, because his rule
+         runs the other way to the usual one: HOME may whisper and AWAY may not ("that's fine
+         if you're on your node, but when you go to another node, then it probably should
+         stand out"). The way back is the stack itself: your own node is a replica in it, and
+         the "you are here" marker follows reality. A locked replica refuses OUT LOUD — it
+         stays, shakes once, and says "no entry" — never silently. This is the light-motion
+         candidate: the swap is one short ease begun by the press, and the arrived state is
+         completely still. An arrived sample node stays visibly preview.
+
          The whole page is still, by design. This window opens dozens of times a day on a machine
          already running several Electron apps, so there is no idle animation anywhere: the only
          motion is a composited parallax that follows the pointer, a 340ms departure, and the
@@ -213,6 +225,23 @@
         color: var(--faint); display: flex; gap: 14px; align-items: baseline;
       }
       .legend b { font-weight: 500; color: var(--dim); }
+      /* AWAY, THE LEGEND STANDS OUT — his words: "the words are subtle. And that's fine if
+         you're on your node, but when you go to another node, then it probably should stand
+         out. This node would change, right?" So away raises the whole line a step and the
+         visited node's name takes the accent at full weight — one glance up says elsewhere. */
+      .legend.away { color: var(--dim); }
+      .legend.away b { color: var(--ink); }
+      .legend.away .where {
+        font-size: 12px; font-weight: 600; letter-spacing: 0.26em;
+        color: var(--accent);
+        text-shadow: 0 0 14px var(--ring);
+      }
+
+      /* Announcements for assistive tech — arrival, return, refusal. Visually nothing. */
+      .sr-live {
+        position: absolute; width: 1px; height: 1px; margin: -1px;
+        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+      }
 
       /* ---- THE CHART ------------------------------------------------------------------- */
       .stage {
@@ -343,6 +372,15 @@
       .app:focus-visible { outline: none; }
       .app:focus-visible .plate { box-shadow: 0 0 0 3px var(--ring); }
 
+      /* AWAY, AN APPLICATION HAS NO DOOR YET. A visited node's manifest is a SAMPLE, so its
+         plates read exactly like home's — that is the point of going there — but a press must
+         not pretend to open anything. It refuses in the same vocabulary the locked replica
+         uses: one shake, the designation lit, and the live region says why. */
+      .app[aria-disabled="true"] { cursor: default; }
+      .app.refused .pip { animation: refuse 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+      .app.refused .plate { border-color: var(--plate-bd-hi); }
+      .app.refused .desig { color: var(--ink); }
+
       /* A berth is an orbit with nothing in it — the empty state, placed rather than absent. */
       .berth { pointer-events: none; }
       .berth .pip::after {
@@ -438,6 +476,13 @@
 
       /* ---- DEPARTURE ------------------------------------------------------------------- */
       body.departing .stage { transform: scale(1.05); opacity: 0.4; }
+
+      /* ---- ARRIVAL — a node coming into view --------------------------------------------
+         The light-motion half of "you click it and it'll move you": the stage dips out on the
+         press, the chart is rebuilt as the visited node while it is dark, and the same ease
+         brings it back. One transition, begun by a press, over in two beats — the arrived
+         state is completely still, per the rule at the top of this file. */
+      body.arriving .stage { opacity: 0; transform: scale(0.985); }
       body.departing .app.engaged .pip { transform: scale(1.9); }
       body.departing .app.engaged .plate { border-color: var(--plate-bd-hi); }
 
@@ -512,7 +557,17 @@
       .stack.open { pointer-events: auto; }
       .stack::-webkit-scrollbar { width: 6px; }
       .stack::-webkit-scrollbar-thumb { background: var(--field-bd); border-radius: 3px; }
+      /* FOLDED, THERE IS NOTHING TO SCROLL — and the scrollbar does not know that. A child's
+         opacity does not reach its container's scrollbar, so with more nodes than fit the
+         viewport the track was still painted down the right edge of a page with no column on
+         it: a grey bar standing in empty space. Caught in the arrived-state captures. */
+      .stack:not(.open) { overflow: hidden; }
+      /* Each replica is a real BUTTON — a place you can go — reachable by tab and enter like
+         everything else on this page, not a div wearing a cursor. */
       .snode {
+        appearance: none; border: 0; background: none;
+        color: inherit; font: inherit; cursor: pointer;
+        padding: 3px 10px 5px; border-radius: 10px;
         display: grid; justify-items: center; gap: 4px;
         opacity: 0; transform: translateY(-16px);
         transition:
@@ -522,6 +577,11 @@
       .stack.open .snode { opacity: 1; transform: none; }
       /* Folding up is one motion, not a reverse cascade — the delays are for the doubling. */
       .stack:not(.open) .snode { transition-delay: 0s; }
+      .snode:hover .no,
+      .snode:focus-visible .no { border-color: var(--ring); }
+      .snode:hover .sname,
+      .snode:focus-visible .sname { color: var(--ink); }
+      .snode:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
       .snode .sname {
         font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase;
         color: var(--dim);
@@ -531,9 +591,26 @@
         color: var(--faint);
       }
       .snode[data-access="full"] .sacc { color: var(--accent); }
+      /* The "you are here" marker — it follows reality, so after an arrival it sits on the
+         visited node and your own replica becomes the way back. */
+      .snode[aria-current="true"] .sacc { color: var(--accent); }
       /* A locked node still APPEARS — star dimmed, orbits kept, and NO pips: you see the
          node, never its count (n8's gradient, his rule on the orbits). */
       .snode[data-access="none"] .nicon svg { opacity: 0.45; }
+      .snode[aria-disabled="true"] { cursor: not-allowed; }
+      /* THE REFUSAL, SHOWN — a locked replica pressed does not enter and does not do nothing:
+         it holds its ground, shakes once, and its access line says "no entry" for a breath.
+         An interaction transition like the cascade — begun by the press, over on its own —
+         so the stillness rule holds. */
+      @keyframes refuse {
+        0%, 100% { transform: translateX(0); }
+        22% { transform: translateX(-4px); }
+        55% { transform: translateX(3px); }
+        80% { transform: translateX(-1px); }
+      }
+      .snode.refused .nicon { animation: refuse 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+      .snode.refused .sacc { color: var(--ink); }
+      .snode.refused .no { border-color: var(--ring); }
       .stack-note {
         max-width: 120px;
         font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase;
@@ -564,6 +641,11 @@
         .stage, .plate, .pip, .pip::before, .beam, input,
         .snode, .stack-note, .nicon .no, .nicon .np, .nicon svg { transition: none; }
         body.departing .stage { transform: none; opacity: 1; }
+        /* Arrival becomes instantaneous — the node is simply there. And the refusal keeps its
+           VOICE while losing its shake: the access line still reads "no entry" and the live
+           region still says so, because a refusal that only shook was never the message. */
+        body.arriving .stage { transform: none; opacity: 1; }
+        .snode.refused .nicon, .app.refused .pip { animation: none; }
       }
     </style>
   </head>
@@ -577,6 +659,10 @@
     <div class="grain" aria-hidden="true"></div>
     <div class="vignette" aria-hidden="true"></div>
     <div class="frame" aria-hidden="true"></div>
+
+    <!-- Arrival, return and refusal are visual events; this is the same news said out loud for
+         anyone who cannot see the chart swap. -->
+    <p class="sr-live" id="live" role="status" aria-live="polite"></p>
 
     <header>
       <div class="wordmark">Stellar OS</div>
@@ -766,7 +852,21 @@
         addEventListener("focus", settle);
         addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") settle(); });
 
-        const build = (apps, preview) => {
+        /* THE CHART IS NOW REBUILT, NOT JUST BUILT. Round one drew it once at load, because
+           there was only ever one node to draw. Pressing a replica means a DIFFERENT node comes
+           into view, so the chart has to be emptiable: apps, course vectors, the overflow row
+           and the empty-state sentence all go, and the one ResizeObserver is disconnected so a
+           visit does not leave an observer per place behind it. */
+        let ro = null;
+        const clearChart = () => {
+          appsEl.replaceChildren();
+          beams.replaceChildren();
+          overflow.replaceChildren();
+          for (const n of document.querySelectorAll(".empty-note")) n.remove();
+          if (ro) { ro.disconnect(); ro = null; }
+        };
+
+        const build = (apps, opts) => {
           const tracked = [];
 
           apps.forEach((app, i) => {
@@ -774,6 +874,10 @@
             const el = document.createElement("button");
             el.type = "button";
             el.className = "app";
+            if (opts.remote) {
+              el.setAttribute("aria-disabled", "true");
+              el.title = "A visited node's manifest is a sample — remote applications have no door yet.";
+            }
             const plate = document.createElement("span");
             plate.className = "plate";
             const d = document.createElement("span");
@@ -815,18 +919,7 @@
               overflow.lastElementChild.appendChild(el);
             }
 
-            el.addEventListener("click", () => {
-              if (beam) beam.classList.add("on");
-              depart(el, () => {
-                // Outside the shell there is nothing to open, so the chart simply settles back
-                // rather than leaving the page stuck mid-departure.
-                if (preview) {
-                  settle(); // one cleanup, used by both branches
-                  return;
-                }
-                window.autobotHome?.openApp(app.id);
-              });
-            });
+            el.addEventListener("click", () => opts.press(app, el, beam));
           });
 
           // Course vectors are the one thing that needs pixels: a line from the star out to a
@@ -842,11 +935,12 @@
           };
           measure();
           if (tracked.length && "ResizeObserver" in window) {
-            new ResizeObserver(measure).observe(chart);
+            ro = new ResizeObserver(measure);
+            ro.observe(chart);
           }
         };
 
-        const emptyChart = () => {
+        const emptyChart = (sentence) => {
           // Three dashed berths and a sentence. An empty node is still a chart of a system.
           for (let i = 0; i < 3; i++) {
             const p = place(i);
@@ -859,11 +953,12 @@
               '<span class="pip"></span><span class="plate">' +
               '<span class="desig mono">BERTH ' + String(i + 1).padStart(2, "0") +
               '</span><span class="name">unassigned</span></span>';
-            apps.appendChild(el);
+            appsEl.appendChild(el);
           }
           const note = document.createElement("p");
           note.className = "empty-note";
-          note.textContent = "No applications registered. Install one and it takes an orbit here.";
+          note.textContent = sentence ||
+            "No applications registered. Install one and it takes an orbit here.";
           chart.after(note);
         };
 
@@ -897,22 +992,153 @@
           });
         };
 
-        const setLegend = (count, preview, known) => {
-          const parts = ["This node"];
-          parts.push("<b>" + (count ? count + (count === 1 ? " application" : " applications") : "no applications") + "</b>");
-          const d = document.createElement("span");
-          if (!Array.isArray(known)) {
-            d.textContent = "distance unmapped";
-            d.title = "No node registry exists yet — other nodes stand here, named and pressable, once node identity is settled.";
-          } else if (known.length) {
-            d.innerHTML = "<b></b>";
-            d.firstChild.textContent = known.length + (known.length === 1 ? " node" : " nodes") + " in range";
+        /* ---- WHERE YOU ARE --------------------------------------------------------------
+           His correction, voice, 2026-12-27: "you click it and it'll probably just, you know,
+           come into view." The page is a viewport into the organisation's space and every
+           replica in the stack is a PLACE, so the whole press rests on ONE piece of state:
+           which place is in view. null is your own node; anything else is a visit. The chart,
+           the legend and the "you are here" marker are all DERIVED from it, which is why the
+           marker cannot drift out of step with what is drawn — there is nothing to keep in
+           sync, only one value to read. */
+        let hereId = null;
+        let homeApps = [];
+        let homePreview = false;
+        let known = null;
+        let places = [];
+        const placeById = (id) => places.find((p) => p.id === id) || null;
+        const herePlace = () => (hereId === null ? null : placeById(hereId));
+
+        const live = document.getElementById("live");
+        const mark = document.querySelector(".mark");
+        const announce = (msg) => {
+          // Cleared first, then written on a later task, so the same news twice in a row is
+          // still announced twice instead of being swallowed as an unchanged string.
+          live.textContent = "";
+          setTimeout(() => { live.textContent = msg; }, 30);
+        };
+
+        const esc = (s) => String(s).replace(/[&<>"]/g, (c) =>
+          ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+        const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+
+        /* THE LEGEND IS THE "WHERE", and away it has to carry weight. His words: "This node at
+           the top... the words are subtle. And that's fine if you're on your node, but when you
+           go to another node, then it probably should stand out. This node would change,
+           right?" So the place name lives in one span either way; home leaves it at the
+           legend's own whisper and away adds .away, which raises the line and gives the visited
+           name the accent. The preview word never leaves — an arrived sample node is still a
+           sample, and says so. */
+        const paintLegend = () => {
+          const place = herePlace();
+          const count = place ? place.apps.length : homeApps.length;
+          legend.classList.toggle("away", !!place);
+          const parts = ['<span class="where">' +
+            esc(place ? place.name : "This node") + "</span>"];
+          parts.push("<b>" + (count ? plural(count, "application") : "no applications") + "</b>");
+          if (place) {
+            parts.push("<span>visiting &mdash; this node is home</span>");
+            if (place.sample) parts.push("preview &middot; sample node");
           } else {
-            d.textContent = "alone — no other nodes";
+            if (!Array.isArray(known)) {
+              parts.push('<span title="' + esc("No node registry exists yet — the replicas in the stack are samples, named and pressable, until node identity is settled.") + '">distance unmapped</span>');
+            } else if (known.length) {
+              parts.push("<span><b>" + esc(plural(known.length, "node")) + " in range</b></span>");
+            } else {
+              parts.push("<span>alone &mdash; no other nodes</span>");
+            }
+            if (homePreview) parts.push("preview");
           }
-          parts.push(d.outerHTML);
-          if (preview) parts.push("preview");
           legend.innerHTML = parts.join(" &middot; ");
+        };
+
+        /* A REFUSAL IS A THING YOU SEE. One shake, the type lit, the access line saying the
+           word, and the live region saying it aloud — never a press that silently does
+           nothing. The class is removed and forced to reflow before it goes back on, because
+           two refusals in a row would otherwise be one animation that never restarted. */
+        const flash = (el, hold) => {
+          el.classList.remove("refused");
+          void el.offsetWidth;
+          el.classList.add("refused");
+          clearTimeout(el._flash);
+          el._flash = setTimeout(() => el.classList.remove("refused"), hold);
+        };
+
+        /* ---- THE PRESS ON AN APPLICATION ------------------------------------------------
+           Home, it is the departure this page has always had. Away, there is no door to go
+           through yet, so it refuses out loud rather than faking an open. */
+        const homePress = (app, el, beam) => {
+          if (beam) beam.classList.add("on");
+          depart(el, () => {
+            // Outside the shell there is nothing to open, so the chart simply settles back
+            // rather than leaving the page stuck mid-departure.
+            if (homePreview) {
+              settle(); // one cleanup, used by both branches
+              return;
+            }
+            window.autobotHome?.openApp(app.id);
+          });
+        };
+        const remotePress = (app, el) => {
+          flash(el, 700);
+          announce(app.title + " — a visited node's applications are a preview; there is no door yet.");
+        };
+
+        /* ---- ARRIVAL --------------------------------------------------------------------
+           The place in view is rebuilt from hereId and nothing else: the chart becomes that
+           node's manifest, the legend becomes its name, the marker follows. Called on every
+           arrival AND on the first paint, so home is not a special case with its own code. */
+        const renderPlace = () => {
+          const place = herePlace();
+          clearChart();
+          if (place) {
+            const list = place.apps.map((title, n) => ({ id: place.id + ":" + n, title }));
+            if (list.length) build(list, { press: remotePress, remote: true });
+            else emptyChart(place.name + " registers no applications.");
+            mark.setAttribute("aria-label", "Stellar OS — " + place.name);
+          } else {
+            if (homeApps.length) build(homeApps, { press: homePress });
+            else emptyChart();
+            mark.setAttribute("aria-label", "Stellar OS — this node");
+          }
+          paintLegend();
+          paintMarkers();
+        };
+
+        /* GOING THERE. The light-motion candidate, so the travel is one short ease and not a
+           journey: the stage dips out, the chart is rebuilt as the visited node while it is
+           dark, and the same ease brings it back — a transition begun by a press and finished
+           on its own, which is the only motion this page allows. The arrived state is still. */
+        let arriving = false;
+        const visit = (id) => {
+          if (arriving) return;
+          const target = id === null ? null : placeById(id);
+          const name = target ? target.name : "This node";
+          if (id === hereId) {
+            announce("Already here — " + name + ".");
+            return;
+          }
+          if (target && target.access === "none") return; // belt; the button refuses first
+          const land = () => {
+            hereId = id;
+            renderPlace();
+            const count = target ? target.apps.length : homeApps.length;
+            announce(id === null
+              ? "Back on this node — " + plural(count, "application") + " in view."
+              : name + " is in view — " + plural(count, "application") +
+                (target.sample ? ", a preview sample." : "."));
+          };
+          if (reduced) return land();
+          arriving = true;
+          document.body.classList.add("arriving");
+          setTimeout(() => {
+            land();
+            // A beat with the new chart laid out but still dark, so the ease back in belongs to
+            // the arriving node rather than catching the old one on its way out.
+            setTimeout(() => {
+              document.body.classList.remove("arriving");
+              arriving = false;
+            }, 30);
+          }, 230);
         };
 
         /* STELLAR MODE — lit, the bar is the agent's; unlit, the ordinary bar. The choice is a
@@ -982,23 +1208,57 @@
           }
           return icon;
         };
+        // Painted at once so the corner is never an empty box while the bridge is answering;
+        // the boot below repaints it with this node's real application count, which is what
+        // makes the corner mark and the "This node" replica the same node rather than a pair.
         nodebtn.replaceChildren(nodeIcon(3));
 
+        // One record per replica, so the marker and the access line can be repainted without
+        // rebuilding the column — a rebuild would re-run the cascade on every arrival, and the
+        // doubling is a thing you see once per press, not once per visit.
+        const entries = [];
+
+        const isOpen = () => stack.classList.contains("open");
         const stackOpen = (on) => {
           stack.classList.toggle("open", on);
           stack.setAttribute("aria-hidden", on ? "false" : "true");
           nodebtn.setAttribute("aria-expanded", on ? "true" : "false");
+          // Folded up, the column is invisible and must also be untabbable: an aria-hidden
+          // region holding reachable buttons is the one way this could have been worse than
+          // the divs it replaced.
+          for (const e of entries) e.el.tabIndex = on ? 0 : -1;
         };
-        nodebtn.addEventListener("click", () => stackOpen(!stack.classList.contains("open")));
+        nodebtn.addEventListener("click", (e) => {
+          const on = !isOpen();
+          stackOpen(on);
+          // detail 0 means the button was pressed from the keyboard, and only then does focus
+          // belong in the column — a pointer user is already looking at it.
+          if (on && e.detail === 0 && entries.length) entries[0].el.focus();
+        });
         addEventListener("keydown", (e) => {
-          if (e.key === "Escape" && stack.classList.contains("open")) {
+          if (e.key !== "Escape") return;
+          if (isOpen()) {
             stackOpen(false);
             nodebtn.focus();
+          } else if (hereId !== null) {
+            // Away with the column folded, Escape is the way back — the stack is the proper
+            // door home, this is the shortcut for someone who is already elsewhere.
+            visit(null);
           }
+        });
+        // Up and down walk the column, because a doubled icon reads as a list and a list that
+        // only answers Tab is a list you have to count your way through.
+        stack.addEventListener("keydown", (e) => {
+          if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+          const row = entries.findIndex((x) => x.el === document.activeElement);
+          if (row < 0) return;
+          e.preventDefault();
+          const next = entries[row + (e.key === "ArrowDown" ? 1 : -1)];
+          if (next) next.el.focus();
         });
         // A press anywhere that is not the stack or its button folds the column back up.
         document.addEventListener("pointerdown", (e) => {
-          if (!stack.classList.contains("open")) return;
+          if (!isOpen()) return;
           if (stack.contains(e.target) || nodebtn.contains(e.target)) return;
           stackOpen(false);
         });
@@ -1014,15 +1274,61 @@
           { id: "drift", name: "Drift", access: "some", apps: ["Telemetry"] },
           { id: "quarry", name: "Quarry", access: "none" },
         ];
-        const buildStack = (apps, known) => {
+        // A node as the page needs it, whatever the shell handed over: an id to go by, a name,
+        // an access word, a manifest, and whether it is a stand-in. Normalised once here so
+        // nothing downstream has to ask twice whether `apps` was really an array.
+        const toPlaces = (answer) => {
+          const registered = Array.isArray(answer);
+          return (registered ? answer : SAMPLE_NODES).map((n, i) => ({
+            id: String(n.id || n.name || "node-" + i),
+            name: n.name || n.id || "node",
+            access: n.access || "none",
+            apps: Array.isArray(n.apps) ? n.apps.slice() : [],
+            sample: !registered,
+          }));
+        };
+
+        // THE MARKER FOLLOWS REALITY — it is read off hereId every time, never moved by hand,
+        // so it says where the chart actually is. Your own replica becomes the way back the
+        // moment you are not standing on it.
+        const paintMarkers = () => {
+          for (const e of entries) {
+            const here = e.id === hereId;
+            if (here) e.el.setAttribute("aria-current", "true");
+            else e.el.removeAttribute("aria-current");
+            if (e.refusing) continue; // a refusal owns the access line while it lasts
+            e.acc.textContent = here
+              ? "you are here"
+              : e.id === null
+                ? "your node — return"
+                : (ACCESS[e.access] || ACCESS.none);
+          }
+        };
+
+        const refuseNode = (rec) => {
+          flash(rec.el, 1500);
+          rec.refusing = true;
+          rec.acc.textContent = "no entry";
+          clearTimeout(rec.timer);
+          rec.timer = setTimeout(() => {
+            rec.refusing = false;
+            paintMarkers();
+          }, 1500);
+          announce(rec.name + " is locked. No entry.");
+        };
+
+        const buildStack = () => {
           const registered = Array.isArray(known);
-          const nodes = registered ? known : SAMPLE_NODES;
           let i = 0;
 
-          const entry = ({ name, access, here, pips, note }) => {
-            const el = document.createElement("div");
+          const entry = ({ id, name, access, pips, note }) => {
+            // A PLACE YOU CAN GO IS A BUTTON. Round one drew divs wearing a cursor, which is
+            // exactly the thing a keyboard cannot reach and a screen reader cannot name.
+            const el = document.createElement("button");
+            el.type = "button";
             el.className = "snode";
             el.dataset.access = access;
+            el.tabIndex = -1; // folded up at load; stackOpen hands the tab stops back
             el.style.setProperty("--d", (0.05 * i++).toFixed(3) + "s");
             el.appendChild(nodeIcon(pips));
             const nm = document.createElement("span");
@@ -1030,28 +1336,41 @@
             nm.textContent = name;
             const acc = document.createElement("span");
             acc.className = "sacc mono";
-            acc.textContent = here ? "you are here" : (ACCESS[access] || ACCESS.none);
             el.append(nm, acc);
-            if (note) el.title = note;
+            el.title = note;
+            const locked = access === "none";
+            el.setAttribute("aria-label", locked
+              ? name + " — locked, cannot be entered"
+              : "Go to " + name);
+            if (locked) el.setAttribute("aria-disabled", "true");
+            const rec = { el, acc, id, access, name, refusing: false, timer: 0 };
+            entries.push(rec);
+            el.addEventListener("click", () => {
+              if (locked) return refuseNode(rec);
+              if (id === hereId) { announce("Already here — " + name + "."); return; }
+              stackOpen(false);
+              visit(id);
+            });
             stack.appendChild(el);
           };
 
-          // This node first — its pips are the chart's real applications.
+          // This node first — its pips are the chart's real applications, and once you are
+          // away it is the way home.
           entry({
-            name: "This node", access: "full", here: true, pips: apps.length,
-            note: "This node — the chart below is its manifest.",
+            id: null, name: "This node", access: "full", pips: homeApps.length,
+            note: "This node — press to come back to it.",
           });
-          nodes.forEach((node) => {
-            const access = node.access || "none";
+          places.forEach((node) => {
             entry({
-              name: node.name || node.id || "node",
-              access,
+              id: node.id,
+              name: node.name,
+              access: node.access,
               // The pips ARE the applications. Locked: none — the count is what you cannot
               // see. Unlisted on a real node: none either, honestly unknown rather than fake.
-              pips: access === "none" ? 0 : (Array.isArray(node.apps) ? node.apps.length : 0),
-              note: access === "none"
-                ? "Locked — the node appears; its applications do not. Entering arrives with the node layer."
-                : "Entering this node arrives with the node layer.",
+              pips: node.access === "none" ? 0 : node.apps.length,
+              note: node.access === "none"
+                ? "Locked — the node appears; its applications do not. It cannot be entered."
+                : "Press to bring " + node.name + " into view.",
             });
           });
 
@@ -1059,7 +1378,7 @@
           foot.className = "stack-note mono";
           foot.style.setProperty("--d", (0.05 * i).toFixed(3) + "s");
           foot.textContent = registered
-            ? (nodes.length ? "" : "alone — no other nodes")
+            ? (places.length ? "" : "alone — no other nodes")
             : "preview — no node registry yet";
           if (foot.textContent) stack.appendChild(foot);
         };
@@ -1073,7 +1392,6 @@
           }
           // The distance, from the same bridge: null means "no registry" — outside the shell,
           // or inside it before node identity exists — and both are drawn as exactly that.
-          let known = null;
           try {
             known = (await bridge?.nodes?.())?.known ?? null;
           } catch {
@@ -1083,8 +1401,8 @@
           // No bridge at all (the page opened on its own) is a different thing from a bridge
           // reporting an empty node: the first shows the chart it WOULD show, the second says
           // plainly that nothing is installed.
-          const preview = !Array.isArray(apps);
-          if (preview) {
+          homePreview = !Array.isArray(apps);
+          if (homePreview) {
             apps = [
               { id: "systemview", title: "SystemView" },
               { id: "component-library", title: "Component Library" },
@@ -1092,10 +1410,11 @@
               { id: "workforce", title: "Workforce" },
             ];
           }
-          if (apps.length) build(apps, preview);
-          else emptyChart();
-          setLegend(apps.length, preview, known);
-          buildStack(apps, known);
+          homeApps = apps;
+          places = toPlaces(known);
+          nodebtn.replaceChildren(nodeIcon(Math.min(apps.length, 3)));
+          buildStack();
+          renderPlace(); // home is the first arrival, drawn by the same path as every other
         })();
       })();
     </script>
