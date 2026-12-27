@@ -760,8 +760,11 @@ export default {
   // it — in the live path both are closed over from session identity at `context.cjs`'s `scopes` and
   // the model cannot send either. A spec needs to be able to say which conversation it is pretending
   // to be, which is the one thing the production path deliberately refuses the caller.
-  async conceptsLogDial({ id, scope, how, by, session, contextTokens } = {}) {
-    return concepts.logDial({ id, scope, how, by, session, contextTokens });
+  async conceptsLogDial({ id, scope, how, by, session, contextTokens, at } = {}) {
+    // `at` IS FORWARDED (RFC-101). The module's writer has always taken it; this wrapper dropped it,
+    // so a spec could only ever stamp a reach at NOW — and a sweep measured against a window of days
+    // needs a ledger that reaches back further than the question, which is unreachable from now.
+    return concepts.logDial({ id, scope, how, by, session, contextTokens, at });
   },
 
   // (transcription) G-121 — THE DIAL AS LIFE MAKES ONE. Presses the PRODUCTION `concepts` tool
@@ -2145,9 +2148,25 @@ export default {
   },
 
   /** Turn the knob — a MERGE, so a writer that cares about one field cannot erase the other. */
-  async stalenessTurn({ lambda, reabsorbBar } = {}) {
-    const wrote = staleness.write({ lambda, reabsorbBar });
+  async stalenessTurn({ lambda, reabsorbBar, window } = {}) {
+    const wrote = staleness.write({ lambda, reabsorbBar, window });
     return { wrote, nowReads: staleness.read() };
+  },
+
+  // ── RFC-101 — THE CLOCK'S TWO DOORS ────────────────────────────────────────────────────────────
+  //
+  // Split the way the module is: `expiringAt` DECIDES and writes nothing, `expirySweep` writes. A
+  // spec that could only call the writer would have to destroy a world to read a verdict, and the
+  // refusals are the half most worth asserting.
+
+  /** The verdict — who has gone silent, and whether the sweep may run at all. Writes nothing. */
+  async expiringAt({ windowDays, now } = {}) {
+    return concepts.expiring({ windowDays, now: now === undefined ? Date.now() : now });
+  },
+
+  /** The one write — takes what the verdict named, and cascades through collect for one hop. */
+  async expirySweep({ windowDays, now } = {}) {
+    return concepts.sweepExpired({ windowDays, now: now === undefined ? Date.now() : now });
   },
 
   /** The grading, named — three tiers, and `null` earning the whole thing. */
