@@ -57,28 +57,13 @@ if (!headless && !app.requestSingleInstanceLock()) {
 // His call: "original goes the fuck away, nobody wants original — it's just different versions, so
 // whatever users want they can set it to and it remains. You could also set it on random."
 //
-// WHY THE PREFERENCE LIVES IN `~/.autobot/` AND NOT IN THE PAGE. The bar writes it, so the obvious
-// shelf is the page's own localStorage — and that is exactly the shelf that cannot work. Main has
-// to know WHICH FILE TO OPEN before any page exists to be asked, and a page that loads and then
-// redirects itself costs a flash of the wrong design and a junk history entry on every new tab.
-// So the choice is user state, on the same shelf as apps.json and agents.json, read here.
-const HOME_PREF = path.join(os.homedir(), ".autobot", "home.json");
-const HOME_VERSIONS = ["a", "b", "c"];
-function homeChoice() {
-  try {
-    const v = String(JSON.parse(fs.readFileSync(HOME_PREF, "utf8")).version || "").toLowerCase();
-    if (v === "random" || HOME_VERSIONS.includes(v)) return v;
-  } catch {}
-  // THE DEFAULT IS C because he named it: "the best one, which I really like" — the orbital fleet
-  // chart. A fresh profile should open the one he picked, not the alphabetically first one.
-  return "c";
-}
+// THE HOME IS ONE PAGE NOW. The bake-off ended twice: first his press made C the standing default
+// ("the best one, which I really like" — the orbital fleet chart), then on 2026-12-27 he retired
+// the variants outright: "get rid of those other three variants, I use C" — C is the node view
+// Stellar OS's plan (n8/n18) grows from, and a version bar under a vision page was scaffolding.
+// The preference file (~/.autobot/home.json) is simply no longer read; stale contents are inert.
 function homeUrl() {
-  const choice = homeChoice();
-  // RANDOM RESOLVES PER TAB, which is the whole point of it — "set it on random switching" means a
-  // different ship every time he opens a new tab, not one roll remembered forever.
-  const v = choice === "random" ? HOME_VERSIONS[Math.floor(Math.random() * HOME_VERSIONS.length)] : choice;
-  return `file://${path.join(__dirname, `home-${v}.html`)}`;
+  return `file://${path.join(__dirname, "home-c.html")}`;
 }
 // `isHome` decides which preload a file:// tab gets, so it has to match every version — matching
 // only one meant pressing another on the bar loaded a page with NO bridge: no apps, no theme, no
@@ -861,6 +846,9 @@ function wireFindZoomKeys(wc) {
 }
 
 function addTab({ url, kind = "web", title = "", appId = null, activate = true, openerId = undefined, set = undefined, pane = undefined, defer = false }) {
+  // A RESTORED TAB MAY STILL POINT AT A RETIRED VARIANT (home-a/b were deleted 2026-12-27, and
+  // home.html's Original long before) — those must land on the one home, not on file-not-found.
+  if (url && url.startsWith("file:") && /\/home(?:-[ab])?\.html$/.test(url.split("?")[0])) url = homeUrl();
   // Local-app tabs get the host bridge (window.systemview.terminal per RFC-001's
   // frozen transport contract); the landing page gets its few verbs; plain web
   // tabs get nothing extra.
@@ -1172,18 +1160,10 @@ ipcMain.handle("apps:components", (e, surface) => {
 ipcMain.on("app:theme", (e) => { e.returnValue = { dark: themeDark }; });
 
 
-// THE LANDING PAGE'S OWN BAR WRITES THE STANDING CHOICE. Read synchronously too, so the bar can
-// paint the right button on its first frame rather than flashing the wrong one.
-ipcMain.on("home:version", (e, v) => {
-  if (v === undefined) { e.returnValue = homeChoice(); return; }
-  const next = String(v || "").toLowerCase();
-  if (next !== "random" && !HOME_VERSIONS.includes(next)) { e.returnValue = homeChoice(); return; }
-  try {
-    fs.mkdirSync(path.dirname(HOME_PREF), { recursive: true });
-    fs.writeFileSync(HOME_PREF, JSON.stringify({ version: next }, null, 2));
-  } catch {}
-  e.returnValue = homeChoice();
-});
+// THE VERSION CHOICE IS GONE WITH THE VARIANTS (2026-12-27) — one home, nothing to choose. The
+// channel still answers so a stale page (a restored tab serving the old bundle) gets "c" instead
+// of a sendSync exception; it writes nothing.
+ipcMain.on("home:version", (e) => { e.returnValue = "c"; });
 
 // NAMED, so the smokes can drive the real verb instead of reimplementing it. A test that calls a
 // copy of the logic proves the copy.
@@ -2527,44 +2507,34 @@ app.whenReady().then(async () => {
         await new Promise((r) => setTimeout(r, 500));
         await snap("live flip back to dark", "dark");
 
-        // Each candidate, reached the way he will reach it: the bar's own navigation.
-        for (const page of ["home-a.html", "home-b.html", "home-c.html"]) {
-          // ALTERNATING, so a page that ignores the bridge and happens to hardcode one scheme
-          // cannot pass by luck.
-          themeDark = page === "home-b.html";
-          broadcastTheme();
-          await navigate(`location.href = ${JSON.stringify(page)}; true`);
-          await new Promise((r) => setTimeout(r, 500));
-          await snap(`${page} via the bar, shell=${themeDark ? "dark" : "light"}`, themeDark ? "dark" : "light");
-        }
+        // The one home, reached the way he will reach it: the bar's own navigation. (The a/b
+        // variants were retired 2026-12-27 — "I use C" — so there is one candidate, exercised in
+        // the scheme opposite to the flips above so a hardcoded palette cannot pass by luck.)
+        themeDark = false;
+        broadcastTheme();
+        await navigate(`location.href = "home-c.html"; true`);
+        await new Promise((r) => setTimeout(r, 500));
+        await snap("home-c.html via the bar, shell=light", "light");
 
-        // ...AND THE STANDING VERSION CHOICE, which is the other half of this bar now. A preference
-        // that writes but does not read back is a setting that silently forgets, and "it remains"
-        // is the entire requirement — so round-trip it, and prove garbage is refused rather than
-        // stored and later resolved into a file path that does not exist.
-        const before = homeChoice();
+        // ...AND THE HOME RESOLVES TO C ALWAYS, with nothing read from the retired preference
+        // file: stale contents must be inert rather than resolved into a deleted variant's path.
         const pref = {};
-        for (const v of ["a", "random", "c"]) {
+        pref.resolvesToC = homeUrl().endsWith("home-c.html");
+        try {
+          const HOME_PREF = path.join(os.homedir(), ".autobot", "home.json");
+          const before = fs.existsSync(HOME_PREF) ? fs.readFileSync(HOME_PREF, "utf8") : null;
           fs.mkdirSync(path.dirname(HOME_PREF), { recursive: true });
-          fs.writeFileSync(HOME_PREF, JSON.stringify({ version: v }));
-          pref[v] = homeChoice();
-        }
-        fs.writeFileSync(HOME_PREF, JSON.stringify({ version: "../../etc/passwd" }));
-        pref.refusesGarbage = homeChoice() === "c"; // falls back to the default, never echoes it
-        // RANDOM MUST ACTUALLY VARY, and must only ever land on a real version.
-        fs.writeFileSync(HOME_PREF, JSON.stringify({ version: "random" }));
-        const rolls = Array.from({ length: 40 }, () => homeUrl().split("/").pop());
-        pref.randomStaysInSet = rolls.every((f) => ["home-a.html", "home-b.html", "home-c.html"].includes(f));
-        pref.randomVaries = new Set(rolls).size > 1;
-        // Leave his profile exactly as it was found.
-        if (before) fs.writeFileSync(HOME_PREF, JSON.stringify({ version: before }, null, 2));
-        const prefOk = pref.a === "a" && pref.random === "random" && pref.c === "c" &&
-                       pref.refusesGarbage && pref.randomStaysInSet && pref.randomVaries;
+          fs.writeFileSync(HOME_PREF, JSON.stringify({ version: "a" }));
+          pref.stalePrefIsInert = homeUrl().endsWith("home-c.html");
+          if (before === null) fs.rmSync(HOME_PREF, { force: true });
+          else fs.writeFileSync(HOME_PREF, before);
+        } catch { pref.stalePrefIsInert = false; }
+        const prefOk = pref.resolvesToC && pref.stalePrefIsInert;
 
-        const ok = steps.length === 6 && steps.every((s) => s.ok) && prefOk;
+        const ok = steps.length === 4 && steps.every((s) => s.ok) && prefOk;
         for (const s of steps)
           console.log(`  ${s.ok ? "PASS" : "FAIL"}  ${s.step}\n        page=${s.page} attr=${s.attr} (want ${s.expect}) bridge=${s.bridge} sync.dark=${s.sync} bar=${s.bar} mode="${s.mode}" bg=${s.bg}`);
-        console.log(`  ${prefOk ? "PASS" : "FAIL"}  the standing version choice round-trips\n        ${JSON.stringify(pref)}`);
+        console.log(`  ${prefOk ? "PASS" : "FAIL"}  the home resolves to C with the retired preference inert\n        ${JSON.stringify(pref)}`);
         console.log("THEMESMOKE:", ok ? "PASS" : "FAIL");
         report({ ok, prefOk, pref, steps });
         app.exit(ok ? 0 : 1);

@@ -16,19 +16,12 @@ const theme = {
   },
 };
 
-// WHICH VERSION OF THE LANDING PAGE OPENS, as a standing choice rather than a per-page setting.
-// Synchronous in both directions on purpose: the bar has to paint the right button on its FIRST
-// frame, and an awaited read means a visible wrong state on every new tab.
 // THE SHELL'S OWN LIGHT/DARK, which is what every page answers `prefers-color-scheme` from now —
 // three positions, because "follow the system" is a real choice and not an absence.
+// (The `version` verb left with the home variants, 2026-12-27 — one home, nothing to choose.)
 const appearance = {
   get: () => ipcRenderer.invoke("tabs", "appearance", {}),
   set: (choice, alsoSwitchSystem) => ipcRenderer.invoke("tabs", "theme", { choice, alsoSwitchSystem }),
-};
-
-const version = {
-  current: () => { try { return ipcRenderer.sendSync("home:version"); } catch { return "c"; } },
-  set: (v) => { try { return ipcRenderer.sendSync("home:version", v); } catch { return null; } },
 };
 
 // THE SETTINGS AREA LIVES ON THE NEW TAB — his call: "There needs to be a settings area... this is
@@ -47,7 +40,6 @@ const browserProfile = {
 contextBridge.exposeInMainWorld("autobotHome", {
   theme,
   appearance,
-  version,
   browserProfile,
   // The doors the settings sheet offers rather than reimplementing: the apps page is its own page
   // now, and setup.html already owns the Claude login and the project folders.

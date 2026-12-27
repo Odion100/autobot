@@ -27,12 +27,12 @@ ipcMain.handle("tabs", (_e, verb, payload) => {
   return { ok: true };
 });
 ipcMain.on("app:theme", (e) => { e.returnValue = { dark: true }; });
-let version = "c";
-ipcMain.on("home:version", (e, v) => { if (v) version = String(v); e.returnValue = version; });
+ipcMain.on("home:version", (e) => { e.returnValue = "c"; }); // retired with the variants; answers a stale page
 
 const OUT = path.join(__dirname, "..", ".systemview", "starfleet");
 const REPORT = path.join(OUT, "home-launch.json");
-const PAGES = ["home-a.html", "home-b.html", "home-c.html"];
+// One home since 2026-12-27 — "I use C"; the a/b variants are deleted.
+const PAGES = ["home-c.html"];
 
 app.whenReady().then(async () => {
   const win = new BrowserWindow({

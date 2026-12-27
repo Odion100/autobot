@@ -32,20 +32,17 @@ ipcMain.on("app:theme", (e) => { e.returnValue = { dark: shotDark }; });
 
 // AND THE STANDING VERSION CHOICE the bar writes. Without a listener `sendSync` returns undefined
 // and warns on every load — the bar still falls back correctly, but a warning per page is noise
-// that hides a real one. Held in memory: a capture run must not rewrite his actual preference.
-let shotVersion = "c";
-ipcMain.on("home:version", (e, v) => {
-  if (v !== undefined && ["a", "b", "c", "random"].includes(String(v))) shotVersion = String(v);
-  e.returnValue = shotVersion;
-});
+// that hides a real one. The version choice retired with the variants (2026-12-27) — the stub
+// answers like main does, for a stale page that still asks.
+ipcMain.on("home:version", (e) => { e.returnValue = "c"; });
 
 const PRELOAD = path.join(__dirname, "home-preload.cjs");
 // IN THE REPO, not /tmp — a shot he cannot reference is a shot he has to be told about. These land
 // under `.systemview/` (machine state, already gitignored) so an `::image[...]` chip in the chat
 // resolves project-relative and he sees the picture instead of a path.
 const OUT = process.env.AUTOBOT_SHOTS_DIR || path.join(__dirname, "..", ".systemview", "starfleet");
-// Original is gone — "nobody wants original". Three versions, both schemes, six shots.
-const PAGES = ["home-a.html", "home-b.html", "home-c.html"];
+// One home since 2026-12-27 ("I use C") — both schemes, two shots.
+const PAGES = ["home-c.html"];
 const SCHEMES = ["dark", "light"];
 
 app.whenReady().then(async () => {

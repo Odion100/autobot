@@ -1,22 +1,16 @@
-// THE LANDING PAGE'S OWN CONTROL BAR — which version you get, and which scheme it is in.
+// THE LANDING PAGE'S OWN CONTROL BAR — the scheme, and the door to settings.
 //
-// IT IS NOT TEMPORARY ANY MORE. It began as a bake-off strip for comparing three candidates, and
-// his call ended that: "original goes the fuck away, nobody wants original — it's just different
-// versions, so whatever users want they can set it to and it remains. You could also set it on
-// random switching, all from the bottom tab control." And then, plainly: "all you gotta do is
-// switch original with random and keep the shit down here."
+// It began as a bake-off strip for comparing three home candidates; the bake-off ended twice.
+// First his press made the strip a standing preference ("original goes the fuck away… whatever
+// users want they can set it to and it remains"), then on 2026-12-27 he retired the variants
+// outright: "get rid of those other three variants, I use C." One home now — the node view the
+// Stellar OS plan (n8/n18) grows from — so the version buttons, Random, and the preference they
+// wrote are gone, and what remains is what was never about the bake-off: the scheme control and
+// the settings sheet.
 //
-// So Original's slot became Random, the bar stayed, and the thing it writes is now a STANDING
-// PREFERENCE rather than a page-local toggle.
+// The scheme choice below is page-local on purpose: the shell's own toggle is its source of truth.
 //
-// WHERE THAT PREFERENCE LIVES, AND WHY NOT HERE. localStorage is the obvious shelf and the wrong
-// one: the shell has to know which file to open before a page exists to be asked, so the choice
-// goes through `autobotHome.version` into `~/.autobot/home.json` and main reads it at tab
-// creation. A page that loaded and then redirected itself would cost a flash of the wrong design
-// and a junk history entry on every single new tab. The scheme choice below is different — it is
-// page-local on purpose, because the shell's own toggle is its source of truth.
-//
-// THE CONTRACT EVERY VERSION STYLES AGAINST:
+// THE CONTRACT THE PAGE STYLES AGAINST:
 //   :root[data-theme="dark"]   — dark, whether chosen here or handed over by the shell
 //   :root[data-theme="light"]  — light, likewise
 //   neither attribute present  — no bridge and no choice: follow the OS via
@@ -24,15 +18,8 @@
 // Applied synchronously, before first paint, so there is no flash of the wrong palette.
 (() => {
   const KEY = "starfleet-theme"; // "" = auto, else "light" | "dark"
-  const PAGES = [
-    { file: "home-a.html", label: "A", id: "a" },
-    { file: "home-b.html", label: "B", id: "b" },
-    { file: "home-c.html", label: "C", id: "c" },
-  ];
 
-  const here = (location.pathname.split("/").pop() || "").toLowerCase();
   const bridge = typeof window !== "undefined" && window.autobotHome && window.autobotHome.theme;
-  const versions = typeof window !== "undefined" && window.autobotHome && window.autobotHome.version;
 
   let choice = "";
   try { choice = localStorage.getItem(KEY) || ""; } catch {}
@@ -58,12 +45,6 @@
   if (bridge) {
     try { bridge.onChange(() => { if (choice === "") setAttr(resolve()); }); } catch {}
   }
-
-  // The STANDING choice — "a" | "b" | "c" | "random" — distinct from which page is on screen right
-  // now, and the two differ constantly once random is on. Read synchronously for the same reason
-  // the theme is: the bar must mark the right button on its first frame.
-  let pref = "c";
-  try { if (versions) pref = versions.current() || "c"; } catch {}
 
   const build = () => {
     const bar = document.createElement("div");
@@ -102,21 +83,10 @@
       "    color: color-mix(in srgb, var(--sf-ink) 55%, transparent);",
       "  }",
       "  #sf-switcher button:hover { color: var(--sf-ink); background: color-mix(in srgb, var(--sf-ink) 8%, transparent); }",
-      // TWO MARKS, BECAUSE THERE ARE TWO FACTS. `aria-current="page"` is the version you are
-      // LOOKING AT; the dot is the one that is SET. On random they are different buttons almost
-      // every time, and collapsing them into one highlight would make random look broken.
-      '  #sf-switcher button[aria-current="page"] { color: var(--sf-ink); background: color-mix(in srgb, var(--sf-ink) 14%, transparent); }',
-      '  #sf-switcher button[data-pref="yes"]::after {',
-      '    content: ""; position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%);',
-      "    width: 3px; height: 3px; border-radius: 50%; background: var(--sf-ink); opacity: .75;",
-      "  }",
       "  #sf-switcher .sf-sep { width: 1px; align-self: stretch; margin: 2px 3px; background: color-mix(in srgb, var(--sf-ink) 16%, transparent); }",
-      "  #sf-switcher .sf-tag { padding-left: 8px; padding-right: 2px; font-size: 9px; letter-spacing: .14em;",
-      "    text-transform: uppercase; color: color-mix(in srgb, var(--sf-ink) 38%, transparent); }",
       // ── THE SETTINGS SHEET ──
-      // It lives in the same shared control as the bar, so all three landing versions get it from
-      // one implementation and none of them has to know it exists. Its palette is the bar's own,
-      // for the same reason: it must stay legible over whatever scenery a version paints.
+      // It lives in the same shared control as the bar. Its palette is the bar's own, for the
+      // same reason: it must stay legible over whatever scenery the page paints.
       "  #sf-settings {",
       "    position: fixed; inset: 0; z-index: 2147483001; display: none;",
       "    align-items: center; justify-content: center; padding: 24px;",
@@ -162,60 +132,7 @@
       "  #sf-settings .note { margin-top: 9px; font-size: 11.5px; padding: 8px 10px; border-radius: 8px;",
       "    background: color-mix(in srgb, var(--sf-ink) 7%, transparent); white-space: pre-wrap; }",
       "</style>",
-      '<span class="sf-tag">view</span>',
     ].join("\n");
-
-    // Writing the preference is the POINT of a press now, not a side effect of navigating — so it
-    // happens even when the press does not move the page.
-    const remember = (v) => {
-      pref = v;
-      try { if (versions) pref = versions.set(v) || v; } catch {}
-    };
-
-    // RANDOM SITS WHERE ORIGINAL SAT. Pressing it has to visibly do something, so it rolls
-    // immediately rather than waiting for the next new tab to show its first effect.
-    const rand = document.createElement("button");
-    rand.type = "button";
-    rand.textContent = "Random";
-    rand.title = "a different version every time a new tab opens";
-    rand.addEventListener("click", () => {
-      remember("random");
-      const others = PAGES.filter((p) => p.file !== here);
-      const pick = (others.length ? others : PAGES)[Math.floor(Math.random() * (others.length || PAGES.length))];
-      location.href = pick.file;
-    });
-    bar.appendChild(rand);
-
-    const marks = [];
-    for (const p of PAGES) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = p.label;
-      b.title = `keep opening ${p.label}`;
-      if (p.file === here) b.setAttribute("aria-current", "page");
-      // A plain navigation between sibling files. This page is a document he opened; moving
-      // between versions is him pressing a tab, not anything driving his window.
-      b.addEventListener("click", () => {
-        remember(p.id);
-        if (p.file !== here) location.href = p.file;
-        else paintPref();
-      });
-      marks.push({ el: b, id: p.id });
-      bar.appendChild(b);
-    }
-    marks.push({ el: rand, id: "random" });
-
-    const paintPref = () => {
-      for (const m of marks) {
-        if (m.id === pref) m.el.setAttribute("data-pref", "yes");
-        else m.el.removeAttribute("data-pref");
-      }
-    };
-    paintPref();
-
-    const sep = document.createElement("span");
-    sep.className = "sf-sep";
-    bar.appendChild(sep);
 
     // THREE-STATE, not a toggle — auto is a real position and the one the page ships in, so it has
     // to be reachable rather than lost the first time the button is pressed. The label says when
@@ -226,7 +143,7 @@
       choice === "light" ? "☀︎ light" : choice === "dark" ? "☾ dark" : bridge ? "◐ auto" : "◐ auto · no shell";
     mode.textContent = label();
     mode.title =
-      "light / dark / auto — auto follows the window's own toggle; a choice here is kept as you switch versions";
+      "light / dark / auto — auto follows the window's own toggle";
     mode.addEventListener("click", () => {
       choice = choice === "" ? "light" : choice === "light" ? "dark" : "";
       try { localStorage.setItem(KEY, choice); } catch {}
@@ -245,7 +162,7 @@
     cog.type = "button";
     cog.textContent = "⚙ settings";
     cog.title = "settings — appearance, the new tab, apps, and this browser's profile";
-    cog.addEventListener("click", () => openSettings({ remember, paintPref, modeButton: mode, label }));
+    cog.addEventListener("click", () => openSettings({ modeButton: mode, label }));
     bar.appendChild(cog);
 
     document.body.appendChild(bar);
@@ -370,24 +287,7 @@
       })();
     }
 
-    // ── the new tab ─────────────────────────────────────────────────────────────────────────
-    {
-      const sec = section("new tab", "Which landing page opens. Random rolls again on every new tab.");
-      const row = el("div", "row");
-      const marks = [];
-      const opts = [...PAGES.map((p) => [p.id, p.label]), ["random", "Random"]];
-      for (const [val, label] of opts) {
-        const b = button(label, () => {
-          ctx.remember(val);
-          for (const m of marks) m.el.setAttribute("aria-pressed", String(m.val === pref));
-          ctx.paintPref();
-        });
-        b.setAttribute("aria-pressed", String(val === pref));
-        marks.push({ el: b, val });
-        row.appendChild(b);
-      }
-      sec.appendChild(row);
-    }
+    // (The "new tab" section — which landing variant opens — left with the variants, 2026-12-27.)
 
     // ── apps ────────────────────────────────────────────────────────────────────────────────
     {
