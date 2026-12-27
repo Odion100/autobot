@@ -333,7 +333,7 @@ const heldAge = (ms) => {
 };
 
 /**
- * One `<loop-context type="concepts">` per run that is holding anything.
+ * One `<relevant-concepts>` block per run that is holding anything.
  *
  * Entries are most-recently-held first, so the concept just taken up for the step in hand is at the
  * top. Past what the moment can carry the rest are NAMED BY ADDRESS rather than counted: the
@@ -402,7 +402,7 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
     }
 
     const lines = [
-      `<loop-context type="concepts" run="${set.run}" relevant="${set.concepts.length}">`,
+      `<relevant-concepts run="${set.run}" relevant="${set.concepts.length}">`,
       "These are the concepts this run is standing on — collected from the documents it attached and the procedure it follows. Dial any address here verbatim for the full body; drop any the work does not need.",
     ];
     // SPENT AGAINST THE BUDGET AS THE BODIES ARE BUILT, so the cut is made on what the entries
@@ -622,7 +622,7 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
         `- …and ${rest.length} more standing under this run${budget === null ? "" : `, whose bodies did not fit this moment's ${budget}-character budget`} — shown by address so they stay dialable: ${marked.join(" ")}`
       );
     }
-    lines.push("</loop-context>");
+    lines.push("</relevant-concepts>");
     out.push(lines.join("\n"));
   }
   return out.join("\n");
@@ -712,7 +712,7 @@ function standingOnNothing(run) {
   // attached my material", which is the louder half of the same wrong answer `attach` already filters.
   const standsOn = attached.filter((a) => ["arc", "rfc", "gap", "document"].includes(String(a.kind || "")));
   const lines = [
-    `<loop-context type="concepts" run="${source}" relevant="0">`,
+    `<relevant-concepts run="${source}" relevant="0">`,
     `This run is standing on NOTHING — no concepts collected, none taken up. That is the stalest a run can read, so you are being told at every moment until it changes.`,
   ];
   if (!standsOn.length) {
@@ -731,7 +731,7 @@ function standingOnNothing(run) {
       `It carries ${standsOn.map((a) => `${a.kind} ${a.ref}`).join(", ")} and collected nothing from them. That is a fact about those documents — they declare no concepts, point only at addresses that do not resolve, carry a refused stanza, or declare a stanza nobody has indexed. \`concepts({held:true})\` names which of those it was, per document, without writing anything.`
     );
   }
-  lines.push("</loop-context>");
+  lines.push("</relevant-concepts>");
   return lines.join("\n");
 }
 
@@ -790,7 +790,7 @@ function collectionBlock({ relevant, store, run = "", by, budget = COLLECTION_BU
     .join(" and ") || "names none of them";
 
   const lines = [
-    `<loop-context type="collection"${run ? ` run="${run}"` : ""} collected="${rows.length}">`,
+    `<relevant-concepts type="collection"${run ? ` run="${run}"` : ""} collected="${rows.length}">`,
     // AN INSTRUCTION, NOT A LIST — §2's one wording requirement, and the reason is that the old
     // reply was a sentence of addresses an agent could read as an acknowledgement. It opens with
     // what to DO with what the run now stands on, because that is the only thing the agent has to
@@ -883,7 +883,7 @@ function collectionBlock({ relevant, store, run = "", by, budget = COLLECTION_BU
       `- …and ${rest.length} more now standing under this run, whose bodies did not fit this moment's ${budget}-character budget — shown by address so they stay dialable: ${rest.map((c) => c.address).join(" ")}`
     );
   }
-  lines.push("</loop-context>");
+  lines.push("</relevant-concepts>");
   return lines.join("\n");
 }
 

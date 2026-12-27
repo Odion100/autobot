@@ -116,7 +116,7 @@ async function main() {
   const first = live[0];
   assert.ok(concepts.hold({ id: first.id, scope: "system", run: RUN_A, by: PLACE }).ok);
   const oneBlock = loop.conceptNotes(runs(RUN_A), { by: PLACE });
-  assert.ok(/<loop-context type="concepts" run="skill:alpha" relevant="1">/.test(oneBlock), oneBlock.slice(0, 200));
+  assert.ok(/<relevant-concepts run="skill:alpha" relevant="1">/.test(oneBlock), oneBlock.slice(0, 200));
   assert.ok(oneBlock.includes(concepts.addressOf({ id: first.id, scope: "system" })), "the held concept is in it");
   // EXACTLY the set that was held: every address in the block is one that was held, and every held
   // address is in the block. That is what makes the emptiness above a real assertion and not a
@@ -281,7 +281,7 @@ async function main() {
   assert.strictEqual(bBlock.split("\n").filter((l) => l.startsWith("- concept:")).length, 1, "run B's block was affected by run A being full");
   assert.ok(!/and \d+ more standing/.test(bBlock), "run B inherited run A's overflow");
   const both = loop.conceptNotes(runs(RUN_A, RUN_B), { by: PLACE });
-  assert.strictEqual((both.match(/<loop-context type="concepts"/g) || []).length, 2, "two open runs did not produce two blocks");
+  assert.strictEqual((both.match(/<relevant-concepts/g) || []).length, 2, "two open runs did not produce two blocks");
   ok("filling one run's set to the limit leaves what the agent holds under another untouched — two runs, two blocks, two budgets");
 
   // ── c-a-held-entry-tracks-the-store ─────────────────────────────────────────────────────────
@@ -708,7 +708,7 @@ async function main() {
     const id0 = worklist.newRunId();
     worklist.writeRun(id0, SESSION, [{ text: "one", state: "active" }], RUN_0);
     const bare = loop.conceptNotes(runs(RUN_0), { by: PLACE, p: 0.3 });
-    assert.match(bare, /<loop-context type="concepts" run="skill:empty" relevant="0">/);
+    assert.match(bare, /<relevant-concepts run="skill:empty" relevant="0">/);
     assert.match(bare, /standing on NOTHING/);
     assert.match(bare, /No document is attached to it at all/);
     // THE MOVE, not just the diagnosis. A status line with no move is what teaches an agent to skip
@@ -757,8 +757,8 @@ async function main() {
   ].filter(Boolean).join("\n");
   assert.ok(composed.includes(`<loop-context type="skill" source="${RUN_A}">`), "the hand-written block lost its own heading");
   assert.ok(composed.includes(NOTE), "the hand-written block lost its own text");
-  assert.ok(/<loop-context type="concepts"/.test(composed), "the held block did not stand beside it");
-  assert.ok(composed.indexOf(NOTE) < composed.indexOf('type="concepts"'), "the new block displaced the written one rather than standing beside it");
+  assert.ok(/<relevant-concepts/.test(composed), "the held block did not stand beside it");
+  assert.ok(composed.indexOf(NOTE) < composed.indexOf("<relevant-concepts"), "the new block displaced the written one rather than standing beside it");
   ok("a hand-written loop-context section is handed over under its own heading with its own text — and stands BESIDE the held concepts, not replaced by them");
 
   // ── c-the-run-closing-clears-what-it-held ───────────────────────────────────────────────────

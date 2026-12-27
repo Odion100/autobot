@@ -385,7 +385,7 @@ async function indexOf(abs) {
   const say = async (args) => String((((await attachTool.handler(args, {})).content || [])[0] || {}).text || "");
 
   const first = await say({ kind: "rfc", ref: "RFC-921" });
-  assert.match(first, /<loop-context type="collection" run="assignment:asymmetry" collected="2">/);
+  assert.match(first, /<relevant-concepts type="collection" run="assignment:asymmetry" collected="2">/);
   // AN INSTRUCTION, NOT A LIST — §2's one wording requirement. It opens with what to DO, because the
   // sentence this replaced was a row of addresses an agent could read as an acknowledgement.
   assert.match(first, /READ what follows/);
