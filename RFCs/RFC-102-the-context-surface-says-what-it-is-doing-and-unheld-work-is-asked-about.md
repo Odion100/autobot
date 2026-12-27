@@ -147,7 +147,23 @@ When he presses the expiry dial, its row tells him the window is one number for 
 than this agent's.
 </claim>
 
-### B · Curve out, tokens in
+### B · Curve out, tokens in — PARKED, not decided
+
+**He never landed this, and it was built anyway.** His words 2026-12-27, after the build reached his
+window: he raised tokens-instead-of-curve *"very casually"*, said *"let's not do it for now"*, and
+*"I definitely was not decided on that."* It was recorded as a decision off a passing remark and
+executed from that record. Reverted whole — curve, the λ dial and Δ are back exactly as they were,
+proven by the rebuilt bundle hashing identical to the one serving before.
+
+**And the build damaged the rail on the way.** `container-type: inline-size` on `.lt-windows`
+applies inline-size containment, so `since`, `records` and the window buttons stopped sizing to
+their content and collapsed into each other on his screen.
+
+**Nothing below is to be built while this says PARKED.** The rest of this document is unaffected:
+the explainer row is what he actually asked about, and the reminder half never depended on any of
+this.
+
+---
 
 The λ dial comes off the surface. The equation stays in `gauge.js` — when a scheduler reads it, it
 reads it from where it always would have. Tokens take the position, off the door's real counts.
@@ -180,7 +196,7 @@ And it was in two more places, both corrected in the same pass: the planning rep
 </reply>
 </thread>
 
-<claim id="c-no-control-turns-the-curve-and-the-reading-is-tokens" by="systemview-test">
+<claim id="c-no-control-turns-the-curve-and-the-reading-is-tokens" by="systemview-test" state="unmet" note="PARKED — he never decided this. Built 2026-12-27 and reverted the same day on his correction; the rail is back to curve, λ and Δ. The claim stands unbuilt rather than removed, because the set is the contract and deleting it would hide that this was agreed to be checked and then withdrawn.">
 When he reads the rail's reading row, he finds a token count drawn from the counts the page already
 receives — and on none of the rail's three views is there a control that turns the curve.
 </claim>
@@ -649,8 +665,9 @@ absence of a load is not on its own something it is asked about.
 every day the reminder is being designed is a day he reads a surface that cannot explain itself.
 A–G also need no new machinery, so they cannot block on anything.
 
-1. **A, B, G** — the explainer row, curve out and tokens in, the responsive rule. One surface, one
-   pass, nothing else depends on them.
+1. **A** — the explainer row. B is PARKED (§B) and G went with it: the narrowing rule was built in
+   the same pass, damaged the rail through containment, and is reverted. One surface, one pass,
+   nothing else depends on it.
 1b. **F2** — the row expands to the text the agent got. With A and B because it is the same rail and
    the same press, and because it is the answer to the page's own question: what is this agent
    actually carrying.
