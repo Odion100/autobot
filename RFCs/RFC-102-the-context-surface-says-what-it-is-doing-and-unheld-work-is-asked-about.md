@@ -1,8 +1,12 @@
-# An agent working with no run is asked, and the line that asks is learned
+# The context surface says what it is doing, and unheld work is asked about
 
 <rfc id="RFC-102"/>
 
 <claims/>
+
+Both halves came out of one planning session: the surface he reads his own context on, and the
+reminder for work that nothing is holding. They are one document because they were one
+conversation, and because the second is the thing the first would have shown him if it were honest.
 
 **Terms**
 
@@ -13,18 +17,50 @@
 - **a clean answer** — the agent was on a run, or did not need one; the question was wasted.
 - **a catch** — the agent was not on a run, and then opened one.
 - **a drought** — a long stretch with no catches.
+- **the rail** — Loaded Context's three views: `ledger`, `rows`, `clocks`.
+- **the explainer row** — a row that opens under a pressed control, saying what it is and how it applies.
+- **λ** — the rot curve's one shape knob, `c(p) = e^(λp)`, parked: nothing downstream reads it.
+- **weight** — a hold's own drift multiplier; `null` on every live row and drawn nowhere.
 
 ## The objective
 
-Work that outlives the turn it started in is held by something, without the system becoming a thing
-agents learn to ignore.
+He can look at what his agents are running on and tell whether it makes sense — and work that
+outlives the turn it started in is held by something, without the system becoming a thing agents
+learn to ignore.
 
-Both halves are the objective. A reminder nobody can switch off and nobody believes is worse than
-no reminder, because it also spends the attention the next real one needs.
+One aim, read from two ends. A surface that cannot explain its own numbers is not a surface he can
+direct from; a reminder nobody believes is worse than none, because it also spends the attention
+the next real one needs.
 
 ## The problem, as what it costs now
 
-**Work with no run is held by nothing, and nothing notices.** Every chasing mechanism here keys off
+### The surface cannot explain itself
+
+**He went looking for a control and could not find it.** The expiry dial is on the rail's `clocks`
+view; the `records` button is on `rows`; nothing on either says the other exists. The answer to
+*where is my control* was *a view you were not on*, and no amount of knowing the feature helps.
+
+**A control points away from itself.** `records` promises the records and flips a `paths` flag —
+file paths, which is debugging output on a page that is not for debugging.
+
+**A parked knob holds a seat.** λ redraws every row live and nothing downstream reads it, which
+teaches a reader that the picture is the point. Meanwhile real token counts already arrive:
+`cliff.cost.preTokens`, `postTokens`, `freed`, printed today.
+
+**A system-wide number sits on a per-agent page.** `~/.autobot/context/staleness.json` has no agent
+in its path and is read by every shell; its dial is reached through one agent's chat on a page keyed
+`cliff:<agent>`. Turning it while looking at one agent changes it for all of them, silently.
+
+**And the numbers on it are wrong or absent in four measured ways** (G-161, read live): one concept
+held by two runs draws two rows AND is delivered twice — `rfc` and `press` both read
+`deliveries: 2`; LOADED SKILLS reads **240 skill runs**, one row per invocation, nearly all `lost`;
+the rows the 4000-character delivery budget cut off carry `pos: null` and so plant at NOW, making
+the never-delivered rows look the freshest; and `weight` reads `null` on every row and is drawn
+nowhere, so two rows of the same age drifting differently cannot be explained from the surface.
+
+### Work with no run is held by nothing
+
+**Nothing notices.** Every chasing mechanism here keys off
 a run that already exists: `pickNudge` walks `runs`, `cycleOf` counts against a run's own nudge
 count, `planStaleMin` watches the default list's timestamp. An agent that simply never opens one is
 outside all of it — there is no row to chase, no count to increment, no clock to go stale.
@@ -66,7 +102,69 @@ Half of what this design needs is built. Naming it is what keeps the RFC small.
 
 **What does not exist is a single thing: nothing can ask whether a session is on a run.**
 
-## The design
+## The design — the surface
+
+### A · The explainer row replaces the paths toggle
+
+Press a control and a row opens directly under it: **what it is**, and **how it applies**. The
+`records` toggle stops revealing file paths and becomes this.
+
+*How it applies* is where the expiry dial says **system-wide, not this agent's** — the fact that
+otherwise needs a second surface invented to hold it.
+
+A third part may belong in the row; it did not survive the transcript and is not being guessed at a
+second time. Two parts ship, and one sentence adds a third once it is on screen.
+
+### B · Curve out, tokens in
+
+The λ dial comes off the surface. The equation stays in `gauge.js` — when a scheduler reads it, it
+reads it from where it always would have. Tokens take the position, off the door's real counts.
+
+**Δ holds WORK, measured in tokens.** Points were the distance unit it replaces, and the reason is
+measured: a window point costs ~10k tokens at 1M and ~2k at 200k, so a point means five different
+amounts of work depending on the model, and a distance that changes meaning is not a distance.
+
+### C · The Context page goes general; the per-agent readings move to the agents page
+
+| general — the STORE | per-agent — this agent's CONTEXT |
+|---|---|
+| the expiry window, one file for every shell | what is loaded now, and what it cost |
+| the corpora, and who carries each | the cliff table |
+| the concept set | the held set and the delivery ledger |
+
+This is what answers *where is my control* rather than signposting around it: on a general page a
+system-wide dial is simply where it belongs. One control reachable from more than one page is a
+feature — you reach it from where you already are.
+
+### D · One concept is one row and one delivery
+
+Per-run keying is right for OWNERSHIP — a hold clears when its run closes. It is wrong for the row
+and for the budget. A second collection AMENDS the standing row and restarts its clock; the row is
+released when the LAST run holding it closes. Ownership stays plural; the row and the delivery go
+singular.
+
+The collection block gets the same treatment: its overflow line currently re-lists concepts it has
+already shown, so `…and 4 more` was really 2.
+
+### E · A loaded skill has one row
+
+240 rows is a call log. The panel answers which procedures are LOADED — a question about the
+present — so one row per skill, its clock restarting on the latest run.
+
+### F · A row discloses when it is standing in, and shows its weight
+
+A row with no measured position plants at NOW, which is correct (G-159: the alternative is lying at
+the origin) and currently indistinguishable from just-started. The row says which it is.
+
+**And weight is drawn, beside `held 2m`.** It is the one number that explains why two rows of the
+same age drift differently; without it the drift is unreadable from the surface built to show it.
+
+### G · The panel survives being narrowed
+
+As it narrows, labels go before readings — the figure keeps its number and loses its name. One rule
+across the rail, so narrowing one panel teaches how all of them behave.
+
+## The design — the reminder
 
 ### 1 · The ambient field
 
@@ -177,17 +275,27 @@ itself the trigger to look again, so trust decays rather than compounds.
 
 ## Slices
 
-1. **`openRun` as an ambient field.** Nothing else is buildable without it, and on its own it makes
+**The surface first**, and the ordering reason is his: he is looking at these numbers now, and
+every day the reminder is being designed is a day he reads a surface that cannot explain itself.
+A–G also need no new machinery, so they cannot block on anything.
+
+1. **A, B, G** — the explainer row, curve out and tokens in, the responsive rule. One surface, one
+   pass, nothing else depends on them.
+2. **D, E, F** — the four G-161 corrections: one row per concept, one row per skill, the standing-in
+   disclosure, weight on the row. After 1 because they edit rows the same pass just rebuilt.
+3. **C** — the page split. Last of the surface work, because it MOVES what 1 and 2 just fixed, and
+   moving a thing and rebuilding it in one motion makes neither measurable.
+4. **`openRun` as an ambient field.** Nothing else is buildable without it, and on its own it makes
    the question askable in any hook anybody writes.
-2. **Record closed-run sizes** on `run.finished` and `run.abandoned`. Before asking, because the
+5. **Record closed-run sizes** on `run.finished` and `run.abandoned`. Before asking, because the
    population has to accumulate before any line can be derived off it — a line derived from nothing
    is the guessed number this design exists to avoid.
-3. **The record surface for answers**, with the objective facts and the follow-through. Before the
+6. **The record surface for answers**, with the objective facts and the follow-through. Before the
    asking, so no answer is ever thrown away.
-4. **The band and the ask.** Only now, with a population to derive from and somewhere to put the
+7. **The band and the ask.** Only now, with a population to derive from and somewhere to put the
    answer.
-5. **The feedback** — raise, drop, floor — last, because it needs catches and clean answers to react
-   to, and both only exist after 4.
+8. **The feedback** — raise, drop, floor — last, because it needs catches and clean answers to react
+   to, and both only exist after 7.
 
 ## What this does NOT add
 
@@ -199,15 +307,20 @@ itself the trigger to look again, so trust decays rather than compounds.
 - **No rebuilding of the stalled-run nudge**, which already handles the stopped-mid-run case.
 - **No new configuration surface.** It resolves through `nudge.cjs`'s existing per-agent path.
 - **No change to what a run IS.** This observes runs; it does not make one into a credential.
+- **No answer to the row's third part**, and no guess at it.
+- **Nothing about the documentation and notes tabs** — he named them and deferred them.
+- **No new surface for the store's general controls** — the Context page already exists; this moves
+  what is on it.
 
-<approval ask="Approve RFC-102 — an agent working with no run is asked, and the line that asks is learned?">
+<approval ask="Approve RFC-102 — the context surface says what it is doing, and unheld work is asked about?">
 Approving commits to the design above — enough to reduce it to claims and build from it.
 
-The piece most worth rejecting is §3: the line is LEARNED rather than configured. Every other knob
+The piece most worth rejecting is §3 of the reminder: the line is LEARNED rather than configured. Every other knob
 in this machinery is a number with a default that he sets — `idleMin`, `cooldownMin`,
 `giveUpAfter`, `ctxCeilingPct`, `planStaleMin`. This one sets itself, per agent, off a population
 it collects. If that is wrong, the honest alternative is one more configured number beside the
-others, and §§2–7 collapse into a single `when` clause.
+others, and the reminder's §§2–7 collapse into a single `when` clause. The surface half stands
+either way.
 </approval>
 
 ## Claims
@@ -218,9 +331,10 @@ when the design moves. A behaviour missing from it is one we agreed not to check
 is NOT here.
 </approval>
 
-<ontology label="An agent working with no run is asked, and the line that asks is learned" scope="project:autobot" at="1798393000000">
+<ontology label="The context surface says what it is doing, and unheld work is asked about" scope="project:autobot" at="1798393000000">
 
-<uses ref="concept:system:rfc" relationship="what this document is — a mechanism argued before the code, which is why it exists at all: the thing arrived as one reminder and converged into an adaptive per-agent loop while being planned"/>
+<uses ref="concept:system:rfc" relationship="what this document is — one planning session argued before the code, carrying both halves it produced: the surface he reads his context on, and the reminder for work nothing is holding"/>
+<uses ref="concept:agent:systemview-test:cliff-table" relationship="the surface the first half rebuilds — what survives a compaction and what does not, which is what every control on that page is drawing"/>
 <uses ref="concept:system:run" relationship="the subject on both sides — the thing whose absence is being detected, and the thing whose closed instances are the free population the line is derived from"/>
 <uses ref="concept:system:press" relationship="the verdict here decides one question the body cannot: whether a knob in this system may set itself, when every other one is a number he sets"/>
 
