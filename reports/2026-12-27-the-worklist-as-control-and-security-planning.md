@@ -7,7 +7,7 @@
 - **run** — `skill:planning`
 - **subject** — when the worklist should check an agent that is working with no open run. The security half is recorded and PARKED
 - **outcome** — NOT KNOWN YET. It commits to mechanism, so it is probably an RFC; too early to declare
-- **landed (live)** — the trigger is turns-that-wrote, default 2, configurable · the nudge shows its evidence and does NOT draft the run
+- **landed (live)** — the threshold is MEASURED rather than chosen · it fires at idle and asks TWO questions · the answer is recorded with the objective facts beside it, or it is only nagging · the nudge does NOT draft the run
 - **landed (parked, security)** — two purposes two mechanisms · the system writes the row on contact · it encumbers rather than authorizes · so admission and tagging must be one act
 - **still open** — what the threshold is · what carries authority · what happens on a hit
 - **live** — nothing built; this is the conversation
@@ -58,26 +58,58 @@ work, you should do it on a run.* Not a refusal. A nudge, from a system that can
 said go change a button. A reminder that fires on every exchange is a reminder that gets ignored,
 which is worse than no reminder at all because it also teaches the agent to ignore the next one.
 
-<decision label="The trigger is turns-that-wrote, not volume of work" id="d-turns-that-wrote" owner="systemview-test" state="decided" chose="count the distinct turns in which a durable write happened since the last run closed; two is the default" over="count file edits|count commits|count elapsed time|count tool calls">
+<decision label="The threshold is MEASURED, not chosen" id="d-the-threshold-is-measured" owner="odion" state="decided" chose="count file changes, ask the agent at idle, and let the collected answers say where the line is" over="pick a default and tune it|turns-that-wrote, default 2">
 
-**The principle comes from the run's own definition rather than from a number somebody liked.** A
-run exists so work survives past the sentence that started it, and the nudge that chases it is the
-only thing keeping a task alive past that sentence. So the thing worth detecting is precisely
-**work that outlives the turn it started in** — not work that is large.
+**His move, and it retires the number I had picked.** I had landed turns-that-wrote with a default
+of two, defended from the run's own definition — a principled guess, and still a guess. He does
+not pick one: **count the files changed, ask, and collect the answers.** After a while the data
+says which counts actually required a run and which were errands, and the threshold stops being
+anybody's taste.
 
-**Why the other candidates are worse.** Counting EDITS punishes a careful single errand: twelve
-small writes in one turn is still one errand, and the agent that split its work cleanly gets
-nagged. Counting COMMITS is close but late — the reminder arrives after the work is already
-durable, which is the wrong moment to be told to record it. Counting TIME or TOOL CALLS measures
-effort rather than persistence, and effort is not what a run protects.
+**That is this system's own doctrine applied to its own knob** — print the population, source it
+from somewhere other than the counter, and never report a number you did not derive. A threshold
+chosen at design time is the one measurement nobody ever goes back and takes.
 
-**TURNS-THAT-WROTE measures the thing itself.** One turn of writing is an errand; it ends with the
-sentence that started it and owes nothing. A second turn means the work came back — and work that
-comes back is work somebody could forget, which is what a run is for.
+**The cost is real and it is bounded by its own success.** Asking often is what collects the data,
+so the early phase is deliberately noisy — and it ends, because the number it produces is what
+turns the noise off. A nag with no end is a context leak; a nag that is gathering the evidence to
+retire itself is an experiment.
 
-**Two is the default and it is a decision rather than a measurement** — made here so it can be
-walked back rather than escalated. Change-a-button is one turn and stays free. It is configurable
-per his ask, because the right number genuinely differs by scenario.
+**Files changed is the counter, because it is the cheapest honest signal** — `file.changed` already
+fires on every write under the session's cwd. Whether commits are worth counting beside it is open;
+his own read was that he was not sure both matter.
+
+</decision>
+
+<decision label="It fires at IDLE, and it asks two questions" id="d-fires-at-idle-asks-two" owner="odion" state="decided" chose="on idle, immediately after the agent quiets down: did you forget to open a run — and did you stop expecting to be woken" over="mid-turn on the write|at session end">
+
+**The moment is the agent going quiet, not the agent writing.** `idle` already exists and is
+described as the moment for work that should never compete with the human. A nudge that lands
+mid-write interrupts the thing it is asking about; one that lands as the agent hands the turn back
+arrives when the errand is over and the question is answerable.
+
+**And there are TWO failures, not one** — his second case is the one nobody is catching today.
+The first is the obvious one: you did work and never opened a run. The second is subtler — **you
+were on a run, you finished a slice, and you stopped.** Nothing is dead, you are not dead, and you
+are expecting to be woken for slice two. Nothing is going to wake you. That is the stop-for-review
+failure, and an idle agent with unfinished work is exactly the shape that detects it.
+
+**So the interrogation is two questions:** did you forget to open a run or call a skill — and are
+you stopped in the middle of one, waiting for something that is not coming.
+
+</decision>
+
+<decision label="An interrogation whose answer is not recorded is just nagging" id="d-the-answer-is-the-product" owner="systemview-test" state="decided" chose="the answer lands as a record carrying the objective facts beside the agent's claim" over="the nudge asks and the agent simply acts on it">
+
+**The whole value is in the collection, so the answer is the product** — not the agent opening a
+run. If the reply evaporates, the threshold above can never be derived and the nag has no end
+condition.
+
+**And the agent answering is the agent that skipped the run**, which is the weakest possible
+witness: *no, that was just an errand* is the answer that costs it nothing. So the record carries
+the OBJECTIVE facts beside the claim — files changed, commits, turns, how long — and whoever reads
+it later can see where agents said errand and were wrong. The claim alone would teach the
+threshold the agents' own convenience.
 
 </decision>
 
@@ -188,8 +220,14 @@ it is landed here rather than left to the build.
 
 ## What is still open
 
-**Where the configuration lives, and what it is keyed on** — per agent, per scenario, or a system
-default with overrides. His ask was that it be configurable; which axis it varies on is not settled.
+**Whether commits are counted beside file changes** — his own read was that he was unsure both
+matter.
+
+**The one thing genuinely missing from the machinery**, and it is small: no ambient field says
+whether a session is on a run. `ctxPct`, `quietMin`, `humanQuietMin`, `agentsWorking` and the
+quota fields are stamped on every event; "is there an open run" is not askable in a `when`. Add it
+and this whole feature is one hook — no poll, no skill, and the leeway is a number in a `when`
+clause that is already per-agent because carrying already is.
 
 **Whether the nudge ever escalates.** It is a reminder today. If an agent ignores three of them, is
 that still a reminder.
