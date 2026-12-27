@@ -284,6 +284,37 @@ that was attached, named — and a concept that arrived by more than one route i
 rather than one row per route.
 </claim>
 
+### F2 · A row expands to what the agent actually got
+
+Pressing a row shows some of it. It is not enough: the question a reader brings to this page is
+*what is this agent actually being handed*, and answering it today means leaving for another
+window. The body the agent was given is already on the record — the hold carries its `relationship`
+sentence per via, the concept carries its own body, and the delivery carried whichever of those fit
+the budget.
+
+**So the expansion shows the TEXT, not a summary of it** — the same words the agent met, read where
+the row is. A concept's body, the relationship sentence each via wrote, and for a passage the
+passage. The surface already knows all three; none of it is drawn.
+
+**And long text expands again rather than being truncated.** A body clipped at a line-count is the
+same failure one level down: the reader can see that there is more and cannot reach it without
+leaving. The second expansion is the text's own, inside the row's.
+
+**This is the same bar every other claim on this page is held to.** A reader should be able to see
+as much here as they can see anywhere else about what an agent is carrying — the page is the
+instrument for controlling context, and an instrument that shows a name and hides the content is
+asking to be trusted rather than read.
+
+<claim id="c-a-row-expands-to-the-text-the-agent-got" by="systemview-test" kind="behavioural">
+When he presses a held row, he reads the actual words the agent was handed — the concept's body and
+the sentence each route wrote about it — without leaving the page for another window.
+</claim>
+
+<claim id="c-long-text-in-a-row-expands-rather-than-truncating" by="systemview-test" kind="behavioural">
+When the text in an expanded row is longer than the room it has, he can open it in place and read
+all of it, rather than seeing it cut off with no way to reach the rest.
+</claim>
+
 ### G · The panel survives being narrowed
 
 As it narrows, labels go before readings — the figure keeps its number and loses its name. One rule
@@ -587,6 +618,9 @@ A–G also need no new machinery, so they cannot block on anything.
 
 1. **A, B, G** — the explainer row, curve out and tokens in, the responsive rule. One surface, one
    pass, nothing else depends on them.
+1b. **F2** — the row expands to the text the agent got. With A and B because it is the same rail and
+   the same press, and because it is the answer to the page's own question: what is this agent
+   actually carrying.
 2. **D, E, F** — the four G-161 corrections: one row per concept, one row per skill, the standing-in
    disclosure, weight on the row. After 1 because they edit rows the same pass just rebuilt.
 3. **C** — the page split. Last of the surface work, because it MOVES what 1 and 2 just fixed, and
