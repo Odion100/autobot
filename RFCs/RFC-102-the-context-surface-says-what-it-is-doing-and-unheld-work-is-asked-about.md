@@ -259,6 +259,11 @@ security half.
 The answer lands as a row carrying the agent's claim AND the objective facts beside it — files,
 commits, turns, elapsed, the line at the time, and what followed.
 
+**The line arrives with the population it came off** — how many closed runs it was derived from, and
+the percentile taken. Without those the row records a number and not a derivation, and a stored
+threshold is indistinguishable from a derived one for as long as anybody is likely to look. §3 says
+the line is derived and never stored; this is the only thing on any surface that can hold it to that.
+
 If the answer evaporates the line can never be derived and the asking has no end condition. And the
 agent answering is the agent that skipped the run, which is the weakest available witness: *that
 was just an errand* is the answer that costs it nothing.
