@@ -193,8 +193,15 @@ and for the budget. A second collection AMENDS the standing row and restarts its
 released when the LAST run holding it closes. Ownership stays plural; the row and the delivery go
 singular.
 
-The collection block gets the same treatment: its overflow line currently re-lists concepts it has
-already shown, so `…and 4 more` was really 2.
+**And it duplicates per VIA, not only per run.** Measured 2026-12-27 on a single
+`skill:rfc-execution` run after its procedure gained a foot: the document points at `rfc`, `run` and
+`press`, the skill points at the same three, and the collection reported **12 concepts where 9 are
+distinct** — each of those three twice, in one run, from one agent. So the per-concept rule has to
+fold vias as well as runs; ownership stays plural on both axes.
+
+The collection block gets the same treatment: its overflow line re-lists concepts it has already
+shown, so `…and 4 more` was really 2 — and in the measurement above the overflow carried the
+duplicates itself.
 
 <claim id="c-one-concept-is-one-row" by="systemview-test" reviewers="autobot">
 When two of an agent's open runs have collected the same concept, he sees one row for it rather than
@@ -214,12 +221,29 @@ listed.
 
 ### E · A loaded skill has one row
 
-240 rows is a call log. The panel answers which procedures are LOADED — a question about the
-present — so one row per skill, its clock restarting on the latest run.
+240 rows is a call log, and this page is not that page: it is for CONTROLLING CONTEXT, so it
+answers what is loaded now. One LIVE row per skill, its clock restarting on the latest run.
+
+**History is not deleted, it is BOUNDED.** A greyed row or two behind the live one is useful — it
+reads as a procedure that has been here before, not as the same thing listed twice. A hundred greyed
+rows is the same information with the page buried under it. So the greyed tail is capped at a small
+number per skill and the rest falls off; nothing is archived, nothing is paginated, and no control
+is added to hide them. The page's job is to be readable at a glance, and a list nobody scrolls to
+the bottom of has already failed it.
+
+**The same rule reaches the loaded-context rows.** They flood the same way for the same reason, and
+the answer is the same: what is standing now, with a short greyed tail behind it, and the old ones
+gone from the page rather than greyed forever.
 
 <claim id="c-a-loaded-skill-has-one-row" by="systemview-test">
-When he looks at which procedures an agent has loaded, each skill appears once carrying the state of
-its latest run, rather than once for every time it was ever walked.
+When he looks at which procedures an agent has loaded, each skill appears once as the live row
+carrying the state of its latest run, rather than once for every time it was ever walked.
+</claim>
+
+<claim id="c-the-page-does-not-flood-with-old-rows" by="systemview-test">
+When a skill has been walked many times, or many concepts have come and gone, he can still read the
+whole panel at a glance — a short greyed tail stands behind what is live and the older rows are off
+the page entirely, with no control to press and nothing to scroll past.
 </claim>
 
 ### F · A row discloses when it is standing in, and shows its weight
@@ -493,20 +517,27 @@ ledger's last `rfc-execution` load for `systemview-test` is `1798383249385`, and
 post-compaction snapshot rather than from disk. The panel cannot tell that from a load made this
 minute, and cannot tell either from no load at all. Three states, one reading.
 
-**The reminder is the sibling of §5's, and the trigger is a run with NO LOAD — not a run that names
-an unloaded skill.** On `run.started`, when the ledger holds no `Skill` call for this agent in this
-session: *you opened a run and loaded no procedure — is there one for this?* Keying it on
-`source: ^skill:` would catch only the runs that already admit a procedure and would miss every
-`assignment:` run doing work a skill exists for, which is the larger half.
+**THE SIGNAL IS STALENESS, NOT ABSENCE.** An agent running one or two `assignment:` runs without
+loading a procedure is acceptable — that is ordinary work, not a lapse, and a reminder that fires on
+it is noise. What is not acceptable is a procedure being FOLLOWED from a copy that no longer matches
+the file, because that is the case where the agent is confidently wrong rather than merely
+unguided.
 
-Where the source DOES name a skill the ledger has no load for, the ask names it and shows the last
-load's age, because that is the answer in most cases. Either way it does not block, does not gate,
-and obeys §5's bounds.
+Two readings, both computable from what already exists:
 
-**And a third reading the ledger already supports: the skill changed under you.** The load carries a
-timestamp and the skill file carries an mtime, so *your copy is older than the file* is computable
-today. That is sharper than age — it names a procedure that moved mid-run, which is the case that
-costs a wrong instruction rather than a vague one.
+| | the ledger has | the file has | the reading |
+|---|---|---|---|
+| **the copy is older than the file** | the load's timestamp | its mtime | the procedure MOVED under the agent — the sharp case |
+| **the copy is old** | the load's timestamp | — | followed across a compaction, which truncates a skill body into something that reads like having it |
+
+**The first is the one worth asking about**, because it is the one that costs a wrong instruction
+rather than a vague one. Measured 2026-12-27: this agent followed `rfc-execution` from a copy saying
+*commits belong to the human after he verifies* — countermanded 2026-12-01 — and would have left a
+pile unpushed.
+
+**The ask, on `idle` and inside §5's bounds:** *the procedure you are running changed since you
+loaded it — reload it?* It names the skill and how far behind the copy is. It does not block, does
+not gate, and an absence of any load is NOT by itself a trigger.
 
 **What makes this cheap is the same thing that made §1 cheap.** No poll, no new store, no second
 surface: a ledger read and a `when` clause. The ledger is already written on every call and already
@@ -518,15 +549,15 @@ actually loaded and how long ago, separately from whether a run is following it 
 being run from memory does not read the same as one just taken up.
 </claim>
 
-<claim id="c-a-run-with-no-skill-loaded-is-asked-about" by="systemview-test" reviewers="autobot|work-manager">
-When an agent opens a run having loaded no procedure at all in that session, it is asked whether one
-exists for the work — and when the run names a skill the agent has not loaded, the ask names that
-skill and how long ago it was last loaded.
+<claim id="c-an-agent-is-told-when-a-loaded-skill-changed-under-it" by="systemview-test" reviewers="autobot|work-manager">
+When a procedure's file changes after an agent loaded it, the agent is told its copy is behind the
+file and by how far, rather than being left to follow an instruction that has since been
+countermanded.
 </claim>
 
-<claim id="c-an-agent-is-told-when-a-loaded-skill-changed-under-it" by="systemview-test" reviewers="autobot">
-When a procedure's file changes after an agent loaded it, the agent is told its copy is older than
-the file rather than being left to follow an instruction that has since been countermanded.
+<claim id="c-an-agent-is-not-asked-merely-for-working-without-a-procedure" by="systemview-test" reviewers="autobot">
+When an agent runs ordinary assigned work without loading any procedure, it is left alone — the
+absence of a load is not on its own something it is asked about.
 </claim>
 
 ## Slices
