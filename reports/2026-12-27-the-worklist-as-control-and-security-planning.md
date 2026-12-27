@@ -17,6 +17,15 @@
 Filed into autobot because the worklist lives here. Opened mid-conversation, early on purpose: the
 thinking is his and it is still moving.
 
+**THIS IS THE ENFORCEMENT HALF OF STELLAR OS'S TWO-CHANNEL FINDING** —
+<file project="systemview-test">reports/2026-12-23-nodes-the-connected-harness.md</file>, the
+permanent document, §"VISITING IS TWO CHANNELS". That document separates **acting** on another node
+from **talking** to it, and reports that the acting seam is already open: a remote node's tools
+reach an agent through a definition entry with no harness change. Read as a security statement, no
+harness change means no harness check — so the split it names is currently a description and not a
+boundary. Everything below is about making it one, and the scope of what gets gated is drawn
+straight off that finding: talking is free, acting is credentialed.
+
 ## Where this came from
 
 Agents today open their own runs and the system chases them. The idea is that this is not only
@@ -104,6 +113,6 @@ becomes a vulnerability. Worth deciding whether the credential rides the run or 
 <ontology label="The worklist as control and security" scope="project:autobot" at="1798390700000">
 
 <uses ref="concept:system:run" relationship="the thing being asked to carry a second job — today it is provenance and a chase, and the question is whether it can also be a credential without the two corrupting each other"/>
-<uses ref="concept:system:report" relationship="what this document is — a planning conversation, 30d, opened mid-thought because the thinking is still moving"/>
+<uses ref="concept:system:report" relationship="what this document is — a planning conversation, 30d, opened mid-thought because the thinking is still moving. It is also the enforcement half of the permanent Stellar OS report's two-channel finding, which is where its scope comes from"/>
 
 </ontology>
