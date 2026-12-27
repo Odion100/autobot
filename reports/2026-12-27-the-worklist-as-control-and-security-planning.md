@@ -6,7 +6,7 @@
 - **agent** — systemview-test
 - **run** — `skill:planning`
 - **subject** — when the worklist should check an agent that is working with no open run. The security half is recorded and PARKED
-- **outcome** — NOT KNOWN YET. It commits to mechanism, so it is probably an RFC; too early to declare
+- **outcome** — an RFC. His call at close: it grew while being planned, from one reminder into an adaptive per-agent algorithm, and that is a mechanism argued before the code
 - **landed (live)** — REAL RUNS are the free population and the line is derived off their BOTTOM · the threshold is MEASURED rather than chosen · a derived band: silent below, asks inside, nudges above · the line is SUSPICIOUS and per-agent, rising on clean answers and dropping on a drought · a no counts only if a run follows · it fires at idle and asks TWO questions · the answer is recorded with the objective facts beside it, or it is only nagging · the nudge does NOT draft the run
 - **landed (parked, security)** — two purposes two mechanisms · the system writes the row on contact · it encumbers rather than authorizes · so admission and tagging must be one act
 - **still open** — nothing of his; the remaining calls are the builder's
@@ -16,6 +16,12 @@
 <decisions/>
 
 Filed into autobot because the worklist lives here.
+
+**THE OUTCOME IS AN RFC — his call, made at close.** It arrived as the simplest possible question —
+when should the worklist say something — and converged into a feedback loop with two opposing
+pressures, two populations, a per-agent line and a derived band. A thing that grew that much while
+being planned is a mechanism, and a mechanism gets argued before the code. The decisions below are
+what the RFC is written FROM; this report stays as the argument behind them.
 
 **THE LIVE QUESTION IS LEEWAY, AND THE SECURITY HALF IS PARKED.** His call: the security thinking
 was ideas he wanted out of his head, not work being started — *right now we're not doing security*.
