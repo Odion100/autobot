@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Stellar OS</title>
+    <script src="home-switcher.js"></script>
+    <style>
+      /* THE HOME — Stellar OS's node view (the plan's n8/n18). The mark is the Stellar star at
+         the centre: THIS NODE. Each installed application holds an orbit around it, named and
+         numbered like something on a plate. THE DISTANCE is the view's other half: a layer where
+         other NODES stand as named glints, each saying whether you have access before you ask
+         (n8's gradient — a locked node still appears). No node registry exists yet, so today the
+         shell answers `known: null` and the legend states it — "distance unmapped" — rather than
+         painting stars that pretend to be machines. The slide out to another node (his "sliding,
+         three-dimensional depiction") arrives when there is somewhere real to slide to. Opening
+         an application is a departure — the chart eases forward and the course vector lights.
+
+         THIS CANDIDATE (n2) adds THE ROSTER: a node-shaped control in the top right — the same
+         star-and-orbits this page keeps at its centre, reduced to icon scale, pips and all — and
+         pressing it slides down a panel of all your nodes, scrollable, each one pressable. A
+         pressed node unfolds its manifest in place: on THIS node the manifest is live (the same
+         applications the chart holds, and pressing one departs exactly as the chart does); on a
+         distant node it shows what your access buys, and a locked node still appears and says so
+         (n8). No node registry exists yet, so in that state the roster shows SAMPLE nodes and
+         says "preview" — the same honesty the chart already practices with sample apps.
+
+         The whole page is still, by design. This window opens dozens of times a day on a machine
+         already running several Electron apps, so there is no idle animation anywhere: the only
+         motion is a composited parallax that follows the pointer, a 340ms departure, and the
+         roster's own slide — an interaction transition, begun and ended by a press. */
+
+      /* ---- TOKENS -------------------------------------------------------------------------
+         Dark is the default because the chart's natural ground is space. The light block is
+         written TWICE on purpose — once for the explicit choice, once for "follow the OS" — so
+         the page needs no cutting-edge colour function to satisfy all three switcher states. */
+      :root {
+        --bg0: #04070c; --bg1: #090e18;
+        --ink: #e3e9f2; --dim: #7a8798; --faint: #3b4555;
+        --accent: #7cc4ff;
+        --ring: rgba(124, 196, 255, 0.15);
+        --ring-fine: rgba(124, 196, 255, 0.10);
+        --star: rgba(205, 226, 255, 0.78);
+        --plate-bg: rgba(12, 18, 27, 0.5);
+        --plate-bd: rgba(124, 196, 255, 0.13);
+        --plate-bd-hi: rgba(124, 196, 255, 0.45);
+        --field-bg: #0a1018; --field-bd: #1d2733;
+        --bloom-a: rgba(124, 196, 255, 0.20); --bloom-b: rgba(76, 132, 255, 0.07);
+        --nebula-a: rgba(54, 112, 200, 0.17); --nebula-b: rgba(128, 88, 198, 0.12);
+        --grain: 0.055;
+        --vig: rgba(0, 0, 0, 0.5);
+        --mark-glow: drop-shadow(0 0 24px rgba(124, 196, 255, 0.55));
+        --beam: rgba(124, 196, 255, 0.0); --beam-hi: rgba(124, 196, 255, 0.75);
+      }
+
+      /* ---- LIGHT: FIRST LIGHT, not parchment. --------------------------------------------
+         This block used to be a survey plate printed on warm stock, and he rejected the colour of
+         it outright: "it's using yellowish orange instead of blue — it's the only one that's a
+         different colour that I don't really like."
+
+         He also said what the warmth was RIGHT about: "it kind of feels like a nice one of those
+         early mornings, when you can still see the stars a bit — the transition period — so I
+         understand that yellowish colour coming into play, but..." So the warmth is not deleted,
+         it is DEMOTED: the dominant wash is now a cool dawn sky, and the only warm thing left is a
+         low band sitting under the chart where a sunrise would be, plus the faint bloom behind the
+         mark itself. Blue reads first; the orange is a trace you notice second.
+
+         The stars stay dark specks on a light ground, which is the other half of his note — "you
+         never seen stars in a daytime, faintly, very rarely; it's not an impossible thing." */
+      :root[data-theme="light"] {
+        --bg0: #c6d6ea; --bg1: #f0f5fb;
+        --ink: #16293c; --dim: #566a7e; --faint: #8e9db0;
+        --accent: #135d89;
+        --ring: rgba(22, 48, 74, 0.3);
+        --ring-fine: rgba(22, 48, 74, 0.18);
+        --star: rgba(255, 255, 255, 0.95);
+        --plate-bg: rgba(252, 253, 255, 0.82);
+        --plate-bd: rgba(22, 48, 74, 0.22);
+        --plate-bd-hi: rgba(22, 98, 143, 0.55);
+        --field-bg: #fbfdff; --field-bd: rgba(22, 48, 74, 0.24);
+        --bloom-a: rgba(255, 214, 170, 0.34); --bloom-b: rgba(22, 98, 143, 0.16);
+        --nebula-a: rgba(148, 180, 217, 0.44); --nebula-b: rgba(126, 162, 206, 0.26);
+        --grain: 0.10;
+        --vig: rgba(36, 58, 86, 0.22);
+        --mark-glow: drop-shadow(0 1px 10px rgba(22, 48, 74, 0.3));
+        --beam: rgba(22, 98, 143, 0); --beam-hi: rgba(22, 98, 143, 0.75);
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme="dark"]):not([data-theme="light"]) {
+          --bg0: #c6d6ea; --bg1: #f0f5fb;
+          --ink: #16293c; --dim: #566a7e; --faint: #8e9db0;
+          --accent: #135d89;
+          --ring: rgba(22, 48, 74, 0.3);
+          --ring-fine: rgba(22, 48, 74, 0.18);
+          --star: rgba(255, 255, 255, 0.95);
+          --plate-bg: rgba(252, 253, 255, 0.82);
+          --plate-bd: rgba(22, 48, 74, 0.22);
+          --plate-bd-hi: rgba(22, 98, 143, 0.55);
+          --field-bg: #fbfdff; --field-bd: rgba(22, 48, 74, 0.24);
+          --bloom-a: rgba(255, 214, 170, 0.34); --bloom-b: rgba(22, 98, 143, 0.16);
+          --nebula-a: rgba(148, 180, 217, 0.44); --nebula-b: rgba(126, 162, 206, 0.26);
+          --grain: 0.10;
+          --vig: rgba(36, 58, 86, 0.22);
+          --mark-glow: drop-shadow(0 1px 10px rgba(22, 48, 74, 0.3));
+          --beam: rgba(22, 98, 143, 0); --beam-hi: rgba(22, 98, 143, 0.75);
+        }
+      }
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        /* 76px of floor is for the version bar, which is fixed to the bottom of the viewport. */
+        padding: 30px 46px 76px;
+        display: flex;
+        flex-direction: column;
+        color: var(--ink);
+        font-family: -apple-system, "SF Pro Text", Helvetica, Arial, sans-serif;
+        overflow: hidden;
+        background:
+          radial-gradient(62% 46% at 20% 16%, var(--nebula-a) 0%, transparent 70%),
+          radial-gradient(56% 52% at 84% 78%, var(--nebula-b) 0%, transparent 72%),
+          radial-gradient(130% 95% at 50% 42%, var(--bg1) 0%, var(--bg0) 74%);
+      }
+      .mono {
+        font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---- SCENERY --------------------------------------------------------------------
+         Three star layers at different depths. Each is painted once (a list of tiny radial
+         gradients) and thereafter only ever TRANSFORMED, so following the pointer costs a
+         compositor shift and no repaint. */
+      .depth { position: fixed; inset: -7%; pointer-events: none; z-index: 0; }
+      .depth > div {
+        position: absolute; inset: 0;
+        background-repeat: no-repeat;
+        will-change: transform;
+      }
+      .d1 { transform: translate3d(calc(var(--px, 0) * 3px), calc(var(--py, 0) * 3px), 0); }
+      .d2 { transform: translate3d(calc(var(--px, 0) * 8px), calc(var(--py, 0) * 8px), 0); }
+      .d3 { transform: translate3d(calc(var(--px, 0) * 16px), calc(var(--py, 0) * 16px), 0); }
+
+      /* ---- THE DISTANCE ----------------------------------------------------------------
+         Other NODES, when this one knows of any — real machines, named, their access said. Not
+         scenery: the anonymous stars behind this are paint, and this layer only ever draws what
+         the shell's registry answered. It rides the slowest parallax of all, so a node reads as
+         farther away than every painted star. */
+      .distance {
+        position: fixed; inset: 0; z-index: 1; pointer-events: none;
+        transform: translate3d(calc(var(--px, 0) * 1.5px), calc(var(--py, 0) * 1.5px), 0);
+      }
+      .dnode {
+        position: absolute; left: var(--x); top: var(--y);
+        transform: translate(-50%, -50%);
+        display: grid; justify-items: center; gap: 7px;
+      }
+      .dnode .glint {
+        width: 7px; height: 7px; border-radius: 50%;
+        background: var(--star);
+        box-shadow: 0 0 12px var(--accent), 0 0 3px var(--star);
+      }
+      .dnode .dname {
+        font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase;
+        color: var(--dim);
+      }
+      .dnode .daccess {
+        font-size: 8.5px; letter-spacing: 0.16em; text-transform: uppercase;
+        color: var(--faint);
+      }
+      .dnode[data-access="full"] .daccess { color: var(--accent); }
+      /* A locked node still APPEARS — dimmer, glow withdrawn, and saying so (n8). */
+      .dnode[data-access="none"] .glint { opacity: 0.45; box-shadow: none; }
+      /* Paper fibre on the plate, film grain in the dark. Static, never blended — a blend mode
+         here would force the layers above it to re-composite on every parallax frame. */
+      .grain {
+        position: fixed; inset: 0; z-index: 1; pointer-events: none;
+        opacity: var(--grain);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+      .vignette {
+        position: fixed; inset: 0; z-index: 2; pointer-events: none;
+        box-shadow: inset 0 0 170px 26px var(--vig);
+      }
+      .frame {
+        position: fixed; inset: 16px; z-index: 2; pointer-events: none;
+        --t: linear-gradient(var(--ring), var(--ring));
+        background:
+          var(--t) left top / 24px 1px no-repeat,
+          var(--t) left top / 1px 24px no-repeat,
+          var(--t) right top / 24px 1px no-repeat,
+          var(--t) right top / 1px 24px no-repeat,
+          var(--t) left bottom / 24px 1px no-repeat,
+          var(--t) left bottom / 1px 24px no-repeat,
+          var(--t) right bottom / 24px 1px no-repeat,
+          var(--t) right bottom / 1px 24px no-repeat;
+      }
+
+      /* ---- CHROME ---------------------------------------------------------------------- */
+      header, .stage { position: relative; z-index: 3; }
+      header {
+        display: flex; align-items: baseline; justify-content: space-between;
+        gap: 20px; flex: none;
+      }
+      .wordmark {
+        font-size: 12.5px; font-weight: 600; letter-spacing: 0.3em;
+        color: var(--accent); text-transform: uppercase;
+      }
+      .legend {
+        font-size: 10px; letter-spacing: 0.17em; text-transform: uppercase;
+        color: var(--faint); display: flex; gap: 14px; align-items: baseline;
+      }
+      .legend b { font-weight: 500; color: var(--dim); }
+
+      /* ---- THE CHART ------------------------------------------------------------------- */
+      .stage {
+        flex: 1;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 40px;
+        transition: transform 0.34s cubic-bezier(0.32, 0, 0.2, 1), opacity 0.34s ease;
+      }
+      .chart {
+        position: relative;
+        width: min(1080px, 94vw);
+        height: min(440px, 56vh);
+      }
+
+      /* Orbits are plain elements rather than SVG so the stroke stays exactly 1px at any
+         aspect ratio, and so the radii can be expressed as percentages of the chart box. */
+      .orbit {
+        position: absolute; left: 50%; top: 50%;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        border: 1px solid var(--ring-fine);
+      }
+      .o0 { width: 40%; height: 50%; }
+      .o1 { width: 54%; height: 68%; }
+      .o2 { width: 68%; height: 86%; }
+      /* The graduated rim — the outermost ring reads as a bearing scale. */
+      .o3 {
+        width: 76%; height: 96%;
+        border: 1px dashed var(--ring);
+        opacity: 0.75;
+      }
+
+      .core {
+        position: absolute; left: 50%; top: 50%;
+        transform: translate(-50%, -50%);
+        display: grid; place-items: center;
+      }
+      .bloom {
+        position: absolute; width: 460px; height: 460px; pointer-events: none;
+        background:
+          radial-gradient(circle, var(--bloom-a) 0%, transparent 42%),
+          radial-gradient(circle, var(--bloom-b) 0%, transparent 68%);
+      }
+      /* The mark is his. It is only placed, scaled and lit here. */
+      .mark { position: relative; filter: var(--mark-glow); }
+      .mark g { fill: var(--accent); }
+
+      /* ---- COURSE VECTORS -------------------------------------------------------------
+         One line per app, anchored at the star and rotated out to it. Hidden until the
+         app is hovered or focused, which is what makes "open" read as "depart toward". */
+      .beams { position: absolute; inset: 0; pointer-events: none; }
+      .beam {
+        position: absolute; left: 50%; top: 50%; height: 1px;
+        transform-origin: 0 50%;
+        opacity: 0;
+        transition: opacity 0.22s ease;
+        background: linear-gradient(90deg, var(--beam) 0%, var(--beam) 32%, var(--beam-hi) 100%);
+      }
+      .beam.on { opacity: 1; }
+
+      /* ---- APPLICATIONS — this node's, each holding an orbit ---------------------------- */
+      .apps { position: absolute; inset: 0; }
+      .app {
+        position: absolute;
+        left: var(--x); top: var(--y);
+        display: flex; align-items: center; gap: 11px;
+        appearance: none; background: none; border: 0; padding: 0;
+        color: inherit; font: inherit; text-align: left;
+        cursor: pointer;
+        /* The pip, not the label, sits on the orbit — hence the half-pip nudge. */
+        transform: translate(-6px, -50%);
+      }
+      .app[data-side="left"] {
+        flex-direction: row-reverse;
+        transform: translate(calc(-100% + 6px), -50%);
+      }
+      .app[data-side="left"] .plate { text-align: right; }
+
+      .pip {
+        position: relative; flex: none;
+        width: 12px; height: 12px;
+        transition: transform 0.2s ease;
+      }
+      /* A small rotated square — the mark's own geometry, reduced to a chart symbol. */
+      .pip::after {
+        content: ""; position: absolute; inset: 2px;
+        background: var(--accent);
+        transform: rotate(45deg);
+        box-shadow: 0 0 10px var(--plate-bd-hi);
+      }
+      .pip::before {
+        content: ""; position: absolute; inset: -5px;
+        border: 1px solid var(--plate-bd);
+        border-radius: 50%;
+        opacity: 0; transition: opacity 0.2s ease, transform 0.2s ease;
+        transform: scale(0.7);
+      }
+
+      .plate {
+        display: block;
+        padding: 7px 12px 8px;
+        border: 1px solid var(--plate-bd);
+        border-radius: 8px;
+        background: var(--plate-bg);
+        max-width: 168px;
+        transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+      }
+      .desig {
+        display: block;
+        font-size: 9.5px; letter-spacing: 0.16em;
+        color: var(--faint);
+      }
+      .name {
+        display: block; margin-top: 2px;
+        font-size: 12.5px; line-height: 1.25; color: var(--dim);
+      }
+
+      .app:hover .plate,
+      .app:focus-visible .plate { border-color: var(--plate-bd-hi); }
+      .app:hover .name,
+      .app:focus-visible .name { color: var(--ink); }
+      .app:hover .desig,
+      .app:focus-visible .desig { color: var(--accent); }
+      .app:hover .pip,
+      .app:focus-visible .pip { transform: scale(1.25); }
+      .app:hover .pip::before,
+      .app:focus-visible .pip::before { opacity: 1; transform: scale(1); }
+      .app:focus-visible { outline: none; }
+      .app:focus-visible .plate { box-shadow: 0 0 0 3px var(--ring); }
+
+      /* A berth is an orbit with nothing in it — the empty state, placed rather than absent. */
+      .berth { pointer-events: none; }
+      .berth .pip::after {
+        background: none;
+        border: 1px dashed var(--ring);
+        border-radius: 2px;
+        inset: 1px;
+        box-shadow: none;
+      }
+      .berth .plate { background: none; border-style: dashed; opacity: 0.6; }
+      .berth .name { color: var(--faint); }
+
+      .empty-note {
+        max-width: 90%;
+        font-size: 11.5px; color: var(--dim); text-align: center;
+      }
+
+      /* ---- NAVIGATE -------------------------------------------------------------------- */
+      .nav { display: grid; justify-items: center; gap: 14px; }
+      form {
+        position: relative;
+        width: min(520px, 90vw);
+        display: flex; align-items: center;
+      }
+      .caret {
+        position: absolute; left: 18px;
+        font-size: 13px; color: var(--accent); opacity: 0.8;
+        pointer-events: none;
+      }
+      input {
+        width: 100%; height: 46px;
+        border: 1px solid var(--field-bd);
+        border-radius: 23px;
+        background: var(--field-bg);
+        color: var(--ink);
+        padding: 0 20px 0 38px;
+        font-size: 14.5px; font-family: inherit;
+        outline: none;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      }
+      input::placeholder { color: var(--faint); }
+      input:focus {
+        border-color: var(--plate-bd-hi);
+        box-shadow: 0 0 0 4px var(--ring);
+      }
+      /* STELLAR MODE (the Stellar-mode plan, d-stellar-mode) — the toggle beside the bar, wearing
+         the home star. Lit, the bar belongs to the browser's agent; unlit, it is the ordinary
+         bar. A MODE, so the choice stands across new tabs rather than resetting per page. */
+      .stellar {
+        flex: none; margin-left: 10px;
+        width: 46px; height: 46px;
+        display: grid; place-items: center;
+        border: 1px solid var(--field-bd);
+        border-radius: 23px;
+        background: var(--field-bg);
+        cursor: pointer;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      }
+      .stellar svg { opacity: 0.5; transition: opacity 0.18s ease, filter 0.18s ease; }
+      .stellar:hover { border-color: var(--plate-bd-hi); }
+      .stellar[aria-pressed="true"] {
+        border-color: var(--plate-bd-hi);
+        box-shadow: 0 0 0 4px var(--ring);
+      }
+      .stellar[aria-pressed="true"] svg { opacity: 1; filter: var(--mark-glow); }
+      form.stellar-on input {
+        border-color: var(--plate-bd-hi);
+      }
+      .hint {
+        font-size: 10.5px; letter-spacing: 0.07em; color: var(--faint);
+        display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+        justify-content: center;
+      }
+      kbd {
+        font-family: inherit; font-size: 10px;
+        border: 1px solid var(--field-bd);
+        background: var(--field-bg);
+        border-radius: 4px; padding: 2px 5px;
+        color: var(--dim);
+      }
+
+      /* Applications past the chart's berths keep a place rather than vanishing. */
+      .overflow {
+        display: grid; justify-items: center; gap: 12px;
+        max-width: min(900px, 92vw);
+      }
+      .overflow-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+      .overflow-label {
+        font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--faint);
+      }
+      .overflow:empty { display: none; }
+      .overflow .app { position: static; transform: none; }
+
+      /* ---- DEPARTURE ------------------------------------------------------------------- */
+      body.departing .stage { transform: scale(1.05); opacity: 0.4; }
+      body.departing .app.engaged .pip { transform: scale(1.9); }
+      body.departing .app.engaged .plate { border-color: var(--plate-bd-hi); }
+
+      /* ---- THE ROSTER (n2) --------------------------------------------------------------
+         The corner node. It is this page's own centre at icon scale — the star mark, two
+         elliptical orbits, three pips holding them — so what it depicts is what pressing it
+         answers: nodes, each carrying applications. Static like everything else here; the only
+         motion it owns is the panel's slide, which a press begins and a press ends. */
+      .hud { display: flex; align-items: center; gap: 18px; }
+      .nodebtn {
+        position: relative; flex: none;
+        width: 54px; height: 44px;
+        appearance: none; border: 0; padding: 0; background: none;
+        color: inherit; cursor: pointer;
+        display: grid; place-items: center;
+      }
+      .nodebtn .no {
+        position: absolute; left: 50%; top: 50%;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        border: 1px solid var(--ring-fine);
+        pointer-events: none;
+        transition: border-color 0.2s ease;
+      }
+      .nodebtn .no1 { width: 32px; height: 21px; }
+      .nodebtn .no2 { width: 48px; height: 33px; }
+      /* Three pips on the little orbits — the mark's rotated-square symbol, chart-sized down.
+         Placed by hand at the same kind of off-vertical bearings the real berths keep. */
+      .nodebtn .np {
+        position: absolute; width: 4px; height: 4px;
+        background: var(--accent);
+        transform: rotate(45deg);
+        pointer-events: none;
+        transition: box-shadow 0.2s ease;
+      }
+      .nodebtn .np1 { left: 44px; top: 12px; }
+      .nodebtn .np2 { left: 4px;  top: 15px; }
+      .nodebtn .np3 { left: 19px; top: 30px; }
+      .nodebtn svg { position: relative; display: block; opacity: 0.9; transition: filter 0.2s ease, opacity 0.2s ease; }
+      .nodebtn:hover .no,
+      .nodebtn:focus-visible .no,
+      .nodebtn[aria-expanded="true"] .no { border-color: var(--ring); }
+      .nodebtn:hover svg,
+      .nodebtn:focus-visible svg,
+      .nodebtn[aria-expanded="true"] svg { opacity: 1; filter: var(--mark-glow); }
+      .nodebtn:hover .np,
+      .nodebtn:focus-visible .np,
+      .nodebtn[aria-expanded="true"] .np { box-shadow: 0 0 8px var(--plate-bd-hi); }
+      .nodebtn:focus-visible { outline: none; border-radius: 10px; box-shadow: 0 0 0 3px var(--ring); }
+
+      /* The panel. Solid ground (the field tokens, not a blur) so nothing under it has to
+         re-composite while the parallax moves, and so both themes read without a colour
+         function. It slides from under the corner it belongs to. */
+      .roster {
+        position: fixed; top: 82px; right: 42px; z-index: 6;
+        width: min(348px, calc(100vw - 56px));
+        max-height: min(470px, calc(100vh - 170px));
+        display: flex; flex-direction: column;
+        border: 1px solid var(--plate-bd);
+        border-radius: 12px;
+        background: var(--field-bg);
+        box-shadow: 0 22px 54px var(--vig);
+        opacity: 0; transform: translateY(-12px);
+        visibility: hidden;
+        transition:
+          opacity 0.24s ease,
+          transform 0.24s cubic-bezier(0.32, 0, 0.2, 1),
+          visibility 0s linear 0.24s;
+      }
+      .roster.open {
+        opacity: 1; transform: none; visibility: visible;
+        transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.32, 0, 0.2, 1);
+      }
+      .roster-head {
+        flex: none;
+        display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+        padding: 13px 16px 11px;
+        border-bottom: 1px solid var(--plate-bd);
+      }
+      .roster-title {
+        font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+        color: var(--accent); font-weight: 600;
+      }
+      .roster-sub {
+        font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase;
+        color: var(--faint);
+      }
+      .roster-list { overflow-y: auto; padding: 7px; }
+      .roster-list::-webkit-scrollbar { width: 8px; }
+      .roster-list::-webkit-scrollbar-thumb { background: var(--field-bd); border-radius: 4px; }
+
+      .nentry { border-radius: 8px; }
+      .nrow {
+        width: 100%;
+        appearance: none; border: 1px solid transparent; background: none; padding: 10px 11px;
+        color: inherit; font: inherit; text-align: left; cursor: pointer;
+        display: flex; align-items: center; gap: 12px;
+        border-radius: 8px;
+        transition: border-color 0.18s ease;
+      }
+      .nrow:hover, .nrow:focus-visible { border-color: var(--plate-bd-hi); outline: none; }
+      .nglint {
+        flex: none; width: 7px; height: 7px; border-radius: 50%;
+        background: var(--star);
+        box-shadow: 0 0 12px var(--accent), 0 0 3px var(--star);
+      }
+      /* A locked node still APPEARS — dimmer, glow withdrawn, and saying so (n8). */
+      .nentry[data-access="none"] .nglint { opacity: 0.45; box-shadow: none; }
+      .nname { font-size: 12.5px; color: var(--ink); }
+      .nhere {
+        font-size: 8.5px; letter-spacing: 0.16em; text-transform: uppercase;
+        color: var(--accent);
+        border: 1px solid var(--plate-bd); border-radius: 4px; padding: 2px 5px;
+      }
+      .nacc {
+        margin-left: auto; flex: none;
+        font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase;
+        color: var(--faint);
+      }
+      .nentry[data-access="full"] .nacc { color: var(--accent); }
+
+      /* The manifest a pressed node unfolds. On this node it is live; on a distant one it says
+         what access buys. Chips that are buttons depart; chips that are spans only report. */
+      .nmanifest { display: none; padding: 1px 12px 13px 30px; }
+      .nentry.open .nmanifest { display: grid; gap: 9px; }
+      .nentry.open > .nrow { border-color: var(--plate-bd); }
+      .nchips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .nchip {
+        font: inherit; font-size: 10.5px;
+        padding: 4px 9px;
+        border: 1px solid var(--plate-bd); border-radius: 6px;
+        background: none; color: var(--dim);
+        transition: border-color 0.18s ease, color 0.18s ease;
+      }
+      button.nchip { cursor: pointer; appearance: none; }
+      button.nchip:hover, button.nchip:focus-visible {
+        border-color: var(--plate-bd-hi); color: var(--ink); outline: none;
+      }
+      .nnote { font-size: 10px; letter-spacing: 0.08em; line-height: 1.5; color: var(--faint); }
+
+      /* ---- NARROW --------------------------------------------------------------------
+         Below this the orbits cannot hold labels without colliding, so the chart collapses to
+         the star over a manifest. Same markup, same handlers — only the placement is dropped. */
+      @media (max-width: 820px), (max-height: 540px) {
+        .chart { height: auto; display: grid; justify-items: center; gap: 26px; }
+        .orbit, .beams { display: none; }
+        .core { position: static; transform: none; }
+        .bloom { width: 340px; height: 340px; }
+        .apps {
+          position: static; inset: auto;
+          display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+          max-width: min(760px, 92vw);
+        }
+        .app, .app[data-side="left"] { position: static; transform: none; flex-direction: row; }
+        .app[data-side="left"] .plate { text-align: left; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .stage, .plate, .pip, .pip::before, .beam, input,
+        .roster, .nodebtn .no, .nodebtn .np, .nodebtn svg, .nrow, .nchip { transition: none; }
+        body.departing .stage { transform: none; opacity: 1; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="depth" aria-hidden="true">
+      <div class="d1" id="d1"></div>
+      <div class="d2" id="d2"></div>
+      <div class="d3" id="d3"></div>
+    </div>
+    <div class="distance" id="distance"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="frame" aria-hidden="true"></div>
+
+    <header>
+      <div class="wordmark">Stellar OS</div>
+      <div class="hud">
+        <div class="legend mono" id="legend"></div>
+        <button type="button" class="nodebtn" id="nodebtn" aria-expanded="false"
+                aria-controls="roster" aria-haspopup="true"
+                title="Your nodes" aria-label="Your nodes">
+          <span class="no no1" aria-hidden="true"></span>
+          <span class="no no2" aria-hidden="true"></span>
+          <span class="np np1" aria-hidden="true"></span>
+          <span class="np np2" aria-hidden="true"></span>
+          <span class="np np3" aria-hidden="true"></span>
+          <svg width="17" height="17" viewBox="0 0 100 100" aria-hidden="true">
+            <g fill="var(--accent)" transform="rotate(18 50 50)">
+              <path d="M50 2 C56 36 64 44 98 50 C64 56 56 64 50 98 C44 64 36 56 2 50 C36 44 44 36 50 2 Z" />
+              <path d="M78 6 C80 16 84 20 94 22 C84 24 80 28 78 38 C76 28 72 24 62 22 C72 20 76 16 78 6 Z" opacity="0.85" />
+            </g>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- THE ROSTER — slides from under the corner node. Rows arrive from the same bridge answer
+         the distance layer reads; the head says "preview" whenever they are samples. -->
+    <nav class="roster" id="roster" aria-label="Your nodes" aria-hidden="true">
+      <div class="roster-head">
+        <span class="roster-title">Nodes</span>
+        <span class="roster-sub mono" id="roster-sub"></span>
+      </div>
+      <div class="roster-list" id="roster-list"></div>
+    </nav>
+
+    <div class="stage">
+      <div class="chart" id="chart">
+        <div class="orbit o0" aria-hidden="true"></div>
+        <div class="orbit o1" aria-hidden="true"></div>
+        <div class="orbit o2" aria-hidden="true"></div>
+        <div class="orbit o3" aria-hidden="true"></div>
+        <div class="beams" id="beams" aria-hidden="true"></div>
+        <div class="core">
+          <div class="bloom" aria-hidden="true"></div>
+          <svg class="mark" width="92" height="92" viewBox="0 0 100 100" aria-label="Stellar OS — this node" role="img">
+            <g fill="#7cc4ff" transform="rotate(18 50 50)">
+              <path d="M50 2 C56 36 64 44 98 50 C64 56 56 64 50 98 C44 64 36 56 2 50 C36 44 44 36 50 2 Z" />
+              <path d="M78 6 C80 16 84 20 94 22 C84 24 80 28 78 38 C76 28 72 24 62 22 C72 20 76 16 78 6 Z" opacity="0.85" />
+              <path d="M20 68 C21.5 74 24 76.5 30 78 C24 79.5 21.5 82 20 88 C18.5 82 16 79.5 10 78 C16 76.5 18.5 74 20 68 Z" opacity="0.7" />
+            </g>
+          </svg>
+        </div>
+        <div class="apps" id="apps"></div>
+      </div>
+
+      <div class="overflow" id="overflow"></div>
+
+      <div class="nav">
+        <form id="go">
+          <span class="caret mono" aria-hidden="true">&rsaquo;</span>
+          <input id="q" placeholder="search the web, or enter an address" spellcheck="false"
+                 autocomplete="off" autofocus aria-label="search or enter an address" />
+          <button type="button" class="stellar" id="stellar-mode" aria-pressed="false"
+                  title="Stellar Mode — the bar goes to the browser's agent" aria-label="Stellar Mode">
+            <svg width="22" height="22" viewBox="0 0 100 100" aria-hidden="true">
+              <g fill="var(--accent)" transform="rotate(18 50 50)">
+                <path d="M50 2 C56 36 64 44 98 50 C64 56 56 64 50 98 C44 64 36 56 2 50 C36 44 44 36 50 2 Z" />
+                <path d="M78 6 C80 16 84 20 94 22 C84 24 80 28 78 38 C76 28 72 24 62 22 C72 20 76 16 78 6 Z" opacity="0.85" />
+                <path d="M20 68 C21.5 74 24 76.5 30 78 C24 79.5 21.5 82 20 88 C18.5 82 16 79.5 10 78 C16 76.5 18.5 74 20 68 Z" opacity="0.7" />
+              </g>
+            </svg>
+          </button>
+        </form>
+        <p class="hint">
+          <span><kbd>&#8984;B</kbd> apps &amp; tabs</span>
+          <span><kbd>F12</kbd> devtools</span>
+          <span><kbd>&#9166;</kbd> go</span>
+        </p>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const bridge = window.autobotHome;
+
+        /* ---- SCENERY ------------------------------------------------------------------
+           The star layers are generated once into a background-image and never repainted.
+           A fixed seed keeps the sky identical between opens, so the page does not look
+           subtly different every time it is landed on. */
+        const seeded = (s) => () => {
+          s = (s + 0x6d2b79f5) | 0;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        const sky = (el, count, size, seed) => {
+          const rnd = seeded(seed);
+          const parts = [];
+          for (let i = 0; i < count; i++) {
+            const d = (size * (0.6 + rnd() * 0.8)).toFixed(2);
+            parts.push(
+              `radial-gradient(${d}px ${d}px at ${(rnd() * 100).toFixed(2)}% ` +
+                `${(rnd() * 100).toFixed(2)}%, var(--star), transparent)`
+            );
+          }
+          el.style.backgroundImage = parts.join(",");
+        };
+        sky(document.getElementById("d1"), 46, 1.1, 7);
+        sky(document.getElementById("d2"), 24, 1.7, 1312);
+        sky(document.getElementById("d3"), 11, 2.4, 90210);
+
+        if (!reduced) {
+          let queued = false, nx = 0, ny = 0;
+          const push = () => {
+            queued = false;
+            document.documentElement.style.setProperty("--px", nx.toFixed(3));
+            document.documentElement.style.setProperty("--py", ny.toFixed(3));
+          };
+          addEventListener("pointermove", (e) => {
+            nx = (e.clientX / innerWidth - 0.5) * 2;
+            ny = (e.clientY / innerHeight - 0.5) * 2;
+            if (!queued) { queued = true; requestAnimationFrame(push); }
+          }, { passive: true });
+        }
+
+        /* ---- BERTHS -------------------------------------------------------------------
+           Fixed positions, in placement order, as fractions of the chart box. Angles are kept
+           away from the vertical so nothing lands on the star, and the sides alternate so a
+           node of two applications is as balanced as one of eight. Anything past the twelfth berth is
+           listed under the chart instead of being crammed onto an orbit. */
+        const RINGS = [
+          { rx: 20, ry: 25 },
+          { rx: 27, ry: 34 },
+          { rx: 34, ry: 43 },
+        ];
+        const BERTHS = [
+          { r: 1, a: -30 }, { r: 1, a: 210 },
+          { r: 0, a: 34 }, { r: 0, a: 146 },
+          { r: 2, a: -8 }, { r: 2, a: 188 },
+          { r: 1, a: 48 }, { r: 1, a: 132 },
+          { r: 0, a: -58 }, { r: 0, a: 238 },
+          { r: 2, a: 66 }, { r: 2, a: 114 },
+        ];
+        const place = (i) => {
+          const b = BERTHS[i];
+          const ring = RINGS[b.r];
+          const rad = (b.a * Math.PI) / 180;
+          return {
+            x: 50 + ring.rx * Math.cos(rad),
+            y: 50 + ring.ry * Math.sin(rad),
+            side: Math.cos(rad) >= 0 ? "right" : "left",
+          };
+        };
+
+        /* Two letters and a hull number: stable for a given app, and readable for any title the
+           shell happens to register. Capitals first, since the app names here carry them. */
+        const designate = (title, i) => {
+          const caps = (String(title).match(/[A-Z]/g) || []).join("");
+          const letters = String(title).replace(/[^A-Za-z]/g, "");
+          const base = (caps.length >= 2 ? caps.slice(0, 2) : letters.slice(0, 2) || "XX");
+          return base.toUpperCase() + "-" + String(i + 1).padStart(2, "0");
+        };
+
+        const chart = document.getElementById("chart");
+        const appsEl = document.getElementById("apps");
+        const beams = document.getElementById("beams");
+        const overflow = document.getElementById("overflow");
+        const legend = document.getElementById("legend");
+
+        // THE DEPARTURE HAS TO UNDO ITSELF, and it did not. His report: "it kind of subtly changes
+        // the colours, it mutes them — and the problem is it doesn't reset. I can tell when I open
+        // a new tab, it looks brighter."
+        //
+        // WHY IT STUCK: opening an app does not reload this page. The shell keeps the tab ALIVE and
+        // parks it (main.cjs's keep-warm: the view stays visible and is moved off-screen so coming
+        // back is a reposition rather than a re-raster). So `body.departing` — which is
+        // `.stage { opacity: .4 }` — was still on the body when he came back, and stayed for the
+        // life of the tab. The only branch that cleaned up was the preview one, where there is no
+        // shell to open anything.
+        const settle = () => {
+          document.body.classList.remove("departing");
+          for (const el of document.querySelectorAll(".app.engaged, .nchip.engaged")) el.classList.remove("engaged");
+          for (const b of document.querySelectorAll("#beams .beam.on")) b.classList.remove("on");
+        };
+
+        const depart = (el, run) => {
+          if (reduced) return run();
+          document.body.classList.add("departing");
+          el.classList.add("engaged");
+          setTimeout(run, 340);
+          // Cleared AFTER the app tab has taken the front, not immediately: clearing at `run` time
+          // would snap the chart back to full brightness while it is still the visible tab, which
+          // is the flicker the animation exists to avoid.
+          setTimeout(settle, 900);
+        };
+
+        // AND A BELT, because the timeout above assumes the open succeeds and the tab really does
+        // go to the back. If anything leaves this page in front still wearing the class, the next
+        // time it is looked at is the moment to be honest about it. `pageshow` covers a restore,
+        // `visibilitychange` a normal hide/show, and `focus` the parked-tab case where neither
+        // fires because the view was never actually hidden.
+        addEventListener("pageshow", settle);
+        addEventListener("focus", settle);
+        addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") settle(); });
+
+        const build = (apps, preview) => {
+          const tracked = [];
+
+          apps.forEach((app, i) => {
+            const onChart = i < BERTHS.length;
+            const el = document.createElement("button");
+            el.type = "button";
+            el.className = "app";
+            const plate = document.createElement("span");
+            plate.className = "plate";
+            const d = document.createElement("span");
+            d.className = "desig mono";
+            d.textContent = designate(app.title, i);
+            const n = document.createElement("span");
+            n.className = "name";
+            n.textContent = app.title;
+            plate.append(d, n);
+            const pip = document.createElement("span");
+            pip.className = "pip";
+            el.append(pip, plate);
+
+            let beam = null;
+            if (onChart) {
+              const p = place(i);
+              el.style.setProperty("--x", p.x + "%");
+              el.style.setProperty("--y", p.y + "%");
+              el.dataset.side = p.side;
+              beam = document.createElement("div");
+              beam.className = "beam";
+              beams.appendChild(beam);
+              tracked.push({ x: p.x, y: p.y, beam });
+              const lit = (on) => beam.classList.toggle("on", on);
+              el.addEventListener("pointerenter", () => lit(true));
+              el.addEventListener("pointerleave", () => lit(false));
+              el.addEventListener("focus", () => lit(true));
+              el.addEventListener("blur", () => lit(false));
+              appsEl.appendChild(el);
+            } else {
+              if (!overflow.childElementCount) {
+                const label = document.createElement("div");
+                label.className = "overflow-label mono";
+                label.textContent = "beyond the chart";
+                const row = document.createElement("div");
+                row.className = "overflow-row";
+                overflow.append(label, row);
+              }
+              overflow.lastElementChild.appendChild(el);
+            }
+
+            el.addEventListener("click", () => {
+              if (beam) beam.classList.add("on");
+              depart(el, () => {
+                // Outside the shell there is nothing to open, so the chart simply settles back
+                // rather than leaving the page stuck mid-departure.
+                if (preview) {
+                  settle(); // one cleanup, used by both branches
+                  return;
+                }
+                window.autobotHome?.openApp(app.id);
+              });
+            });
+          });
+
+          // Course vectors are the one thing that needs pixels: a line from the star out to a
+          // point has no percentage length. Recomputed when the chart box changes.
+          const measure = () => {
+            const w = chart.clientWidth, h = chart.clientHeight;
+            for (const t of tracked) {
+              const dx = ((t.x - 50) / 100) * w;
+              const dy = ((t.y - 50) / 100) * h;
+              t.beam.style.width = Math.hypot(dx, dy).toFixed(1) + "px";
+              t.beam.style.transform = "rotate(" + ((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(2) + "deg)";
+            }
+          };
+          measure();
+          if (tracked.length && "ResizeObserver" in window) {
+            new ResizeObserver(measure).observe(chart);
+          }
+        };
+
+        const emptyChart = () => {
+          // Three dashed berths and a sentence. An empty node is still a chart of a system.
+          for (let i = 0; i < 3; i++) {
+            const p = place(i);
+            const el = document.createElement("div");
+            el.className = "app berth";
+            el.style.setProperty("--x", p.x + "%");
+            el.style.setProperty("--y", p.y + "%");
+            el.dataset.side = p.side;
+            el.innerHTML =
+              '<span class="pip"></span><span class="plate">' +
+              '<span class="desig mono">BERTH ' + String(i + 1).padStart(2, "0") +
+              '</span><span class="name">unassigned</span></span>';
+            apps.appendChild(el);
+          }
+          const note = document.createElement("p");
+          note.className = "empty-note";
+          note.textContent = "No applications registered. Install one and it takes an orbit here.";
+          chart.after(note);
+        };
+
+        /* ---- THE DISTANCE -------------------------------------------------------------
+           Fixed stations, like the berths: deterministic, kept to the edges so a named node
+           never collides with the chart. Drawn ONLY from what the shell answered — `null` (no
+           registry exists yet) draws nothing and the legend says "distance unmapped"; an empty
+           array is a real reading, "alone". A node renders named with its access said before
+           you ask (n8). The press INTO a node's applications arrives with the node layer
+           itself — until a node has doors, a distant node is a fact, not a control. */
+        const STATIONS = [
+          { x: 12, y: 22 }, { x: 88, y: 16 }, { x: 7, y: 74 },
+          { x: 93, y: 68 }, { x: 30, y: 8 }, { x: 72, y: 90 },
+        ];
+        const ACCESS = { none: "locked", some: "partial", full: "open to you" };
+        const renderDistance = (known) => {
+          if (!Array.isArray(known)) return;
+          const layer = document.getElementById("distance");
+          known.slice(0, STATIONS.length).forEach((node, i) => {
+            const el = document.createElement("div");
+            el.className = "dnode";
+            el.dataset.access = node.access || "none";
+            el.style.setProperty("--x", STATIONS[i].x + "%");
+            el.style.setProperty("--y", STATIONS[i].y + "%");
+            el.innerHTML =
+              '<span class="glint" aria-hidden="true"></span>' +
+              '<span class="dname mono"></span><span class="daccess mono"></span>';
+            el.querySelector(".dname").textContent = node.name || node.id || "node";
+            el.querySelector(".daccess").textContent = ACCESS[node.access] || ACCESS.none;
+            layer.appendChild(el);
+          });
+        };
+
+        const setLegend = (count, preview, known) => {
+          const parts = ["This node"];
+          parts.push("<b>" + (count ? count + (count === 1 ? " application" : " applications") : "no applications") + "</b>");
+          const d = document.createElement("span");
+          if (!Array.isArray(known)) {
+            d.textContent = "distance unmapped";
+            d.title = "No node registry exists yet — other nodes stand here, named and pressable, once node identity is settled.";
+          } else if (known.length) {
+            d.innerHTML = "<b></b>";
+            d.firstChild.textContent = known.length + (known.length === 1 ? " node" : " nodes") + " in range";
+          } else {
+            d.textContent = "alone — no other nodes";
+          }
+          parts.push(d.outerHTML);
+          if (preview) parts.push("preview");
+          legend.innerHTML = parts.join(" &middot; ");
+        };
+
+        /* STELLAR MODE — lit, the bar is the agent's; unlit, the ordinary bar. The choice is a
+           standing one (localStorage on this origin), so every new tab opens the way he left it. */
+        const stellarBtn = document.getElementById("stellar-mode");
+        const goForm = document.getElementById("go");
+        const stellarPaint = () => {
+          const on = localStorage.getItem("stellarMode") === "1";
+          stellarBtn.setAttribute("aria-pressed", on ? "true" : "false");
+          goForm.classList.toggle("stellar-on", on);
+          document.getElementById("q").placeholder = on
+            ? "ask Stellar — the browser's agent runs it"
+            : "search the web, or enter an address";
+          return on;
+        };
+        stellarBtn.addEventListener("click", () => {
+          localStorage.setItem("stellarMode", localStorage.getItem("stellarMode") === "1" ? "0" : "1");
+          stellarPaint();
+          document.getElementById("q").focus();
+        });
+        stellarPaint();
+
+        document.getElementById("go").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const v = document.getElementById("q").value.trim();
+          if (!v) return;
+          if (localStorage.getItem("stellarMode") === "1") bridge?.stellar?.(v);
+          else bridge?.go(v);
+        });
+
+        /* ---- THE ROSTER (n2) ------------------------------------------------------------
+           The corner node's panel. It reads the SAME bridge answer the distance layer reads,
+           and keeps the same honesty: `known: null` means no node registry exists, so the rows
+           are SAMPLES and the panel's own head says "preview" — a sample node never pretends
+           to be a machine. Pressing a row unfolds that node's manifest in place: this node's
+           manifest is live (the chart's own applications, pressable, departing the same way);
+           a distant node's says what your access buys; a locked node appears and says so. */
+        const nodebtn = document.getElementById("nodebtn");
+        const roster = document.getElementById("roster");
+        const rosterList = document.getElementById("roster-list");
+        const rosterSub = document.getElementById("roster-sub");
+
+        const rosterOpen = (on) => {
+          roster.classList.toggle("open", on);
+          roster.setAttribute("aria-hidden", on ? "false" : "true");
+          nodebtn.setAttribute("aria-expanded", on ? "true" : "false");
+        };
+        nodebtn.addEventListener("click", () => rosterOpen(!roster.classList.contains("open")));
+        addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && roster.classList.contains("open")) {
+            rosterOpen(false);
+            nodebtn.focus();
+          }
+        });
+        // A press anywhere that is not the panel or its button folds the panel back up.
+        document.addEventListener("pointerdown", (e) => {
+          if (!roster.classList.contains("open")) return;
+          if (roster.contains(e.target) || nodebtn.contains(e.target)) return;
+          rosterOpen(false);
+        });
+
+        // Judgeable stand-ins for the registry that does not exist yet. Real entries arrive
+        // from the bridge as { id, name, access } — these carry one extra field (apps) so the
+        // manifest idea can be SEEN before any node answers for itself.
+        const SAMPLE_NODES = [
+          { id: "forge", name: "Forge", access: "full", apps: ["Builder", "Archive", "Relay"] },
+          { id: "haven", name: "Haven", access: "some", apps: ["Media Deck"] },
+          { id: "lantern", name: "Lantern", access: "full", apps: ["Notebook", "Gallery"] },
+          { id: "keep", name: "Keep", access: "none" },
+          { id: "drift", name: "Drift", access: "some", apps: ["Telemetry"] },
+          { id: "quarry", name: "Quarry", access: "none" },
+        ];
+        const ACCESS_NOTE = {
+          full: "Open to you. Pressing an application here steps across to it — the approach itself arrives with the node layer.",
+          some: "Partial — some of what this node runs opens for you, and the rest will say so instead of hiding.",
+          none: "Locked. The node still appears: a node you cannot reach says so before you ask.",
+        };
+
+        const nodeEntry = ({ name, access, here, manifest }) => {
+          const wrap = document.createElement("div");
+          wrap.className = "nentry";
+          wrap.dataset.access = access;
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "nrow";
+          row.setAttribute("aria-expanded", "false");
+          const glint = document.createElement("span");
+          glint.className = "nglint";
+          glint.setAttribute("aria-hidden", "true");
+          const nm = document.createElement("span");
+          nm.className = "nname";
+          nm.textContent = name;
+          const acc = document.createElement("span");
+          acc.className = (here ? "nhere" : "nacc") + " mono";
+          acc.textContent = here ? "you are here" : (ACCESS[access] || ACCESS.none);
+          row.append(glint, nm, acc);
+          const man = document.createElement("div");
+          man.className = "nmanifest";
+          manifest(man);
+          row.addEventListener("click", () => {
+            const on = !wrap.classList.contains("open");
+            wrap.classList.toggle("open", on);
+            row.setAttribute("aria-expanded", on ? "true" : "false");
+          });
+          wrap.append(row, man);
+          return wrap;
+        };
+
+        const manNote = (man, text) => {
+          const p = document.createElement("p");
+          p.className = "nnote";
+          p.textContent = text;
+          man.appendChild(p);
+        };
+
+        const buildRoster = (apps, known, previewApps) => {
+          const registered = Array.isArray(known);
+          const nodes = registered ? known : SAMPLE_NODES;
+          rosterSub.textContent = registered
+            ? (nodes.length + 1) + (nodes.length ? " nodes" : " node")
+            : "preview — no node registry yet";
+
+          // This node first: its manifest is the live one.
+          rosterList.appendChild(nodeEntry({
+            name: "This node", access: "full", here: true,
+            manifest: (man) => {
+              if (apps.length) {
+                const chips = document.createElement("div");
+                chips.className = "nchips";
+                apps.forEach((app) => {
+                  const chip = document.createElement("button");
+                  chip.type = "button";
+                  chip.className = "nchip";
+                  chip.textContent = app.title;
+                  chip.addEventListener("click", () => {
+                    rosterOpen(false);
+                    depart(chip, () => {
+                      if (previewApps) { settle(); return; }
+                      window.autobotHome?.openApp(app.id);
+                    });
+                  });
+                  chips.appendChild(chip);
+                });
+                man.appendChild(chips);
+              }
+              manNote(man, previewApps
+                ? (apps.length ? "Preview applications — outside the shell there is nothing to open." : "No applications registered.")
+                : (apps.length ? "Live — press one and it opens, exactly as the chart does." : "No applications registered."));
+            },
+          }));
+
+          nodes.forEach((node) => {
+            const access = node.access || "none";
+            rosterList.appendChild(nodeEntry({
+              name: node.name || node.id || "node",
+              access,
+              manifest: (man) => {
+                if (access !== "none" && Array.isArray(node.apps) && node.apps.length) {
+                  const chips = document.createElement("div");
+                  chips.className = "nchips";
+                  node.apps.forEach((title) => {
+                    const chip = document.createElement("span");
+                    chip.className = "nchip";
+                    chip.textContent = title;
+                    chips.appendChild(chip);
+                  });
+                  man.appendChild(chips);
+                } else if (access !== "none" && registered) {
+                  manNote(man, "Applications unlisted — approaching this node charts them.");
+                }
+                manNote(man, ACCESS_NOTE[access] || ACCESS_NOTE.none);
+              },
+            }));
+          });
+        };
+
+        (async () => {
+          let apps = null;
+          try {
+            apps = (await bridge?.apps()) ?? null;
+          } catch {
+            apps = null;
+          }
+          // The distance, from the same bridge: null means "no registry" — outside the shell,
+          // or inside it before node identity exists — and both are drawn as exactly that.
+          let known = null;
+          try {
+            known = (await bridge?.nodes?.())?.known ?? null;
+          } catch {
+            known = null;
+          }
+          renderDistance(known);
+          // No bridge at all (the page opened on its own) is a different thing from a bridge
+          // reporting an empty node: the first shows the chart it WOULD show, the second says
+          // plainly that nothing is installed.
+          const preview = !Array.isArray(apps);
+          if (preview) {
+            apps = [
+              { id: "systemview", title: "SystemView" },
+              { id: "component-library", title: "Component Library" },
+              { id: "blink", title: "Blink" },
+              { id: "workforce", title: "Workforce" },
+            ];
+          }
+          if (apps.length) build(apps, preview);
+          else emptyChart();
+          setLegend(apps.length, preview, known);
+          buildRoster(apps, known, preview);
+        })();
+      })();
+    </script>
+  </body>
+</html>
