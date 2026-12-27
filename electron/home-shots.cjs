@@ -94,6 +94,14 @@ app.whenReady().then(async () => {
       nativeTheme.themeSource = scheme;
       problems.length = 0;
       await win.loadFile(file);
+      // PIN THE ZOOM, because a bare `electron <script>` run shares the generic "Electron"
+      // userData — and zoom is PERSISTED PER ORIGIN in there. A sibling harness that legitimately
+      // zoomed `file://` (brand/capture.cjs renders the logos at 6× for resolution) leaves that
+      // factor behind, and the next capture photographs a 6×-zoomed page while reporting nothing
+      // unusual: a 1180px window lays out as a ~196px viewport and every shot is a lie that looks
+      // like a design. Found 2026-12-27 by a probe whose "the control is covered by the bar" was
+      // this and not the page.
+      await win.webContents.setZoomFactor(1);
       // The pages paint their own scenery and some fade in; give the first frames a moment rather
       // than photographing a half-painted gradient and calling it a design.
       await new Promise((r) => setTimeout(r, 900));
