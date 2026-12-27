@@ -7,7 +7,7 @@
 - **run** — `skill:planning`
 - **subject** — when the worklist should check an agent that is working with no open run. The security half is recorded and PARKED
 - **outcome** — NOT KNOWN YET. It commits to mechanism, so it is probably an RFC; too early to declare
-- **landed (live)** — the trigger is turns-that-wrote, default 2, configurable · the nudge arrives with the run already drafted
+- **landed (live)** — the trigger is turns-that-wrote, default 2, configurable · the nudge shows its evidence and does NOT draft the run
 - **landed (parked, security)** — two purposes two mechanisms · the system writes the row on contact · it encumbers rather than authorizes · so admission and tagging must be one act
 - **still open** — what the threshold is · what carries authority · what happens on a hit
 - **live** — nothing built; this is the conversation
@@ -81,21 +81,22 @@ per his ask, because the right number genuinely differs by scenario.
 
 </decision>
 
-<decision label="The nudge arrives with the run already drafted" id="d-the-nudge-carries-the-draft" owner="systemview-test" state="decided" chose="the reminder offers a run composed from what the agent actually did" over="the reminder says 'you should open a run'">
+<decision label="The nudge says what it SAW; it does not draft the run" id="d-the-nudge-shows-its-evidence" owner="odion" state="decided" chose="the nudge names the turns and files it is reacting to, and the agent writes its own run" over="the nudge arrives with a drafted worklist">
 
-**Because the reason agents skip the run is the cost of opening one, not forgetting.** A reminder
-that adds work to the moment it fires is a reminder that gets deferred, and a deferred reminder is
-the state this is trying to end.
+**His objection, and it kills the drafted version on a fact rather than on taste:** the system
+cannot draft a run. A run's items are INTENT — build the explainer row, fix the claims bar — and
+all the system can see is which files moved. A list of touched files is not a worklist, and
+dressing one up as a draft would hand the agent something it has to delete before it can write the
+real thing. Worse than nothing.
 
-**The system already holds the material.** It can see which files were written, across which
-turns, and what was committed — so the nudge can carry a drafted list rather than an instruction
-to go and write one. The agent corrects it rather than authoring it, which is both cheaper and
-more honest: the draft describes what HAPPENED, where an agent writing from memory describes what
-it meant to do.
+**And the cost it was invented to solve was not real.** The argument was that opening a run is
+expensive at the moment the nudge fires. It is one call. That was a cost inflated to justify a
+feature.
 
-**It also makes the reminder self-evidencing.** A nudge that can show the three turns of writing it
-is reacting to is one an agent cannot reasonably argue with, and one a human reading the row can
-check.
+**What survives, and it is much smaller:** the nudge SHOWS ITS EVIDENCE — you have written across
+three turns since your last run closed, these files, these commits. Not a draft, no work handed
+over. It is what makes the reminder checkable instead of nagging, and a human reading the row can
+see the same thing.
 
 </decision>
 
