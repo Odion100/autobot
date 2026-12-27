@@ -12,17 +12,35 @@
          with its own elliptical orbits and its own applications riding them as pips. What you
          are from here, they are from there. Each says whether you have access before you ask
          (n8's gradient — a locked node still appears, star dimmed, orbits kept, pips withheld,
-         because what it runs is exactly what you cannot see). Pressing a node unfolds its
-         manifest — "click on the other nodes and see applications and stuff... or see if you
-         have access" — or, locked, says plainly why there is nothing to read. No node registry
-         exists yet, so inside the shell `known: null` draws SAMPLE systems and the legend says
-         "distance preview" — sample nodes never pretend to be machines. Opening an application
-         is a departure — the chart eases forward and the course vector lights.
+         because what it runs is exactly what you cannot see). Pressing a node GOES THERE — his
+         correction retired the manifest card outright: "I thought clicking would animate me into
+         that node... It wouldn't open up a menu... I thought it would animate. The other one
+         takes real animation." Every node is a PLACE and this page is a viewport into the
+         organization's space, so a press is a VOYAGE in two movements. OUTBOUND (460ms of
+         movement, handed over at 500): the distance layer scales about the pressed node, so that
+         node holds still while its siblings fling past, and the layer slides until the node is
+         dead centre, large and nearly transparent; the chart you were standing on drifts the
+         other way and grows past the viewer; the star layers stream by. Its captions let go
+         early, so the seam is a system and not 63px of blown-up text. ARRIVAL (420ms): the
+         node's own applications are already built behind it and settle forward into place —
+         the visited node's applications now ride the orbits as named plates, your OWN node
+         stands in ITS distance (pressable: the way back), and the legend, subtle at home, wears
+         the visited node's name in the accent beside a RETURN. "This node would change, right?"
+
+         A LOCKED node refuses the approach rather than silently doing nothing: the view leans
+         toward it ~190ms and is turned back, and a plate under the node says there is no
+         arrival to be had. No node registry exists yet, so inside the shell `known: null` draws
+         SAMPLE systems and the legend says "distance preview" — sample nodes never pretend to
+         be machines, so arriving at one keeps saying preview, and a visited node's applications
+         are drawn as plates that cannot be opened from here, with the chart saying exactly that.
+         Opening an application of YOUR OWN node is a departure — the chart eases forward and the
+         course vector lights.
 
          The whole page is still, by design. This window opens dozens of times a day on a machine
          already running several Electron apps, so there is no idle animation anywhere: the only
-         motion is a composited parallax that follows the pointer, short interaction transitions,
-         and a 340ms departure. */
+         motion is a composited parallax that follows the pointer, short interaction transitions
+         (travel and refusal are press-begun and finite), and a 340ms departure. Arrived anywhere
+         — home or away — the page is completely still. */
 
       /* ---- TOKENS -------------------------------------------------------------------------
          Dark is the default because the chart's natural ground is space. The light block is
@@ -133,6 +151,11 @@
       .d1 { transform: translate3d(calc(var(--px, 0) * 3px), calc(var(--py, 0) * 3px), 0); }
       .d2 { transform: translate3d(calc(var(--px, 0) * 8px), calc(var(--py, 0) * 8px), 0); }
       .d3 { transform: translate3d(calc(var(--px, 0) * 16px), calc(var(--py, 0) * 16px), 0); }
+      /* The sky's own share of a voyage rides on the CONTAINER, so the three parallax transforms
+         above are left alone and compose inside it. Still at rest: both vars are identities. */
+      .depth {
+        transform: translate3d(var(--skyx, 0px), var(--skyy, 0px), 0) scale(var(--skys, 1));
+      }
 
       /* ---- THE DISTANCE ----------------------------------------------------------------
          Other NODES, when this one knows of any — and each is drawn the way THIS page looks
@@ -140,10 +163,19 @@
          them as pips. Not scenery: the anonymous stars behind this are paint, and this layer
          only ever draws what the shell's registry answered (or declared samples). It rides the
          slowest parallax of all, so a node reads as farther away than every painted star.
-         Every node is a press — the manifest unfolds under it, or the lock explains itself. */
+         Every node is a press, and a press is a VOYAGE — the view travels there and that node
+         becomes this chart — or, locked, the approach is refused in the open.
+
+         The travel vars compose AFTER the parallax and are identities at rest. During the
+         outbound movement `transform-origin` is moved onto the pressed node, so scaling the
+         layer holds that node still and flings its siblings past the viewer, and the translate
+         carries it to the centre of the viewport. */
       .distance {
         position: fixed; inset: 0; z-index: 1; pointer-events: none;
-        transform: translate3d(calc(var(--px, 0) * 1.5px), calc(var(--py, 0) * 1.5px), 0);
+        transform: translate3d(calc(var(--px, 0) * 1.5px), calc(var(--py, 0) * 1.5px), 0)
+                   translate3d(var(--dflyx, 0px), var(--dflyy, 0px), 0)
+                   scale(var(--dflys, 1));
+        opacity: var(--dflyo, 1);
       }
       .dnode {
         position: absolute; left: var(--x); top: var(--y);
@@ -179,9 +211,16 @@
       }
       .dnode[data-access="full"] .daccess { color: var(--accent); }
       /* A locked node still APPEARS — star dimmed, glow withdrawn, orbits kept and EMPTY,
-         because its applications are exactly the thing you cannot see — and saying so (n8). */
+         because its applications are exactly the thing you cannot see — and saying so (n8).
+         It is pressable, because a refusal has to be MADE rather than implied by dead pixels,
+         and the cursor says in advance that the press will not land you there. */
+      .dnode[data-access="none"] { cursor: not-allowed; }
       .dnode[data-access="none"] .dsys { opacity: 0.55; }
       .dnode[data-access="none"] .dsys .dstar { filter: none; }
+      /* YOUR OWN NODE, as it stands in somebody else's distance: the way back, and marked as
+         yours so it is not read as one more machine out there. */
+      .dnode[data-home="true"] .dname { color: var(--ink); }
+      .dnode[data-home="true"] .daccess { color: var(--accent); }
       .dnode:hover .dname,
       .dnode:focus-visible .dname { color: var(--ink); }
       .dnode:hover .dsys .dorbit,
@@ -191,40 +230,42 @@
       .dnode:focus-visible { outline: none; }
       .dnode:focus-visible .daccess { color: var(--ink); }
 
-      /* The MANIFEST — what unfolds when a node is pressed. A plate, like the apps wear, with
-         the node's applications listed — or the plain sentence a locked node owes instead. */
-      .dmanifest {
-        position: absolute; top: calc(100% - 4px); left: 50%; margin-left: -80px;
-        width: 160px;
-        padding: 9px 12px 10px;
+      /* THE REFUSED APPROACH — all that is left of the old manifest plate, and it is not a menu:
+         it is the one sentence a locked node owes the press it just turned down. It stays until
+         it is dismissed (a press elsewhere, or Escape) rather than timing out, because a notice
+         that erases itself is a notice he has to catch. */
+      .dstop {
+        position: absolute; top: calc(100% - 2px); left: 50%; margin-left: -84px;
+        width: 168px;
+        padding: 8px 11px 9px;
         border: 1px solid var(--plate-bd); border-radius: 8px;
-        /* SOLID ground, not the translucent plate token — an unfolded manifest can reach over
-           the chart's own labels, and text over text is unreadable both ways (seen live). */
+        /* SOLID ground, not the translucent plate token — this can reach over the chart's own
+           labels, and text over text is unreadable both ways (seen live). */
         background: var(--field-bg);
         text-align: left;
         opacity: 0; visibility: hidden;
         transition: opacity 0.2s ease, visibility 0s linear 0.2s;
       }
-      /* And the layer holding an OPEN node rises above the stage for exactly as long as the
-         manifest is out — idle, the distance stays deep (under the vignette, behind the
+      /* The layer holding a node that has just said no rises above the stage for exactly as long
+         as the notice is out — idle, the distance stays deep (under the vignette, behind the
          chart), which is what makes it the distance. */
-      .distance:has(.dnode[aria-expanded="true"]) { z-index: 4; }
-      .dnode[aria-expanded="true"] .dmanifest {
+      .distance:has(.dnode[data-refused="true"]) { z-index: 4; }
+      .dnode[data-refused="true"] .dstop {
         opacity: 1; visibility: visible;
         transition: opacity 0.2s ease;
       }
-      .dnode[aria-expanded="true"] .dname { color: var(--ink); }
-      /* Stations near an edge open their manifest away from it. */
-      .dnode[data-vside="top"] .dmanifest { top: auto; bottom: calc(100% - 4px); }
-      .dnode[data-hside="left"] .dmanifest { left: 0; margin-left: 0; }
-      .dnode[data-hside="right"] .dmanifest { left: auto; right: 0; margin-left: 0; }
-      .dmanifest .mtitle {
+      .dnode[data-refused="true"] .dname { color: var(--ink); }
+      .dnode[data-refused="true"] .dsys .drim { stroke-dasharray: 1 5; opacity: 1; }
+      /* Stations near an edge put the notice away from it. */
+      .dnode[data-vside="top"] .dstop { top: auto; bottom: calc(100% - 2px); }
+      .dnode[data-hside="left"] .dstop { left: 0; margin-left: 0; }
+      .dnode[data-hside="right"] .dstop { left: auto; right: 0; margin-left: 0; }
+      .dstop .mtitle {
         display: block; margin-bottom: 4px;
         font-size: 8.5px; letter-spacing: 0.18em; text-transform: uppercase;
-        color: var(--faint);
+        color: var(--accent);
       }
-      .dmanifest .mapp { display: block; font-size: 11px; line-height: 1.65; color: var(--dim); }
-      .dmanifest .mnote { display: block; font-size: 10px; line-height: 1.5; color: var(--faint); }
+      .dstop .mnote { display: block; font-size: 10px; line-height: 1.5; color: var(--faint); }
       /* Paper fibre on the plate, film grain in the dark. Static, never blended — a blend mode
          here would force the layers above it to re-composite on every parallax frame. */
       .grain {
@@ -272,12 +313,45 @@
         color: var(--faint); display: flex; gap: 14px; align-items: baseline;
       }
       .legend b { font-weight: 500; color: var(--dim); }
+      /* WHERE YOU ARE. At home it is the quietest thing on the page and he said that is right:
+         "the words are subtle, and that's fine if you're on your node." AWAY it is the loudest
+         word in the chrome — "when you go to another node, then it probably should stand out" —
+         so the same element changes weight, size, colour and gains a lamp beside it. */
+      .legend .here { transition: color 0.2s ease; }
+      .legend[data-away="true"] .here {
+        display: flex; align-items: center; gap: 7px;
+        font-size: 12.5px; font-weight: 650; letter-spacing: 0.26em;
+        color: var(--accent);
+      }
+      .legend[data-away="true"] .here::before {
+        content: ""; width: 5px; height: 5px;
+        background: var(--accent);
+        transform: rotate(45deg);
+        box-shadow: 0 0 9px var(--accent);
+      }
+      /* The explicit way back, beside the name — the other way back is your own node, which
+         stands in the visited node's distance and is pressed like any other place. */
+      .legend .return {
+        appearance: none; font: inherit; cursor: pointer;
+        font-size: 9.5px; letter-spacing: 0.2em; text-transform: uppercase;
+        color: var(--accent);
+        padding: 3px 9px 4px;
+        border: 1px solid var(--plate-bd); border-radius: 999px;
+        background: var(--plate-bg);
+        transition: border-color 0.18s ease, color 0.18s ease;
+      }
+      .legend .return:hover { border-color: var(--plate-bd-hi); color: var(--ink); }
+      .legend .return:focus-visible { outline: none; border-color: var(--plate-bd-hi); box-shadow: 0 0 0 3px var(--ring); }
 
       /* ---- THE CHART ------------------------------------------------------------------- */
       .stage {
         flex: 1;
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         gap: 40px;
+        /* Identities at rest. The departure below still sets `transform` outright, which simply
+           wins over this declaration — the two motions never run at once. */
+        transform: translate3d(var(--flyx, 0px), var(--flyy, 0px), 0) scale(var(--flys, 1));
+        opacity: var(--flyo, 1);
         transition: transform 0.34s cubic-bezier(0.32, 0, 0.2, 1), opacity 0.34s ease;
       }
       .chart {
@@ -414,10 +488,23 @@
       .berth .plate { background: none; border-style: dashed; opacity: 0.6; }
       .berth .name { color: var(--faint); }
 
+      /* A VISITED NODE'S APPLICATIONS. Full plates, exactly like home's own — "named plates like
+         home's own" is the requirement and the whole point of arriving somewhere. What they are
+         NOT is doors: there is no node registry, so these are sample applications on a sample
+         machine and pressing one could only lie. So they are inert, and the line under the chart
+         says so in words rather than leaving him to discover a dead plate.
+         The `.stage` rule above opts every `.app` back into hit-testing; this opts these back
+         OUT, and it is written with the extra class so it beats that rule on specificity rather
+         than on source order. */
+      .stage .app.remote { pointer-events: none; }
+      .app.remote .pip::after { box-shadow: none; opacity: 0.85; }
+      .app.remote .plate { border-style: dashed; }
+
       .empty-note {
         max-width: 90%;
         font-size: 11.5px; color: var(--dim); text-align: center;
       }
+      .empty-note b { font-weight: 500; color: var(--accent); }
 
       /* ---- NAVIGATE -------------------------------------------------------------------- */
       .nav { display: grid; justify-items: center; gap: 14px; }
@@ -500,6 +587,63 @@
       body.departing .app.engaged .pip { transform: scale(1.9); }
       body.departing .app.engaged .plate { border-color: var(--plate-bd-hi); }
 
+      /* ---- TRAVEL ---------------------------------------------------------------------
+         The only thing CSS owns here is the CURVE of each movement; the distances themselves are
+         measured per press (where the node actually is on screen) and handed over as the vars
+         above. Three states, and each is finite:
+
+           .outbound     — accelerating away from here, 460ms, ease-IN: slow off the mark so the
+                           press reads as a departure, fastest at the far end where there is
+                           nothing left to look at. The handover is at 500, deliberately after
+                           the curve has finished — see `travel()`.
+           .arriving     — the new system settling into place, 420ms, ease-OUT.
+           .leaning      — the refused approach: a short press toward a node that will not have
+                           you, and then `.turning-back` returns the identity values.
+
+         Between `.outbound` and `.arriving` the page is rebuilt, and the start values of the
+         arrival have to land with NO transition or the rebuild animates from the outbound pose.
+         That is what `.jumped` is for: it is worn for exactly one frame. */
+      body.outbound .stage,
+      body.outbound .distance,
+      body.outbound .depth {
+        transition: transform 460ms cubic-bezier(0.45, 0, 0.85, 0.45), opacity 460ms ease-in;
+      }
+      /* The approached node must be in FRONT of the chart it is replacing while it grows. */
+      body.outbound .distance { z-index: 4; }
+      /* THE CAPTIONS LET GO EARLY. Everything in the layer is scaled by seven on the way in, and
+         a 9px name at seven times is 63px of blurred text filling the screen at the seam — which
+         photographs as a fault, not as travel. They hold for a moment (long enough to read where
+         you are going), then drop out, and only the SYSTEM grows the rest of the way. */
+      body.outbound .dnode .dname,
+      body.outbound .dnode .daccess {
+        opacity: 0;
+        transition: opacity 240ms ease 110ms;
+      }
+      body.arriving .stage,
+      body.arriving .distance,
+      body.arriving .depth {
+        transition: transform 420ms cubic-bezier(0.2, 0.85, 0.3, 1), opacity 360ms ease-out;
+      }
+      body.jumped .stage,
+      body.jumped .distance,
+      body.jumped .depth { transition: none; }
+      body.leaning .stage,
+      body.leaning .distance,
+      body.leaning .depth {
+        transition: transform 190ms cubic-bezier(0.4, 0, 0.6, 1);
+      }
+      body.turning-back .stage,
+      body.turning-back .distance,
+      body.turning-back .depth {
+        transition: transform 340ms cubic-bezier(0.25, 0.9, 0.35, 1);
+      }
+      /* Nothing on the page is a pointer target mid-voyage — the chart under the pointer is not
+         the chart that will be there when the press completes.
+         (The layer is already transparent to the pointer; it is the NODES that opt in, so it is
+         the nodes that have to opt back out.) */
+      body.outbound, body.arriving { cursor: progress; }
+      body.outbound .dnode, body.arriving .dnode { pointer-events: none; cursor: progress; }
+
       /* ---- NARROW --------------------------------------------------------------------
          Below this the orbits cannot hold labels without colliding, so the chart collapses to
          the star over a manifest. Same markup, same handlers — only the placement is dropped. */
@@ -519,8 +663,12 @@
 
       @media (prefers-reduced-motion: reduce) {
         .stage, .plate, .pip, .pip::before, .beam, input,
-        .dmanifest, .dname, .dsysw::before, .dsys .dorbit { transition: none; }
+        .dstop, .dname, .dsysw::before, .dsys .dorbit, .legend .here, .legend .return,
+        .distance, .depth { transition: none; }
         body.departing .stage { transform: none; opacity: 1; }
+        /* Travel still HAPPENS under reduce — you still go there; you simply arrive at once.
+           The script skips the measured movement entirely, so these are a belt. */
+        body.outbound .stage, body.arriving .stage { transform: none; opacity: 1; }
       }
     </style>
   </head>
@@ -674,6 +822,9 @@
         const beams = document.getElementById("beams");
         const overflow = document.getElementById("overflow");
         const legend = document.getElementById("legend");
+        const layer = document.getElementById("distance");
+        const stageEl = document.querySelector(".stage");
+        const depthEl = document.querySelector(".depth");
 
         // THE DEPARTURE HAS TO UNDO ITSELF, and it did not. His report: "it kind of subtly changes
         // the colours, it mutes them — and the problem is it doesn't reset. I can tell when I open
@@ -711,14 +862,33 @@
         addEventListener("focus", settle);
         addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") settle(); });
 
-        const build = (apps, preview) => {
+        // ONE observer for the life of the page, aimed at whatever the current chart's measure
+        // function is. Travel REBUILDS the chart, and a fresh ResizeObserver per rebuild would
+        // pile up one per voyage, every one of them still measuring a chart that is gone.
+        let measureCurrent = () => {};
+        if ("ResizeObserver" in window) new ResizeObserver(() => measureCurrent()).observe(chart);
+
+        // Travel means this chart is drawn more than once per page, so every build starts by
+        // taking the last one down — apps, course vectors, overflow and the note under it.
+        const clearChart = () => {
+          measureCurrent = () => {};
+          appsEl.textContent = "";
+          beams.textContent = "";
+          overflow.textContent = "";
+          for (const n of document.querySelectorAll(".empty-note")) n.remove();
+        };
+
+        // `remote` is a VISITED node's applications: the same plates, deliberately inert. See
+        // the `.app.remote` block above for why a press there could only lie.
+        const build = (apps, preview, remote) => {
+          clearChart();
           const tracked = [];
 
           apps.forEach((app, i) => {
             const onChart = i < BERTHS.length;
-            const el = document.createElement("button");
-            el.type = "button";
-            el.className = "app";
+            const el = document.createElement(remote ? "div" : "button");
+            if (!remote) el.type = "button";
+            el.className = remote ? "app remote" : "app";
             const plate = document.createElement("span");
             plate.className = "plate";
             const d = document.createElement("span");
@@ -738,15 +908,19 @@
               el.style.setProperty("--x", p.x + "%");
               el.style.setProperty("--y", p.y + "%");
               el.dataset.side = p.side;
-              beam = document.createElement("div");
-              beam.className = "beam";
-              beams.appendChild(beam);
-              tracked.push({ x: p.x, y: p.y, beam });
-              const lit = (on) => beam.classList.toggle("on", on);
-              el.addEventListener("pointerenter", () => lit(true));
-              el.addEventListener("pointerleave", () => lit(false));
-              el.addEventListener("focus", () => lit(true));
-              el.addEventListener("blur", () => lit(false));
+              // A course vector is a line toward something you can DEPART for. A visited node's
+              // applications are not departures, so they get no beam and light nothing.
+              if (!remote) {
+                beam = document.createElement("div");
+                beam.className = "beam";
+                beams.appendChild(beam);
+                tracked.push({ x: p.x, y: p.y, beam });
+                const lit = (on) => beam.classList.toggle("on", on);
+                el.addEventListener("pointerenter", () => lit(true));
+                el.addEventListener("pointerleave", () => lit(false));
+                el.addEventListener("focus", () => lit(true));
+                el.addEventListener("blur", () => lit(false));
+              }
               appsEl.appendChild(el);
             } else {
               if (!overflow.childElementCount) {
@@ -760,18 +934,20 @@
               overflow.lastElementChild.appendChild(el);
             }
 
-            el.addEventListener("click", () => {
-              if (beam) beam.classList.add("on");
-              depart(el, () => {
-                // Outside the shell there is nothing to open, so the chart simply settles back
-                // rather than leaving the page stuck mid-departure.
-                if (preview) {
-                  settle(); // one cleanup, used by both branches
-                  return;
-                }
-                window.autobotHome?.openApp(app.id);
+            if (!remote) {
+              el.addEventListener("click", () => {
+                if (beam) beam.classList.add("on");
+                depart(el, () => {
+                  // Outside the shell there is nothing to open, so the chart simply settles back
+                  // rather than leaving the page stuck mid-departure.
+                  if (preview) {
+                    settle(); // one cleanup, used by both branches
+                    return;
+                  }
+                  window.autobotHome?.openApp(app.id);
+                });
               });
-            });
+            }
           });
 
           // Course vectors are the one thing that needs pixels: a line from the star out to a
@@ -786,12 +962,26 @@
             }
           };
           measure();
-          if (tracked.length && "ResizeObserver" in window) {
-            new ResizeObserver(measure).observe(chart);
-          }
+          measureCurrent = measure;
         };
 
-        const emptyChart = () => {
+        // The line under the chart. `lead` is set apart in the accent (it carries the word
+        // "preview"); the rest is plain. Built as nodes, never as markup — a node name is not
+        // HTML, and this one quotes one.
+        const chartNote = (lead, rest) => {
+          const note = document.createElement("p");
+          note.className = "empty-note";
+          if (lead) {
+            const b = document.createElement("b");
+            b.textContent = lead;
+            note.append(b, document.createTextNode(" — "));
+          }
+          note.append(document.createTextNode(rest));
+          chart.after(note);
+        };
+
+        const emptyChart = (lead, rest) => {
+          clearChart();
           // Three dashed berths and a sentence. An empty node is still a chart of a system.
           for (let i = 0; i < 3; i++) {
             const p = place(i);
@@ -804,12 +994,11 @@
               '<span class="pip"></span><span class="plate">' +
               '<span class="desig mono">BERTH ' + String(i + 1).padStart(2, "0") +
               '</span><span class="name">unassigned</span></span>';
-            apps.appendChild(el);
+            // `appsEl`, the element — this said `apps` and threw a ReferenceError the moment a
+            // real bridge answered an empty fleet, which is the one case it exists for.
+            appsEl.appendChild(el);
           }
-          const note = document.createElement("p");
-          note.className = "empty-note";
-          note.textContent = "No applications registered. Install one and it takes an orbit here.";
-          chart.after(note);
+          chartNote(lead, rest);
         };
 
         /* ---- THE DISTANCE -------------------------------------------------------------
@@ -820,21 +1009,34 @@
            spec: a distant node "actually looks like a solar system in the distance — just like
            how we look in the distance." Access is said before you ask (n8): a locked node keeps
            its star and orbits and shows NO pips, because what it runs is what you cannot see.
-           Pressing a node unfolds its manifest, or the lock explains itself. Drawn from what
-           the shell answered; `null` (no registry yet) draws declared SAMPLES and the legend
-           says "distance preview" — a sample never pretends to be a machine. */
+           Pressing a node TRAVELS there, or is refused in the open. Drawn from what the shell
+           answered; `null` (no registry yet) draws declared SAMPLES and the legend says
+           "distance preview" — a sample never pretends to be a machine. */
         const STATIONS = [
           { x: 13, y: 24, s: 0.85 }, { x: 87, y: 18, s: 0.6 }, { x: 9, y: 72, s: 0.95 },
           { x: 91, y: 70, s: 0.7 }, { x: 31, y: 10, s: 0.5 }, { x: 71, y: 88, s: 0.8 },
         ];
         const ACCESS = { none: "locked", some: "partial", full: "open to you" };
-        // What the shell will answer once a registry exists, worn here as declared samples.
+        // What the shell will answer once a registry exists, worn here as declared samples. The
+        // `apps` list is what an arrival DRAWS — sample applications on a sample machine, which
+        // is exactly what the legend and the line under the chart keep saying while you stand
+        // on one.
         const SAMPLE_NODES = [
           { id: "halcyon", name: "halcyon", access: "full",
             apps: ["SystemView", "Blink", "Workforce", "Component Library"] },
           { id: "foundry", name: "foundry", access: "some", apps: ["Relay", "Archive"] },
           { id: "keep", name: "keep", access: "none" },
+          { id: "atlas", name: "atlas", access: "full",
+            apps: ["SystemView", "Ledger", "Observatory", "Relay", "Archive", "Blink", "Workforce"] },
         ];
+        // YOUR OWN NODE, which is not in any list of other nodes — it is wherever you are. It
+        // stands in a visited node's distance as the way back, and its pip count is the real
+        // fleet, because that half is not a sample.
+        const HOME = { id: "__home", name: "this node", access: "full", home: true };
+        const SAMPLE_WHY =
+          "No node registry exists yet — these are sample nodes, drawn so the distance and the " +
+          "arrival can be judged. Real machines stand here, named and travelled to, once node " +
+          "identity is settled.";
 
         /* The miniature system itself: the same mark, three orbits and a dashed rim in the big
            chart's proportions, pips placed deterministically per node (seeded by station) and
@@ -875,42 +1077,46 @@
           return parts.join("");
         };
 
-        const manifestHTML = (node) => {
-          const parts = ['<span class="dmanifest mono">'];
-          if (node.access === "none") {
-            parts.push('<span class="mtitle">no access</span>');
-            parts.push('<span class="mnote">This node keeps its manifest. You can see it from here; you cannot read it.</span>');
-          } else if (Array.isArray(node.apps) && node.apps.length) {
-            parts.push('<span class="mtitle">' + (node.access === "some" ? "partial manifest" : "manifest") +
-              " &middot; " + node.apps.length + "</span>");
-            const named = node.apps.slice(0, 6);
-            for (const _ of named) parts.push('<span class="mapp"></span>');
-            if (node.apps.length > 6) {
-              parts.push('<span class="mnote">+ ' + (node.apps.length - 6) + " more</span>");
-            }
-          } else {
-            parts.push('<span class="mtitle">manifest</span>');
-            parts.push('<span class="mnote">The node answered; its applications did not. Nothing is listed that was not read.</span>');
+        // The one sentence a locked node owes the press it just turned down. Not a manifest and
+        // not a menu — his correction retired both.
+        const stopHTML = (node) =>
+          node.access === "none"
+            ? '<span class="dstop mono"><span class="mtitle">no approach</span>' +
+              '<span class="mnote">This node does not answer to you. You can see it from ' +
+              "here; you cannot go there, and what it runs is the part you cannot see.</span></span>"
+            : "";
+
+        /* ---- WHERE YOU ARE ------------------------------------------------------------
+           One variable, because the page draws exactly one place at a time, and `paint()` is
+           the only thing that draws it. Travel is: change `here`, paint, animate the seam. */
+        let here = HOME;          // the node whose system is on the chart right now
+        let homeApps = [];        // the real fleet, kept so the way back is exact
+        let homePreview = false;  // no bridge: the chart's own applications are sample ones
+        let allNodes = [];        // the distance as this node knows it
+        let sampleDistance = true; // ...and whether that list was declared rather than answered
+        let voyaging = false;     // one press at a time; a voyage is not re-entrant
+
+        const clearNotices = () => {
+          for (const n of layer.querySelectorAll('.dnode[data-refused="true"]')) {
+            n.removeAttribute("data-refused");
           }
-          parts.push("</span>");
-          return parts.join("");
         };
+        // Registered ONCE, not per render — the old pair sat inside the render function and was
+        // re-added on every draw, which travel would have multiplied by one per voyage.
+        addEventListener("pointerdown", (e) => { if (!layer.contains(e.target)) clearNotices(); });
+        addEventListener("keydown", (e) => { if (e.key === "Escape") clearNotices(); });
 
         const renderDistance = (nodes) => {
+          layer.textContent = "";
           if (!Array.isArray(nodes)) return;
-          const layer = document.getElementById("distance");
-          const closeAll = () => {
-            for (const open of layer.querySelectorAll('.dnode[aria-expanded="true"]')) {
-              open.setAttribute("aria-expanded", "false");
-            }
-          };
           nodes.slice(0, STATIONS.length).forEach((node, i) => {
             const st = STATIONS[i];
+            const name = node.name || node.id || "node";
             const el = document.createElement("button");
             el.type = "button";
             el.className = "dnode";
             el.dataset.access = node.access || "none";
-            el.setAttribute("aria-expanded", "false");
+            if (node.home) el.dataset.home = "true";
             el.style.setProperty("--x", st.x + "%");
             el.style.setProperty("--y", st.y + "%");
             el.style.setProperty("--s", st.s);
@@ -920,45 +1126,241 @@
             el.innerHTML =
               '<span class="dsysw">' + miniSystem(node, 611 + i * 97) + "</span>" +
               '<span class="dname mono"></span><span class="daccess mono"></span>' +
-              manifestHTML(node);
-            el.querySelector(".dname").textContent = node.name || node.id || "node";
-            el.querySelector(".daccess").textContent = ACCESS[node.access] || ACCESS.none;
-            // App names land as textContent, never as markup — a registry name is not HTML.
-            if (Array.isArray(node.apps)) {
-              const rows = el.querySelectorAll(".mapp");
-              node.apps.slice(0, rows.length).forEach((title, r) => { rows[r].textContent = title; });
-            }
-            el.addEventListener("click", () => {
-              const open = el.getAttribute("aria-expanded") === "true";
-              closeAll();
-              el.setAttribute("aria-expanded", open ? "false" : "true");
-            });
+              stopHTML(node);
+            // Names land as textContent, never as markup — a registry name is not HTML.
+            el.querySelector(".dname").textContent = name;
+            el.querySelector(".daccess").textContent = node.home
+              ? "your node"
+              : ACCESS[node.access] || ACCESS.none;
+            el.setAttribute(
+              "aria-label",
+              node.home
+                ? "Return to this node"
+                : node.access === "none"
+                  ? name + " — locked, no approach from here"
+                  : "Travel to " + name
+            );
+            el.addEventListener("click", () => press(node, el));
             layer.appendChild(el);
           });
-          // The manifest folds away like any popover: press elsewhere, or Escape.
-          addEventListener("pointerdown", (e) => { if (!layer.contains(e.target)) closeAll(); });
-          addEventListener("keydown", (e) => { if (e.key === "Escape") closeAll(); });
         };
 
-        const setLegend = (count, preview, known) => {
-          const parts = ["This node"];
-          parts.push("<b>" + (count ? count + (count === 1 ? " application" : " applications") : "no applications") + "</b>");
-          const d = document.createElement("span");
-          if (!Array.isArray(known)) {
+        /* ---- THE LEGEND ---------------------------------------------------------------
+           At home it is the quietest row on the page and he said that is right: "the words are
+           subtle, and that's fine if you're on your node." Away it is the loudest — "when you
+           go to another node, then it probably should stand out. This node would change, right?"
+           Same element, `data-away` on the row, and the CSS does the shouting. */
+        const setLegend = (count, atHome) => {
+          legend.textContent = "";
+          legend.dataset.away = atHome ? "false" : "true";
+          const dot = () => document.createTextNode("·");
+          const span = (text, title) => {
+            const s = document.createElement("span");
+            s.textContent = text;
+            if (title) s.title = title;
+            return s;
+          };
+          const strong = (text) => {
+            const s = document.createElement("span");
+            const b = document.createElement("b");
+            b.textContent = text;
+            s.appendChild(b);
+            return s;
+          };
+
+          const whereEl = document.createElement("span");
+          whereEl.className = "here";
+          whereEl.textContent = atHome ? "This node" : here.name || here.id || "node";
+          legend.append(whereEl, dot());
+
+          legend.append(
+            strong(count ? count + (count === 1 ? " application" : " applications") : "no applications"),
+            dot()
+          );
+
+          if (!atHome) {
+            // Standing somewhere that was never answered for is still a preview, and says so.
+            legend.append(
+              sampleDistance ? span("sample node · preview", SAMPLE_WHY) : span("visited"),
+              dot()
+            );
+            const back = document.createElement("button");
+            back.type = "button";
+            back.className = "return mono";
+            back.textContent = "return";
+            back.title = "Back to this node";
+            back.addEventListener("click", goHome);
+            legend.append(back);
+            return;
+          }
+
+          if (sampleDistance) {
             // No registry answered, so what stands in the distance is SAMPLE systems — and the
             // legend says so, the same way the chart says "preview" for sample apps.
-            d.textContent = "distance preview";
-            d.title = "No node registry exists yet — these are sample nodes, drawn so the distance can be judged. Real machines stand here, named and pressable, once node identity is settled.";
-          } else if (known.length) {
-            d.innerHTML = "<b></b>";
-            d.firstChild.textContent = known.length + (known.length === 1 ? " node" : " nodes") + " in range";
+            legend.append(span("distance preview", SAMPLE_WHY));
+          } else if (allNodes.length) {
+            legend.append(strong(allNodes.length + (allNodes.length === 1 ? " node" : " nodes") + " in range"));
           } else {
-            d.textContent = "alone — no other nodes";
+            legend.append(span("alone — no other nodes"));
           }
-          parts.push(d.outerHTML);
-          if (preview) parts.push("preview");
-          legend.innerHTML = parts.join(" &middot; ");
+          if (homePreview) legend.append(dot(), span("preview"));
         };
+
+        /* ---- PAINT A PLACE ------------------------------------------------------------
+           Everything that differs between standing at home and standing somewhere else is here,
+           and nothing else in the page knows which it is. The distance a visited node shows is
+           YOUR node first — the way back — then every other node except the one you are on. */
+        const paint = () => {
+          const atHome = here === HOME || here.home === true;
+          const names = Array.isArray(here.apps) ? here.apps : [];
+          const apps = atHome
+            ? homeApps
+            : names.map((title, i) => ({ id: here.id + ":" + i, title }));
+          const name = here.name || here.id || "node";
+
+          if (apps.length) {
+            build(apps, homePreview, !atHome);
+            if (!atHome) {
+              chartNote(
+                sampleDistance ? "preview" : "",
+                sampleDistance
+                  ? "sample applications on a sample node. They are drawn so the arrival can be " +
+                    "judged; none of them opens from here, because no node registry exists yet."
+                  : "Applications on " + name + ". They run there, not here."
+              );
+            }
+          } else if (atHome) {
+            emptyChart("", "No applications registered. Install one and it takes an orbit here.");
+          } else {
+            // Arrived at a node that answered for itself but not for its fleet. The home sentence
+            // ("install one and it takes an orbit here") would be a lie about somebody else's
+            // machine, so the away branch gets its own.
+            emptyChart("", name + " answered from the distance; its applications did not. Nothing is listed that was not read.");
+          }
+
+          renderDistance(
+            atHome ? allNodes : [HOME].concat(allNodes.filter((n) => n.id !== here.id))
+          );
+          setLegend(apps.length, atHome);
+        };
+
+        /* ---- THE VOYAGE ---------------------------------------------------------------
+           The distances are MEASURED, not written down: where the pressed node actually sits on
+           screen is the whole input, and CSS owns only the curve of each movement. */
+        const setVars = (el, vars) => {
+          for (const k of Object.keys(vars)) el.style.setProperty(k, vars[k]);
+        };
+        const restVars = () => {
+          setVars(stageEl, { "--flyx": "0px", "--flyy": "0px", "--flys": "1", "--flyo": "1" });
+          setVars(layer, { "--dflyx": "0px", "--dflyy": "0px", "--dflys": "1", "--dflyo": "1" });
+          setVars(depthEl, { "--skyx": "0px", "--skyy": "0px", "--skys": "1" });
+        };
+        const px = (n) => n.toFixed(1) + "px";
+
+        // Where a node is, twice over: in the distance layer's own untransformed coordinates
+        // (which is where `transform-origin` has to be set, and where the pointer parallax
+        // cancels out because both rects carry it), and as an offset from the centre of the
+        // viewport, which IS the direction of travel.
+        const aim = (el) => {
+          const mini = el.querySelector(".dsys") || el;
+          const r = mini.getBoundingClientRect();
+          const lr = layer.getBoundingClientRect();
+          const mx = r.left + r.width / 2;
+          const my = r.top + r.height / 2;
+          return { ox: mx - lr.left, oy: my - lr.top, dx: mx - innerWidth / 2, dy: my - innerHeight / 2 };
+        };
+
+        const press = (node, el) => {
+          if (voyaging) return;
+          clearNotices();
+          if ((node.access || "none") === "none") refuse(el);
+          else travel(node, el);
+        };
+
+        // OUTBOUND. The layer scales about the pressed node, so that node holds still while its
+        // siblings fling past the viewer, and the translate carries it to the centre. The chart
+        // you were standing on drifts the other way and grows past you; the sky streams with it.
+        const travel = (node, el) => {
+          voyaging = true;
+          if (reduced) return land(node);
+          const a = aim(el);
+          layer.style.transformOrigin = px(a.ox) + " " + px(a.oy);
+          document.body.classList.add("outbound");
+          setVars(layer, { "--dflyx": px(-a.dx), "--dflyy": px(-a.dy), "--dflys": "7", "--dflyo": "0.1" });
+          setVars(stageEl, { "--flyx": px(-a.dx * 0.6), "--flyy": px(-a.dy * 0.6), "--flys": "2.1", "--flyo": "0" });
+          setVars(depthEl, { "--skyx": px(-a.dx * 0.28), "--skyy": px(-a.dy * 0.28), "--skys": "1.3" });
+          // 500, not 460: the CSS movement is 460ms and a swap AT 460 catches it a frame short of
+          // its end, which leaves the approached node a hundred pixels off centre at the exact
+          // moment the new chart takes over (measured — the handoff jumped sideways). The extra
+          // 40ms lets the approach finish, so the seam is a crossfade and not a cut.
+          setTimeout(() => land(node), 500);
+        };
+
+        // ARRIVAL. The new place is BUILT first, then settles forward into position — which is
+        // why the outbound curve eases IN: it is still gaining speed at the seam, and a swap
+        // under acceleration is a swap nobody sees.
+        const land = (node) => {
+          here = node;
+          paint();
+          document.body.classList.remove("outbound");
+          layer.style.transformOrigin = "";
+          if (reduced) {
+            restVars();
+            voyaging = false;
+            return;
+          }
+          document.body.classList.add("jumped");
+          setVars(stageEl, { "--flyx": "0px", "--flyy": "0px", "--flys": "0.86", "--flyo": "0" });
+          setVars(layer, { "--dflyx": "0px", "--dflyy": "0px", "--dflys": "1.14", "--dflyo": "0" });
+          setVars(depthEl, { "--skyx": "0px", "--skyy": "0px", "--skys": "1.12" });
+          // TWO frames. Collapsing these into one means the start pose is never a computed
+          // value, and the arrival then transitions from the OUTBOUND pose — the new chart would
+          // fly in backwards from wherever the old one went.
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              document.body.classList.remove("jumped");
+              document.body.classList.add("arriving");
+              restVars();
+              setTimeout(() => {
+                // And then the page is DEAD STILL: no class, no pending transition, identity
+                // transforms everywhere. That is the rule this whole design is written under.
+                document.body.classList.remove("arriving");
+                voyaging = false;
+              }, 440);
+            });
+          });
+        };
+
+        // THE REFUSED APPROACH. The view leans toward a node that will not have you and is
+        // turned back, and the node says in words that there is no arrival to be had. Doing
+        // nothing at all would read as a broken button.
+        const refuse = (el) => {
+          el.dataset.refused = "true";
+          if (reduced) return;
+          voyaging = true;
+          const a = aim(el);
+          document.body.classList.add("leaning");
+          setVars(stageEl, { "--flyx": px(-a.dx * 0.07), "--flyy": px(-a.dy * 0.07), "--flys": "1.035", "--flyo": "1" });
+          setVars(layer, { "--dflyx": px(-a.dx * 0.05), "--dflyy": px(-a.dy * 0.05), "--dflys": "1.05", "--dflyo": "1" });
+          setVars(depthEl, { "--skyx": px(-a.dx * 0.03), "--skyy": px(-a.dy * 0.03), "--skys": "1.02" });
+          setTimeout(() => {
+            document.body.classList.remove("leaning");
+            document.body.classList.add("turning-back");
+            restVars();
+            setTimeout(() => {
+              document.body.classList.remove("turning-back");
+              voyaging = false;
+            }, 350);
+          }, 190);
+        };
+
+        // THE WAY HOME, the explicit half. The other half is your own node, standing in the
+        // visited node's distance — and this reuses it, so there is one motion and two doors.
+        function goHome() {
+          const own = layer.querySelector('.dnode[data-home="true"]');
+          if (own) press(HOME, own);
+          else if (!voyaging) { here = HOME; paint(); }
+        }
 
         /* STELLAR MODE — lit, the bar is the agent's; unlit, the ordinary bar. The choice is a
            standing one (localStorage on this origin), so every new tab opens the way he left it. */
@@ -1005,7 +1407,8 @@
           } catch {
             known = null;
           }
-          renderDistance(Array.isArray(known) ? known : SAMPLE_NODES);
+          sampleDistance = !Array.isArray(known);
+          allNodes = sampleDistance ? SAMPLE_NODES : known;
           // No bridge at all (the page opened on its own) is a different thing from a bridge
           // reporting an empty node: the first shows the chart it WOULD show, the second says
           // plainly that nothing is installed.
@@ -1018,9 +1421,12 @@
               { id: "workforce", title: "Workforce" },
             ];
           }
-          if (apps.length) build(apps, preview);
-          else emptyChart();
-          setLegend(apps.length, preview, known);
+          homeApps = apps;
+          homePreview = preview;
+          // Your own node wears its real pip count wherever it is seen from.
+          HOME.appCount = apps.length;
+          here = HOME;
+          paint();
         })();
       })();
     </script>
