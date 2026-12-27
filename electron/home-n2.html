@@ -15,19 +15,23 @@
          three-dimensional depiction") arrives when there is somewhere real to slide to. Opening
          an application is a departure — the chart eases forward and the course vector lights.
 
-         THIS CANDIDATE (n2) adds THE ROSTER: a node-shaped control in the top right — the same
-         star-and-orbits this page keeps at its centre, reduced to icon scale, pips and all — and
-         pressing it slides down a panel of all your nodes, scrollable, each one pressable. A
-         pressed node unfolds its manifest in place: on THIS node the manifest is live (the same
-         applications the chart holds, and pressing one departs exactly as the chart does); on a
-         distant node it shows what your access buys, and a locked node still appears and says so
-         (n8). No node registry exists yet, so in that state the roster shows SAMPLE nodes and
-         says "preview" — the same honesty the chart already practices with sample apps.
+         THIS CANDIDATE (n2, round two) is THE DOUBLING: a node-shaped control in the top
+         right — the same star-and-orbits this page keeps at its centre, reduced to icon scale
+         (and THE LOGO, his ruling 2026-12-27: the bare mark and this orbited icon are the two
+         Stellar logos) — and pressing it makes the icon DOUBLE GOING DOWN: a column of the
+         same mark, one replica per node, its name under it. His correction, verbatim: "it
+         didn't capture what I wanted, which was literally for it to look like it doubled going
+         down… the slide down and like give names under it." The pips on each replica's orbits
+         ARE that node's applications ("the orbits can literally represent the applications"),
+         and a locked node keeps its orbits with NO pips — you see the node, never its count,
+         which is n8's gradient drawn in geometry. Scrollable past the viewport. No node
+         registry exists yet, so the replicas are SAMPLES and the stack's foot says "preview" —
+         the same honesty the chart already practices with sample apps.
 
          The whole page is still, by design. This window opens dozens of times a day on a machine
          already running several Electron apps, so there is no idle animation anywhere: the only
          motion is a composited parallax that follows the pointer, a 340ms departure, and the
-         roster's own slide — an interaction transition, begun and ended by a press. */
+         stack's own cascade — an interaction transition, begun and ended by a press. */
 
       /* ---- TOKENS -------------------------------------------------------------------------
          Dark is the default because the chart's natural ground is space. The light block is
@@ -437,11 +441,15 @@
       body.departing .app.engaged .pip { transform: scale(1.9); }
       body.departing .app.engaged .plate { border-color: var(--plate-bd-hi); }
 
-      /* ---- THE ROSTER (n2) --------------------------------------------------------------
-         The corner node. It is this page's own centre at icon scale — the star mark, two
-         elliptical orbits, three pips holding them — so what it depicts is what pressing it
-         answers: nodes, each carrying applications. Static like everything else here; the only
-         motion it owns is the panel's slide, which a press begins and a press ends. */
+      /* ---- THE CORNER NODE AND ITS STACK (n2, round two) ---------------------------------
+         The corner control is this page's own centre at icon scale — the star mark, two
+         elliptical orbits, pips holding them. HIS CORRECTION 2026-12-27: pressing it must not
+         open a panel of text rows — it must look like the icon DOUBLES GOING DOWN. So the
+         press slides a column of the SAME MARK down the edge, one replica per node, its name
+         under it. The pips on each replica's orbits ARE that node's applications (his rule:
+         "the orbits can literally represent the applications"), and a locked node keeps its
+         orbits with NO pips at all — you see the node, never its count. Static like everything
+         here; the only motion is the slide a press begins and ends. */
       .hud { display: flex; align-items: center; gap: 18px; }
       .nodebtn {
         position: relative; flex: none;
@@ -450,7 +458,13 @@
         color: inherit; cursor: pointer;
         display: grid; place-items: center;
       }
-      .nodebtn .no {
+      /* THE ICON, one class for the corner and every replica — the doubling is literal. */
+      .nicon {
+        position: relative;
+        width: 54px; height: 44px;
+        display: grid; place-items: center;
+      }
+      .nicon .no {
         position: absolute; left: 50%; top: 50%;
         transform: translate(-50%, -50%);
         border-radius: 50%;
@@ -458,21 +472,19 @@
         pointer-events: none;
         transition: border-color 0.2s ease;
       }
-      .nodebtn .no1 { width: 32px; height: 21px; }
-      .nodebtn .no2 { width: 48px; height: 33px; }
-      /* Three pips on the little orbits — the mark's rotated-square symbol, chart-sized down.
-         Placed by hand at the same kind of off-vertical bearings the real berths keep. */
-      .nodebtn .np {
+      .nicon .no1 { width: 32px; height: 21px; }
+      .nicon .no2 { width: 48px; height: 33px; }
+      /* Pips on the little orbits — the mark's rotated-square symbol, chart-sized down,
+         placed by arithmetic at the berths' kind of off-vertical bearings. Their count is
+         the node's applications. */
+      .nicon .np {
         position: absolute; width: 4px; height: 4px;
         background: var(--accent);
         transform: rotate(45deg);
         pointer-events: none;
         transition: box-shadow 0.2s ease;
       }
-      .nodebtn .np1 { left: 44px; top: 12px; }
-      .nodebtn .np2 { left: 4px;  top: 15px; }
-      .nodebtn .np3 { left: 19px; top: 30px; }
-      .nodebtn svg { position: relative; display: block; opacity: 0.9; transition: filter 0.2s ease, opacity 0.2s ease; }
+      .nicon svg { position: relative; display: block; opacity: 0.9; transition: filter 0.2s ease, opacity 0.2s ease; }
       .nodebtn:hover .no,
       .nodebtn:focus-visible .no,
       .nodebtn[aria-expanded="true"] .no { border-color: var(--ring); }
@@ -484,95 +496,52 @@
       .nodebtn[aria-expanded="true"] .np { box-shadow: 0 0 8px var(--plate-bd-hi); }
       .nodebtn:focus-visible { outline: none; border-radius: 10px; box-shadow: 0 0 0 3px var(--ring); }
 
-      /* The panel. Solid ground (the field tokens, not a blur) so nothing under it has to
-         re-composite while the parallax moves, and so both themes read without a colour
-         function. It slides from under the corner it belongs to. */
-      .roster {
-        position: fixed; top: 82px; right: 42px; z-index: 6;
-        width: min(348px, calc(100vw - 56px));
-        max-height: min(470px, calc(100vh - 170px));
-        display: flex; flex-direction: column;
-        border: 1px solid var(--plate-bd);
-        border-radius: 12px;
-        background: var(--field-bg);
-        box-shadow: 0 22px 54px var(--vig);
-        opacity: 0; transform: translateY(-12px);
-        visibility: hidden;
+      /* THE STACK — the doubling. No panel, no ground of its own: the replicas stand straight
+         on the page, a column falling from under the corner. Each arrives a beat after the one
+         above it (a transition-delay per index — begun by the press, ended by the press, so
+         the stillness rule holds), which is what makes it read as the icon doubling downward
+         rather than a drawer opening. */
+      .stack {
+        position: fixed; top: 84px; right: 34px; z-index: 6;
+        display: flex; flex-direction: column; align-items: center; gap: 16px;
+        max-height: calc(100vh - 170px);
+        overflow-y: auto; overflow-x: hidden;
+        padding: 4px 12px 14px;
+        pointer-events: none;
+      }
+      .stack.open { pointer-events: auto; }
+      .stack::-webkit-scrollbar { width: 6px; }
+      .stack::-webkit-scrollbar-thumb { background: var(--field-bd); border-radius: 3px; }
+      .snode {
+        display: grid; justify-items: center; gap: 4px;
+        opacity: 0; transform: translateY(-16px);
         transition:
-          opacity 0.24s ease,
-          transform 0.24s cubic-bezier(0.32, 0, 0.2, 1),
-          visibility 0s linear 0.24s;
+          opacity 0.22s ease var(--d, 0s),
+          transform 0.26s cubic-bezier(0.32, 0, 0.2, 1) var(--d, 0s);
       }
-      .roster.open {
-        opacity: 1; transform: none; visibility: visible;
-        transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.32, 0, 0.2, 1);
+      .stack.open .snode { opacity: 1; transform: none; }
+      /* Folding up is one motion, not a reverse cascade — the delays are for the doubling. */
+      .stack:not(.open) .snode { transition-delay: 0s; }
+      .snode .sname {
+        font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase;
+        color: var(--dim);
       }
-      .roster-head {
-        flex: none;
-        display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-        padding: 13px 16px 11px;
-        border-bottom: 1px solid var(--plate-bd);
-      }
-      .roster-title {
-        font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
-        color: var(--accent); font-weight: 600;
-      }
-      .roster-sub {
-        font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase;
+      .snode .sacc {
+        font-size: 8px; letter-spacing: 0.14em; text-transform: uppercase;
         color: var(--faint);
       }
-      .roster-list { overflow-y: auto; padding: 7px; }
-      .roster-list::-webkit-scrollbar { width: 8px; }
-      .roster-list::-webkit-scrollbar-thumb { background: var(--field-bd); border-radius: 4px; }
-
-      .nentry { border-radius: 8px; }
-      .nrow {
-        width: 100%;
-        appearance: none; border: 1px solid transparent; background: none; padding: 10px 11px;
-        color: inherit; font: inherit; text-align: left; cursor: pointer;
-        display: flex; align-items: center; gap: 12px;
-        border-radius: 8px;
-        transition: border-color 0.18s ease;
+      .snode[data-access="full"] .sacc { color: var(--accent); }
+      /* A locked node still APPEARS — star dimmed, orbits kept, and NO pips: you see the
+         node, never its count (n8's gradient, his rule on the orbits). */
+      .snode[data-access="none"] .nicon svg { opacity: 0.45; }
+      .stack-note {
+        max-width: 120px;
+        font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase;
+        color: var(--faint); text-align: center; line-height: 1.6;
+        opacity: 0;
+        transition: opacity 0.22s ease var(--d, 0s);
       }
-      .nrow:hover, .nrow:focus-visible { border-color: var(--plate-bd-hi); outline: none; }
-      .nglint {
-        flex: none; width: 7px; height: 7px; border-radius: 50%;
-        background: var(--star);
-        box-shadow: 0 0 12px var(--accent), 0 0 3px var(--star);
-      }
-      /* A locked node still APPEARS — dimmer, glow withdrawn, and saying so (n8). */
-      .nentry[data-access="none"] .nglint { opacity: 0.45; box-shadow: none; }
-      .nname { font-size: 12.5px; color: var(--ink); }
-      .nhere {
-        font-size: 8.5px; letter-spacing: 0.16em; text-transform: uppercase;
-        color: var(--accent);
-        border: 1px solid var(--plate-bd); border-radius: 4px; padding: 2px 5px;
-      }
-      .nacc {
-        margin-left: auto; flex: none;
-        font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase;
-        color: var(--faint);
-      }
-      .nentry[data-access="full"] .nacc { color: var(--accent); }
-
-      /* The manifest a pressed node unfolds. On this node it is live; on a distant one it says
-         what access buys. Chips that are buttons depart; chips that are spans only report. */
-      .nmanifest { display: none; padding: 1px 12px 13px 30px; }
-      .nentry.open .nmanifest { display: grid; gap: 9px; }
-      .nentry.open > .nrow { border-color: var(--plate-bd); }
-      .nchips { display: flex; flex-wrap: wrap; gap: 6px; }
-      .nchip {
-        font: inherit; font-size: 10.5px;
-        padding: 4px 9px;
-        border: 1px solid var(--plate-bd); border-radius: 6px;
-        background: none; color: var(--dim);
-        transition: border-color 0.18s ease, color 0.18s ease;
-      }
-      button.nchip { cursor: pointer; appearance: none; }
-      button.nchip:hover, button.nchip:focus-visible {
-        border-color: var(--plate-bd-hi); color: var(--ink); outline: none;
-      }
-      .nnote { font-size: 10px; letter-spacing: 0.08em; line-height: 1.5; color: var(--faint); }
+      .stack.open .stack-note { opacity: 1; }
 
       /* ---- NARROW --------------------------------------------------------------------
          Below this the orbits cannot hold labels without colliding, so the chart collapses to
@@ -593,7 +562,7 @@
 
       @media (prefers-reduced-motion: reduce) {
         .stage, .plate, .pip, .pip::before, .beam, input,
-        .roster, .nodebtn .no, .nodebtn .np, .nodebtn svg, .nrow, .nchip { transition: none; }
+        .snode, .stack-note, .nicon .no, .nicon .np, .nicon svg { transition: none; }
         body.departing .stage { transform: none; opacity: 1; }
       }
     </style>
@@ -614,32 +583,17 @@
       <div class="hud">
         <div class="legend mono" id="legend"></div>
         <button type="button" class="nodebtn" id="nodebtn" aria-expanded="false"
-                aria-controls="roster" aria-haspopup="true"
+                aria-controls="stack" aria-haspopup="true"
                 title="Your nodes" aria-label="Your nodes">
-          <span class="no no1" aria-hidden="true"></span>
-          <span class="no no2" aria-hidden="true"></span>
-          <span class="np np1" aria-hidden="true"></span>
-          <span class="np np2" aria-hidden="true"></span>
-          <span class="np np3" aria-hidden="true"></span>
-          <svg width="17" height="17" viewBox="0 0 100 100" aria-hidden="true">
-            <g fill="var(--accent)" transform="rotate(18 50 50)">
-              <path d="M50 2 C56 36 64 44 98 50 C64 56 56 64 50 98 C44 64 36 56 2 50 C36 44 44 36 50 2 Z" />
-              <path d="M78 6 C80 16 84 20 94 22 C84 24 80 28 78 38 C76 28 72 24 62 22 C72 20 76 16 78 6 Z" opacity="0.85" />
-            </g>
-          </svg>
+          <!-- Filled by the same nodeIcon() generator the replicas use — one mark, doubled. -->
         </button>
       </div>
     </header>
 
-    <!-- THE ROSTER — slides from under the corner node. Rows arrive from the same bridge answer
-         the distance layer reads; the head says "preview" whenever they are samples. -->
-    <nav class="roster" id="roster" aria-label="Your nodes" aria-hidden="true">
-      <div class="roster-head">
-        <span class="roster-title">Nodes</span>
-        <span class="roster-sub mono" id="roster-sub"></span>
-      </div>
-      <div class="roster-list" id="roster-list"></div>
-    </nav>
+    <!-- THE STACK — the corner node doubling down the edge, one replica per node, names under
+         them. Entries arrive from the same bridge answer the distance layer reads; the foot
+         says "preview" whenever they are samples. -->
+    <nav class="stack" id="stack" aria-label="Your nodes" aria-hidden="true"></nav>
 
     <div class="stage">
       <div class="chart" id="chart">
@@ -989,35 +943,64 @@
           else bridge?.go(v);
         });
 
-        /* ---- THE ROSTER (n2) ------------------------------------------------------------
-           The corner node's panel. It reads the SAME bridge answer the distance layer reads,
-           and keeps the same honesty: `known: null` means no node registry exists, so the rows
-           are SAMPLES and the panel's own head says "preview" — a sample node never pretends
-           to be a machine. Pressing a row unfolds that node's manifest in place: this node's
-           manifest is live (the chart's own applications, pressable, departing the same way);
-           a distant node's says what your access buys; a locked node appears and says so. */
+        /* ---- THE STACK (n2, round two) ----------------------------------------------------
+           His correction 2026-12-27: the press must look like the icon DOUBLING GOING DOWN —
+           the same mark repeating down the edge, one per node, its name under it — never a
+           panel of text rows. It reads the SAME bridge answer the distance layer reads and
+           keeps the same honesty: `known: null` means no node registry exists, so the replicas
+           are SAMPLES and the stack's foot says "preview". The pips on each replica's orbits
+           ARE that node's applications; a locked node keeps its orbits and shows NO pips —
+           you see the node, never its count. */
         const nodebtn = document.getElementById("nodebtn");
-        const roster = document.getElementById("roster");
-        const rosterList = document.getElementById("roster-list");
-        const rosterSub = document.getElementById("roster-sub");
+        const stack = document.getElementById("stack");
 
-        const rosterOpen = (on) => {
-          roster.classList.toggle("open", on);
-          roster.setAttribute("aria-hidden", on ? "false" : "true");
+        // THE ICON, GENERATED — the corner wears it and every replica repeats it, out of one
+        // function, so the doubling is literal rather than a sibling drawn to look similar.
+        const ICON_RINGS = [{ rx: 16, ry: 10.5 }, { rx: 24, ry: 16.5 }];
+        const ICON_BEARINGS = [
+          { r: 1, a: -30 }, { r: 0, a: 150 }, { r: 1, a: 205 },
+          { r: 0, a: 20 }, { r: 1, a: 65 }, { r: 0, a: 235 },
+        ];
+        const nodeIcon = (pips) => {
+          const icon = document.createElement("span");
+          icon.className = "nicon";
+          icon.setAttribute("aria-hidden", "true");
+          icon.innerHTML =
+            '<span class="no no1"></span><span class="no no2"></span>' +
+            '<svg width="17" height="17" viewBox="0 0 100 100"><g fill="var(--accent)" transform="rotate(18 50 50)">' +
+            '<path d="M50 2 C56 36 64 44 98 50 C64 56 56 64 50 98 C44 64 36 56 2 50 C36 44 44 36 50 2 Z" />' +
+            '<path d="M78 6 C80 16 84 20 94 22 C84 24 80 28 78 38 C76 28 72 24 62 22 C72 20 76 16 78 6 Z" opacity="0.85" /></g></svg>';
+          for (let i = 0; i < Math.min(pips, ICON_BEARINGS.length); i++) {
+            const b = ICON_BEARINGS[i];
+            const ring = ICON_RINGS[b.r];
+            const rad = (b.a * Math.PI) / 180;
+            const p = document.createElement("span");
+            p.className = "np";
+            p.style.left = (27 + ring.rx * Math.cos(rad) - 2).toFixed(1) + "px";
+            p.style.top = (22 + ring.ry * Math.sin(rad) - 2).toFixed(1) + "px";
+            icon.appendChild(p);
+          }
+          return icon;
+        };
+        nodebtn.replaceChildren(nodeIcon(3));
+
+        const stackOpen = (on) => {
+          stack.classList.toggle("open", on);
+          stack.setAttribute("aria-hidden", on ? "false" : "true");
           nodebtn.setAttribute("aria-expanded", on ? "true" : "false");
         };
-        nodebtn.addEventListener("click", () => rosterOpen(!roster.classList.contains("open")));
+        nodebtn.addEventListener("click", () => stackOpen(!stack.classList.contains("open")));
         addEventListener("keydown", (e) => {
-          if (e.key === "Escape" && roster.classList.contains("open")) {
-            rosterOpen(false);
+          if (e.key === "Escape" && stack.classList.contains("open")) {
+            stackOpen(false);
             nodebtn.focus();
           }
         });
-        // A press anywhere that is not the panel or its button folds the panel back up.
+        // A press anywhere that is not the stack or its button folds the column back up.
         document.addEventListener("pointerdown", (e) => {
-          if (!roster.classList.contains("open")) return;
-          if (roster.contains(e.target) || nodebtn.contains(e.target)) return;
-          rosterOpen(false);
+          if (!stack.classList.contains("open")) return;
+          if (stack.contains(e.target) || nodebtn.contains(e.target)) return;
+          stackOpen(false);
         });
 
         // Judgeable stand-ins for the registry that does not exist yet. Real entries arrive
@@ -1031,108 +1014,54 @@
           { id: "drift", name: "Drift", access: "some", apps: ["Telemetry"] },
           { id: "quarry", name: "Quarry", access: "none" },
         ];
-        const ACCESS_NOTE = {
-          full: "Open to you. Pressing an application here steps across to it — the approach itself arrives with the node layer.",
-          some: "Partial — some of what this node runs opens for you, and the rest will say so instead of hiding.",
-          none: "Locked. The node still appears: a node you cannot reach says so before you ask.",
-        };
-
-        const nodeEntry = ({ name, access, here, manifest }) => {
-          const wrap = document.createElement("div");
-          wrap.className = "nentry";
-          wrap.dataset.access = access;
-          const row = document.createElement("button");
-          row.type = "button";
-          row.className = "nrow";
-          row.setAttribute("aria-expanded", "false");
-          const glint = document.createElement("span");
-          glint.className = "nglint";
-          glint.setAttribute("aria-hidden", "true");
-          const nm = document.createElement("span");
-          nm.className = "nname";
-          nm.textContent = name;
-          const acc = document.createElement("span");
-          acc.className = (here ? "nhere" : "nacc") + " mono";
-          acc.textContent = here ? "you are here" : (ACCESS[access] || ACCESS.none);
-          row.append(glint, nm, acc);
-          const man = document.createElement("div");
-          man.className = "nmanifest";
-          manifest(man);
-          row.addEventListener("click", () => {
-            const on = !wrap.classList.contains("open");
-            wrap.classList.toggle("open", on);
-            row.setAttribute("aria-expanded", on ? "true" : "false");
-          });
-          wrap.append(row, man);
-          return wrap;
-        };
-
-        const manNote = (man, text) => {
-          const p = document.createElement("p");
-          p.className = "nnote";
-          p.textContent = text;
-          man.appendChild(p);
-        };
-
-        const buildRoster = (apps, known, previewApps) => {
+        const buildStack = (apps, known) => {
           const registered = Array.isArray(known);
           const nodes = registered ? known : SAMPLE_NODES;
-          rosterSub.textContent = registered
-            ? (nodes.length + 1) + (nodes.length ? " nodes" : " node")
-            : "preview — no node registry yet";
+          let i = 0;
 
-          // This node first: its manifest is the live one.
-          rosterList.appendChild(nodeEntry({
-            name: "This node", access: "full", here: true,
-            manifest: (man) => {
-              if (apps.length) {
-                const chips = document.createElement("div");
-                chips.className = "nchips";
-                apps.forEach((app) => {
-                  const chip = document.createElement("button");
-                  chip.type = "button";
-                  chip.className = "nchip";
-                  chip.textContent = app.title;
-                  chip.addEventListener("click", () => {
-                    rosterOpen(false);
-                    depart(chip, () => {
-                      if (previewApps) { settle(); return; }
-                      window.autobotHome?.openApp(app.id);
-                    });
-                  });
-                  chips.appendChild(chip);
-                });
-                man.appendChild(chips);
-              }
-              manNote(man, previewApps
-                ? (apps.length ? "Preview applications — outside the shell there is nothing to open." : "No applications registered.")
-                : (apps.length ? "Live — press one and it opens, exactly as the chart does." : "No applications registered."));
-            },
-          }));
+          const entry = ({ name, access, here, pips, note }) => {
+            const el = document.createElement("div");
+            el.className = "snode";
+            el.dataset.access = access;
+            el.style.setProperty("--d", (0.05 * i++).toFixed(3) + "s");
+            el.appendChild(nodeIcon(pips));
+            const nm = document.createElement("span");
+            nm.className = "sname mono";
+            nm.textContent = name;
+            const acc = document.createElement("span");
+            acc.className = "sacc mono";
+            acc.textContent = here ? "you are here" : (ACCESS[access] || ACCESS.none);
+            el.append(nm, acc);
+            if (note) el.title = note;
+            stack.appendChild(el);
+          };
 
+          // This node first — its pips are the chart's real applications.
+          entry({
+            name: "This node", access: "full", here: true, pips: apps.length,
+            note: "This node — the chart below is its manifest.",
+          });
           nodes.forEach((node) => {
             const access = node.access || "none";
-            rosterList.appendChild(nodeEntry({
+            entry({
               name: node.name || node.id || "node",
               access,
-              manifest: (man) => {
-                if (access !== "none" && Array.isArray(node.apps) && node.apps.length) {
-                  const chips = document.createElement("div");
-                  chips.className = "nchips";
-                  node.apps.forEach((title) => {
-                    const chip = document.createElement("span");
-                    chip.className = "nchip";
-                    chip.textContent = title;
-                    chips.appendChild(chip);
-                  });
-                  man.appendChild(chips);
-                } else if (access !== "none" && registered) {
-                  manNote(man, "Applications unlisted — approaching this node charts them.");
-                }
-                manNote(man, ACCESS_NOTE[access] || ACCESS_NOTE.none);
-              },
-            }));
+              // The pips ARE the applications. Locked: none — the count is what you cannot
+              // see. Unlisted on a real node: none either, honestly unknown rather than fake.
+              pips: access === "none" ? 0 : (Array.isArray(node.apps) ? node.apps.length : 0),
+              note: access === "none"
+                ? "Locked — the node appears; its applications do not. Entering arrives with the node layer."
+                : "Entering this node arrives with the node layer.",
+            });
           });
+
+          const foot = document.createElement("p");
+          foot.className = "stack-note mono";
+          foot.style.setProperty("--d", (0.05 * i).toFixed(3) + "s");
+          foot.textContent = registered
+            ? (nodes.length ? "" : "alone — no other nodes")
+            : "preview — no node registry yet";
+          if (foot.textContent) stack.appendChild(foot);
         };
 
         (async () => {
@@ -1166,7 +1095,7 @@
           if (apps.length) build(apps, preview);
           else emptyChart();
           setLegend(apps.length, preview, known);
-          buildRoster(apps, known, preview);
+          buildStack(apps, known);
         })();
       })();
     </script>
