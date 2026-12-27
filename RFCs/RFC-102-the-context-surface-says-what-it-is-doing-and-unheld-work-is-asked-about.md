@@ -446,8 +446,8 @@ long and how low are the builder's to set.
 
 ### Do the reminder claims add up to 1–7?
 
-Ten claims over seven sections, and the asymmetry is deliberate: §4 and §6 carry the behaviour that
-can fail silently, so they carry the most checking.
+Twelve claims over eight sections, and the asymmetry is deliberate: §4, §6 and §8 carry the
+behaviour that can fail silently, so they carry the most checking.
 
 **The three zones are one claim, not three.** They are mutually defining — a silence below the band
 is only evidence against an ask inside it — so three separate claims would each be satisfied by a
@@ -468,6 +468,51 @@ in is the build's to declare — §2 left it open on purpose, and the claim requ
 declaration exists and that all three zones use the same one. The percentile, how clean is clean,
 how long a drought runs and where the floor sits are all the builder's, by the design's own words.
 A claim cannot be stricter than the design it checks.
+
+### 8 · A run claims a skill; the ledger knows whether one was loaded
+
+**The surface reads the agent's own typed string.** `api/loadedRows.js` says so in its header — *the
+runs, whose `source: "skill:<name>"` IS the record of a skill taken up*. So LOADED SKILLS is built
+entirely on testimony: an agent that writes `source: "skill:rfc-execution"` without ever invoking
+that skill draws a row saying it loaded one.
+
+**The instrument already exists and nothing reads it.** `electron/agents/ledger.cjs:63` classifies
+the `Skill` tool call and records the skill BY NAME, per agent, with a timestamp — and its own
+comment says *a skill that never fires looks exactly like a skill that was never needed; this is the
+only place the difference becomes visible*. The surface went looking for an instrument, found the
+dial log carried concept dials alone, and concluded the runs were it. Two files in one repo, opposite
+answers about where the truth lives.
+
+**So these are two facts and the surface conflates them.** A run under `skill:<name>` says a
+PROCEDURE is being followed. A ledger row says a skill was LOADED. Drawn separately they answer
+different questions; drawn as one they make the weaker one invisible.
+
+**And the common failure is staleness, not absence.** Measured on this agent, 2026-12-27: the
+ledger's last `rfc-execution` load for `systemview-test` is `1798383249385`, and a run sourced
+`skill:rfc-execution` opened roughly four hours later — the procedure followed from a truncated
+post-compaction snapshot rather than from disk. The panel cannot tell that from a load made this
+minute, and cannot tell either from no load at all. Three states, one reading.
+
+**The reminder is the same shape as §5's, on a different event.** On `run.started` with a `source`
+matching `^skill:`, when the ledger holds no load of that skill for this agent in this session:
+*you opened a run under this procedure — did you load it, or are you running it from memory?* The
+ask shows the last load's age, because that is the answer in most cases. It does not block, it does
+not gate, and it obeys §5's bounds.
+
+**What makes this cheap is the same thing that made §1 cheap.** No poll, no new store, no second
+surface: a ledger read and a `when` clause. The ledger is already written on every call and already
+swept, so the population is free in exactly the sense §2 means it.
+
+<claim id="c-a-skills-row-says-whether-a-skill-was-loaded-or-only-claimed" by="systemview-test" reviewers="autobot">
+When he looks at which procedures an agent has loaded, each row tells him whether the skill was
+actually loaded and how long ago, separately from whether a run is following it — so a procedure
+being run from memory does not read the same as one just taken up.
+</claim>
+
+<claim id="c-a-run-under-an-unloaded-skill-is-asked-about" by="systemview-test" reviewers="autobot|work-manager">
+When an agent opens a run under a skill it has not loaded in that session, it is asked whether it
+loaded the procedure or is running it from memory, and is told how long ago the last load was.
+</claim>
 
 ## Slices
 
@@ -492,6 +537,9 @@ A–G also need no new machinery, so they cannot block on anything.
    answer.
 8. **The feedback** — raise, drop, floor — last, because it needs catches and clean answers to react
    to, and both only exist after 7.
+9. **The skills reading and its ask.** Independent of 4–8 and buildable beside them: the surface half
+   is a ledger read, the ask reuses §5's delivery once 7 exists. It lands after the surface slices
+   because it edits the same panel E rebuilds.
 
 ## What this does NOT add
 
@@ -521,7 +569,7 @@ either way.
 
 ## Claims
 
-**The accounting.** Twenty-three claims: thirteen on the surface, ten on the reminder. Nineteen
+**The accounting.** Twenty-five claims: thirteen on the surface, twelve on the reminder. Twenty-one
 contractual, three behavioural, one experiential — the row's standing-in disclosure and its weight,
 because no service door can place a chosen row in a rendered page without writing his live store;
 the expiry window's one-value-two-pages, because `api/staleness.js` resolves its file eagerly at
@@ -535,6 +583,13 @@ answers are what is written above. A second blind pass derived the design's prom
 any list; five of its findings became claims, and two became amendments to the design itself — §3's
 line is now readable on demand and §6's row carries the population and percentile, because as the
 design stood nothing could ever have held it to "derived, never stored."
+
+**§8 arrived after his press on the design, from him.** He read the LOADED SKILLS panel saying this
+agent had loaded `rfc-execution` when the run had been opened off a four-hour-old load and a
+truncated snapshot, and named the fix himself: catch it and ask, the way §5 asks. It is in this
+document rather than its own because it is the same sentence the title makes — the surface saying
+what it is doing — and because the completeness press below had not landed, so the set was still
+open to it.
 
 **One promise was declined.** That the slices land in the stated order is checkable off the commit
 record, and it is not a claim: it has no user, and nothing a reader gets. The risk it points at is
