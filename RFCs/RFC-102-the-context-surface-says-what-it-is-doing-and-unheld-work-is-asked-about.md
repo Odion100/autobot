@@ -315,9 +315,14 @@ number per skill and the rest falls off; nothing is archived, nothing is paginat
 is added to hide them. The page's job is to be readable at a glance, and a list nobody scrolls to
 the bottom of has already failed it.
 
-**The same rule reaches the loaded-context rows.** They flood the same way for the same reason, and
-the answer is the same: what is standing now, with a short greyed tail behind it, and the old ones
-gone from the page rather than greyed forever.
+**The same rule reaches the loaded-context rows, and the two bands already ARE the shape it asks
+for.** The held band is what is standing. The touched band is only ever concepts that were dialed
+and let go — the door excludes anything currently held from it — so the touched band IS the greyed
+tail, and the rule reduces to one thing: a tail is SHORT. The newest stay, the count that fell off
+is said on the band, and `since` is the control that widens it on purpose. There is no live/not-live
+judgment to make about a dial, which is the question that looked open from the claim's wording and
+dissolves on reading what the two bands hold. Measured 2026-12-27: 143 touched rows, which is past
+glanceable by an order of magnitude.
 
 <claim id="c-a-loaded-skill-has-one-row" by="systemview-test" state="met" at="1798417052121" note="Read back off the restarted door, not asserted: 205 rows drawn where 870 runs exist, 0 of 90 (skill, agent) pairs over the cap of 3, and my own 19 distinct skills drawing exactly 19 live rows with behind in {0,1,2}. The live row is the LATEST run and not the open one — picking the open one would let a run abandoned last week outrank the one walked this morning, which is the exact row that was wrong on his window before. Guard proved red by raising the cap. Pinned by Test.Window.heldRows (doorFoldsTheSkillRows, tailIsFadedAndLiveIsNot, olderDoorShapeReadsLive) — that last one because a row shipping no `behind` at all must read LIVE, or every row greys on a hub that has not restarted.">
 When he looks at which procedures an agent has loaded, each skill appears once as the live row
@@ -330,11 +335,17 @@ carrying the state of its latest run, rather than once for every time it was eve
 <commit sha="20104827" project="systemview"/>
 </details>
 
-<claim id="c-the-page-does-not-flood-with-old-rows" by="systemview-test" state="unmet" at="1798417069471" note="HALF BUILT, SO NOT MET. The skills half is done — 205 rows where 870 runs exist, a tail capped at 2, and the drop declared. The CONCEPT rows are untouched and §E says plainly that the same rule reaches them: measured off the restarted door just now, the touched band draws 143 rows with no `behind` and no `live` field on any of them, so there is no live row, no bounded tail and nothing falling off. He cannot read that panel at a glance, which is the whole of what this claim promises. Unmarking it rather than claiming the skills half: the claim says 'or many concepts have come and gone' and that clause is the part he will actually hit, since 143 is already past readable. The fold itself is cheap — the same shape the skills rows just got — but which concept rows count as LIVE is a real question the design does not answer (a dial is a moment, not a run with an open state), and guessing it is how the records control went wrong.">
+<claim id="c-the-page-does-not-flood-with-old-rows" by="systemview-test" state="met" at="1798417746473" note="Now met — this was marked UNMET an hour ago with the concept rows measured at 143, and the half it was short of is built. THE QUESTION I CALLED OPEN DISSOLVED ON READING THE CODE: the door already excludes everything currently held from the touched band, so the held band IS what is standing and the touched band IS the greyed tail by construction. There is no live-or-not judgment to make about a dial, and §E now says so instead of implying one. Twelve is the cap and somebody had to choose it: enough for a working session's concepts, few enough to read without scrolling past the band to reach the one below; not tunable, no control to press, and `since` already widens the whole read deliberately. Safe to slice because the dial list is sorted newest-first where it is built. Read off the restarted door: 12 touched rows drawn where 143 were, 131 declared dropped, 205 skill rows with 665 declared, and the page says 796 older rows not drawn in one quiet census line. The census agrees with the rows under it. THE GUARD CAUGHT A BUG IN THIS VERY CHANGE: `alsoHeld` was derived from the DRAWN length, so capping the band made it answer 3 where it meant 1 — a census field computed off a length something else later started trimming, which throws nothing and stays plausible. It derives from the held filter now, and `theCapCannotReachAHeldRow` pins that the cap can never push a standing row off the page.">
 When a skill has been walked many times, or many concepts have come and gone, he can still read the
 whole panel at a glance — a short greyed tail stands behind what is live and the older rows are off
 the page entirely, with no control to press and nothing to scroll past.
+
+<test project="systemview-test">Test.Window.heldRows</test>
 </claim>
+
+<details summary="what built c-the-page-does-not-flood-with-old-rows">
+<commit sha="20104827" project="systemview"/>
+</details>
 
 ### F · A row discloses when it is standing in, and shows its weight
 
