@@ -1112,6 +1112,76 @@ export default {
     }
   },
 
+  // RAISE, DROP, FLOOR — RFC-102 §7, over the wire, and the ANTI-SPIRAL is what it is really for.
+  //
+  // §7 names the failure: the agent never caught is asked less, so is caught less, so is asked even
+  // less. The DROUGHT is the answer — a long quiet stretch is itself the trigger to look again, so
+  // trust DECAYS rather than compounds. The raise and the floor are the two bounds around that.
+  //
+  // DRIVEN BY WRITING ROWS AND MOVING THE CLOCK, never by setting a number: §3 forbids a stored line,
+  // so the whole mechanism is arithmetic over §6's record and the only way to exercise it is to make
+  // the record say something. The clock is passed in for the same reason a timestamp is passed into
+  // anything here — a mechanism whose input is TIME cannot be proven against the real one.
+  async runAskFeedback() {
+    const asks = require("../../electron/agents/runAsks.cjs");
+    const wl = require("../../electron/agents/worklist.cjs");
+    const was = process.env.AUTOBOT_RUN_ASKS;
+    const tag = path.basename(mkdtempSync(path.join(tmpdir(), "spec-fb-"))).replace(/[^a-z0-9]/gi, "").slice(-12);
+    process.env.AUTOBOT_RUN_ASKS = path.join(tmpdir(), `spec-ask-fb-${tag}.json`);
+    try {
+      const DAY = 24 * 60 * 60 * 1000;
+      const T0 = 1700000000000;
+      const slot = `fbspec${tag}`.toLowerCase();
+      const ses = `session:${slot}:1`;
+      const askAt = (at, id) => asks.ask({ session: ses, slot, saw: { files: 3 }, line: { line: 2 }, at, id });
+      const cleanAt = (at, id) => { askAt(at, id); asks.answer(id, { text: "an errand", at }); asks.settle({ slot, now: at + asks.SILENCE_AFTER_MS + 1 }); };
+      const catchAt = (at, id) => { askAt(at, id); asks.openedRun(id, { source: "skill:x", at }); };
+      const base = wl.LINE_PERCENTILE;
+
+      const fresh = asks.feedbackOf(slot, { now: T0 });
+
+      // nine clean answers → three steps up
+      for (let i = 0; i < 9; i++) cleanAt(T0 + i * 1000, `${slot}-c${i}`);
+      const raised = asks.feedbackOf(slot, { now: T0 + 10000 });
+
+      // ...and then four weeks of quiet claws it back past where it started
+      const clawedBack = asks.feedbackOf(slot, { now: T0 + 28 * DAY });
+
+      // a catch ends the streak
+      catchAt(T0 + 28 * DAY, `${slot}-catch`);
+      const afterCatch = asks.feedbackOf(slot, { now: T0 + 28 * DAY + 1000 });
+
+      // silence neither raises nor breaks
+      const silentSlot = `${slot}s`;
+      const sAsk = (at, id) => asks.ask({ session: `session:${silentSlot}:1`, slot: silentSlot, saw: { files: 3 }, line: { line: 2 }, at, id });
+      const sClean = (at, id) => { sAsk(at, id); asks.answer(id, { text: "errand", at }); asks.settle({ slot: silentSlot, now: at + asks.SILENCE_AFTER_MS + 1 }); };
+      sClean(T0, `${silentSlot}-1`); sClean(T0 + 1000, `${silentSlot}-2`);
+      sAsk(T0 + 2000, `${silentSlot}-q`);
+      asks.settle({ slot: silentSlot, now: T0 + 2000 + asks.SILENCE_AFTER_MS + 1 });
+      sClean(T0 + 3000, `${silentSlot}-3`);
+      const silent = asks.feedbackOf(silentSlot, { now: T0 + 4000 });
+
+      // the floor, and that it says so
+      const floored = asks.feedbackOf(slot, { now: T0 + 28 * DAY + 365 * DAY });
+
+      return {
+        freshIsTheBase: fresh.percentile === base && fresh.raise === 0 && fresh.drop === 0,
+        neverAskedIsNotADrought: fresh.droughtMs === 0,
+        cleanAnswersRaiseIt: raised.raise === 15 && raised.percentile === base + 15,
+        droughtLowersIt: clawedBack.drop === 20,
+        theSpiralIsClosed: clawedBack.percentile < raised.percentile && clawedBack.percentile < base,
+        aCatchEndsTheStreak: afterCatch.cleanStreak === 0 && afterCatch.raise === 0,
+        silenceNeitherRaisesNorBreaks: silent.cleanStreak === 3,
+        itStopsAtTheFloor: floored.percentile === asks.FLOOR_PCT,
+        andSaysItWasFloored: floored.floored === true,
+        storedNowhere: !JSON.stringify(asks.rowsFor(slot)).includes(`"percentile":${base + 15}`),
+      };
+    } finally {
+      if (was === undefined) delete process.env.AUTOBOT_RUN_ASKS;
+      else process.env.AUTOBOT_RUN_ASKS = was;
+    }
+  },
+
   // One PROVENANCE target, checked on its own — the `from=` half of a concept's sources (G-105).
   // Separate from corpusCheckAddress because they answer about different vocabularies: an address
   // names a corpus chapter, a provenance ref names a REGISTERED DOCUMENT. Transcription: the

@@ -236,9 +236,111 @@ function tallyFor(slot = "") {
 const BAND_HALF_START = 2;      // files, each side of the line
 const BAND_NARROW_EVERY = 5;    // settled answers per file of narrowing
 
-function bandOf(slot = "", { percentile } = {}) {
+// ── RFC-102 §7 · THE FEEDBACK — raise, drop, floor ────────────────────────────────────────────────
+//
+// A clean answer RAISES the line: the question was wasted, so wait longer next time. A DROUGHT lowers
+// it: nothing caught in a long while means either nothing is happening or the line has drifted above
+// the behaviour, and lowering is how those two are told apart. A FLOOR bounds it, because annoyance
+// is a budget and a line driven to zero chasing a catch has stopped being a reminder.
+//
+// THE DROUGHT IS WHAT STOPS A REPUTATION LOCKING IN, which is §7's own reasoning and the thing this
+// would get wrong by omission: an agent never caught is asked less, so is caught less, so is asked
+// even less. A long quiet stretch is itself the trigger to look again, so TRUST DECAYS RATHER THAN
+// COMPOUNDS. Without the drought this is a spiral with a one-way valve.
+//
+// ── DERIVED, NEVER STORED, and that constraint is what shapes the whole mechanism ──
+//
+// §3 says the line is derived and names the reason: "a stored threshold is a number that was true
+// once." So the feedback cannot keep a mutable line and nudge it — there is nothing to nudge. What it
+// does instead is derive the PERCENTILE from the ask record itself: the clean streak since the last
+// catch raises it, the time since the last catch lowers it, and the line is read off the population at
+// whatever percentile that arithmetic lands on. Same inputs, same answer, every time, with nothing
+// kept between calls.
+//
+// ── d-the-floor-is-on-the-percentile-NOT-the-file-count ──
+//
+// The obvious reading of "it stops at a floor" is a floor in FILES — never ask about work smaller
+// than N. It is wrong here, and the reason is §3: the line is derived OFF THE POPULATION. A file
+// floor that outranks a population saying otherwise is a stored threshold wearing a floor's name —
+// exactly the thing §3 refuses — and on an agent whose real work is small it would override the data
+// permanently. So the floor bounds HOW FAR THE FEEDBACK MAY DRIVE THE PERCENTILE DOWN. The driving
+// stops; the population is never overridden. (The zero-file turn is already silent by
+// d-the-silent-zone-can-never-be-empty, which is a different guarantee and lives in the band.)
+//
+// ── THE FOUR NUMBERS §7 LEAVES TO THE BUILDER, each named by the design ──
+//
+// "how clean"  — RAISE_EVERY: 3 consecutive clean answers per step. Three rather than one because a
+//                single clean answer is one agent's word about its own errand, and §6 already calls
+//                the agent answering the weakest available witness.
+// "how long"   — DROUGHT_MS: 7 days without a catch per step. A week is long enough that a quiet
+//                stretch is a fact about behaviour rather than about a weekend.
+// "how low"    — FLOOR_PCT: the 5th percentile. Below that the line sits in the contaminated tail §3
+//                warns about, where a careful agent's one-file run collapses it toward zero.
+// the step     — STEP_PCT: 5 points, so a raise and a drop are the same size and neither outruns the
+//                other by construction.
+//
+// THERE IS NO CEILING AS POLICY, only arithmetic (100). §7 is explicit that the drought is the
+// counterweight to raising — adding a second bound on top would be a knob the design did not ask for,
+// and it would mask whether the drought is doing its job.
+const RAISE_EVERY = 3;                       // consecutive clean answers per step up
+const DROUGHT_MS = 7 * 24 * 60 * 60 * 1000;  // without a catch, per step down
+const FLOOR_PCT = 5;                         // how low the feedback may drive it
+const STEP_PCT = 5;                          // points per step, same size both ways
+
+// WHAT THE RECORD SAYS THE PERCENTILE SHOULD BE — pure arithmetic over §6's rows, so a reader can
+// check it by hand and a caller can ask for the reasoning rather than being handed a number.
+function feedbackOf(slot = "", { now = 0, base } = {}) {
+  const rows = rowsFor(slot).slice().sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
+  const at = Number(now) > 0 ? Number(now) : Date.now();
+  const start = base === undefined ? require("./worklist.cjs").LINE_PERCENTILE : Number(base);
+
+  // THE CLEAN STREAK IS SINCE THE LAST CATCH, walking backwards: a catch ENDS a streak, which is the
+  // whole point of counting it this way — the raising is a statement about an unbroken run of wasted
+  // questions, not about a lifetime ratio that one old catch could never recover from.
+  let cleanStreak = 0;
+  let lastCatchAt = 0;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const o = rows[i] && rows[i].outcome;
+    if (o === "catch") { lastCatchAt = Number(rows[i].outcomeAt || rows[i].at) || 0; break; }
+    if (o === "clean-no") cleanStreak++;
+    // `unanswered` breaks nothing and counts for nothing: silence is not an answer, and treating it
+    // as one is the same mistake the band's narrowing refuses to make.
+  }
+
+  // THE DROUGHT RUNS FROM THE LAST CATCH — or, with no catch ever, from the FIRST ASK. Not from the
+  // epoch and not from now: an agent that has never been asked has no drought, because nothing has
+  // been quiet; an agent asked ten times and never caught has been quiet for exactly that long.
+  const firstAskAt = rows.length ? Number(rows[0].at) || 0 : 0;
+  const droughtFrom = lastCatchAt || firstAskAt;
+  const droughtMs = droughtFrom ? Math.max(0, at - droughtFrom) : 0;
+
+  const raise = Math.floor(cleanStreak / RAISE_EVERY) * STEP_PCT;
+  const drop = Math.floor(droughtMs / DROUGHT_MS) * STEP_PCT;
+  const raw = start + raise - drop;
+  const percentile = Math.min(100, Math.max(FLOOR_PCT, raw));
+  return {
+    base: start,
+    percentile,
+    raise,
+    drop,
+    cleanStreak,
+    droughtMs,
+    lastCatchAt: lastCatchAt || null,
+    // SAID OUT LOUD, so a reader can tell a line that was bounded from one that landed there. A floor
+    // nobody can see is indistinguishable from a coincidence.
+    floored: raw < FLOOR_PCT,
+    floor: FLOOR_PCT,
+  };
+}
+
+function bandOf(slot = "", { percentile, now = 0 } = {}) {
   const who = String(slot || "");
-  const base = require("./worklist.cjs").lineFor(who, percentile === undefined ? {} : { percentile });
+  // §7 — THE PERCENTILE IS THE FEEDBACK'S, unless a caller forces one. Forcing is for proofs and for
+  // asking "what would the line be at X"; nothing in the live path passes it, so the live band always
+  // reflects the record. The feedback rides the band rather than sitting beside it because every
+  // reader of the band needs the fed number, and two doors would be two answers.
+  const fb = feedbackOf(who, { now, ...(percentile === undefined ? {} : { base: percentile }) });
+  const base = require("./worklist.cjs").lineFor(who, { percentile: fb.percentile });
   const t = tallyFor(who);
   const settled = (Number(t.catches) || 0) + (Number(t.cleanNos) || 0);
   const half = Math.max(0, BAND_HALF_START - Math.floor(settled / BAND_NARROW_EVERY));
@@ -246,7 +348,7 @@ function bandOf(slot = "", { percentile } = {}) {
   // caller reading null must ask NOTHING — which is also the safe direction, and the reason this
   // returns the nulls rather than substituting a default nobody chose.
   if (base.line === null || base.line === undefined) {
-    return { ...base, low: null, high: null, half, settled };
+    return { ...base, low: null, high: null, half, settled, feedback: fb };
   }
   return {
     ...base,
@@ -262,6 +364,7 @@ function bandOf(slot = "", { percentile } = {}) {
     high: base.line + half,
     half,
     settled,
+    feedback: fb,
   };
 }
 
@@ -277,4 +380,4 @@ function zoneOf(size, band) {
   return "inside";
 }
 
-module.exports = { FILE, SILENCE_AFTER_MS, ask, answer, openedRun, settle, rowsFor, openAskFor, tallyFor, slotOf, bandOf, zoneOf, BAND_HALF_START, BAND_NARROW_EVERY };
+module.exports = { FILE, SILENCE_AFTER_MS, ask, answer, openedRun, settle, rowsFor, openAskFor, tallyFor, slotOf, bandOf, zoneOf, feedbackOf, BAND_HALF_START, BAND_NARROW_EVERY, RAISE_EVERY, DROUGHT_MS, FLOOR_PCT, STEP_PCT };
