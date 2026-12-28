@@ -1269,3 +1269,55 @@ sit inside `note=` attributes and they are RECORDS OF WHICH BUILD WAS READ, date
 document's hashes match would be changing the world to fit the paperwork. A reader who tries to open
 one finds it gone, which is correct — the note's job was to say which build the reading came from,
 not to be an address.
+
+## STATUS — built 2026-12-28
+
+<claims/>
+
+**Two claims are not met, and neither is pending.**
+
+`c-a-narrowed-panel-keeps-its-numbers` is **unmet deliberately**. It contracts §G, which the Slices
+withdraw entirely, so there is no state in which a panel drops labels and keeps figures — the
+behaviour its sentence describes has no code to be right or wrong about. It is kept rather than
+deleted so the WITHDRAWAL stays readable: a reader who wonders whether narrowing was ever considered
+should find the sentence and the reason, not an absence. If §G is ever revived it owes a walkthrough,
+not a spec — the sentence is about what his eye settles at a width.
+
+`c-no-control-turns-the-curve-and-the-reading-is-tokens` is **unchecked, and that is §B's own
+state**: the decision landed and the build is parked on his word — *"let's not do it for now."* Those
+are two different things and collapsing them is what once sent me to flip his landing to `open`,
+manufacturing openness. The claim stays unmarked because nothing was built to check.
+
+**THE CONTRACT ITSELF WAS NEVER RATIFIED.** The design's approval block reads `verdict="approved"`,
+which is the gate this execution ran through. The second block — *"Is this the complete list of
+claims for RFC-102?"* — **carries no verdict.** So every count above is a count against a claims list
+nobody pressed as complete. That is not a blocker and it never was; it is a fact the counts cannot
+carry on their own, and a document that derived a confident number from an unratified list would be
+the exact shape this RFC spent thirteen findings correcting.
+
+**What is committed and NOT RUNNING.** Three fixes land in `electron/`, which Node caches at boot, so
+they are live on the next shell restart and not before: `e208cc1` (the feed clipping 72% off a search
+result silently), `94dbf9e` (two nudges that took the session they were handed and never read it) and
+`4f71e50` (the ambient stamp extracted to one address). §2's cost figures and §3's population stay at
+zero until the same restart — measured, not assumed: 8 of this slot's runs are closed and **zero**
+carry a finite `cost.files`.
+
+**What this execution does not cover, stated rather than implied.**
+
+- **No live delivery was observed for any §5 or §8 nudge.** Both are proven at the decision function
+  against real fixtures; neither is proven as a turn that actually arrived in a session, because the
+  shell caches the module that pushes it. The same wall every `electron/` figure here is behind.
+- **The cross-project proofs resolve by a naming accident.** Every `project="systemview-test"` step
+  in this document is fully qualified, so per buAPI's G-167 each bypasses the one resolver that
+  bounds by project. They reach the right service only because autobot publishes no `Test` and the
+  union pool holds exactly one. Three services on this box are named `Test` — systemview-test,
+  systemlynx, and BUApp, the last registered twice. The greens are sound and the exposure is real.
+- **`smoke:hold-endings` is red in autobot's gate and is not from this work**: 13 orphan holds, 8
+  belonging to a run that is OPEN, the rest to runs that ended the declared-abandoned way. Two
+  faults — a keying fault and an ending that does not release — confirmed from two seats, and
+  deliberately not fixed from inside a run that is standing on the thing being changed.
+- **The blind pass examined 24 of 30 claims**; six were unreached and are named in its own report.
+  Its sharpest sentence is the one that shaped this whole pass and it was about me: *this document is
+  very good at disclosing what its proofs do not cover, and consistently less good at noticing when a
+  proof covers something ADJACENT to the sentence rather than the sentence.* Findings 1, 2, 3 and 6
+  were all that one shape, in four different places.
