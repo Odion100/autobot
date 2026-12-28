@@ -471,6 +471,83 @@ async function indexOf(abs) {
   assert.strictEqual(handed.length, 1, `the overflowed row was reported as delivered: ${JSON.stringify(handed)}`);
   ok("...and the row the budget dropped is NOT reported as delivered — the address is a pointer, and the ledger records only what had its content in front of the agent");
 
+  // A row whose kind inlines its first sentence owes one `as=` per ADDITIONAL route; one that puts
+  // the body first owes one per route. Derived from the rendered row rather than hard-coded, so the
+  // assertion does not quietly encode which branch the fixture happened to land in.
+  const routes_expected = (block) => (/— its body is in that document/.test(block) ? 1 : 2);
+
+  // ── RFC-102 §D — ONE CONCEPT IS ONE ROW, WHATEVER IT WAS REACHED BY ──────────────────────────
+  //
+  // MEASURED 2026-12-27 on a live `skill:rfc-execution` run: the document pointed at three concepts,
+  // the procedure's own foot pointed at the same three, and the block announced TWELVE. The holds
+  // file held NINE rows, none duplicated by concept and run — so the STORE's keying was already
+  // right and the thing miscounting was the block the agent reads. The overflow line was the same
+  // defect in its other half: a concept rendered from via A while its via-B twin sat in the overflow
+  // got listed twice, and "…and 4 more" was really 2.
+  //
+  // THE FIXTURE FEEDS THE COMPOSER TWO PAIRS FOR ONE ADDRESS DIRECTLY, which is what `collectFor`
+  // hands it when two sources name one concept. Going through two real attachments would prove the
+  // same thing and also drag the store's own keying into an assertion about the RENDERER — and the
+  // whole finding here is that those two are different layers and only one of them was broken.
+  {
+    // A RE-COLLECTION PUTS ITS ROWS IN `already`, NOT `collected` — this point in the suite has
+    // attached RFC-921 twice, so reading `collected[0]` finds nothing. Taking whichever half has
+    // rows, and asserting the population, because "the fixture is empty" and "the fold is broken"
+    // read identically from a failing match.
+    const source = (rel.collected || []).length ? rel.collected : rel.already || [];
+    assert.ok(source.length, `the fixture needs a concept to duplicate; collected=${(rel.collected || []).length} already=${(rel.already || []).length}`);
+    const one = { ...source[0], met: false };
+    const addr = one.address;
+    assert.ok(addr, "the collected row carries no address");
+    const twoRoutes = {
+      ok: true,
+      collected: [
+        { ...one, via: "rfc:RFC-921", relationship: "what the document says it is doing" },
+        { ...one, via: RUNSRC, relationship: "what the procedure says it is doing" },
+      ],
+      already: [],
+    };
+    const folded = loop.collectionBlock({ relevant: twoRoutes, run: RUNSRC, by: PLACE21 });
+    assert.match(folded, /collected="1"/, `two routes to one concept were counted as two:\n${folded}`);
+    assert.strictEqual((folded.match(/^- concept:/gm) || []).length, 1, `one concept rendered as two rows:\n${folded}`);
+    // THE FOLD LOSES NOTHING — both routes are named on the one row, and both sentences stand,
+    // because two authors legitimately say two different things about one concept and that is
+    // exactly why the store keeps them per-via.
+    assert.match(folded, /rfc:RFC-921 and /, `the folded row does not name both routes:\n${folded}`);
+    assert.match(folded, /what the document says it is doing/);
+    assert.match(folded, /what the procedure says it is doing/);
+    // A DECLARED row keeps its first sentence INLINE — it has no body under it to separate the
+    // sentence from — so the count here is the ADDITIONAL routes' lines, not all of them. Asserting
+    // "2 as= lines" would be asserting the referenced branch's anatomy against the declared one.
+    assert.strictEqual((folded.match(/^  as=/gm) || []).length, routes_expected(folded), `every author's sentence, once each:\n${folded}`);
+    ok("ONE CONCEPT REACHED BY TWO ROUTES IS ONE ROW NAMING BOTH — the count, the row and both authors' sentences, which is what makes the fold lose nothing");
+
+    // AND THE SAME SENTENCE TWICE IS SAID ONCE. Two routes that wrote identical prose is emphasis
+    // nobody authored, and it would cost the budget twice for one statement.
+    const sameWords = {
+      ok: true,
+      collected: [
+        { ...one, via: "rfc:RFC-921", relationship: "the identical sentence" },
+        { ...one, via: RUNSRC, relationship: "the identical sentence" },
+      ],
+      already: [],
+    };
+    const once = loop.collectionBlock({ relevant: sameWords, run: RUNSRC, by: PLACE21 });
+    assert.strictEqual((once.match(/the identical sentence/g) || []).length, 1, `a repeated sentence was printed twice:\n${once}`);
+    ok("...and two routes that wrote the same sentence say it once — a duplicate line reads as emphasis and costs the budget twice for one statement");
+
+    // THE OVERFLOW CAN NO LONGER RE-LIST WHAT IT ALREADY SHOWED, because a row cannot be rendered
+    // and overflowed at the same time once the pairs are folded. This is the half he actually saw.
+    const tight = loop.collectionBlock({ relevant: twoRoutes, run: RUNSRC, by: PLACE21, budget: 400 });
+    const shown = tight.match(/^- (concept:\S+)/gm) || [];
+    const over = (tight.match(/dialable: (.+)$/m) || [])[1] || "";
+    for (const line of shown) {
+      const a = line.replace(/^- /, "");
+      assert.ok(!over.includes(a), `the overflow re-listed a concept it had already shown: ${a}\n${tight}`);
+    }
+    ok("...and the overflow line cannot re-list a concept the block already showed — the half he read as '…and 4 more' when it was really 2");
+  }
+
   // ── THE OTHER DOOR: A RUN'S BIRTH HANDS ITS COLLECTION BACK ───────────────────────────────────
   // §2 covers attach AND opening a skill with a foot. The birth collection is deliberately
   // fire-and-forget — a run must never block on a remark parse — so the only way its answer can

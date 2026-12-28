@@ -806,7 +806,7 @@ function standingOnNothing(run) {
 function collectionBlock({ relevant, store, run = "", by, budget = COLLECTION_BUDGET, delivered = null } = {}) {
   if (!relevant || !relevant.ok) return "";
   const concepts = store || require("./concepts.cjs");
-  const rows = []
+  const pairs = []
     .concat((relevant.collected || []).filter(Boolean).map((c) => ({ ...c, met: false })))
     // A SECOND MEETING IS STILL A MEETING (§1): "attaching a document twice is two meetings with one
     // concept, and the age of the first is part of the story." So a re-collected hold is rendered
@@ -815,7 +815,56 @@ function collectionBlock({ relevant, store, run = "", by, budget = COLLECTION_BU
     // `c-a-second-meeting-never-erases-the-first` actually turns on, and it is why `collectFor`'s
     // `already` had to stop being a bare address: a string names no row for the ledger to find.
     .concat((relevant.already || []).filter((c) => c && c.id && c.scope).map((c) => ({ ...c, met: true })));
-  if (!rows.length) return "";
+  if (!pairs.length) return "";
+
+  // ── ONE CONCEPT IS ONE ROW, WHATEVER IT WAS REACHED BY — RFC-102 §D ────────────────────────────
+  //
+  // The collection resolves one entry PER (concept, via) pair, which is right: the via and the
+  // sentence written at it are per-reference facts and the agent needs both. What is wrong is
+  // handing the pairs to the reader as rows.
+  //
+  // MEASURED 2026-12-27 on one `skill:rfc-execution` run after its procedure gained a foot: the
+  // document points at `rfc`, `run` and `press`, the skill points at the same three, and this block
+  // announced TWELVE concepts. The holds file held NINE rows, none duplicated by concept and run —
+  // each of those three one row carrying two `as` entries. So the STORE's keying was already right
+  // on this axis and needed no change; the thing that miscounted was the block the agent reads. (I
+  // wrote the opposite diagnosis into the design first and the holds file refuted it.)
+  //
+  // AND THE OVERFLOW LINE WAS THE SAME DEFECT IN ITS OTHER HALF: a concept shown from via A while
+  // its via-B twin sat in `rest` got listed twice — once in the body, once under "…and 4 more",
+  // where the 4 was really 2. Folding here fixes both at once, because a row can no longer be
+  // simultaneously rendered and overflowed.
+  //
+  // ONE ROW NAMES EVERY ROUTE. That is the whole reason the fold does not lose anything, and it is
+  // the same bargain §F makes on the window's own rows: a concept reached two ways is one row
+  // naming both, so the fold stops the double delivery and nothing stops being answerable.
+  const byAddress = new Map();
+  for (const c of pairs) {
+    const key = c.address || `${c.scope}:${c.id}`;
+    const seen = byAddress.get(key);
+    const route = { via: c.via || null, relationship: c.relationship || null };
+    if (!seen) {
+      byAddress.set(key, { ...c, routes: [route] });
+      continue;
+    }
+    seen.routes.push(route);
+    // A SECOND MEETING ANYWHERE IS A SECOND MEETING — if either pair had met this concept before,
+    // the folded row says so, because "you are being re-handed this" is true of the concept.
+    seen.met = seen.met || c.met;
+    // THE BODY WINS OVER THE WITHHOLDING. `declared` withholds the body on the grounds that the
+    // agent has just read the document defining it; `referenced` ships it. Reached both ways, the
+    // document just read is only ONE of the routes, so the grounds for withholding do not hold and
+    // the body goes in. The reverse would silently drop a body the reader was owed.
+    if (seen.how === "declared" && c.how === "referenced") {
+      seen.how = "referenced";
+      seen.via = c.via;
+      seen.relationship = c.relationship;
+    }
+    seen.justRead = seen.justRead || c.justRead;
+    const w = Number(c.weight);
+    if (Number.isFinite(w) && w > 0 && !(Number(seen.weight) >= w)) seen.weight = w;
+  }
+  const rows = [...byAddress.values()];
 
   const howMany = (h) => rows.filter((c) => c.how === h).length;
   const dec = howMany("declared");
@@ -852,12 +901,29 @@ function collectionBlock({ relevant, store, run = "", by, budget = COLLECTION_BU
     // agent cannot tell "you are being re-handed this" from "this is new", which is the one thing the
     // ledger exists to keep honest.
     const again = c.met ? ", met again" : "";
+    // EVERY ROUTE NAMED, not just the first one folded. The bracket is what tells a reader whether a
+    // concept came from the procedure or from the document, and a concept that came from both is
+    // exactly the case where naming one of them is worse than naming none.
+    const routes = Array.isArray(c.routes) && c.routes.length ? c.routes : [{ via: c.via || null, relationship: c.relationship || null }];
+    const viaList = [...new Set(routes.map((r) => r.via).filter(Boolean))].join(" and ") || "an unnamed route";
+    // ONE `as=` PER ROUTE THAT WROTE ONE. Two routes legitimately say two different things about one
+    // concept — that is why the store keeps them per-via — so collapsing them into one sentence
+    // would drop a claim somebody made, and printing the same sentence twice would read as emphasis.
+    const asLines = () => {
+      const said = [];
+      for (const r of routes) {
+        if (!r.relationship) continue;
+        const line = `  as=${clipTo(r.relationship, HELD_RELATIONSHIP)}${r.via ? ` (${r.via})` : ""}`;
+        if (!said.includes(line)) said.push(line);
+      }
+      return said;
+    };
     const entry = [];
     if (!rec) {
       // ABSENCE STATED, NEVER A STALE COPY — the same rule the standing block keeps. The collection
       // itself resolved this address, so a miss here means the concept went between the collect and
       // the render; saying so beats rendering words nothing answers to.
-      entry.push(`- ${c.address} — NO LONGER IN THE STORE. ${c.via} names that address and nothing answers to it now.`);
+      entry.push(`- ${c.address} — NO LONGER IN THE STORE. ${viaList} names that address and nothing answers to it now.`);
     } else if (c.how === "passage") {
       // ── RFC-100 §2's TWO NEW ROWS · A PINNED PASSAGE AT COLLECTION ─────────────────────────────
       //
@@ -868,25 +934,25 @@ function collectionBlock({ relevant, store, run = "", by, budget = COLLECTION_BU
       const heading = String(c.address).split("#").slice(1).join("#");
       const src = (String(c.address).split("#")[0] || "").split(":").slice(2).join(":");
       if (c.justRead) {
-        entry.push(`- ${c.address} — a PASSAGE: “${heading}”, in ${src}, which you have just read. Its heading only; dial the address for the prose. [pinned by ${c.via}${again}]`);
+        entry.push(`- ${c.address} — a PASSAGE: “${heading}”, in ${src}, which you have just read. Its heading only; dial the address for the prose. [pinned by ${viaList}${again}]`);
       } else {
         let prose = "";
         try { prose = String((require("./context.cjs").sectionOf(c.address) || {}).body || "").replace(/\s+/g, " ").trim(); } catch { prose = ""; }
         entry.push(
           prose
-            ? `- ${c.address} — a PASSAGE: “${heading}” in ${src}. ${clipTo(prose, HELD_BODY)} [pinned by ${c.via}${again}]`
-            : `- ${c.address} — a PASSAGE the foot pins and the document no longer has: nothing answers to “${heading}” in ${src}. The foot needs fixing. [pinned by ${c.via}${again}]`
+            ? `- ${c.address} — a PASSAGE: “${heading}” in ${src}. ${clipTo(prose, HELD_BODY)} [pinned by ${viaList}${again}]`
+            : `- ${c.address} — a PASSAGE the foot pins and the document no longer has: nothing answers to “${heading}” in ${src}. The foot needs fixing. [pinned by ${viaList}${again}]`
         );
       }
-      if (c.relationship) entry.push(`  as=${clipTo(c.relationship, HELD_RELATIONSHIP)} (${c.via})`);
+      entry.push(...asLines());
     } else if (c.how === "referenced") {
       const body = clipTo(rec.body, HELD_BODY);
       const why = clipTo(rec.why, HELD_WHY);
-      entry.push(`- ${c.address} — ${body}${why ? ` Why: ${why}` : ""} [pointed at by ${c.via}${again}]`);
+      entry.push(`- ${c.address} — ${body}${why ? ` Why: ${why}` : ""} [pointed at by ${viaList}${again}]`);
       // THE AUTHOR'S SENTENCE, after the body rather than instead of it: the body says what the
       // concept is, this says what it is doing in THIS work, and a reference is precisely the case
       // where somebody wrote that down.
-      if (c.relationship) entry.push(`  as=${clipTo(c.relationship, HELD_RELATIONSHIP)} (${c.via})`);
+      entry.push(...asLines());
       const leads = [].concat(rec.docs || []).filter(Boolean);
       if (leads.length) entry.push(`  docs=${leads.slice(0, 2).join(" ")}${leads.length > 2 ? ` (+${leads.length - 2} more on the concept)` : ""}`);
       // RFC-100 §8 — AND AT COLLECTION TOO, which is the moment §8's own sentence names: "post-
@@ -900,10 +966,17 @@ function collectionBlock({ relevant, store, run = "", by, budget = COLLECTION_BU
       // it, and `collectFor` merges those into one row) and the concept's own `why` otherwise, which
       // is the nearest thing to the author's sentence a declaration carries. The body is NOT clipped
       // in here: it is in the document the agent has just read, and the address re-dials it whole.
-      const said = clipTo(c.relationship || rec.why, HELD_WHY);
+      // ONE SENTENCE INLINE, THE REST AS THEIR OWN LINES — RFC-102 §D's other half. A declared
+      // concept whose row folded two routes has two authors' sentences, and printing the first and
+      // dropping the second would lose a claim somebody made while the row claimed to name both
+      // routes. The inline one is kept because a declared row has no body under it to separate the
+      // sentence from, and `rec.why` stands in only when no route wrote anything at all.
+      const written = routes.map((r) => r.relationship).filter(Boolean);
+      const said = clipTo(written[0] || rec.why, HELD_WHY);
       entry.push(
-        `- ${c.address} — ${rec.label || c.id}${said ? `. ${said}` : ""} [declared by ${c.via}${again}] — its body is in that document, which you have just read; dial the address for it verbatim.`
+        `- ${c.address} — ${rec.label || c.id}${said ? `. ${said}` : ""} [declared by ${viaList}${again}] — its body is in that document, which you have just read; dial the address for it verbatim.`
       );
+      if (written.length > 1) entry.push(...asLines().filter((l) => !l.includes(clipTo(written[0], HELD_RELATIONSHIP))));
       // AND THE MEMORIES EVEN HERE, where the BODY is deliberately withheld — because the reason for
       // withholding it does not reach them. The body is in the document the agent has just read; a
       // dated record filed under the concept is precisely what the document does NOT contain.
