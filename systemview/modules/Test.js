@@ -1016,6 +1016,102 @@ export default {
     }
   },
 
+  // THE BAND, THE THREE ZONES AND THE ASK — RFC-102 §§4-5, over the wire.
+  //
+  // §4's argument is what this defends: a threshold CENSORS ITS OWN SAMPLING, so what answers give is
+  // a boundary with a fuzzy region around it rather than an average. The three zones follow from
+  // that, and the band narrows as answers accumulate — which is the promise that the asking reduces
+  // with nobody switching it off.
+  //
+  // THE ASK STORE IS PINNED to the same scratch the worklists are (AUTOBOT_RUN_ASKS), set here rather
+  // than at module load because runAsks resolves it PER CALL — its own header explains why that
+  // matters: a peer pinned the two scratch names this system has and still wrote four rows into the
+  // real store, because this one is a third name nobody could have known to look for.
+  async runAskBand() {
+    const fs = require("fs");
+    const asks = require("../../electron/agents/runAsks.cjs");
+    const nudge = require("../../electron/agents/nudge.cjs");
+    const wl = require("../../electron/agents/worklist.cjs");
+    const was = process.env.AUTOBOT_RUN_ASKS;
+    const tag = path.basename(mkdtempSync(path.join(tmpdir(), "spec-band-"))).replace(/[^a-z0-9]/gi, "").slice(-12);
+    process.env.AUTOBOT_RUN_ASKS = path.join(tmpdir(), `spec-run-asks-${tag}.json`);
+    try {
+      const slot = `bandspec${tag}`.toLowerCase();
+      const session = `session:${slot}:1`;
+      const CFG = { on: true, idleMin: 20, cooldownMin: 30, giveUpAfter: 3, ctxCeilingPct: 65, sources: ["skill:", "assignment:"], keepHours: 12 };
+
+      const noPopulation = asks.bandOf(slot);
+      const askedWithNoBand = nudge.pickRunAsk({ slot, band: noPopulation, saw: { files: 7 }, quietMin: 99, settings: CFG });
+
+      // a real population of closed runs carrying §2's cost: 1,2,3,4,5,10,20 → 20th pct = 2
+      [1, 2, 3, 4, 5, 10, 20].forEach((files, i) => {
+        const id = `${slot}-${i}`;
+        wl.writeRun(id, session, [{ text: "a", state: "active" }], "skill:x");
+        wl.writeRun(id, session, [{ text: "a", state: "done" }], "skill:x");
+        const f = path.join(process.env.AUTOBOT_WORKLISTS_DIR, `run-${id}.json`);
+        const j = JSON.parse(fs.readFileSync(f, "utf8"));
+        j.cost = { at: 1, files, commits: 1, turns: 3, ms: 1000 };
+        fs.writeFileSync(f, JSON.stringify(j, null, 2));
+      });
+
+      const band = asks.bandOf(slot);
+      const pick = (files, extra = {}) => nudge.pickRunAsk({ slot, band, saw: { files, commits: 2, turns: 6 }, quietMin: 99, settings: CFG, ...extra });
+      const below = pick(0, { saw: { files: 0, commits: 0, turns: 1 } });
+      const inside = pick(3);
+      const above = pick(9);
+
+      // the bounds every other nudge obeys
+      const inIdle = pick(3, { quietMin: 5 });
+      const overCeiling = pick(3, { ctxPct: 90 });
+      const inCooldown = pick(3, { now: 100000, lastAskAt: 100000 - 60000 });
+      const pastCooldown = pick(3, { now: 100000, lastAskAt: 100000 - 40 * 60000 });
+
+      // not asked twice — and a DECLARED-ABANDONED run must not suppress it (slice 4's 78%)
+      const withLiveRun = pick(3, { runs: [{ source: "skill:live", session, done: 1, total: 3 }] });
+      const withDeclared = pick(3, { runs: [{ source: "skill:dead", session, done: 1, total: 3, status: { text: "abandoned — blocked" }, attachments: [{ kind: "report", ref: "why" }] }] });
+
+      // the narrowing, and that it counts ANSWERS rather than asks
+      const halfBefore = asks.bandOf(slot).half;
+      for (let i = 0; i < 20; i++) asks.ask({ session, slot, saw: { files: 3 }, line: { line: 2 }, id: `${slot}-silent-${i}` });
+      const halfAfterSilence = asks.bandOf(slot).half;
+      for (let i = 0; i < 5; i++) {
+        const row = asks.ask({ session, slot, saw: { files: 3 }, line: { line: 2 }, id: `${slot}-answered-${i}` });
+        asks.answer((row && row.id) || `${slot}-answered-${i}`, { text: "it was an errand" });
+      }
+      asks.settle({ slot, now: Date.now() + asks.SILENCE_AFTER_MS + 1000 });
+      const narrowed = asks.bandOf(slot);
+
+      return {
+        // no population → no band → nothing asked, which is the safe direction
+        noLineWithNoPopulation: noPopulation.line === null && noPopulation.low === null,
+        nothingAskedWithNoBand: askedWithNoBand === null,
+        // the line, off the bottom of a real population, with its provenance
+        lineIsTheBottomPercentile: band.line === 2 && band.population === 7 && band.percentile === 20,
+        bandOpensAroundIt: band.low === 1 && band.high === 4, // 1, not 0 — the silent zone can never be empty (d-the-silent-zone-can-never-be-empty)
+        // the three zones
+        belowIsSilent: below === null,
+        insideAsks: inside && inside.kind === "ask" && /DID YOU FORGET/.test(inside.text),
+        aboveNudgesWithoutAsking: above && above.kind === "nudge" && !/DID YOU FORGET/.test(above.text),
+        // it shows what it saw, and the line arrives with what it came off
+        namesWhatItSaw: /6 turns/.test(inside.text) && /3 files/.test(inside.text) && /2 commits/.test(inside.text),
+        carriesTheLinesProvenance: /derived from 7 closed runs/.test(inside.text) && /20th/.test(inside.text),
+        // the bounds already on a nudge
+        obeysIdleWindow: inIdle === null,
+        obeysContextCeiling: overCeiling === null,
+        obeysCooldown: inCooldown === null && !!pastCooldown,
+        // not asked twice
+        notAskedWithALiveRun: withLiveRun === null,
+        declaredAbandonedDoesNotSuppress: !!withDeclared,
+        // the narrowing
+        silenceDoesNotNarrowIt: halfAfterSilence === halfBefore,
+        answersNarrowIt: narrowed.half === halfBefore - 1 && narrowed.settled >= 5,
+      };
+    } finally {
+      if (was === undefined) delete process.env.AUTOBOT_RUN_ASKS;
+      else process.env.AUTOBOT_RUN_ASKS = was;
+    }
+  },
+
   // One PROVENANCE target, checked on its own — the `from=` half of a concept's sources (G-105).
   // Separate from corpusCheckAddress because they answer about different vocabularies: an address
   // names a corpus chapter, a provenance ref names a REGISTERED DOCUMENT. Transcription: the

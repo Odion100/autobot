@@ -2108,6 +2108,76 @@ function maybeNudgeStaleList(s, quietMin, ctxPct) {
   }
 }
 
+// THE ASK AT THE HANDBACK — RFC-102 §5's delivery half. The DECISION is `nudge.pickRunAsk`, pure and
+// tested; this measures what the agent did, pushes the turn, and RECORDS the ask in §6's store so the
+// answer has somewhere to land. Recording is not optional: §6 is built before the asking for exactly
+// this reason — an ask that fires with nowhere to land throws its answer away invisibly.
+function maybeRunAsk(s, quietMin, ctxPct) {
+  try {
+    const cfg = nudgeSettingsFor(s);
+    const slot = worklist.placeOf(s.worklistOwner);
+    if (!slot) return null;
+    // THE WINDOW IS SINCE THE LAST RUN CLOSED. No close ever → no window, and nothing is asked: a
+    // measurement taken from the epoch would charge an agent for every file it ever touched.
+    const since = worklist.lastCloseOf(slot);
+    if (!since) return null;
+    const saw = worklist.workSince(s.worklistOwner, since);
+    const asks = require("./runAsks.cjs");
+    // TURNS SINCE THAT CLOSE, off the same running counter §2's cost uses. Absent rather than 0 when
+    // the counter has not been stamped, because "nobody counted" and "it took no turns" differ.
+    const turns = Number(s.turnsSpent) >= 0 && Number(s.turnsAtLastClose) >= 0
+      ? Number(s.turnsSpent) - Number(s.turnsAtLastClose)
+      : undefined;
+    const rows = asks.rowsFor(slot) || [];
+    const lastAskAt = rows.reduce((m, r) => (Number(r.at) > m ? Number(r.at) : m), 0);
+    const picked = nudge.pickRunAsk({
+      runs: worklist.all(),
+      session: s.worklistOwner,
+      slot,
+      band: asks.bandOf(slot),
+      saw: { ...saw, turns },
+      lastAskAt,
+      quietMin,
+      ctxPct,
+      settings: cfg,
+    });
+    if (!picked) return null;
+    s.input.push({
+      type: "user",
+      message: { role: "user", content: [{ type: "text", text: picked.text }] },
+      parent_tool_use_id: null,
+      session_id: "",
+    });
+    s.nextTurnFromHook = true;
+    // RECORDED WHERE IT REACHED A SESSION, the same rule the run nudge's delivery stamp follows: the
+    // pick is also run by preview paths, and recording at the compose is what flooded the ledger with
+    // a stamp per poll once already.
+    const row = asks.ask({
+      session: s.worklistOwner,
+      slot,
+      saw: picked.saw,
+      line: picked.band,
+      at: Date.now(),
+    });
+    emit(s, {
+      kind: "run.asked",
+      slot,
+      zone: picked.zone,
+      kindOfAsk: picked.kind,
+      files: Number(picked.saw && picked.saw.files) || 0,
+      commits: Number(picked.saw && picked.saw.commits) || 0,
+      turns: Number(picked.saw && picked.saw.turns) || 0,
+      line: picked.band && picked.band.line,
+      population: picked.band && picked.band.population,
+      ask: (row && row.id) || "",
+      text: picked.text,
+    });
+    return picked;
+  } catch {
+    return null;
+  }
+}
+
 function maybeNudge(s, quietMin) {
   const cfg = nudgeSettingsFor(s); // per-agent cadence over the global default
   if (!cfg.on) return null;
@@ -2130,6 +2200,12 @@ function maybeNudge(s, quietMin) {
   // are mutually exclusive on the same tick by construction rather than by ordering.
   const still = maybeNudgeStaleList(s, quietMin, ctxPct);
   if (still) return still;
+  // ...AND THE ASK IS LAST (RFC-102 §5), because every chaser above it is about work the system
+  // already has a record of, while this one is about work it has NO record of — so if anything else
+  // is due, the thing already being tracked is the more useful arrival. It cannot race the run nudge
+  // either: `pickRunAsk` refuses while any run is live and `pickNudge` requires one, so they are
+  // mutually exclusive by construction and not merely by this ordering. Wired after the pick below,
+  // so the ask only ever speaks into a silence nothing else filled.
   const picked = nudge.pickNudge({
     runs: worklist.all(),
     // THE RUN'S OWN SPELLING OF WHERE IT RAN — `session:<projectCode>:<sessionId>`, the exact
@@ -2142,7 +2218,7 @@ function maybeNudge(s, quietMin) {
     ctxPct,
     settings: cfg,
   });
-  if (!picked) return null;
+  if (!picked) return maybeRunAsk(s, quietMin, ctxPct);
   const { run, text, finalNotice } = picked;
   try {
     s.input.push({
@@ -4001,6 +4077,9 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
         s.currentRun.lastActiveKey = activeKey;
       }
       if (worklist.allDone(items)) {
+        // RFC-102 §5 — the floor for "turns since the last close". Stamped here because this is the
+        // moment a close happens; without it the ask would report the session's whole turn history.
+        if (Number(s.turnsSpent) >= 0) s.turnsAtLastClose = Number(s.turnsSpent);
         emit(s, { kind: "run.finished", id: s.currentRun.id, source });
         // A JOB'S RUN RECORD HAS TO CLOSE TOO (2026-10-08). `jobs.done` observes the close off the
         // worklist and stamps the run record finished — and NOTHING called it, so every job run on

@@ -662,6 +662,97 @@ function staleListText(plan, stillMs) {
   return `${claim} It has not moved in ${stoodFor(stillMs)} and currently reads ${stands}.`;
 }
 
+// ── RFC-102 §5 · THE ASK, AT THE HANDBACK ─────────────────────────────────────────────────────────
+//
+// On `idle`, inside the band, with no live run: *you have been doing work — did you forget to open a
+// run or call a skill?*
+//
+// IT FIRES AT IDLE AND NOT AT THE WRITE, which is §5's own reason and worth keeping in front of
+// whoever edits this: a nudge landing mid-write interrupts the very thing it is asking about, while
+// one landing as the agent hands the turn back arrives when the errand is OVER and the question is
+// answerable. `idle` is already this system's moment for work that must not compete with the human.
+//
+// IT SHOWS WHAT IT SAW — the turns, the files, the commits it is reacting to — and it is NOT a draft
+// list. A run's items are INTENT; all this can see is which files moved, so a drafted list would be
+// something the agent deletes before writing the real one. Showing the evidence is what makes the
+// reminder checkable rather than nagging.
+//
+// IT DOES NOT ESCALATE. A reminder that escalates has become a gate, and the gate is the parked
+// security half of the planning report. Repetition here would be the escalation arriving by
+// accident, which is why the ordinary nudge cooldown governs it rather than a clock of its own.
+//
+// PURE, like the two pickers above: the band and what-it-saw are handed IN. The caller owns the disk
+// and the clock, and that separation is what lets these rules be tested without standing up a
+// session — the rules being the part that goes wrong.
+function pickRunAsk({ runs = [], session = "", slot = "", band = null, saw = null, lastAskAt = 0, now = Date.now(), quietMin = 0, ctxPct = null, settings } = {}) {
+  const cfg = settings || readSettings();
+  if (!cfg.on) return null;
+
+  // NOT ASKED TWICE (§5's own claim). An agent that stopped MID-LIST already gets the stalled-run
+  // nudge, and a second question beside it about having no run would be the system talking over
+  // itself about the same silence. `liveRunsFor`'s discrimination is the one that matters here: a
+  // DECLARED-ABANDONED run is still open to the chaser and is not work in flight, so it must not
+  // suppress the ask — that was measured at 78% of the real population in slice 4, and reading it
+  // the other way would have silenced this ask almost everywhere.
+  const live = (runs || []).filter((r) => r && r.source && !excusedOf(r) && Number(r.total) > 0 && Number(r.done) < Number(r.total));
+  if (live.length) return null;
+
+  // THE BOUNDS ALREADY ON A NUDGE (§5's second claim) — the same three, read the same way, because an
+  // ask that obeyed different bounds would be a second chaser with its own temperament.
+  if (quietMin < cfg.idleMin) return null;
+  if (ctxPct != null && Number(ctxPct) > cfg.ctxCeilingPct) return null;
+  if (Number(lastAskAt) > 0 && now - Number(lastAskAt) < cfg.cooldownMin * 60000) return null;
+
+  // THE ZONE DECIDES, and it is the ONE recorded quantity on both sides — §6 declared files, §5 says
+  // the ask shows files, so the quantity asked about and the quantity scored are the same number.
+  const size = saw && Number.isFinite(Number(saw.files)) ? Number(saw.files) : null;
+  if (size === null) return null;
+  const zone = require("./runAsks.cjs").zoneOf(size, band);
+  if (zone === null) return null; // no band yet: §3's population has not accumulated, so ask nothing
+  if (zone === "below") return null; // an errand — free BY MEASUREMENT rather than by rule
+
+  const saidFiles = `${size} file${size === 1 ? "" : "s"}`;
+  const saidCommits = Number.isFinite(Number(saw.commits)) ? `${Number(saw.commits)} commit${Number(saw.commits) === 1 ? "" : "s"}` : null;
+  const saidTurns = Number.isFinite(Number(saw.turns)) ? `${Number(saw.turns)} turn${Number(saw.turns) === 1 ? "" : "s"}` : null;
+  const evidence = [saidTurns, saidFiles, saidCommits].filter(Boolean).join(", ");
+
+  // ABOVE THE BAND — the answer is known. Nudging without asking is not a softer ask: spending the
+  // agent's turn to be told what the measurement already says is the one cost §4 refuses.
+  if (zone === "above") {
+    return {
+      kind: "nudge",
+      zone,
+      band,
+      saw,
+      text:
+        `⏰ Idle nudge — from the harness, not the human. You have been working with NO run open: ${evidence} ` +
+        `since the last one closed. That is past your own line (${band.line} ${band.quantity}, derived from ` +
+        `${band.population} closed run${band.population === 1 ? "" : "s"} of yours at the ${band.percentile}th percentile), ` +
+        `so this is not a question — work this size is run-worthy by your own record. Open one: \`worklist set\` ` +
+        `with a \`source\`, and the steps you have actually been doing. Work outside a run is held by nothing.`,
+    };
+  }
+
+  // INSIDE THE BAND — the only place an answer carries information, so this one is a QUESTION and it
+  // says that the answer is the point.
+  return {
+    kind: "ask",
+    zone,
+    band,
+    saw,
+    text:
+      `⏰ Idle nudge — from the harness, not the human. You have been working with no run open: ${evidence} ` +
+      `since the last one closed. DID YOU FORGET to open a run or call a skill — or was that genuinely an errand? ` +
+      `
+
+Both answers are useful and neither is a telling-off. Your line sits at ${band.line} ${band.quantity} ` +
+      `(derived from ${band.population} closed run${band.population === 1 ? "" : "s"} of yours, ${band.percentile}th ` +
+      `percentile) and this sits inside the band around it — which is exactly where an answer teaches the system ` +
+      `something, so answering is worth more here than it is anywhere else. Say which it was in your reply; if it ` +
+      `was work, open the run now (\`worklist set\` with a \`source\`) and the follow-through is what scores it.`,
+  };
+}
+
 function pickStaleList({ lists = [], session = "", now = Date.now(), quietMin = 0, ctxPct = null, settings } = {}) {
   const cfg = settings || readSettings();
   if (!cfg.on) return null;
@@ -698,4 +789,4 @@ function pickStaleList({ lists = [], session = "", now = Date.now(), quietMin = 
 
 module.exports = { DEFAULTS, FILE, normalizeSettings, readSettings, writeSettings, resolveFor, sourceCounts, nudgeText, pickNudge, pickSubagentNudge,
   pickStaleList,
-  staleListText, cycleOf, chaseExhausted, excusedOf, mutedOf, sameAgent, managerList, isManager };
+  staleListText, pickRunAsk, cycleOf, chaseExhausted, excusedOf, mutedOf, sameAgent, managerList, isManager };

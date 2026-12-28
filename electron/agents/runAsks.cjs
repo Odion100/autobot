@@ -203,4 +203,78 @@ function tallyFor(slot = "") {
   };
 }
 
-module.exports = { FILE, SILENCE_AFTER_MS, ask, answer, openedRun, settle, rowsFor, openAskFor, tallyFor, slotOf };
+// ── RFC-102 §4 · THE BAND, AND THE THREE ZONES ────────────────────────────────────────────────────
+//
+// A THRESHOLD CENSORS ITS OWN SAMPLING — §4's whole argument. Ask only at or above N and every later
+// observation is at or above N, so the number can ratchet up and never come back down. What answers
+// give is a BOUNDARY WITH A FUZZY REGION around it, never an average: an average over answers
+// sitting on both sides of the thing being measured means nothing.
+//
+// So the band IS the sampling region, and the three zones follow from that rather than from taste:
+//   below  — silent, an errand, free BY MEASUREMENT rather than by rule
+//   inside — asks; the only place an answer carries information
+//   above  — nudges without asking; the answer is known, so asking spends a turn to learn nothing
+//
+// WHERE IT LIVES, and the coupling is deliberate: the band needs the LINE (worklist's population,
+// §3) and the ANSWERS (this module's rows, §6). It sits with the ask because it is the asking's own
+// parameter — runs do not read asks, asks read runs, and putting it in worklist.cjs would make the
+// run store require the ask store to answer a question about asking. One direction, kept.
+//
+// ── THE TWO NUMBERS THIS BUILD HAD TO DECLARE, recorded here where they can be walked back ──
+//
+// d-the-half-width-starts-at-two-files: the band opens at ±2 FILES around the line and narrows by
+// one file every 5 settled answers, floored at 0. Two because the quantity is files (§6's declared
+// one) and a one-file band around a small line is barely a region at all — at a line of 2 it would
+// sample 1–3 and nothing else. Narrowing to 0 is a real limit and not a bug: the band collapses onto
+// the boundary itself, which is §4's own promise that "the asking reduces with nobody switching it
+// off".
+//
+// d-narrowing-counts-SETTLED-answers-not-asks: an UNANSWERED ask taught nothing, and counting it
+// would narrow the band on silence — the asking would quiet itself down precisely because nobody
+// replied, which is the one failure mode that looks identical to success. So `asked` is not the
+// clock; catches + clean-nos are.
+const BAND_HALF_START = 2;      // files, each side of the line
+const BAND_NARROW_EVERY = 5;    // settled answers per file of narrowing
+
+function bandOf(slot = "", { percentile } = {}) {
+  const who = String(slot || "");
+  const base = require("./worklist.cjs").lineFor(who, percentile === undefined ? {} : { percentile });
+  const t = tallyFor(who);
+  const settled = (Number(t.catches) || 0) + (Number(t.cleanNos) || 0);
+  const half = Math.max(0, BAND_HALF_START - Math.floor(settled / BAND_NARROW_EVERY));
+  // NO POPULATION, NO BAND. §3's line is null until closed runs carrying a cost accumulate, and a
+  // caller reading null must ask NOTHING — which is also the safe direction, and the reason this
+  // returns the nulls rather than substituting a default nobody chose.
+  if (base.line === null || base.line === undefined) {
+    return { ...base, low: null, high: null, half, settled };
+  }
+  return {
+    ...base,
+    // d-the-silent-zone-can-never-be-empty — CAUGHT BY THE WIRE DOOR, not reasoned about. The floor
+    // was 0, so at a line of 2 with a half-width of 2 the band ran 0–4 and NOTHING was below it: a
+    // turn that changed no files at all fell INSIDE the band and got asked about. That is §4's
+    // "free by measurement rather than by rule" broken by arithmetic — the silent zone, the one
+    // behaviour the agent never has to spend anything on, had quietly ceased to exist.
+    //
+    // The floor is 1 because zero changed files is not an errand, it is not work: there is nothing
+    // for an answer to be about. So the silent zone always contains at least 0, whatever the line.
+    low: Math.max(1, base.line - half),
+    high: base.line + half,
+    half,
+    settled,
+  };
+}
+
+// WHICH ZONE A PIECE OF WORK FALLS IN — the one function the asking consults, so the three
+// behaviours cannot drift apart across call sites. null when there is no band or no measurement:
+// "nothing is known" is an answer, and it is not the same as "below".
+function zoneOf(size, band) {
+  const n = Number(size);
+  if (!band || band.low === null || band.low === undefined) return null;
+  if (!Number.isFinite(n) || n < 0) return null;
+  if (n < band.low) return "below";
+  if (n > band.high) return "above";
+  return "inside";
+}
+
+module.exports = { FILE, SILENCE_AFTER_MS, ask, answer, openedRun, settle, rowsFor, openAskFor, tallyFor, slotOf, bandOf, zoneOf, BAND_HALF_START, BAND_NARROW_EVERY };

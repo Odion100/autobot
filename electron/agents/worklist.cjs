@@ -809,6 +809,57 @@ function costOf(prior, session, turns, nowTs) {
   return cost;
 }
 
+// WHAT HAS MOVED SINCE A MOMENT — RFC-102 §5's "it shows what it saw", measured rather than claimed.
+//
+// Here and not in runAsks.cjs for the placement reason this file already states twice: it is a reader
+// of data THIS module owns (the repo on the slot's definition, and the git helpers above). The ask
+// store owns answers; the run store owns runs and the tree they land in.
+//
+// TIME-BASED, not sha-based, and that is forced rather than chosen: the sampling point is the last
+// run that CLOSED, and nothing stamps a HEAD at a close — §2 stamps the head at a run's BIRTH, which
+// is the wrong end for this question. A timestamp is the one thing both ends genuinely have.
+//
+// FILES ARE THE UNION of what was committed in the window and what is still dirty, for exactly §2's
+// reason: an agent that has been working with no run open has most often not committed yet, which is
+// the whole population this ask exists to notice.
+function workSince(session, sinceTs) {
+  const since = Number(sinceTs) || 0;
+  const repo = repoOf(session, null);
+  const out = { files: null, commits: null, repo: repo || null, since };
+  if (!repo || since <= 0) return out;
+  if (gitOut(repo, ["rev-parse", "--is-inside-work-tree"]) !== "true") return out;
+  const stamp = `@${Math.floor(since / 1000)}`;
+  const log = gitOut(repo, ["log", `--since=${stamp}`, "--pretty=format:%H"]);
+  const shas = log.split("\n").map((x) => x.trim()).filter(Boolean);
+  out.commits = shas.length;
+  const touched = new Set();
+  if (shas.length) {
+    // --name-only over the range's own commits rather than a base..HEAD diff: a rebase or a branch
+    // switch inside the window would make a two-point diff describe something nobody did.
+    for (const sha of shas) {
+      for (const line of gitOut(repo, ["show", "--name-only", "--pretty=format:", sha]).split("\n")) {
+        if (line.trim()) touched.add(line.trim());
+      }
+    }
+  }
+  for (const line of gitOut(repo, ["status", "--porcelain"]).split("\n")) {
+    const f = line.slice(3).trim();
+    if (f) touched.add(f.includes(" -> ") ? f.split(" -> ").pop().trim() : f);
+  }
+  out.files = touched.size;
+  return out;
+}
+
+// THE LAST TIME ANY RUN OF THIS AGENT CLOSED — the sampling point above. `lastClosed` answers per
+// SOURCE; the ask is about the agent, so this is the max across them. 0 when none ever has, which the
+// caller must read as "no window" rather than as the epoch.
+const lastCloseOf = (place = "") => {
+  const by = lastClosedBySource(place);
+  let max = 0;
+  for (const ts of Object.values(by)) if (Number(ts) > max) max = Number(ts);
+  return max;
+};
+
 function writeRun(id, session, items, source, { selfDirected, brief, relevant, onCollected, turns } = {}) {
   const owner = runOwner(id);
   let born = true;
@@ -2493,4 +2544,4 @@ function serverFor(...wiring) {
 // joins them to an agent's chore lines. `stampClosed` is exported for the test, which has to be
 // able to put an OLD close on the record without a time machine; nothing else should call it, the
 // close in writeRun is the only writer.
-module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, milestoneRefusal, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, liveRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markTruncated, abandonmentOf, markMuted, mutedOf, markNudged, lineFor, LINE_PERCENTILE, stampClosed, closesSince, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
+module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, milestoneRefusal, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, liveRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markTruncated, abandonmentOf, markMuted, mutedOf, markNudged, lineFor, LINE_PERCENTILE, stampClosed, closesSince, lastClosed, lastClosedBySource, workSince, lastCloseOf, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };

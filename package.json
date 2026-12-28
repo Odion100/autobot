@@ -43,6 +43,7 @@
     "smoke:run-abandoned": "node tests/run-abandoned.js",
     "smoke:ambient-open-run": "node tests/ambient-open-run.js",
     "smoke:closing-run-cost": "node tests/closing-run-cost.js",
+    "smoke:run-ask-band": "node tests/run-ask-band.js",
     "smoke:run-asks-record": "node tests/run-asks-record.js",
     "smoke:nudge": "node tests/nudge.js",
     "smoke:compaction": "node tests/compaction.js",
