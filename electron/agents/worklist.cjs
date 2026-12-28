@@ -593,6 +593,29 @@ function openRunsFor(session) {
     .sort((a, b) => (Number(a.updatedAt) || 0) - (Number(b.updatedAt) || 0));
 }
 
+// THE LIVE SOURCED RUNS — open, and NOT declared abandoned. RFC-102 §1's ambient field reads this.
+//
+// WHY ABANDONMENT IS FILTERED HERE AND NOT BY THE CALLER, which is the decision this function exists
+// to carry. `openRunsFor` deliberately returns every run with undone items, because the CHASER has
+// to see a declared-abandoned run (that is how the account requirement is enforced — declared and
+// unaccounted keeps being nudged). But "is this session working under a run" is a different
+// question, and on that one an abandoned run is finished business: it has an account attached and
+// nobody is advancing it.
+//
+// MEASURED, AND THE NUMBERS ARE WHY THIS IS NOT A REFINEMENT. On one real session 2026-12-27:
+// fifteen open sourced runs, FOURTEEN of them declared abandoned, one live. An ambient `openRun`
+// built on `openRunsFor` would have reported that session as working under a run on the strength of
+// fourteen dead ones — and the reminder this field exists to feed (RFC-102 §§2-7) is specifically
+// about detecting work that NOTHING is holding. The field would have inverted its own signal.
+//
+// NEWEST FIRST, the opposite of `openRunsFor`'s stalest-first chase order, because the question is
+// "what am I on now" rather than "what have I forgotten".
+function liveRunsFor(session) {
+  return openRunsFor(session)
+    .filter((r) => !abandonmentOf(String(r.owner).replace(/^run:/, "")))
+    .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+}
+
 // WHO COMMISSIONED THIS RUN (RFC-066 §3) — stamped AT BIRTH and never re-asked, because
 // `selfDirected` is a fact about the moment the run STARTED, not about the moment of any later
 // write. A backgrounded lane whose fifth list write lands in a turn the user did start must not be
@@ -2223,4 +2246,4 @@ function serverFor(...wiring) {
 // joins them to an agent's chore lines. `stampClosed` is exported for the test, which has to be
 // able to put an OLD close on the record without a time machine; nothing else should call it, the
 // close in writeRun is the only writer.
-module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, milestoneRefusal, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markTruncated, abandonmentOf, markMuted, mutedOf, markNudged, stampClosed, closesSince, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
+module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, milestoneRefusal, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, liveRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markTruncated, abandonmentOf, markMuted, mutedOf, markNudged, stampClosed, closesSince, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };

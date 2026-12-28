@@ -196,6 +196,8 @@ const AMBIENT = [
   { name: "quotaResetsInMin", what: "minutes until that limit resets, at fire time — absent until one arrives" },
   { name: "humanQuietMin", what: "minutes since the HUMAN last said anything, in ANY session — a global clock, not this session's. `quietMin` answers \"am I free\"; this answers \"is he here\", which no single session can know: one he has not touched in hours may be one he parked while talking to someone else. ABSENT until he has spoken once this shell, so a fresh boot never reads as a long absence" },
   { name: "agentsWorking", what: "how many sessions have a turn in flight or tools outstanding right now, counted live. Pair it with humanQuietMin: {humanQuietMin:{gte:45}, agentsWorking:{gte:1}} is \"he walked away and work is still running\" — the moment to take over watching it. With `rate: once-per-rise` that fires once per absence and re-arms when he comes back" },
+  { name: "openRun", what: "the SOURCE of the live sourced run this session is working under — `skill:rfc-execution`, `assignment:x`, `job:y`. ABSENT when there is none, so {openRun:{exists:false}} is \"nothing is holding this work\" and {openRun:{startsWith:\"skill:\"}} is \"mid-procedure\". A run DECLARED ABANDONED does not count as live: it has an account attached and is finished business, and counting it would report a session as working when every run it owns is dead" },
+  { name: "openRunCount", what: "how many LIVE sourced runs this session owns, so \"on a run\" and \"on several at once\" are different matches. `openRun` names the newest of them; this says whether naming one was a pick. 0 whenever openRun is absent" },
 ];
 
 // ---------------------------------------------------------------------------------------------

@@ -1048,11 +1048,42 @@ function fireHooks(s, event) {
   let working = 0;
   for (const other of sessions.values()) if (other.turnActive || other.toolsInFlight > 0) working += 1;
 
+  // WHAT RUN THIS SESSION IS WORKING UNDER — RFC-102 §1, and it is the whole of that slice's new
+  // machinery: with it the reminder is one hook, no poll and no second surface.
+  //
+  // READ OFF DISK AT FIRE TIME, never from an in-memory slot. `worklist.cjs` records the measured
+  // reason in its own header: `get` once rendered the open run from a single `currentRun` field that
+  // the next sourced write overwrote, so a session running a second procedure lost the first. The
+  // disk is the state; this is a read of it.
+  //
+  // ABSENT, NOT EMPTY, WHEN THERE IS NONE — which is the claim's own wording and the reason the
+  // spread is conditional. `{openRun: {exists: false}}` has to be answerable, and an empty string
+  // would make it answer the wrong way.
+  //
+  // DECLARED-ABANDONED RUNS DO NOT COUNT, and `liveRunsFor` carries that filter with the measurement
+  // behind it: one real session held fifteen open sourced runs of which fourteen were abandoned. The
+  // reminder this feeds is about work NOTHING is holding, so counting finished business as holding
+  // it would have inverted the signal this field exists to give.
+  //
+  // THE COUNT RIDES BESIDE IT because naming one of several is a PICK, and a surface that picks
+  // silently is the thing this system keeps finding. `openRun` is the newest; `openRunCount` says
+  // whether that was a choice.
+  let openRun = null;
+  let openRunCount = 0;
+  try {
+    const live = worklist.liveRunsFor(s.worklistOwner) || [];
+    openRunCount = live.length;
+    if (live.length && live[0].source) openRun = String(live[0].source);
+  } catch {
+    /* an unreadable worklist dir is honestly unknown — the fields stay absent rather than claiming 0 */
+  }
+
   const ev = {
     ...event,
     ...(event.quietMin == null ? { quietMin: quiet } : {}),
     ...(humanQuiet == null ? {} : { humanQuietMin: humanQuiet }),
     agentsWorking: working,
+    ...(openRun ? { openRun, openRunCount } : {}),
     ...(win && s.lastCtxSnapshot ? { ctxPct: Math.round((s.lastCtxSnapshot / win) * 100) } : {}),
     ...(lastQuota
       ? {

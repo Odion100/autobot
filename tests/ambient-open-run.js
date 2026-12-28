@@ -1,0 +1,136 @@
+// `openRun` AND `openRunCount` — RFC-102 §1's ambient fields, and `liveRunsFor` underneath them.
+//
+// Proven against real run records written by the module's OWN writers, the same discipline
+// tests/run-abandoned.js states: the record shape is the thing under test, and a fixture that
+// invents it proves only what we already believed.
+//
+// WHAT THIS SUITE EXISTS TO PIN, and it is one decision rather than a field: a DECLARED-ABANDONED
+// run is not a run this session is working under. `openRunsFor` deliberately returns abandoned runs
+// — the chaser has to see them, because declared-and-unaccounted is exactly what keeps being nudged
+// — so an ambient field built on it would report a session as working on the strength of finished
+// business. Measured on one real session 2026-12-27: fifteen open sourced runs, FOURTEEN abandoned,
+// one live. The reminder these fields feed is about work NOTHING is holding, so that would have
+// inverted the signal the field exists to give.
+//
+// Run: npm run smoke:ambient-open-run
+import assert from "node:assert";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+
+// THE STORE IS SCRATCH — set before the require, because DIR is read at module load.
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "autobot-ambient-open-run-"));
+process.env.AUTOBOT_WORKLISTS_DIR = path.join(scratch, "worklists");
+fs.mkdirSync(process.env.AUTOBOT_WORKLISTS_DIR, { recursive: true });
+
+const worklist = require("../electron/agents/worklist.cjs");
+const hooks = require("../electron/agents/hooks.cjs");
+
+const SESSION = "session:systemview-test:ambient-open-run";
+const open = [
+  { text: "step one", state: "done" },
+  { text: "step two", state: "active" },
+];
+const finished = [{ text: "the only step", state: "done" }];
+
+// ── 1 · NO RUN AT ALL → no live runs, and the field will therefore be ABSENT ──────────────────
+assert.deepEqual(worklist.liveRunsFor(SESSION), [], "a session with no runs owns no live ones");
+
+// ── 2 · AN OPEN SOURCED RUN IS LIVE ───────────────────────────────────────────────────────────
+worklist.writeRun("amb-live", SESSION, open, "skill:rfc-execution");
+let live = worklist.liveRunsFor(SESSION);
+assert.equal(live.length, 1, "one open sourced run is one live run");
+assert.equal(live[0].source, "skill:rfc-execution", "and it is named by its source");
+
+// ── 3 · A FINISHED RUN IS NOT LIVE — every item done closes it ─────────────────────────────────
+worklist.writeRun("amb-done", SESSION, finished, "assignment:already-finished");
+live = worklist.liveRunsFor(SESSION);
+assert.equal(live.length, 1, "a run with every item done is not live");
+assert.equal(live[0].source, "skill:rfc-execution");
+
+// ── 4 · THE DECISION — A DECLARED-ABANDONED RUN IS NOT LIVE, THOUGH IT IS STILL OPEN ───────────
+worklist.writeRun("amb-dead", SESSION, open, "assignment:declared-abandoned");
+assert.equal(worklist.openRunsFor(SESSION).length, 2, "both open runs are open as far as the chaser is concerned");
+worklist.markStatus("amb-dead", { text: "abandoned — waiting on his press", by: "systemview-test" });
+assert.ok(worklist.abandonmentOf("amb-dead"), "the status declares it abandoned");
+assert.equal(
+  worklist.openRunsFor(SESSION).length,
+  2,
+  "openRunsFor STILL returns it — the chase must keep seeing a declared abandonment, which is why the filter lives in liveRunsFor and not there",
+);
+live = worklist.liveRunsFor(SESSION);
+assert.equal(live.length, 1, "but it is not a run this session is working under");
+assert.equal(live[0].source, "skill:rfc-execution", "the live one is the one that answers");
+
+// ── 5 · EVERY RUN ABANDONED → NOTHING LIVE, which is the case the reminder is for ──────────────
+worklist.markStatus("amb-live", { text: "abandoned — blocked on a peer", by: "systemview-test" });
+assert.equal(worklist.openRunsFor(SESSION).length, 2, "two runs still open");
+assert.deepEqual(
+  worklist.liveRunsFor(SESSION),
+  [],
+  "and NOTHING live — a session whose every run is declared dead is working under none of them",
+);
+
+// ── 6 · A RETRACTED STATUS BRINGS IT BACK, because abandonment is a declaration and not a state ─
+worklist.markStatus("amb-live", { text: "", by: "systemview-test" });
+live = worklist.liveRunsFor(SESSION);
+assert.equal(live.length, 1, "clearing the status makes the run live again");
+assert.equal(live[0].source, "skill:rfc-execution");
+
+// ── 7 · NEWEST FIRST — the opposite of openRunsFor's stalest-first chase order ─────────────────
+// `openRun` names ONE of several and `openRunCount` says whether that was a pick, so which one is
+// named has to be the one being worked rather than the one longest forgotten.
+worklist.writeRun("amb-second", SESSION, open, "assignment:the-newer-one");
+live = worklist.liveRunsFor(SESSION);
+assert.equal(live.length, 2, "two live runs");
+assert.equal(live[0].source, "assignment:the-newer-one", "the NEWEST is named first");
+const stalest = worklist.openRunsFor(SESSION);
+assert.ok(
+  stalest.findIndex((r) => r.source === "assignment:the-newer-one") > 0,
+  "while the chase order puts the newest LAST — the two orderings are deliberately opposite",
+);
+
+// ── 8 · ANOTHER SESSION IN THE SAME SLOT SHARES THE RUNS; A DIFFERENT SLOT DOES NOT ────────────
+// The resolution is by PLACE, not by session id — the chase matches the slot so work survives the
+// session it was opened from. Asserted because the field is described as "this session's" and the
+// truth is narrower in one direction and wider in the other.
+assert.equal(
+  worklist.liveRunsFor("session:systemview-test:a-different-session").length,
+  2,
+  "a second session in the same slot sees the same live runs",
+);
+assert.equal(
+  worklist.liveRunsFor("session:buAPI:somebody-else").length,
+  0,
+  "another slot's session sees none of them",
+);
+
+// ── 9 · THE FIELDS ARE DECLARED, so a hook author can discover them ───────────────────────────
+const ambient = Object.fromEntries((hooks.AMBIENT || []).map((a) => [a.name, a.what]));
+assert.ok(ambient.openRun, "openRun is declared in hooks.AMBIENT");
+assert.ok(ambient.openRunCount, "openRunCount is declared in hooks.AMBIENT");
+assert.match(
+  ambient.openRun,
+  /abandon/i,
+  "and the declaration says what it does with an abandoned run, because that is the field's one surprise",
+);
+
+// ── 10 · THE STAMP IS CONDITIONAL — absent, not empty, when there is none ──────────────────────
+// The claim's own wording: "on a session with no run the field is absent rather than empty, so a
+// hook asking whether it exists gets a true answer." Asserted on the SHAPE the choke point builds,
+// because an empty string would satisfy a truthiness check and answer `exists` the wrong way.
+const stampOf = (session) => {
+  const l = worklist.liveRunsFor(session) || [];
+  const openRun = l.length && l[0].source ? String(l[0].source) : null;
+  return { ...(openRun ? { openRun, openRunCount: l.length } : {}) };
+};
+assert.deepEqual(stampOf("session:buAPI:somebody-else"), {}, "no run → neither field is present at all");
+assert.ok(!("openRun" in stampOf("session:buAPI:somebody-else")), "and `exists` can therefore answer false");
+const stamped = stampOf(SESSION);
+assert.equal(stamped.openRun, "assignment:the-newer-one");
+assert.equal(stamped.openRunCount, 2, "the count rides beside it so naming one of two reads as a pick");
+
+fs.rmSync(scratch, { recursive: true, force: true });
+console.log("ok — ambient openRun: 10 checks, and a declared abandonment is not a run you are working under");
