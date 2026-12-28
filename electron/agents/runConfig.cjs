@@ -74,7 +74,15 @@ const cwdForAgent = (agent) => {
   const slot = String(agent || "").trim().toLowerCase();
   if (!slot || !/^[a-z0-9][\w-]*$/.test(slot)) return "";
   try {
-    const def = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".autobot", "agents", `${slot}.json`), "utf8"));
+    // THE SAME PIN ITS TWO SIBLINGS ALREADY HONOUR. `worklist.windowPosOf` and `worklist.repoOf` both
+    // read this directory through `AUTOBOT_AGENT_DEFS_DIR`; this one read the home path directly, so
+    // it was the only agent-definition reader in the system that could not be redirected — which
+    // means nothing could prove anything that depends on it without touching the real definitions.
+    // Found while proving RFC-102 §8: the staleness join resolves a skill file through the agent's
+    // own cwd, and with this reader unpinnable the check could only ever have been vacuous. Reading
+    // the env is also the honest default here, since every other reader of this directory does.
+    const defs = process.env.AUTOBOT_AGENT_DEFS_DIR || path.join(os.homedir(), ".autobot", "agents");
+    const def = JSON.parse(fs.readFileSync(path.join(defs, `${slot}.json`), "utf8"));
     return String(def.cwd || "");
   } catch {
     return "";
@@ -160,4 +168,62 @@ function configFor(source, { file, agent } = {}) {
   };
 }
 
-module.exports = { configFor, fileFor, frontMatterOf, cwdForAgent };
+// ── RFC-102 §8 · IS THE COPY BEHIND THE FILE? ─────────────────────────────────────────────────────
+//
+// TWO FACTS THE SURFACE CONFLATES. A run under `skill:<name>` says a PROCEDURE IS BEING FOLLOWED —
+// the agent's own typed string. A ledger row says a skill was LOADED. Drawn as one they make the
+// weaker one invisible: an agent that writes `source: "skill:rfc-execution"` without ever invoking
+// it draws a row saying it loaded one.
+//
+// THE SIGNAL IS STALENESS, NOT ABSENCE, and §8 is emphatic about it. An agent running an
+// `assignment:` without loading a procedure is ordinary work, not a lapse, and a reminder that fires
+// on it is noise. What is not acceptable is a procedure being FOLLOWED FROM A COPY THAT NO LONGER
+// MATCHES THE FILE — that is the case where the agent is confidently wrong rather than merely
+// unguided. Measured 2026-12-27: this agent followed `rfc-execution` from a copy saying commits
+// belong to the human after he verifies — countermanded 2026-12-01 — and would have left a pile
+// unpushed.
+//
+// HERE, AND THE DIRECTION IS THE REASON: this module owns what a skill IS and where its file lives
+// (skillFile, the per-agent source resolution above). It reaches DOWN to the ledger for timestamps
+// and nothing in the ledger reaches back, so the layering stays one-way — the same rule stated for
+// worklist→runConfig at cwdForAgent.
+//
+// THREE STATES, ONE READING, before this existed: loaded-now, loaded-long-ago, never-loaded. The
+// first column below separates the sharp case from the merely old one.
+function loadedSkills(agent, { days = 0, now = 0 } = {}) {
+  const slot = String(agent || "").trim().toLowerCase();
+  const at = Number(now) > 0 ? Number(now) : Date.now();
+  let loads = {};
+  try { loads = require("./ledger.cjs").skillLoads({ agent: slot, days }); } catch { return []; }
+  const out = [];
+  for (const e of Object.values(loads)) {
+    const file = skillFile(e.name, slot);
+    let mtime = 0;
+    try { if (file) mtime = Math.floor(fs.statSync(file).mtimeMs); } catch { mtime = 0; }
+    out.push({
+      name: e.name,
+      loadedAt: e.at || null,
+      calls: e.calls,
+      sessions: e.sessions,
+      // THE FILE, named rather than implied: a row claiming a skill moved should say which file it
+      // read to decide that, because a skill resolving to a different directory per agent is exactly
+      // the surprise this would otherwise hide.
+      file: file || null,
+      mtime: mtime || null,
+      // ageMs — "followed across a compaction", the softer reading. null when never loaded.
+      ageMs: e.at ? Math.max(0, at - e.at) : null,
+      // behindMs — THE SHARP ONE: the file moved UNDER the agent after it loaded. null (not 0) when
+      // either end is unknown, because "not behind" and "cannot tell" are different answers.
+      behindMs: e.at && mtime ? Math.max(0, mtime - e.at) : null,
+      stale: !!(e.at && mtime && mtime > e.at),
+    });
+  }
+  return out.sort((a, b) => (b.behindMs || 0) - (a.behindMs || 0) || (b.loadedAt || 0) - (a.loadedAt || 0));
+}
+
+// THE ONE WORTH ASKING ABOUT — the rows where the file genuinely moved after the load. Separated from
+// the reading above because the SURFACE wants every row (absence is a state he should see) while the
+// ASK wants only the sharp case (§8: "an absence of any load is NOT by itself a trigger").
+const staleSkills = (agent, opts) => loadedSkills(agent, opts).filter((r) => r.stale);
+
+module.exports = { configFor, fileFor, frontMatterOf, cwdForAgent, loadedSkills, staleSkills };

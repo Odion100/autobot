@@ -1182,6 +1182,105 @@ export default {
     }
   },
 
+  // RFC-102 §8 — THE PROCEDURE MOVED UNDER YOU. The ask half's door.
+  //
+  // WHY A DOOR AND NOT THE SUITE NAMED IN A NOTE: work-manager's correction, 2026-12-28, measured
+  // with `claimProved` rather than a detector of their own — a contractual claim owes a `::test` or
+  // `:::run` IN ITS FOLD, and a `:::cmd` pays neither. Both §8 claims were marked met with
+  // statement-only folds while their notes ran to thousands of characters about suites and red
+  // proofs. The note reading as finished is exactly why no chip got written.
+  //
+  // THE WHOLE JOIN IN ONE CALL, against real files: the ledger's loads, the skill file's own moment,
+  // and the pick that fires off them. Both of §8's facts are exercised — that a stale copy under a
+  // LIVE run is told, and that absence is never a trigger.
+  async skillReload() {
+    const fs = require("fs");
+    const ledger = require("../../electron/agents/ledger.cjs");
+    const rc = require("../../electron/agents/runConfig.cjs");
+    const nudge = require("../../electron/agents/nudge.cjs");
+    const scratch = mkdtempSync(path.join(tmpdir(), "spec-reload-"));
+    const tag = path.basename(scratch).replace(/[^a-z0-9]/gi, "").slice(-10).toLowerCase();
+    const slot = `reload${tag}`;
+    const wasDefs = process.env.AUTOBOT_AGENT_DEFS_DIR;
+    const wasLedger = process.env.AUTOBOT_LEDGER_DIR;
+    try {
+      fs.mkdirSync(path.join(scratch, "agents"), { recursive: true });
+      fs.mkdirSync(path.join(scratch, "logs"), { recursive: true });
+      process.env.AUTOBOT_AGENT_DEFS_DIR = path.join(scratch, "agents");
+      process.env.AUTOBOT_LEDGER_DIR = path.join(scratch, "logs");
+      fs.writeFileSync(path.join(scratch, "agents", `${slot}.json`), JSON.stringify({ id: slot, cwd: scratch }));
+
+      // REAL SKILL FILES, placed where the RESOLVER looks (`<cwd>/.claude/skills/<name>/SKILL.md`) —
+      // not where an env var says. The first fixture for this used the env path, the check proved
+      // nothing, and an explicit failure is what caught it.
+      for (const [name, mt] of Object.entries({ moved: 9000, steady: 500 })) {
+        fs.mkdirSync(path.join(scratch, ".claude", "skills", name), { recursive: true });
+        const f = path.join(scratch, ".claude", "skills", name, "SKILL.md");
+        fs.writeFileSync(f, "body");
+        fs.utimesSync(f, new Date(mt), new Date(mt));
+      }
+      const day = new Date(1798400000000).toISOString().slice(0, 10);
+      const rows = [
+        { ts: 4000, agent: slot, kind: "skill", name: "moved", ok: true },
+        { ts: 4500, agent: slot, kind: "skill", name: "moved", ok: true },
+        { ts: 5000, agent: slot, kind: "skill", name: "steady", ok: true },
+        { ts: 5000, agent: "another-agent", kind: "skill", name: "theirs", ok: true },
+        { ts: 5000, agent: slot, kind: "tool", name: "Bash", ok: true },
+      ];
+      fs.writeFileSync(path.join(scratch, "logs", `calls-${day}.jsonl`), rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
+
+      const loads = ledger.skillLoads({ agent: slot });
+      const read = rc.loadedSkills(slot, { now: 20000 });
+      const moved = read.find((r) => r.name === "moved") || {};
+      const steady = read.find((r) => r.name === "steady") || {};
+      const stale = rc.staleSkills(slot, { now: 20000 });
+
+      const CFG = { on: true, idleMin: 20, cooldownMin: 30, giveUpAfter: 3, ctxCeilingPct: 65, sources: ["skill:", "assignment:"], keepHours: 12 };
+      const SES = `session:${slot}:1`;
+      const live = (source) => ({ source, session: SES, done: 1, total: 3 });
+      const ask = (runs, extra = {}) => nudge.pickSkillReload({ runs, session: SES, stale, quietMin: 99, settings: CFG, ...extra });
+
+      const told = ask([live("skill:moved")]);
+      const notForAssignment = ask([live("assignment:moved")]);
+      const notForSteady = ask([live("skill:steady")]);
+      const notForNoRun = ask([]);
+      const notForAbandoned = ask([{ source: "skill:moved", session: SES, done: 1, total: 3, status: { text: "abandoned — blocked" }, attachments: [{ kind: "report", ref: "w" }] }]);
+      const notInCooldown = ask([live("skill:moved")], { now: 100000, lastToldAt: 100000 - 60000 });
+      const notOverCeiling = ask([live("skill:moved")], { ctxPct: 90 });
+
+      return {
+        // THE FIXTURE PROVED ITSELF FIRST. Without this, the four "absence is not a trigger" checks
+        // below all pass on an EMPTY staleness list — which is exactly what happened on this door's
+        // first press, when the ledger's root was still resolved at module load and the pin arrived
+        // too late. An absence check over nothing is the vacuous pass wearing a guard's clothes.
+        theFixtureProducedAStaleRow: stale.length > 0,
+        theFixtureProducedLoads: Object.keys(loads).length > 0,
+        // the ledger is the instrument, and it is this agent's SKILL rows alone
+        ledgerNamesOnlyThisAgentsSkills: JSON.stringify(Object.keys(loads).sort()) === JSON.stringify(["moved", "steady"]),
+        ledgerTakesTheLatestLoad: !!loads.moved && loads.moved.at === 4500 && loads.moved.calls === 2,
+        // the join against the real file
+        theMovedFileReadsBehind: moved.stale === true && moved.behindMs === 4500,
+        theSteadyFileDoesNot: steady.stale === false,
+        staleIsTheSharpCaseAlone: stale.length === 1 && stale[0].name === "moved",
+        // the ask
+        aLiveRunOnAStaleSkillIsTold: !!told && told.skill === "moved",
+        andTheTextNamesTheDistanceAndTheFile: !!told && /AFTER your copy was loaded/.test(told.text) && /SKILL\.md/.test(told.text),
+        andItSaysItDoesNotGate: !!told && /Nothing is blocked and nothing is gated/.test(told.text),
+        // absence is NOT a trigger, four ways
+        anAssignmentIsNotAProcedure: notForAssignment === null,
+        aFreshCopyIsNotTold: notForSteady === null,
+        noRunNoTelling: notForNoRun === null,
+        anAbandonedRunIsNotFollowing: notForAbandoned === null,
+        // the bounds every other nudge obeys
+        obeysCooldown: notInCooldown === null,
+        obeysContextCeiling: notOverCeiling === null,
+      };
+    } finally {
+      if (wasDefs === undefined) delete process.env.AUTOBOT_AGENT_DEFS_DIR; else process.env.AUTOBOT_AGENT_DEFS_DIR = wasDefs;
+      if (wasLedger === undefined) delete process.env.AUTOBOT_LEDGER_DIR; else process.env.AUTOBOT_LEDGER_DIR = wasLedger;
+    }
+  },
+
   // One PROVENANCE target, checked on its own — the `from=` half of a concept's sources (G-105).
   // Separate from corpusCheckAddress because they answer about different vocabularies: an address
   // names a corpus chapter, a provenance ref names a REGISTERED DOCUMENT. Transcription: the
@@ -1967,11 +2066,11 @@ export default {
     const fs = require("fs");
     let removed = 0;
     try {
-      for (const f of fs.readdirSync(ledger.ROOT)) {
-        if (/^calls-\d{4}-\d{2}-\d{2}\.jsonl$/.test(f)) { fs.unlinkSync(path.join(ledger.ROOT, f)); removed += 1; }
+      for (const f of fs.readdirSync(ledger.ROOT())) {
+        if (/^calls-\d{4}-\d{2}-\d{2}\.jsonl$/.test(f)) { fs.unlinkSync(path.join(ledger.ROOT(), f)); removed += 1; }
       }
     } catch {}
-    return { ok: true, root: ledger.ROOT, removed, rows: ledger.rows().length };
+    return { ok: true, root: ledger.ROOT(), removed, rows: ledger.rows().length };
   },
 
   // (transcription) G-120 — THE LOOP BLOCK ON THE WIRE. Composes a real prompt through the production
@@ -2038,7 +2137,7 @@ export default {
     const compactions = rows.filter((r) => r.kind === "compaction");
     return {
       ok: true,
-      root: ledger.ROOT,
+      root: ledger.ROOT(),
       rows: rows.length,
       compactions: compactions.length,
       narration: rows.filter((r) => r.kind === "usage").length,

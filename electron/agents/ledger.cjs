@@ -17,10 +17,17 @@ const os = require("os");
 // data. A ledger test that appended here would not wipe anything — it would do something subtler
 // and worse, quietly inventing calls nobody made in the numbers this surface exists to be trusted
 // about.
-const ROOT = process.env.AUTOBOT_LEDGER_DIR || path.join(os.homedir(), ".autobot", "logs");
+// RESOLVED PER CALL, NEVER ONCE AT MODULE LOAD — the lesson `runAsks.cjs` already paid for at length
+// in its own header, and the one worklist.cjs is still called out for. A constant read at load means
+// a caller that pins the env AFTER requiring anything in the chain silently reads the REAL ledger:
+// measured 2026-12-28 proving RFC-102 §8, where a spec door pinned the directory inside the call and
+// the service had loaded this module hours earlier, so every reading came back empty and four
+// "absence is not a trigger" checks passed VACUOUSLY on it. One path join is cheaper than a proof
+// that cannot be pinned.
+const ROOT_OF = () => process.env.AUTOBOT_LEDGER_DIR || path.join(os.homedir(), ".autobot", "logs");
 const KEEP_DAYS = 14;
 const day = (ts) => new Date(ts).toISOString().slice(0, 10);
-const fileFor = (ts) => path.join(ROOT, `calls-${day(ts)}.jsonl`);
+const fileFor = (ts) => path.join(ROOT_OF(), `calls-${day(ts)}.jsonl`);
 
 // A tool call and its result are two events with an id between them. The name and the clock live on
 // the CALL; ok lives on the RESULT. Holding the pair here is what makes one row possible — and it
@@ -39,16 +46,16 @@ function sweep(ts) {
   // the surface says "tracked since" the real date instead of implying it saw everything.
   const cutoff = new Date(Date.parse(`${d}T00:00:00Z`) - KEEP_DAYS * 86400000).toISOString().slice(0, 10);
   try {
-    for (const f of fs.readdirSync(ROOT)) {
+    for (const f of fs.readdirSync(ROOT_OF())) {
       const m = /^calls-(\d{4}-\d{2}-\d{2})\.jsonl$/.exec(f);
-      if (m && m[1] < cutoff) fs.unlinkSync(path.join(ROOT, f));
+      if (m && m[1] < cutoff) fs.unlinkSync(path.join(ROOT_OF(), f));
     }
   } catch {}
 }
 
 function append(row) {
   try {
-    fs.mkdirSync(ROOT, { recursive: true });
+    fs.mkdirSync(ROOT_OF(), { recursive: true });
     sweep(row.ts);
     fs.appendFileSync(fileFor(row.ts), JSON.stringify(row) + "\n");
   } catch {}
@@ -138,10 +145,10 @@ function record(s, event) {
 function files() {
   try {
     return fs
-      .readdirSync(ROOT)
+      .readdirSync(ROOT_OF())
       .filter((f) => /^calls-\d{4}-\d{2}-\d{2}\.jsonl$/.test(f))
       .sort()
-      .map((f) => path.join(ROOT, f));
+      .map((f) => path.join(ROOT_OF(), f));
   } catch {
     return [];
   }
@@ -228,4 +235,33 @@ function stats({ days = 0, agent = null, project = null } = {}) {
   };
 }
 
-module.exports = { record, stats, rows, since, classify, ROOT, KEEP_DAYS };
+// WHEN EACH SKILL WAS LAST LOADED — RFC-102 §8, and the instrument this file's own classify() header
+// already promised: "a skill that never fires looks exactly like a skill that was never needed —
+// this is the only place the difference becomes visible." Nothing read it. The LOADED SKILLS surface
+// went looking for an instrument, found the dial log carrying concept dials alone, and settled for
+// the agent's own typed `source: "skill:<name>"` — which is testimony, not evidence.
+//
+// A READER OF THIS FILE'S OWN ROWS, so it lives here and takes no dependency on what a skill IS. The
+// join against the skill FILE is runConfig's, which owns resolution.
+function skillLoads({ agent = null, project = null, days = 0 } = {}) {
+  const out = {};
+  for (const r of rows({ days })) {
+    if (!r || r.kind !== "skill" || !r.name || r.name === "?") continue;
+    if (agent && r.agent !== agent) continue;
+    if (project && r.project !== project) continue;
+    const at = Number(r.ts) || 0;
+    const e = out[r.name] || { name: r.name, at: 0, calls: 0, sessions: {} };
+    e.calls += 1;
+    if (at > e.at) e.at = at;
+    if (r.session) e.sessions[r.session] = true;
+    out[r.name] = e;
+  }
+  // SESSIONS AS A COUNT, not a set, for whoever draws this: a skill loaded five times in one session
+  // is a different fact from one loaded once in five, and the row should be able to say which.
+  for (const e of Object.values(out)) {
+    e.sessions = Object.keys(e.sessions).length;
+  }
+  return out;
+}
+
+module.exports = { record, stats, rows, since, classify, skillLoads, ROOT: ROOT_OF, KEEP_DAYS };

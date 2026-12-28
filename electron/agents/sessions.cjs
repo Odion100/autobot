@@ -2108,6 +2108,52 @@ function maybeNudgeStaleList(s, quietMin, ctxPct) {
   }
 }
 
+// THE PROCEDURE MOVED UNDER YOU — RFC-102 §8's delivery half. Decision in `nudge.pickSkillReload`,
+// pure and tested; this reads the ledger-against-file staleness and pushes the turn.
+//
+// THE COOLDOWN STAMP IS IN MEMORY, like the subagent nudge's and for a sharper version of the same
+// reason: a stale copy is a fact about THIS session's loaded state, and a new session loads its
+// skills afresh — so a stamp that outlived the session would suppress the one telling that a fresh
+// session might actually need. It dies with the session exactly as the staleness it describes does.
+function maybeSkillReload(s, quietMin, ctxPct) {
+  try {
+    const cfg = nudgeSettingsFor(s);
+    const slot = worklist.placeOf(s.worklistOwner);
+    if (!slot) return null;
+    const stale = require("./runConfig.cjs").staleSkills(slot, { days: 7 });
+    if (!stale.length) return null;
+    const picked = nudge.pickSkillReload({
+      runs: worklist.all(),
+      session: s.worklistOwner,
+      stale,
+      lastToldAt: Number(s.skillReloadToldAt) || 0,
+      quietMin,
+      ctxPct,
+      settings: cfg,
+    });
+    if (!picked) return null;
+    s.input.push({
+      type: "user",
+      message: { role: "user", content: [{ type: "text", text: picked.text }] },
+      parent_tool_use_id: null,
+      session_id: "",
+    });
+    s.nextTurnFromHook = true;
+    s.skillReloadToldAt = Date.now();
+    emit(s, {
+      kind: "skill.stale",
+      skill: picked.skill,
+      behindMs: Number(picked.row && picked.row.behindMs) || 0,
+      ageMs: Number(picked.row && picked.row.ageMs) || 0,
+      file: (picked.row && picked.row.file) || "",
+      text: picked.text,
+    });
+    return picked;
+  } catch {
+    return null;
+  }
+}
+
 // THE ASK AT THE HANDBACK — RFC-102 §5's delivery half. The DECISION is `nudge.pickRunAsk`, pure and
 // tested; this measures what the agent did, pushes the turn, and RECORDS the ask in §6's store so the
 // answer has somewhere to land. Recording is not optional: §6 is built before the asking for exactly
@@ -2200,6 +2246,14 @@ function maybeNudge(s, quietMin) {
   // are mutually exclusive on the same tick by construction rather than by ordering.
   const still = maybeNudgeStaleList(s, quietMin, ctxPct);
   if (still) return still;
+  // RFC-102 §8 GOES BEFORE THE RUN NUDGE, and the ordering is an argument rather than a preference:
+  // both require a LIVE RUN, so both can be due on one tick. The run nudge says KEEP GOING; the
+  // reload says WHAT YOU ARE FOLLOWING MAY HAVE BEEN COUNTERMANDED. Telling an agent to drive on
+  // against a wrong instruction is strictly the worse of the two outcomes, so the correction of the
+  // instruction arrives first. It is also self-limiting: it fires only when a file genuinely moved
+  // after the load, which is rare, where the run nudge fires on every stall.
+  const reload = maybeSkillReload(s, quietMin, ctxPct);
+  if (reload) return reload;
   // ...AND THE ASK IS LAST (RFC-102 §5), because every chaser above it is about work the system
   // already has a record of, while this one is about work it has NO record of — so if anything else
   // is due, the thing already being tracked is the more useful arrival. It cannot race the run nudge
@@ -3304,7 +3358,11 @@ function logLife(s, what) {
     // ledger still wrote lifecycle lines into his real log, which is how test fires ended up in
     // the file an investigation reads (measured 2026-10-19). Two derivations of one path is one
     // derivation too many.
-    const dir = require("./ledger.cjs").ROOT;
+    // ROOT IS CALLABLE, like concepts.ROOT() beside it — the ledger resolves its directory PER CALL
+    // now (RFC-102 §8: a constant read at module load cannot be pinned, and a spec that pins the env
+    // after the require silently reads the real store). Reading it as a string produced a path of
+    // "[object Function]" and reds smoke:compaction, which is how this call site was found.
+    const dir = require("./ledger.cjs").ROOT();
     fs.mkdirSync(dir, { recursive: true });
     fs.appendFileSync(path.join(dir, "agents.log"), `${new Date().toISOString()} ${s.key} ${what}\n`);
   } catch {}

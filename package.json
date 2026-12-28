@@ -45,6 +45,7 @@
     "smoke:closing-run-cost": "node tests/closing-run-cost.js",
     "smoke:run-ask-band": "node tests/run-ask-band.js",
     "smoke:run-ask-feedback": "node tests/run-ask-feedback.js",
+    "smoke:skill-reload": "node tests/skill-reload.js",
     "smoke:run-asks-record": "node tests/run-asks-record.js",
     "smoke:nudge": "node tests/nudge.js",
     "smoke:compaction": "node tests/compaction.js",

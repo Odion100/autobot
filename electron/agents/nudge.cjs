@@ -753,6 +753,58 @@ Both answers are useful and neither is a telling-off. Your line sits at ${band.l
   };
 }
 
+// ── RFC-102 §8 · THE PROCEDURE MOVED UNDER YOU ────────────────────────────────────────────────────
+//
+// *The procedure you are running changed since you loaded it — reload it?* On `idle`, inside §5's
+// bounds, naming the skill and how far behind the copy is.
+//
+// THE TRIGGER IS STALENESS, NEVER ABSENCE, and that is §8's own emphasis rather than a softening.
+// An agent running an `assignment:` without loading a procedure is ordinary work; a reminder firing
+// on it is noise. The case worth a turn is a procedure being FOLLOWED FROM A COPY THAT NO LONGER
+// MATCHES THE FILE, because that is the one where the agent is confidently wrong rather than merely
+// unguided. Measured 2026-12-27: this agent followed `rfc-execution` from a copy saying commits
+// belong to the human after he verifies — countermanded 2026-12-01 — and would have left a pile
+// unpushed.
+//
+// IT IS ABOUT A PROCEDURE BEING FOLLOWED, so it requires a live run under `skill:<name>` and asks
+// only about THAT skill. A stale copy of a skill nobody is running is a fact for the surface to show,
+// not a turn to spend: §8 draws the full reading and asks about one row of it.
+//
+// PURE, and the staleness is handed IN for the same reason the band is: the caller owns the disk.
+function pickSkillReload({ runs = [], session = "", stale = [], lastToldAt = 0, now = Date.now(), quietMin = 0, ctxPct = null, settings } = {}) {
+  const cfg = settings || readSettings();
+  if (!cfg.on) return null;
+  if (quietMin < cfg.idleMin) return null;
+  if (ctxPct != null && Number(ctxPct) > cfg.ctxCeilingPct) return null;
+  if (Number(lastToldAt) > 0 && now - Number(lastToldAt) < cfg.cooldownMin * 60000) return null;
+
+  // WHICH PROCEDURE IS ACTUALLY BEING FOLLOWED — a live run, by the same liveness test §5 uses, so a
+  // declared-abandoned run cannot make this fire about a procedure nobody is on.
+  const live = (runs || []).filter((r) => r && String(r.source || "").startsWith("skill:") && !excusedOf(r) && Number(r.total) > 0 && Number(r.done) < Number(r.total));
+  if (!live.length) return null;
+  const names = new Set(live.map((r) => String(r.source).slice(6)));
+  const hit = (stale || []).find((x) => x && x.stale && names.has(x.name));
+  if (!hit) return null;
+
+  const behindH = Math.round((Number(hit.behindMs) || 0) / 360000) / 10;
+  const ageH = Math.round((Number(hit.ageMs) || 0) / 360000) / 10;
+  return {
+    skill: hit.name,
+    row: hit,
+    text:
+      `⏰ Idle nudge — from the harness, not the human. THE PROCEDURE YOU ARE RUNNING CHANGED SINCE ` +
+      `YOU LOADED IT. You have a live run under \`skill:${hit.name}\`, and that skill's file was ` +
+      `written ${behindH}h AFTER your copy was loaded (loaded ${ageH}h ago; the ledger is the record, ` +
+      `not your recollection). The file is \`${hit.file || "?"}\`.\n\n` +
+      `This is not about having skipped anything — it is the narrower and worse case: an instruction ` +
+      `you are following may have been countermanded. It has happened here before, and the copy said ` +
+      `commits belong to the human after he verifies, which stopped being true on 2026-12-01.\n\n` +
+      `RELOAD IT before the next decision it governs — invoke the skill again rather than working ` +
+      `from what you remember of it. Nothing is blocked and nothing is gated; if you have already ` +
+      `reloaded it this turn, the ledger will say so and this will not fire again.`,
+  };
+}
+
 function pickStaleList({ lists = [], session = "", now = Date.now(), quietMin = 0, ctxPct = null, settings } = {}) {
   const cfg = settings || readSettings();
   if (!cfg.on) return null;
@@ -789,4 +841,4 @@ function pickStaleList({ lists = [], session = "", now = Date.now(), quietMin = 
 
 module.exports = { DEFAULTS, FILE, normalizeSettings, readSettings, writeSettings, resolveFor, sourceCounts, nudgeText, pickNudge, pickSubagentNudge,
   pickStaleList,
-  staleListText, pickRunAsk, cycleOf, chaseExhausted, excusedOf, mutedOf, sameAgent, managerList, isManager };
+  staleListText, pickRunAsk, pickSkillReload, cycleOf, chaseExhausted, excusedOf, mutedOf, sameAgent, managerList, isManager };
