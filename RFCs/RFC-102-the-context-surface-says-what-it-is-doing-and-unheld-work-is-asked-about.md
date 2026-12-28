@@ -717,16 +717,55 @@ security half.
 <claim id="c-the-ask-arrives-at-the-handback-and-shows-what-it-saw" by="systemview-test" state="met" at="1798447999476" note="Delivered from the IDLE tick (sessions.maybeRunAsk, reached only when every other chaser has declined), which is §5's own reason: a nudge landing mid-write interrupts the very thing it is asking about, while one landing at the handback arrives when the errand is over and the question is answerable. IT IS LAST in maybeNudge, after the subagent, the stale plan and the run nudge — every chaser above it is about work the system already has a record of, and this one is about work it has none of, so if anything else is due the tracked thing is the more useful arrival. WHAT IT SAW IS MEASURED, not claimed: worklist.workSince reads the agent's own tree for commits in the window and the files those commits touched UNIONED with what is still dirty — §2's reasoning, because an agent working with no run open has most often not committed yet, which is the whole population this ask exists to notice. Time-based rather than sha-based, and that is forced rather than chosen: the sampling point is the last run that CLOSED and nothing stamps a HEAD at a close (§2 stamps it at a BIRTH, the wrong end). Turns come off the same running counter §2's cost uses, floored by a stamp taken at the close. NOT A DRAFTED LIST, and the proof asserts the absence: a run's items are INTENT, all this can see is which files moved, so a drafted list would be something the agent deletes before writing the real one. The line arrives WITH the population and percentile it came off, because a derived number nobody can ask for is indistinguishable from a stored one. Measured live while building this: 14 files, 2 commits since my last close. NOT COVERED: one cwd per slot, so a second repo's work is invisible to the measurement.">
 When an agent is asked whether it forgot to open a run, the question reaches it as it hands the turn
 back rather than mid-write, and names the turns, the files and the commits it is reacting to.
+
+<run title="the ask arrives at the handback and names what it is reacting to" project="autobot">
+
+The proofs for this sentence existed and were all sitting in the BAND claim's fold, where they prove
+that claim and not this one. Marked met with nothing embedded, which does not count as met — so the
+fields that belong to THIS sentence are dialed here: it arrives at the idle handback rather than
+mid-write, it actually asks inside the band, and what it shows is the measurement rather than a
+restatement of the question.
+
+- Autobot.Test.runAskBand {} {title="it arrives at the handback, and names the turns, files and commits it saw"}
+  - results.obeysIdleWindow = true
+  - results.insideAsks = true
+  - results.namesWhatItSaw = true
+  - results.carriesTheLinesProvenance = true
+</run>
 </claim>
 
 <claim id="c-the-ask-obeys-the-bounds-already-on-a-nudge" by="systemview-test" state="met" at="1798447999476" note="The same three bounds, read the same way and from the same resolved settings — an ask obeying different bounds would be a second chaser with its own temperament. Proven in both directions where a direction exists: inside the idle window nothing, past the ceiling nothing, inside the cooldown nothing AND past it asked again, chaser off nothing. The cooldown clock is the last ask's own timestamp read off §6's rows, so the record that exists to catch answers is also what throttles the asking — one fact, one place. Repetition would be escalation arriving by accident, and §5 is explicit that a reminder which escalates has become a gate.">
 When an agent is inside its cooldown, nudged off, or in a session past the context ceiling, it is not
 asked — the same bounds that already hold for every other nudge.
+
+<run title="the cooldown and the context ceiling hold for this ask exactly as they hold for every other nudge" project="autobot">
+
+Two of the three bounds in this sentence have their own field at the door, and the third does not:
+there is no `obeysMuted` among the sixteen, so NUDGED OFF is not proved here and is not claimed to
+be. Said rather than covered over — a run block that implied all three would be the same defect as
+the missing one it is replacing.
+
+- Autobot.Test.runAskBand {} {title="inside a cooldown, or past the ceiling, it is not asked"}
+  - results.obeysCooldown = true
+  - results.obeysContextCeiling = true
+  - results.obeysIdleWindow = true
+</run>
 </claim>
 
 <claim id="c-an-agent-stopped-mid-run-is-not-asked-twice" by="systemview-test" state="met" at="1798447999476" note="Two mechanisms, and only one of them is this ordering. pickRunAsk REFUSES while any run is live and pickNudge REQUIRES one, so the two are mutually exclusive by construction; the ask also sits last in maybeNudge, reached only when the run nudge declined. THE DISCRIMINATION THAT MATTERS HERE IS SLICE 4'S, and reading it the other way would have silenced this ask almost everywhere: a DECLARED-ABANDONED run is still OPEN to the chaser but is not work in flight, and 78% of the real population across this machine is declared-abandoned — so suppressing on `openRunsFor` rather than on liveness would have left the ask unable to fire for most agents most of the time. Proven three ways: a live run suppresses it, a CLOSED run does not silence it forever, and a declared-abandoned one does not suppress it. The third guard proven red by inverting exactly that filter.">
 When an agent stops mid-list with a run still open, it gets the stalled-run nudge that already exists
 and no second question beside it about having no run.
+
+<run title="a live run suppresses the question, and a declared-abandoned one deliberately does not" project="autobot">
+
+The second field is the discrimination rather than a second case: suppression is about a LIVE run, so
+a run declared abandoned must NOT suppress — otherwise an agent could silence the question by
+declaring finished business, which is the inverse of what §4 is for.
+
+- Autobot.Test.runAskBand {} {title="the stalled-run nudge stands alone; no second question beside it"}
+  - results.notAskedWithALiveRun = true
+  - results.declaredAbandonedDoesNotSuppress = true
+</run>
 </claim>
 
 ### 6 · The record is the product
