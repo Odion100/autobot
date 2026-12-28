@@ -1644,6 +1644,77 @@ const mutedOf = (run) => !!(run && run.muted && typeof run.muted === "object" &&
 
 // Every worklist on this machine, newest first — what makes one readable AFTER the fact, by
 // something that is not the session that wrote it.
+// ── RFC-102 §3 · THE LINE, DERIVED OFF THE AGENT'S OWN CLOSED RUNS ───────────────────────────────
+//
+// IT LIVES HERE because this is where the population lives (§2's `cost`, stamped by writeRun and
+// markStatus above) and nothing else needs it yet — code is written where it is FIRST needed and
+// graduates outward as consumers appear. A reader of data this module already owns does not earn a
+// file of its own.
+//
+// DERIVED, NEVER STORED — §3's rule, and the one thing on any surface that can hold it to that is
+// that the answer arrives WITH the population it came off and the percentile taken. A derived number
+// nobody can ask for is indistinguishable from a stored one, so this read IS the observability.
+// There is no threshold written anywhere for this to have been read from instead; grep the store.
+//
+// THE QUANTITY IS FILES, and the build has to declare one (§4's claim says "the one recorded quantity
+// the build declares"). Files, because it is the only one of the four that is knowable about work
+// IN FLIGHT, which is the moment §5 asks at: commits are routinely 0 mid-errand, elapsed measures
+// how long somebody sat there rather than what they did, and turns belong to the session rather than
+// to the work. Files is also what §5 says the ask SHOWS, so the quantity asked about and the quantity
+// measured are the same quantity — a surface that asked about one and scored on another would be
+// unanswerable.
+//
+// THE PERCENTILE IS 20, and somebody had to choose it (§3: "which percentile is the builder's call").
+// Not the minimum, which §3 forbids and for a stated reason — the low tail is contaminated by a
+// careful agent opening a run for a one-file change, so a raw minimum collapses to 1 and takes the
+// line with it. 20 keeps the line in the bottom fifth where the boundary actually sits while leaving
+// room for that contamination to exist without owning the answer. It is a parameter, not a constant
+// in disguise: callers may pass their own, and the answer always says which was used.
+const LINE_PERCENTILE = 20;
+
+// NEAREST-RANK, the simplest percentile with no interpolation — an interpolated percentile invents a
+// file count nobody ever changed, and this number is compared against real ones.
+function percentileOf(sorted, pct) {
+  if (!sorted.length) return null;
+  const rank = Math.max(1, Math.ceil((Number(pct) / 100) * sorted.length));
+  return sorted[Math.min(rank, sorted.length) - 1];
+}
+
+// THE POPULATION IS THAT AGENT'S OWN, which §3 requires rather than prefers: the line carries what
+// amounts to a reputation, and one system-wide number cannot do that because the premise is that
+// agents differ. Matched by PLACE, the same case-folded rule openRunsFor uses — a slot and a project
+// code differing only by case are one agent, and comparing them raw left four corrections unchased
+// for six days.
+function lineFor(slot, { percentile = LINE_PERCENTILE } = {}) {
+  const want = String(slot || "").toLowerCase();
+  const sizes = [];
+  if (want) {
+    for (const r of all()) {
+      if (placeOf(r.session) !== want) continue;
+      // `Number(null)` IS FINITE ZERO, and this exact arithmetic was wrong here for one reading:
+      // `all()` projects `cost: null` for every run closed before §2 existed, so `Number(r.cost &&
+      // r.cost.files)` answered 0 and 25 unmeasured runs walked into the population as zero-file
+      // samples — which would have driven the 20th percentile to 0 and made the line meaningless on
+      // its first day. The store's own note (i8yb, filed under this project) says this about
+      // `Number(null)`; the guard is now a TYPE check, which is the only thing that separates
+      // "measured as zero" from "never measured".
+      if (!r.cost || typeof r.cost !== "object") continue;
+      const n = r.cost.files;
+      if (typeof n === "number" && Number.isFinite(n) && n >= 0) sizes.push(n);
+    }
+  }
+  sizes.sort((a, b) => a - b);
+  return {
+    // NULL, NOT A DEFAULT. An agent with no closed runs carrying a cost has no line, and inventing
+    // one would be the guessed number this whole design exists to avoid — §2's population has to
+    // accumulate first. A caller reading null must ask nothing, which is also the safe direction.
+    line: percentileOf(sizes, percentile),
+    population: sizes.length,
+    percentile: Number(percentile),
+    quantity: "files",
+  };
+}
+
 function all() {
   let names = [];
   try { names = fs.readdirSync(DIR); } catch { return []; }
@@ -2422,4 +2493,4 @@ function serverFor(...wiring) {
 // joins them to an agent's chore lines. `stampClosed` is exported for the test, which has to be
 // able to put an OLD close on the record without a time machine; nothing else should call it, the
 // close in writeRun is the only writer.
-module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, milestoneRefusal, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, liveRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markTruncated, abandonmentOf, markMuted, mutedOf, markNudged, stampClosed, closesSince, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
+module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, milestoneRefusal, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, liveRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markTruncated, abandonmentOf, markMuted, mutedOf, markNudged, lineFor, LINE_PERCENTILE, stampClosed, closesSince, lastClosed, lastClosedBySource, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };

@@ -919,6 +919,103 @@ export default {
     }
   },
 
+  // EVERY ANSWER AND EVERY SILENCE IS A ROW — RFC-102 §6, plus §3's line that every row carries.
+  //
+  // The record lands BEFORE the asking, which is this slice's whole ordering: an ask with nowhere to
+  // land throws its answer away invisibly, and the asking would still look like it worked.
+  //
+  // THE SCORING IS THE SUBJECT, not the storage. §6 is explicit that the agent answering is the agent
+  // that skipped the run — the weakest available witness, for whom "that was just an errand" costs
+  // nothing — so the claim is recorded and the FOLLOW-THROUGH is what scores. This door exercises all
+  // four outcomes against the real writers: a catch confirmed by a run, a clean no, a silence, and a
+  // silence followed by a run (which must also be a catch, or saying nothing pays better than
+  // answering).
+  //
+  // THE STORE IS PINNED PER CALL AND RESTORED, the same discipline as closingRunCost above — runAsks
+  // resolves its path per call deliberately, so pinning it here cannot be defeated by require order.
+  async answerRecord() {
+    const fs = require("fs");
+    const scratch = mkdtempSync(path.join(tmpdir(), "spec-answer-record-"));
+    const wasAsks = process.env.AUTOBOT_RUN_ASKS;
+    try {
+      process.env.AUTOBOT_RUN_ASKS = path.join(scratch, "run-asks.json");
+      const asks = require("../../electron/agents/runAsks.cjs");
+      const wl = require("../../electron/agents/worklist.cjs");
+      const tag = path.basename(scratch).replace(/[^a-z0-9]/gi, "").slice(-12);
+      const slot = `spec${tag}`.toLowerCase();
+      const session = `session:${slot}:answers`;
+
+      // A POPULATION OF MEASURED CLOSED RUNS, through the module's own writer, so §3's line has
+      // something real to derive from. The costs are stamped on the records the writer created.
+      const sizes = [1, 1, 2, 3, 5, 8, 13, 21];
+      sizes.forEach((files, i) => {
+        const id = `${slot}-line-${i}`;
+        wl.writeRun(id, session, [{ text: "a", state: "active" }], "skill:spec-line");
+        const f = path.join(process.env.AUTOBOT_WORKLISTS_DIR, `run-${id}.json`);
+        const j = JSON.parse(fs.readFileSync(f, "utf8"));
+        j.cost = { at: Date.now(), files, commits: 1, turns: 2, ms: 1000 };
+        fs.writeFileSync(f, JSON.stringify(j));
+      });
+      const emptyLine = wl.lineFor(`${slot}-nobody`);
+      const line = wl.lineFor(slot);
+
+      // ① answered, then a run opened → CATCH
+      const a1 = asks.ask({ session, saw: { files: 4, commits: 0, turns: 3 }, line });
+      const rowAtAsk = asks.rowsFor(slot).find((r) => r.id === a1.id);
+      asks.answer(a1.id, { text: "that was just an errand" });
+      const afterAnswer = asks.rowsFor(slot).find((r) => r.id === a1.id);
+      asks.openedRun(a1.id, { source: "assignment:it-was-not-an-errand" });
+      const caught = asks.rowsFor(slot).find((r) => r.id === a1.id);
+
+      // ② answered, nothing opened → CLEAN NO
+      const a2 = asks.ask({ session, saw: { files: 2, commits: 0, turns: 1 }, line });
+      asks.answer(a2.id, { text: "genuinely an errand" });
+      const settledClean = asks.settle({ slot });
+
+      // ③ never answered → UNANSWERED, and not before its window
+      const a3 = asks.ask({ session, saw: { files: 9, commits: 1, turns: 4 }, line, at: Date.now() - 10 * 60 * 1000 });
+      const tooEarly = asks.settle({ slot });
+      const late = asks.settle({ slot, now: Date.now() + 3 * 60 * 60 * 1000 });
+
+      // ④ silence then a run → still a CATCH
+      const a4 = asks.ask({ session, saw: { files: 6, commits: 2, turns: 2 }, line });
+      asks.openedRun(a4.id, { source: "skill:what-it-should-have-opened" });
+      const silentCatch = asks.rowsFor(slot).find((r) => r.id === a4.id);
+
+      const tally = asks.tallyFor(slot);
+      const onDisk = JSON.parse(fs.readFileSync(process.env.AUTOBOT_RUN_ASKS, "utf8"));
+
+      return {
+        // §3 — derived, with what it was derived from
+        noLineWithoutAPopulation: emptyLine.line === null && emptyLine.population === 0,
+        lineIsALowPercentileOfTheTail: line.line === 1 && line.population === 8,
+        lineCarriesItsPercentile: line.percentile === 20,
+        lineDeclaresItsQuantity: line.quantity === "files",
+        percentileIsAParameter: wl.lineFor(slot, { percentile: 50 }).line === 3,
+        // §6 — the row exists at the ask, carrying the facts and the derivation
+        rowWrittenWhenAsked: !!rowAtAsk && rowAtAsk.answer === null && rowAtAsk.outcome === null,
+        rowCarriesWhatItSaw: !!rowAtAsk && rowAtAsk.saw.files === 4 && rowAtAsk.saw.turns === 3,
+        rowCarriesThePopulationAndPercentile: !!rowAtAsk && rowAtAsk.line.population === 8 && rowAtAsk.line.percentile === 20,
+        // the follow-through is what scores
+        theAnswerScoresNothingOnItsOwn: !!afterAnswer && afterAnswer.answer.text === "that was just an errand" && afterAnswer.outcome === null,
+        answeredThenRanIsACatch: caught.outcome === "catch" && caught.followedWith === "assignment:it-was-not-an-errand",
+        answeredAndNothingFollowedIsACleanNo: settledClean.length === 1 && settledClean[0].outcome === "clean-no",
+        settledRowsAreNotRescored: caught.outcome === "catch",
+        // silence is its own row
+        notSilentWhileStillMidAnswer: tooEarly.length === 0,
+        silenceIsItsOwnRow: late.length === 1 && late[0].outcome === "unanswered" && late[0].id === a3.id,
+        silenceThenRunIsStillACatch: silentCatch.outcome === "catch",
+        // the tally, and the record really on disk
+        tallyCounts: tally.asked === 4 && tally.catches === 2 && tally.cleanNos === 1 && tally.unanswered === 1 && tally.openAsks === 0,
+        itIsActuallyPersisted: Array.isArray(onDisk) && onDisk.length === 4,
+        anotherAgentsRecordIsItsOwn: asks.tallyFor(`${slot}-nobody`).asked === 0,
+      };
+    } finally {
+      if (wasAsks === undefined) delete process.env.AUTOBOT_RUN_ASKS;
+      else process.env.AUTOBOT_RUN_ASKS = wasAsks;
+    }
+  },
+
   // One PROVENANCE target, checked on its own — the `from=` half of a concept's sources (G-105).
   // Separate from corpusCheckAddress because they answer about different vocabularies: an address
   // names a corpus chapter, a provenance ref names a REGISTERED DOCUMENT. Transcription: the
