@@ -217,6 +217,35 @@ deliberate. Reading the lowered kind as licence to ship the command instead is h
 becomes a one-shot nobody re-runs.
 
 
+## A LIVE INSTANCE, 2026-12-27 — and the second half of it is a different defect
+
+`smoke:hold-endings` is RED on a clean tree with four standing orphans, all four naming
+`skill:rfc-execution`:
+
+```
+skill:rfc-execution · system:code-placement · by systemview-test
+skill:rfc-execution · undefined:undefined · by systemview-test
+skill:rfc-execution · undefined:undefined · by systemview-test
+skill:rfc-execution · undefined:undefined · by systemview-test
+```
+
+**The run named is not deleted — it is OPEN and being worked right now.** What the detector means by
+"a run that no longer exists" is keyed `source + session`, so these are holds from an EARLIER
+instance of that source: the run was closed by a maintenance pass and REOPENED by writing the list
+again under the same source, which mints a new run while the old one's holds stay standing. So the
+close/reopen cycle is a third ending this doctrine has not met, beside the delete — and it is
+reachable by ordinary use rather than by a destructive act, which makes it the cheaper one to hit.
+
+**AND THREE OF THE FOUR CARRY `undefined:undefined` AS THEIR ADDRESS, which is not this gap.** A hold
+whose scope and id are both undefined was written by a door that did not have them — it cannot be
+released by address, cannot be dialed, and cannot be read by anything. That is a separate defect at
+the WRITE rather than at the ending, and naming it here rather than filing it blind is deliberate:
+whoever fixes the release should not assume these four are one cause, because releasing an orphan
+with no address is a different question from releasing one with a good address and a dead run.
+
+Measured while landing RFC-102 §1, which is adjacent but not the cause — that slice adds a read of
+the worklist and writes no holds. Verified pre-existing by stashing and re-running: identical four.
+
 <ontology label="G-158 — a deleted run leaves its holds standing forever" scope="project:autobot" at="1798310000000">
 
 <uses ref="concept:system:gap" relationship="what this document is — a defect the owner hit live, filed into the repo that owns both the delete door and the release"/>
