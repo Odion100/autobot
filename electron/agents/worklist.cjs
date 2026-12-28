@@ -1569,7 +1569,19 @@ async function attach(id, { kind = "", ref = "", project = "", by = "", ts = 0 }
             return y === want || y.includes(want) || want.includes(y);
           })
           .slice(0, 3);
-        notRegistered = { ref: r, kind: k, project: String(project || ""), near };
+        // AND WHEN NOTHING LOOKS SIMILAR, SAY WHAT IS THERE. Measured 2026-12-28 against BUApp's
+        // second finding: renaming a document's `id=` orphans an existing attachment silently, and
+        // re-attaching the old id lands here with `near` EMPTY — because a rename deliberately
+        // produces a different title, so substring matching is useless in precisely the case that
+        // needs it most. Listing the project's documents of this kind turns "nothing similar" into
+        // a list that, for a rename, contains the answer.
+        const alsoInProject = near.length
+          ? []
+          : (reg.list({ kind: k, project: project || undefined }) || [])
+              .map((x) => x && x.id)
+              .filter(Boolean)
+              .slice(0, 5);
+        notRegistered = { ref: r, kind: k, project: String(project || ""), near, alsoInProject };
       }
     } catch {}
   }
@@ -2332,7 +2344,9 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
               `\nA document registers by its leaf AND through a door the harness watches: a bash heredoc write is not one, so re-save it through an editing door and attach again.` +
               (n.near.length
                 ? `\nNearest registered ids: ${n.near.map((x) => `"${x}"`).join(" · ")}`
-                : `\nNothing with a similar id is registered either, so check the id on its \`<${n.kind}>\` leaf against what you typed here.`);
+                : (n.alsoInProject || []).length
+                ? `\nNothing with a SIMILAR id is registered — which is what a RENAME looks like, since a new title shares no words with the old one. The ${n.kind}s registered${n.project ? ` in ${n.project}` : ""}: ${n.alsoInProject.map((x) => `"${x}"`).join(" · ")}`
+                : `\nNothing with a similar id is registered either, and no ${n.kind} is registered${n.project ? ` in ${n.project}` : ""} at all, so check both the id on its \`<${n.kind}>\` leaf and the project you named.`);
           }
           if (rel && rel.ok) {
             // THE COLLECTION NOW DELIVERS, IT DOES NOT ANNOUNCE (RFC-100 §2). This was a sentence of

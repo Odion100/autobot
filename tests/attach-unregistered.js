@@ -62,6 +62,26 @@ const run = async () => {
     t(`a registered document ("${live.id}") is not accused`, !(ok && ok.notRegistered));
   }
 
+  // ── THE RENAME CASE: `near` IS EMPTY EXACTLY WHEN IT MATTERS MOST ───────────────────────────
+  //
+  // BUApp's SECOND finding, measured 2026-12-28 against a scratch registry: renaming a document's
+  // `id=` moves the registry row and leaves the run carrying the OLD literal ref, with nothing
+  // re-resolving it — the orphan is silent until the next attach on that run. Re-attaching the old
+  // id then lands in the notRegistered branch with `near` EMPTY, because a rename deliberately
+  // produces a title sharing no words with the old one. Substring matching is useless in precisely
+  // the case that needs it, so the fallback lists the project's documents of that kind — which, for
+  // a rename, contains the answer.
+  const renamed = rows.find((r) => r && r.id && String(r.kind || "").toLowerCase() === "report");
+  if (renamed) {
+    const r2 = await W.attach(id, { kind: "report", ref: "A Title No Document Here Has Ever Carried", project: renamed.project || "", by: "test" });
+    const n2 = r2 && r2.notRegistered;
+    t("an unresolvable report is reported", !!n2);
+    if (n2) {
+      t("…and when nothing is SIMILAR, the project's reports are listed instead", Array.isArray(n2.alsoInProject) && n2.alsoInProject.length > 0);
+      t("…so the reply is never a dead end with no next step", (n2.near || []).length > 0 || (n2.alsoInProject || []).length > 0);
+    }
+  }
+
   // A REMOVAL NEVER SCOLDS — taking off an attachment whose document has gone is the ordinary way
   // to fix this very mistake.
   const offRes = W.removeAttachment(id, { kind: "rfc", ref: "A Document That Does Not Exist At All", project: "buweb" });
