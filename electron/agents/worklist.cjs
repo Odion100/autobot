@@ -610,10 +610,29 @@ function openRunsFor(session) {
 //
 // NEWEST FIRST, the opposite of `openRunsFor`'s stalest-first chase order, because the question is
 // "what am I on now" rather than "what have I forgotten".
+// AND THE TIE IS BROKEN THE WAY `runToActOn` ALREADY BREAKS IT, ten lines down, for the reason
+// written there: two runs written in the same millisecond are a REAL case — a procedure that opens
+// its list and immediately splits it — and `updatedAt` alone has nothing to order them by, so the
+// sort returns whatever order the filter happened to produce. An arbitrary pick is the silent-pick
+// problem wearing a clock.
+//
+// FOUND BY TWO PEERS INDEPENDENTLY, 2026-12-27, and that is what made it a measurement rather than a
+// theory: autobot ran `smoke:ambient-open-run` and it RED at the newest-first check; work-manager ran
+// the same command against the same tree twenty minutes earlier and it came back GREEN. One green and
+// one red on identical code is a flake confirmed, not argued — and neither seat could have shown it
+// alone. My own first run was one of the greens, which is exactly why a passing guard proves nothing
+// about determinism.
+//
+// Falling back to the owner string is not MEANINGFUL ordering; it is STABLE ordering, which is the
+// whole requirement — the same set must answer the same way across processes and filter orderings.
 function liveRunsFor(session) {
   return openRunsFor(session)
     .filter((r) => !abandonmentOf(String(r.owner).replace(/^run:/, "")))
-    .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+    .sort(
+      (a, b) =>
+        (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0) ||
+        String(b.owner).localeCompare(String(a.owner)),
+    );
 }
 
 // WHO COMMISSIONED THIS RUN (RFC-066 §3) — stamped AT BIRTH and never re-asked, because

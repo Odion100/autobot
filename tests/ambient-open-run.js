@@ -82,10 +82,73 @@ assert.equal(live[0].source, "skill:rfc-execution");
 // ── 7 · NEWEST FIRST — the opposite of openRunsFor's stalest-first chase order ─────────────────
 // `openRun` names ONE of several and `openRunCount` says whether that was a pick, so which one is
 // named has to be the one being worked rather than the one longest forgotten.
+//
+// THIS CHECK WAS A COIN FLIP UNTIL 2026-12-27 AND TWO PEERS CAUGHT IT. It wrote the second run
+// immediately after the first and asserted an ordering; on a fast machine both writes land in the
+// SAME MILLISECOND, `updatedAt` ties, and the sort has nothing to order by — so it passed or failed
+// on where a millisecond boundary happened to fall. autobot got a red, work-manager got a green on
+// the same tree twenty minutes apart, and my own first run was one of the greens.
+//
+// SO THE GAP IS FORCED RATHER THAN HOPED FOR. Writing with a real gap is what makes the newest-first
+// rule testable at all; the TIE is then tested on purpose, below, against the stable fallback.
+await new Promise((r) => setTimeout(r, 5));
 worklist.writeRun("amb-second", SESSION, open, "assignment:the-newer-one");
 live = worklist.liveRunsFor(SESSION);
 assert.equal(live.length, 2, "two live runs");
+assert.ok(
+  (Number(live[0].updatedAt) || 0) > (Number(live[1].updatedAt) || 0),
+  "the fixture really did produce two distinct stamps — otherwise this check is about the tiebreak, not the ordering",
+);
 assert.equal(live[0].source, "assignment:the-newer-one", "the NEWEST is named first");
+
+// ── 7b · AND A GENUINE TIE IS BROKEN DETERMINISTICALLY, which is the case that flaked ───────────
+// Same stamp on both, which is the real case a procedure that splits its list produces. The answer
+// must be STABLE rather than meaningful: the same set has to answer the same way every time, across
+// processes and whatever order the filter produced.
+{
+  // A DIFFERENT SLOT, not a different session id — resolution is by PLACE, which check 8 below
+  // asserts and which I forgot one block after writing it: `session:systemview-test:…-tied` is the
+  // same slot, so it saw all four runs and the fixture read as broken rather than as mis-scoped.
+  const tied = "session:tie-slot:1";
+  worklist.writeRun("amb-tie-a", tied, open, "assignment:tie-a");
+  worklist.writeRun("amb-tie-b", tied, open, "assignment:tie-b");
+  const rows = worklist.liveRunsFor(tied);
+  assert.equal(rows.length, 2, "two live runs in the tied session");
+  // Force the tie rather than wait for one: whatever the clock did, make the stamps equal on disk.
+  //
+  // THE FILES ARE FOUND BY THEIR CONTENT, NOT BY REBUILDING THEIR NAME. `fileFor` slugs an owner by
+  // replacing every non-alphanumeric run with a dash, stripping the edges and slicing the last 90 —
+  // a PRIVATE rule, and a test that reimplements it is a second copy that drifts the first time the
+  // slug changes. My first attempt guessed `owner.replace(/:/g,'-')` and silently matched nothing,
+  // which read as the tie not reproducing rather than as the fixture missing its own files.
+  const stamp = Math.max(...rows.map((r) => Number(r.updatedAt) || 0));
+  const owners = new Set(rows.map((r) => String(r.owner)));
+  let touched = 0;
+  for (const name of fs.readdirSync(process.env.AUTOBOT_WORKLISTS_DIR)) {
+    if (!name.endsWith(".json") || name.startsWith(".")) continue;
+    const f = path.join(process.env.AUTOBOT_WORKLISTS_DIR, name);
+    let j;
+    try { j = JSON.parse(fs.readFileSync(f, "utf8")); } catch { continue; }
+    if (!j || !owners.has(String(j.owner))) continue;
+    j.updatedAt = stamp;
+    fs.writeFileSync(f, JSON.stringify(j));
+    touched += 1;
+  }
+  assert.equal(touched, 2, "the fixture found and re-stamped BOTH run files — otherwise the tie below is not being exercised at all");
+  const first = worklist.liveRunsFor(tied);
+  const second = worklist.liveRunsFor(tied);
+  assert.equal(first.length, 2, "both still live with equal stamps");
+  assert.equal(
+    first.map((r) => r.source).join("|"),
+    second.map((r) => r.source).join("|"),
+    "A TIE ANSWERS THE SAME WAY TWICE — stable, which is the whole requirement; meaningful is not available and is not claimed",
+  );
+  assert.equal(
+    (Number(first[0].updatedAt) || 0),
+    (Number(first[1].updatedAt) || 0),
+    "and the stamps really were equal, so this exercised the fallback rather than the clock",
+  );
+}
 const stalest = worklist.openRunsFor(SESSION);
 assert.ok(
   stalest.findIndex((r) => r.source === "assignment:the-newer-one") > 0,
