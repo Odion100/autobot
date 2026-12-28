@@ -747,6 +747,80 @@ export default {
     };
   },
 
+  // THE AMBIENT `openRun` CONTRACT — RFC-102 §1, transcribed end to end in ONE door because the three
+  // halves are one fact and each is vacuous alone: what counts as LIVE, which one gets named, and
+  // what the stamp's SHAPE is when there is none.
+  //
+  // IT WRITES REAL RUNS through the module's own writers, into the scratch worklists pinned at the
+  // top of this file — a fixture that invents the record shape proves only what we already believed,
+  // and the shape is what is under test. The scratch pin is why this is safe: an unpinned door here
+  // would open runs in his real store.
+  //
+  // THE ONE SURPRISE THIS EXISTS TO PIN: a DECLARED-ABANDONED run is still OPEN (the chaser has to
+  // keep seeing it) and is NOT live. Measured on one real session — fifteen open sourced runs,
+  // fourteen abandoned, one live — so a field built on `openRunsFor` would report that session as
+  // working under a run on the strength of finished business, inverting the signal the reminder in
+  // RFC-102 §§2-7 needs.
+  async ambientOpenRun({ session = "session:spec-openrun:1" } = {}) {
+    const wl = require("../../electron/agents/worklist.cjs");
+    const hooks = require("../../electron/agents/hooks.cjs");
+    const open = [
+      { text: "step one", state: "done" },
+      { text: "step two", state: "active" },
+    ];
+    const stampOf = (sess) => {
+      const live = wl.liveRunsFor(sess) || [];
+      const openRun = live.length && live[0].source ? String(live[0].source) : null;
+      return { ...(openRun ? { openRun, openRunCount: live.length } : {}) };
+    };
+    const id = (n) => `spec-openrun-${n}`;
+
+    // Nothing yet — the field must be ABSENT, which is the claim's own wording.
+    const none = stampOf(session);
+
+    wl.writeRun(id("live"), session, open, "skill:spec-procedure");
+    const oneLive = stampOf(session);
+
+    // Every item done closes a run; it is not live and it is not open.
+    wl.writeRun(id("done"), session, [{ text: "only step", state: "done" }], "assignment:spec-finished");
+    const afterFinished = stampOf(session);
+
+    // A second open run, then DECLARED abandoned — open to the chaser, not live to this field.
+    wl.writeRun(id("dead"), session, open, "assignment:spec-abandoned");
+    const openBeforeDeclaring = (wl.openRunsFor(session) || []).length;
+    wl.markStatus(id("dead"), { text: "abandoned — waiting on a press", by: "spec-gate" });
+    const openAfterDeclaring = (wl.openRunsFor(session) || []).length;
+    const afterAbandoning = stampOf(session);
+
+    // And with the LAST live one abandoned too, nothing is live — the reminder's own case.
+    wl.markStatus(id("live"), { text: "abandoned — blocked", by: "spec-gate" });
+    const allAbandoned = stampOf(session);
+    const openWhenNoneLive = (wl.openRunsFor(session) || []).length;
+
+    const ambient = Object.fromEntries((hooks.AMBIENT || []).map((a) => [a.name, String(a.what || "")]));
+    return {
+      // ABSENT, not empty — a hook asking whether it exists gets a true answer
+      absentWhenNoRun: !("openRun" in none),
+      absentCountToo: !("openRunCount" in none),
+      // the live one is named, by source
+      namesTheLiveRun: oneLive.openRun === "skill:spec-procedure",
+      countIsOne: oneLive.openRunCount === 1,
+      // a finished run is neither live nor named
+      finishedRunIsNotNamed: afterFinished.openRun === "skill:spec-procedure" && afterFinished.openRunCount === 1,
+      // THE DECISION: open to the chaser, not live to this field
+      declaringKeepsItOpenForTheChaser: openBeforeDeclaring === 2 && openAfterDeclaring === 2,
+      abandonedRunIsNotLive: afterAbandoning.openRun === "skill:spec-procedure" && afterAbandoning.openRunCount === 1,
+      // every run abandoned → nothing live, while two are still open
+      nothingLiveWhenAllAbandoned: !("openRun" in allAbandoned),
+      andTheyAreStillOpen: openWhenNoneLive === 2,
+      // the fields are discoverable, and the declaration names the surprise
+      bothFieldsDeclared: !!ambient.openRun && !!ambient.openRunCount,
+      declarationNamesTheAbandonedRule: /abandon/i.test(ambient.openRun || ""),
+      // another slot sees none of them — resolution is by place, not by session id
+      anotherSlotSeesNone: !("openRun" in stampOf("session:spec-elsewhere:1")),
+    };
+  },
+
   // One PROVENANCE target, checked on its own — the `from=` half of a concept's sources (G-105).
   // Separate from corpusCheckAddress because they answer about different vocabularies: an address
   // names a corpus chapter, a provenance ref names a REGISTERED DOCUMENT. Transcription: the

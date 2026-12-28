@@ -525,11 +525,38 @@ This is the whole of the new machinery. With it the feature is one hook: no poll
 second surface, and the leeway is a number in a `when` clause that is already per-agent because
 carrying already is.
 
-<claim id="c-a-hook-can-ask-whether-the-session-is-on-a-run" by="systemview-test" reviewers="autobot|work-manager">
+<claim id="c-a-hook-can-ask-whether-the-session-is-on-a-run" by="systemview-test" reviewers="autobot|work-manager" state="met" at="1798422867901" note="`openRun` and `openRunCount` are declared in hooks.AMBIENT and stamped on the copy at sessions.fireHooks beside ctxPct and quietMin, read off disk at fire time. Absent rather than empty when there is no run, which is this claim's own wording — the spread is conditional, so {openRun:{exists:false}} answers true on a runless session instead of matching an empty string. Proved over the wire by Autobot.Test.ambientOpenRun, 12 assertions, green from the document: runProofs 16/16. THE ONE DECISION THE MEASUREMENT FORCED, and it is recorded in liveRunsFor's own header where it can be walked back: a DECLARED-ABANDONED run stays open for the chaser and is NOT live for this field. openRunsFor deliberately returns abandoned runs because declared-and-unaccounted is what keeps being nudged; building the ambient field on it would have reported a session as working under a run on the strength of finished business. Measured on one real session — FIFTEEN open sourced runs, FOURTEEN declared abandoned, one live — and the reminder this field feeds is specifically about work NOTHING is holding, so the field would have inverted its own signal. Two fields rather than one because naming the newest of several is a PICK and openRunCount says whether it was. Ten node checks beside the wire ones, two proven RED (drop the abandonment filter; drop the newest-first ordering), written against the module's own writers. NOT COVERED, and said rather than implied: the stamp does not reach a live hook until the Electron shell restarts, because it caches sessions.cjs — the wire proof exercises the same liveRunsFor and the same stamp SHAPE, not a hook actually firing with the field on it. And `reviewers=autobot|work-manager` is named and UNSIGNED: no second agent has countersigned this, so it stands on my own measurement." told="autobot|work-manager">
 When somebody writes a hook against a session event, they can match on the source of that session's
 open sourced run — and on a session with no run the field is absent rather than empty, so a hook
 asking whether it exists gets a true answer.
+
+<run title="the ambient contract over the wire — what counts as LIVE, which run gets named, and that the stamp is ABSENT rather than empty when there is none" project="autobot">
+Writes real runs through the module's own writers, into the scratch worklists this spec service
+pins at load. The one surprise it exists to pin: a DECLARED-ABANDONED run stays OPEN for the
+chaser and is NOT live for this field — measured on a real session at fifteen open sourced runs,
+fourteen abandoned, one live.
+
+- Autobot.Test.ambientOpenRun {} {title="read the whole contract in one call"}
+  - results.absentWhenNoRun = true
+  - results.absentCountToo = true
+  - results.namesTheLiveRun = true
+  - results.countIsOne = true
+  - results.finishedRunIsNotNamed = true
+  - results.declaringKeepsItOpenForTheChaser = true
+  - results.abandonedRunIsNotLive = true
+  - results.nothingLiveWhenAllAbandoned = true
+  - results.andTheyAreStillOpen = true
+  - results.bothFieldsDeclared = true
+  - results.declarationNamesTheAbandonedRule = true
+  - results.anotherSlotSeesNone = true
+</run>
+
+<cmd title="press the suite — ten checks against the module's own writers, two of them proven red">cd ~/autobot && npm run smoke:ambient-open-run</cmd>
 </claim>
+
+<details summary="what built c-a-hook-can-ask-whether-the-session-is-on-a-run">
+<commit sha="56e2c30" project="autobot"/>
+</details>
 
 ### 2 · The population is real runs, and it is free
 
