@@ -82,6 +82,7 @@
     "smoke:wake": "node tests/wake.js",
     "smoke:voice": "node tests/voice.js",
     "smoke:attachments": "node tests/attachments.js",
+    "smoke:hook-field-declarations": "node tests/hook-field-declarations.js",
     "smoke:closing-run-cost-attribution": "node tests/closing-run-cost-attribution.js",
     "smoke:feed-clip": "node tests/feed-clip.js",
     "smoke:retention-clock": "node tests/retention-clock.js",
