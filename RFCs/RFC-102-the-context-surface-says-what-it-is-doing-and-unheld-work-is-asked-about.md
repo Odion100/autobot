@@ -268,21 +268,40 @@ so `…and 4 more` was really 2 — and in the measurement above the overflow ca
 duplicates itself. One fix serves both: the block counts and lists DISTINCT rows, and a row reached
 by two vias names both rather than appearing twice.
 
-<claim id="c-one-concept-is-one-row" by="systemview-test" reviewers="autobot">
+<claim id="c-one-concept-is-one-row" by="systemview-test" reviewers="autobot" state="met" at="1798417031699" note="Folded at BOTH read surfaces and the store left alone — ownership stays plural because RFC-095 settled per-run keying for a real reason, so concepts.cjs is untouched and the row is the door's and the surface's. The merge takes the earliest heldAt (the first acquaintance keeps its date, RFC-099) and the newest positioned delivery, which is the clock this claim means by restarting: two clocks moving opposite ways, not a contradiction, and I would have called that a conflict if I had not checked. Deliveries SUM rather than folding to 1, because hiding the double spend would make the fix unmeasurable. Folded at the surface too, since this hub has no reloader and a bundle can meet an api/ half it predates — an unfolded row collides the React key, which is the measured 53-lanes-for-25-holds bug. Pinned by Test.Window.heldRows (doorFoldsTheRunAxis, rowNamesEveryOwner, oneConceptCannotDrawTwice, surfaceFoldsUnfoldedInput), both folds proved red. NOT OBSERVED LIVE: only one run is open right now, so no multi-owner row exists on disk to read back — this rests on the guards and on G-161's own measurement of stanza/run/rfc held by two runs, not on a live reading." told="autobot">
 When two of an agent's open runs have collected the same concept, he sees one row for it rather than
 one per run, and the second collection restarted that row's clock.
+
+<test project="systemview-test">Test.Window.heldRows</test>
 </claim>
 
-<claim id="c-a-concept-is-released-when-the-last-run-holding-it-closes" by="systemview-test">
+<details summary="what built c-one-concept-is-one-row">
+<commit sha="7ddb681b" project="systemview"/>
+<commit sha="a9a29fd"/>
+</details>
+
+<claim id="c-a-concept-is-released-when-the-last-run-holding-it-closes" by="systemview-test" state="met" at="1798417037718" note="It falls out of folding a per-run store rather than needing machinery, which is why the store was not reshaped: closing one run removes that run's store row, the folded row survives on the remaining owner and drops that name off its list, and the row is gone — not greyed — when the last owner goes. Asserted at the door across the three states (both owners, one closed, none) rather than by re-implementing releaseRun, because a test that re-implemented it would be asserting its own copy. Pinned by Test.Window.heldRows (rowStandsUntilTheLastOwnerCloses). The same caveat as its sibling: no two-run hold exists on disk at this moment, so the live half is unobserved and this rests on the guards.">
 When an agent closes one of two runs holding a concept, he sees the row still standing; when it
 closes the second, the row is gone from the held list rather than greyed in it.
+
+<test project="systemview-test">Test.Window.heldRows</test>
 </claim>
 
-<claim id="c-an-agent-is-told-about-a-concept-once" by="systemview-test" reviewers="autobot">
+<details summary="what built c-a-concept-is-released-when-the-last-run-holding-it-closes">
+<commit sha="7ddb681b" project="systemview"/>
+</details>
+
+<claim id="c-an-agent-is-told-about-a-concept-once" by="systemview-test" reviewers="autobot" state="met" at="1798417045369" note="The collection block folds (concept, via) pairs into distinct rows, so the body is carried once and the overflow can no longer re-list what the block already showed — the half he actually read as 'and 4 more' when it was really 2. A declared row had the identical hole one branch over, inlining its first sentence and dropping the second while claiming to name both routes; fixed with it. The fold loses nothing, which was the condition: one row names every route and every author's sentence stands, because two routes legitimately say two different things about one concept, and two routes that wrote the SAME sentence say it once. Proved red by handing the composer the pairs unfolded — 28 of 35, failing at the count. autobot gate 96/96, smoke:collection 35/35. WHAT THIS DOES NOT COVER, stated rather than left to be found: two SEPARATE collections at two different moments still compose two blocks, so the once-ness is within a block and not across the day." told="autobot">
 When a run collects a concept the agent is already holding, the block the agent meets carries that
 concept's body once, and the overflow count beneath it covers only the concepts it has not already
 listed.
+
+<test project="systemview-test">Test.Window.heldRows</test>
 </claim>
+
+<details summary="what built c-an-agent-is-told-about-a-concept-once">
+<commit sha="a9a29fd"/>
+</details>
 
 ### E · A loaded skill has one row
 
@@ -300,12 +319,18 @@ the bottom of has already failed it.
 the answer is the same: what is standing now, with a short greyed tail behind it, and the old ones
 gone from the page rather than greyed forever.
 
-<claim id="c-a-loaded-skill-has-one-row" by="systemview-test">
+<claim id="c-a-loaded-skill-has-one-row" by="systemview-test" state="met" at="1798417052121" note="Read back off the restarted door, not asserted: 205 rows drawn where 870 runs exist, 0 of 90 (skill, agent) pairs over the cap of 3, and my own 19 distinct skills drawing exactly 19 live rows with behind in {0,1,2}. The live row is the LATEST run and not the open one — picking the open one would let a run abandoned last week outrank the one walked this morning, which is the exact row that was wrong on his window before. Guard proved red by raising the cap. Pinned by Test.Window.heldRows (doorFoldsTheSkillRows, tailIsFadedAndLiveIsNot, olderDoorShapeReadsLive) — that last one because a row shipping no `behind` at all must read LIVE, or every row greys on a hub that has not restarted.">
 When he looks at which procedures an agent has loaded, each skill appears once as the live row
 carrying the state of its latest run, rather than once for every time it was ever walked.
+
+<test project="systemview-test">Test.Window.heldRows</test>
 </claim>
 
-<claim id="c-the-page-does-not-flood-with-old-rows" by="systemview-test">
+<details summary="what built c-a-loaded-skill-has-one-row">
+<commit sha="20104827" project="systemview"/>
+</details>
+
+<claim id="c-the-page-does-not-flood-with-old-rows" by="systemview-test" state="unmet" at="1798417069471" note="HALF BUILT, SO NOT MET. The skills half is done — 205 rows where 870 runs exist, a tail capped at 2, and the drop declared. The CONCEPT rows are untouched and §E says plainly that the same rule reaches them: measured off the restarted door just now, the touched band draws 143 rows with no `behind` and no `live` field on any of them, so there is no live row, no bounded tail and nothing falling off. He cannot read that panel at a glance, which is the whole of what this claim promises. Unmarking it rather than claiming the skills half: the claim says 'or many concepts have come and gone' and that clause is the part he will actually hit, since 143 is already past readable. The fold itself is cheap — the same shape the skills rows just got — but which concept rows count as LIVE is a real question the design does not answer (a dial is a moment, not a run with an open state), and guessing it is how the records control went wrong.">
 When a skill has been walked many times, or many concepts have come and gone, he can still read the
 whole panel at a glance — a short greyed tail stands behind what is live and the older rows are off
 the page entirely, with no control to press and nothing to scroll past.
@@ -330,21 +355,40 @@ ever said which run held it — but a concept held through two vias, drawn as on
 pure gain: the fold stops the double delivery and the row still answers where it came from. So §D's
 fold and this are one change, not two that happen to touch the same row.
 
-<claim id="c-a-row-says-when-it-is-standing-in-for-a-missing-measurement" by="systemview-test" kind="behavioural">
+<claim id="c-a-row-says-when-it-is-standing-in-for-a-missing-measurement" by="systemview-test" kind="behavioural" state="met" at="1798417077251" note="The row says which of the two it is, and they are two different sentences because they are two different facts: 'never delivered — shown by address only, so nothing has measured it' for a budget-dropped row, and 'delivered N times, never at a measured moment — this mark stands in' for one the ledger carries with no position. G-159's rule is untouched and still right (a row with no position plants at now, because the alternative is lying at the origin); what changes is that the row discloses it is applying the rule instead of leaving it to be inferred from a neighbour. That matters because the chain runs budget overflow to delivered-by-address to no-position to drawn-at-now, so the rows most likely to look freshly held were exactly the ones never delivered at all. Pinned by Test.Window.heldRows (standingInIsDisclosed, deliveredButUnmeasuredIsADifferentAnswer) and by the control case asserting a measured row says nothing of the sort.">
 When a row is drawn at the now-line because the delivery budget cut it off and nothing ever measured
 it, he reads that from the row itself, without comparing it against its neighbours.
+
+<test project="systemview-test">Test.Window.heldRows</test>
 </claim>
 
-<claim id="c-a-held-row-shows-its-weight" by="systemview-test" kind="behavioural">
+<details summary="what built c-a-row-says-when-it-is-standing-in-for-a-missing-measurement">
+<commit sha="e12eb668" project="systemview"/>
+</details>
+
+<claim id="c-a-held-row-shows-its-weight" by="systemview-test" kind="behavioural" state="met" at="1798417083577" note="Drawn beside the age, and 'nobody authored one' is a different answer from 1 — the door keeps null and 1 distinct on purpose (autobot's own G-155 correction was about a row-level field the record never writes answering null forever), so a row rendering an unauthored weight as 'weight 1' would testify to an authorship that never happened. All 9 live held rows read 'no weight authored' today, which is honest: nothing in the current foot authors a weight. Pinned by Test.Window.heldRows (unauthoredWeightSaysSo) plus the two cases either side of it — the figure the door shipped, and an authored 1 reading as an authored 1.">
 When he looks at a held row the door shipped a weight for, he sees that weight beside how long the
 row has been held; when the door shipped none, the row says so rather than drawing a figure.
+
+<test project="systemview-test">Test.Window.heldRows</test>
 </claim>
 
-<claim id="c-a-held-row-says-where-it-came-from" by="systemview-test" kind="behavioural">
+<details summary="what built c-a-held-row-shows-its-weight">
+<commit sha="e12eb668" project="systemview"/>
+</details>
+
+<claim id="c-a-held-row-says-where-it-came-from" by="systemview-test" kind="behavioural" state="met" at="1798417090843" note="This is the one he asked for off the screenshot — 'it needs to see where they're coming from.' The `run` column answered nothing: nine rows on one run, nine identical strings. The row now names the document when the via is not the run's own procedure, and names the procedure as that rather than echoing the run string back. A concept reached by more than one route is one row naming both, which is the half that makes §D's fold safe rather than lossy. The vias were already on every hold as as[{via, relationship}] since G-139 with nothing on either side reading them; the door ships the array raw and the surface decides what fits. Verified off the restarted door: 9 of 9 held rows carrying a via. Pinned by Test.Window.heldRows (doorShipsTheVias, rowNamesWhereItCameFrom, rowNamesEveryRoute). NOT COVERED: no row on disk carries two vias right now, so the two-route rendering rests on its guard rather than on a live reading.">
 When he looks at a held row, he sees where it came from — the procedure's own foot, or the document
 that was attached, named — and a concept that arrived by more than one route is one row naming both
 rather than one row per route.
+
+<test project="systemview-test">Test.Window.heldRows</test>
 </claim>
+
+<details summary="what built c-a-held-row-says-where-it-came-from">
+<commit sha="e12eb668" project="systemview"/>
+<commit sha="7ddb681b" project="systemview"/>
+</details>
 
 ### F2 · A row expands to what the agent actually got
 
