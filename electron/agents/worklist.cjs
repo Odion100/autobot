@@ -153,7 +153,7 @@ function save(owner, patch) {
     // because the chaser's stamp is bookkeeping and not movement: RFC-078's standing judge
     // (run-untouched-for-days) reads this field as "when did somebody move this", which is what
     // the comment above always promised it meant. Every ordinary write still stamps now.
-    const next = { owner, items: cur.items || [], source: cur.source, whiteboard: cur.whiteboard, session: cur.session, broughtIn: cur.broughtIn, status: cur.status, muted: cur.muted, repo: cur.repo, selfDirected: cur.selfDirected, attachments: cur.attachments, nudges: cur.nudges, brief: cur.brief, idleMin: cur.idleMin, cooldownMin: cur.cooldownMin, ctxCeilingPct: cur.ctxCeilingPct, nudgeOff: cur.nudgeOff, truncated: cur.truncated, openPos: cur.openPos, closePos: cur.closePos, ...patch, updatedAt: Number(patch && patch.updatedAt) > 0 ? Number(patch.updatedAt) : Date.now() };
+    const next = { owner, items: cur.items || [], source: cur.source, whiteboard: cur.whiteboard, session: cur.session, broughtIn: cur.broughtIn, status: cur.status, muted: cur.muted, repo: cur.repo, selfDirected: cur.selfDirected, attachments: cur.attachments, nudges: cur.nudges, brief: cur.brief, costBase: cur.costBase, cost: cur.cost, idleMin: cur.idleMin, cooldownMin: cur.cooldownMin, ctxCeilingPct: cur.ctxCeilingPct, nudgeOff: cur.nudgeOff, truncated: cur.truncated, openPos: cur.openPos, closePos: cur.closePos, ...patch, updatedAt: Number(patch && patch.updatedAt) > 0 ? Number(patch.updatedAt) : Date.now() };
     if (!next.source) delete next.source;
     if (!next.whiteboard) delete next.whiteboard;
     if (!next.session) delete next.session;
@@ -175,6 +175,11 @@ function save(owner, patch) {
     // the suite's second write destroyed the foot it had just planted — caught at authoring.
     if (!next.openPos) delete next.openPos;
     if (!next.closePos) delete next.closePos;
+    // RFC-102 §2 — passengers like the positions, and named here for the reason this literal's own
+    // comments give twice: stamped once at the two endings, so every tick in between is a write that
+    // knows nothing about them and would destroy them by omission.
+    if (!next.costBase) delete next.costBase;
+    if (!next.cost) delete next.cost;
     // ABSENT, NEVER EMPTY — the row's tell is whether a brief EXISTS, so "" would draw a quote
     // mark over nothing. It is also a passenger above: the owing agent ticking an item is a write
     // that knows nothing about the sender's statement, and would otherwise erase it.
@@ -707,7 +712,104 @@ function windowPosOf(session) {
   }
 }
 
-function writeRun(id, session, items, source, { selfDirected, brief, relevant, onCollected } = {}) {
+// ── RFC-102 §2 · WHAT A CLOSING RUN COST ──────────────────────────────────────────────────────────
+//
+// Every run that closes is a free sample of what legitimately run-worthy work looks like, and a
+// run's size is only knowable AT THE CLOSE — which is why §2 names the two endings as the sampling
+// point. Nobody is asked anything, so there is nothing to shade: this population is the only thing
+// standing between a derived line and a number somebody guessed.
+//
+// STAMPED AT THE TWO MOMENTS NOTHING ELSE CAN RECOVER, exactly as G-159's positions are, and for the
+// same reason — the evidence decays. The BASE goes down at birth (where the repo stood, what the
+// session had spent) because by the close there is nothing left to subtract from; the COST goes down
+// once, on the write that ends the run.
+//
+// FILES AND COMMITS BOTH, which §2 decides and this only implements: they measure different things
+// — files is how much, a commit is *somebody decided this was worth keeping* — the line derives
+// either way, so recording both costs nothing and choosing now costs a guess.
+//
+// NULL IS AN ANSWER. A run in a directory that is not a git repo, or opened before this existed, has
+// no measurable file cost, and writing 0 there would put a fabricated sample into the very
+// population the design exists to keep honest. Absence is a state.
+const gitOut = (dir, args) => {
+  try {
+    if (!dir) return "";
+    return require("child_process")
+      .execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", timeout: 4000, stdio: ["ignore", "pipe", "ignore"] })
+      .trim();
+  } catch {
+    return "";
+  }
+};
+
+// WHERE THE RUN'S WORK LANDS. A lane stamps its own repo (markLaneRepo); everything else happens in
+// the agent's own tree, which is on its definition — the same per-slot directory windowPosOf reads.
+function repoOf(session, prior) {
+  const r = prior && typeof prior.repo === "string" ? prior.repo : "";
+  if (r) return r;
+  try {
+    const slot = placeOf(session);
+    if (!slot || slot === "-") return "";
+    const dir = process.env.AUTOBOT_AGENT_DEFS_DIR || path.join(os.homedir(), ".autobot", "agents");
+    const def = JSON.parse(fs.readFileSync(path.join(dir, `${slot}.json`), "utf8"));
+    return String((def && def.cwd) || "");
+  } catch {
+    return "";
+  }
+}
+
+// THE BASE, at birth. `head` is what the repo's history is measured FROM; `turns` is what the session
+// had already spent, so the run's own share is a subtraction rather than a total.
+function costBaseOf(session, prior, turns) {
+  const repo = repoOf(session, prior);
+  const head = gitOut(repo, ["rev-parse", "HEAD"]);
+  const base = { at: Date.now() };
+  if (repo) base.repo = repo;
+  if (head) base.head = head;
+  if (Number(turns) >= 0) base.turns = Number(turns);
+  return base;
+}
+
+// THE COST, at the close. Each field is independently absent when it could not be measured, because
+// a partial sample is still a sample and a zeroed one is a lie.
+function costOf(prior, session, turns, nowTs) {
+  const r = prior || {};
+  const base = r.costBase && typeof r.costBase === "object" ? r.costBase : {};
+  const repo = String(base.repo || "") || repoOf(session, r);
+  const head = String(base.head || "");
+  const now = Number(nowTs) > 0 ? Number(nowTs) : Date.now();
+  const cost = { at: now };
+
+  // HOW LONG IT RAN — off the base stamp, falling back to the run id, which encodes its own birth in
+  // base36 (startFromRunFile). A run opened before the base existed still has an honest elapsed.
+  const from = Number(base.at) || startFromRunFile(`${String(r.owner || "").replace(/^run:/, "run-")}.json`) || 0;
+  if (from > 0 && now >= from) cost.ms = now - from;
+
+  if (head && repo) {
+    // COMMITS: what was decided worth keeping between the two stamps.
+    const n = gitOut(repo, ["rev-list", "--count", `${head}..HEAD`]);
+    if (/^\d+$/.test(n)) cost.commits = Number(n);
+    // FILES: the UNION of what was committed and what is still sitting in the tree. Committed-only
+    // would read 0 for a run that changed ten files and has not committed yet, which is the shape of
+    // most runs at the moment they are abandoned — exactly the samples this population most needs.
+    const touched = new Set();
+    for (const line of gitOut(repo, ["diff", "--name-only", `${head}..HEAD`]).split("\n")) if (line.trim()) touched.add(line.trim());
+    for (const line of gitOut(repo, ["status", "--porcelain"]).split("\n")) {
+      const f = line.slice(3).trim();
+      if (f) touched.add(f.includes(" -> ") ? f.split(" -> ").pop().trim() : f);
+    }
+    if (gitOut(repo, ["rev-parse", "--is-inside-work-tree"]) === "true") cost.files = touched.size;
+  }
+
+  // TURNS: the session's own spend across the run. Absent rather than 0 when either end is unknown —
+  // "nobody counted" and "it took no turns" must not read alike.
+  if (Number(base.turns) >= 0 && Number(turns) >= 0 && Number(turns) >= Number(base.turns)) {
+    cost.turns = Number(turns) - Number(base.turns);
+  }
+  return cost;
+}
+
+function writeRun(id, session, items, source, { selfDirected, brief, relevant, onCollected, turns } = {}) {
   const owner = runOwner(id);
   let born = true;
   let hadAbandoned = false;
@@ -727,6 +829,11 @@ function writeRun(id, session, items, source, { selfDirected, brief, relevant, o
   // the write that closed it.
   const openPos = born ? windowPosOf(session) : null;
   const closePos = allDone(items) && !(prior && prior.closePos) ? windowPosOf(session) : null;
+  // RFC-102 §2 — THE SAME TWO MOMENTS, for the same reason. The base is what the close subtracts
+  // from, so it can only be taken at the birth; the cost is taken once, on the write that ends the
+  // run, and never re-taken (a second all-done write must not re-measure a run that already closed).
+  const costBase = born ? costBaseOf(session, prior, turns) : null;
+  const cost = allDone(items) && !(prior && prior.cost) ? costOf({ ...(prior || {}), owner }, session, turns) : null;
   const briefText = String(brief == null ? "" : brief).trim().slice(0, 2000);
   // RFC-084 slice 10 — PER-SKILL/JOB CADENCE, stamped AT BIRTH from the source's own definition
   // (its front matter: nudgeIdleMin / nudgeCooldownMin). A long automation run sets its own clock
@@ -756,6 +863,9 @@ function writeRun(id, session, items, source, { selfDirected, brief, relevant, o
     // G-159 — the position stamps, each written once and only when a measurement existed.
     ...(openPos ? { openPos } : {}),
     ...(closePos ? { closePos } : {}),
+    // RFC-102 §2 — what the run cost, recorded WITH it at the moment it closes.
+    ...(costBase ? { costBase } : {}),
+    ...(cost ? { cost } : {}),
   });
   // ── THE RUN COLLECTS ITS PROCEDURE'S OWN CONCEPTS AT BIRTH (RFC-099 §4) ──────────────────────
   //
@@ -1174,7 +1284,19 @@ function markStatus(id, { text = "", tone = "", by = "", ts = 0 } = {}) {
     tone: ["ok", "warn", "note"].includes(String(tone)) ? String(tone) : "note",
     by: String(by || "").trim().slice(0, 80),
   };
-  save(owner, { status });
+  // RFC-102 §2 — THE OTHER ENDING IS A SAMPLE TOO, and the claim says so in as many words: "whether
+  // it finished or it was abandoned". An abandoned run is in fact the sample the population most
+  // needs — it is where work that was not worth a run shows its true size — so excluding it would
+  // bias the very low tail the line is derived off. Stamped on the DECLARATION, which is the moment
+  // this ending happens; once, like the all-done stamp, so a re-declaration cannot re-measure.
+  let abandonCost = null;
+  if (/^\s*abandoned/i.test(status.text)) {
+    try {
+      const prior = readFile(owner) || {};
+      if (!prior.cost) abandonCost = costOf({ ...prior, owner }, prior.session, undefined, status.ts);
+    } catch {}
+  }
+  save(owner, { status, ...(abandonCost ? { cost: abandonCost } : {}) });
   // G-158 — the declaration half of the excusal flip; see releaseIfExcused above.
   if (/^\s*abandoned/i.test(status.text)) releaseIfExcused(owner);
   return status;
@@ -1581,6 +1703,11 @@ function all() {
         // HOW MANY TIMES THIS RUN WAS NUDGED, and when last — null when never, so a surface can
         // render the absence rather than printing "nudged 0 times" at every untouched run.
         nudges: r.nudges && typeof r.nudges === "object" ? r.nudges : null,
+        // RFC-102 §2 — WHAT THE RUN COST, for the population a line is derived off. Projected here
+        // because this row shape is hand-written: a field left out is written to disk and silently
+        // dropped on every read. null, never undefined — "this run was never measured" is an answer
+        // a reader has to be able to get, and it is what every run closed before this says.
+        cost: r.cost && typeof r.cost === "object" ? r.cost : null,
         // WHAT THE RUN POINTS AT — the nudge's excuse check reads these (a run declared abandoned
         // must carry its account), and a row can wear what its run produced. null, never undefined.
         attachments: Array.isArray(r.attachments) && r.attachments.length ? r.attachments : null,

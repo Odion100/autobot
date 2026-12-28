@@ -3598,6 +3598,13 @@ async function pump(s) {
         // what a debounce alone would have had to guess at. Armed AFTER the usage emit on purpose:
         // that emit is what a threshold hook matches, and it must be held before the boundary it
         // will be delivered on is armed.
+        // RFC-102 §2 — THE SESSION'S RUNNING TURN SPEND, accumulated here because this is the one
+        // place the SDK reports it. A run's own share is this total minus what it was at the run's
+        // birth, which is why it has to be a RUNNING figure rather than the last result's count:
+        // `num_turns` is per exchange, and a run spanning six exchanges would otherwise record the
+        // size of its last one. Absent until the first result lands, so a run closed before any
+        // turn completed records no turn count rather than a fabricated zero.
+        if (Number(m.num_turns) > 0) s.turnsSpent = (Number(s.turnsSpent) || 0) + Number(m.num_turns);
         armTurnEnd(s);
       }
     }
@@ -3935,6 +3942,10 @@ async function open({ projectCode, sessionId = "agent", cwd, model, permissionMo
         selfDirected: s.turnFromHook === true,
         brief,
         relevant,
+        // RFC-102 §2 — what this session has spent so far. Stamped as the BASE at the run's birth and
+        // subtracted at its close, so the number recorded is the run's own share and not the
+        // session's whole life.
+        turns: Number(s.turnsSpent) >= 0 ? Number(s.turnsSpent) : undefined,
         onCollected: (rel) => {
           const loop = require("./loopContext.cjs");
           const delivered = [];

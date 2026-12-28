@@ -574,9 +574,32 @@ both costs nothing and deciding now costs a guess.
 This population is free and unimpeachable: nobody was asked anything, so there was nothing to
 shade.
 
-<claim id="c-a-closing-run-records-what-it-cost" by="systemview-test" reviewers="work-manager">
+<claim id="c-a-closing-run-records-what-it-cost" by="systemview-test" reviewers="work-manager" state="met" at="1798444287927" note="Stamped on the same seam G-159's positions use, and for the same stated reason — the evidence decays, so each half goes down at the one moment nothing else can recover it. THE BASE AT BIRTH (`costBase`: the repo, its HEAD, the session's turn spend), because by the close there is nothing left to subtract from; THE COST ONCE, on the write that ends the run. BOTH ENDINGS, which is this claim's own wording and not a generosity: the all-done close in writeRun and the DECLARATION in markStatus. The abandoned one is the sample §3's line most needs — it is where work that was never worth a run shows its true size — so a mechanism that quietly skipped it would bias exactly the low tail the line is derived off, which is the guessed number this design exists to avoid. FILES ARE THE UNION of committed and still-in-the-tree, decided by measurement rather than taste: committed-only reads 0 for a run that changed ten files and has not committed, which is the shape of most runs at the moment they are ABANDONED. Turns are the run's own share (total minus the base), because the SDK's num_turns is per exchange and a run spanning six would otherwise record the size of its last one; sessions.cjs accumulates `turnsSpent` at the one place the SDK reports it. ABSENCE IS A STATE and every field is independently absent: a directory that is not a git repo has no measurable file cost, and a 0 there would put a fabricated sample into the population this whole section exists to keep honest. PROVED TWICE AT TWO RUNGS, deliberately: Autobot.Test.closingRunCost over the wire against a REAL throwaway git repo with real commits and a real dirty tree (12 checks, all true, 298ms), and tests/closing-run-cost.js through the slot's own `cwd` path (8 groups). Two rungs because if the only evidence were the suite, 'it works when pointed at a tree' would rest on one reading of one path resolver. BOTH GUARDS PROVEN RED, not assumed: dropping the working-tree half reds `the files it changed` (3 → 2), and dropping the abandonment stamp reds `the OTHER ending`. NOT COVERED, and said rather than implied: the stamps do not reach a live run until the shell and the worklist-mcp processes restart, because both cache these modules — the proofs exercise the same writers and the same record shape, not a run closing in his live store. Nothing BACKFILLS: every run already closed reads `cost: null`, which is the honest answer and the reason §3's population starts accumulating from here rather than claiming a history it never measured. AND THE DOCUMENT'S OWN PROOF CAUGHT A DEFECT IN MY DOOR, which is the argument for a run block living here rather than a passing suite being reported: pressed a second time, `nothingCostedWhileOpen` went FALSE — fixed ids made the door non-idempotent, so the second press re-used a run the first had already closed. The door now derives its ids from its per-call scratch directory; green twice, 283ms. A spec that only passes the first time it is ever pressed is a proof nobody can re-walk. And `reviewers=work-manager` is named and UNSIGNED — no second agent has countersigned this." told="work-manager">
 When an agent closes a run, whether it finished or it was abandoned, what the run cost is recorded
 with it — the files it changed, the commits it made, the turns it took and the time it ran.
+
+<run title="both endings against a real throwaway git repo — real commits, a real dirty tree, and the stamp taken once" project="autobot">
+
+The base goes down at birth and the cost at the close, each once. The abandoned ending is costed
+too, which is the sample §3's low tail is derived off — and every field is absent rather than zero
+where it could not be measured.
+
+- Autobot.Test.closingRunCost {} {title="both endings, twelve checks, one call"}
+  - results.baseStampedAtBirth = true
+  - results.nothingCostedWhileOpen = true
+  - results.finishedRecordsCommits = true
+  - results.finishedRecordsFiles = true
+  - results.finishedRecordsTurns = true
+  - results.finishedRecordsElapsed = true
+  - results.abandonedRecordsCost = true
+  - results.abandonedCountsWorkAlreadyLanded = true
+  - results.abandonedRecordsElapsed = true
+  - results.redeclaringDoesNotRemeasure = true
+  - results.readerSeesTheCost = true
+  - results.openRunReadsNull = true
+</run>
+
+<cmd title="press the suite — the slot's own cwd path, eight groups, both guards proven red">cd ~/autobot && npm run smoke:closing-run-cost</cmd>
 </claim>
 
 ### 3 · The line is derived off the BOTTOM of that population

@@ -821,6 +821,104 @@ export default {
     };
   },
 
+  // WHAT A CLOSING RUN COST — RFC-102 §2, over the wire, against a REAL git repo.
+  //
+  // The node suite (tests/closing-run-cost.js) proves the same mechanism through the slot's own
+  // `cwd`; this door proves it at the rung a claim is walked from, and the two differ on purpose —
+  // if the only evidence were the suite, "it works when I point it at a tree" would rest on one
+  // reading of one path resolver.
+  //
+  // A REAL REPO WITH REAL COMMITS, because "counts the files it changed" is a claim about what git
+  // answers, not about my arithmetic. Both endings are exercised: the all-done close and the
+  // DECLARED ABANDONMENT, which §2's claim names in as many words — and which is the sample the low
+  // tail of §3's population is derived off, so a mechanism that quietly skipped it would bias the
+  // one number this whole design exists to avoid guessing.
+  //
+  // THE DEFS DIR IS PINNED FOR THE CALL AND RESTORED IN `finally`. `repoOf` reads it per call (not
+  // at module load like the worklists pin above), so a module-level pin would blind every other
+  // door in this file that reads a real agent definition. Narrow and restored beats broad.
+  async closingRunCost() {
+    const wl = require("../../electron/agents/worklist.cjs");
+    const { execFileSync } = require("child_process");
+    const fs = require("fs");
+    const scratch = mkdtempSync(path.join(tmpdir(), "spec-run-cost-"));
+    const repo = path.join(scratch, "repo");
+    const defs = path.join(scratch, "agents");
+    fs.mkdirSync(repo, { recursive: true });
+    fs.mkdirSync(defs, { recursive: true });
+    const git = (...a) => execFileSync("git", ["-C", repo, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    const was = process.env.AUTOBOT_AGENT_DEFS_DIR;
+    try {
+      git("init", "-q", "-b", "main");
+      git("config", "user.email", "spec@spec");
+      git("config", "user.name", "spec");
+      fs.writeFileSync(path.join(repo, "seed.txt"), "seed\n");
+      git("add", "-A");
+      git("commit", "-q", "-m", "seed");
+      fs.writeFileSync(path.join(defs, "speccost.json"), JSON.stringify({ id: "speccost", cwd: repo }));
+      process.env.AUTOBOT_AGENT_DEFS_DIR = defs;
+
+      // UNIQUE IDS PER PRESS, and this was CAUGHT BY THE DOCUMENT'S OWN PROOF rather than reasoned
+      // about: fixed ids made the door non-idempotent — the scratch store lives for the service
+      // process, so the second press re-used a run the first press had already CLOSED, and
+      // `nothingCostedWhileOpen` correctly went false. A spec that only passes the first time it is
+      // ever pressed is the shape of a proof nobody can re-walk, which is the whole point of a run
+      // block living in the document. The suffix rides the per-call scratch directory, so it is
+      // unique without a clock.
+      const tag = path.basename(scratch).replace(/[^a-z0-9]/gi, "").slice(-12);
+      const session = `session:speccost:run-cost-${tag}`;
+      const read = (id) => (wl.all().find((r) => r.owner === `run:${id}`) || {});
+      const raw = (id) => { try { return JSON.parse(fs.readFileSync(path.join(process.env.AUTOBOT_WORKLISTS_DIR, `run-${id}.json`), "utf8")); } catch { return {}; } };
+
+      // ── the FINISHED ending ──
+      wl.writeRun(`speccost-done-${tag}`, session, [{ text: "a", state: "active" }], "skill:spec-cost", { turns: 100 });
+      const bornHead = raw(`speccost-done-${tag}`).costBase && raw(`speccost-done-${tag}`).costBase.head;
+      const costedAtBirth = raw(`speccost-done-${tag}`).cost;
+      fs.writeFileSync(path.join(repo, "one.txt"), "1\n");
+      fs.writeFileSync(path.join(repo, "two.txt"), "2\n");
+      git("add", "-A");
+      git("commit", "-q", "-m", "two");
+      fs.writeFileSync(path.join(repo, "three.txt"), "still in the tree\n");
+      wl.writeRun(`speccost-done-${tag}`, session, [{ text: "a", state: "done" }], "skill:spec-cost", { turns: 107 });
+      const done = raw(`speccost-done-${tag}`).cost || {};
+
+      // ── the ABANDONED ending ──
+      wl.writeRun(`speccost-dead-${tag}`, session, [{ text: "a", state: "done" }, { text: "b", state: "active" }], "assignment:spec-cost", { turns: 200 });
+      fs.writeFileSync(path.join(repo, "got-this-far.txt"), "stopped here\n");
+      wl.markStatus(`speccost-dead-${tag}`, { text: "abandoned — blocked on a press", by: "spec-gate" });
+      const dead = raw(`speccost-dead-${tag}`).cost || {};
+      const deadAt = dead.at;
+      wl.markStatus(`speccost-dead-${tag}`, { text: "abandoned — still blocked", by: "spec-gate" });
+      const afterRedeclaring = (raw(`speccost-dead-${tag}`).cost || {}).at;
+
+      // ── an OPEN run, and a reader's view of all three ──
+      wl.writeRun(`speccost-open-${tag}`, session, [{ text: "a", state: "active" }], "skill:spec-cost", { turns: 300 });
+
+      return {
+        // the base is taken where it can be, and nothing is costed before the close
+        baseStampedAtBirth: bornHead === git("rev-parse", `${bornHead}`) && !!bornHead,
+        nothingCostedWhileOpen: costedAtBirth === undefined,
+        // the finished ending, all four
+        finishedRecordsCommits: done.commits === 1,
+        finishedRecordsFiles: done.files === 3,
+        finishedRecordsTurns: done.turns === 7,
+        finishedRecordsElapsed: typeof done.ms === "number" && done.ms >= 0,
+        // the OTHER ending — named by the claim, and the sample the low tail needs
+        abandonedRecordsCost: !!dead.at,
+        abandonedCountsWorkAlreadyLanded: Number(dead.files) >= 1,
+        abandonedRecordsElapsed: typeof dead.ms === "number" && dead.ms >= 0,
+        // stamped once: a re-declaration is not a second stop
+        redeclaringDoesNotRemeasure: afterRedeclaring === deadAt,
+        // and it reaches a reader, with absence readable as null
+        readerSeesTheCost: read(`speccost-done-${tag}`).cost && read(`speccost-done-${tag}`).cost.commits === 1,
+        openRunReadsNull: read(`speccost-open-${tag}`).cost === null,
+      };
+    } finally {
+      if (was === undefined) delete process.env.AUTOBOT_AGENT_DEFS_DIR;
+      else process.env.AUTOBOT_AGENT_DEFS_DIR = was;
+    }
+  },
+
   // One PROVENANCE target, checked on its own — the `from=` half of a concept's sources (G-105).
   // Separate from corpusCheckAddress because they answer about different vocabularies: an address
   // names a corpus chapter, a provenance ref names a REGISTERED DOCUMENT. Transcription: the
