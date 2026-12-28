@@ -694,7 +694,16 @@ function pickRunAsk({ runs = [], session = "", slot = "", band = null, saw = nul
   // DECLARED-ABANDONED run is still open to the chaser and is not work in flight, so it must not
   // suppress the ask — that was measured at 78% of the real population in slice 4, and reading it
   // the other way would have silenced this ask almost everywhere.
-  const live = (runs || []).filter((r) => r && r.source && !excusedOf(r) && Number(r.total) > 0 && Number(r.done) < Number(r.total));
+  // THE SAME DEFECT AS `pickSkillReload`'s, found while fixing that one — AND THE CONSEQUENCE IS
+  // INVERTED, which I had backwards in this comment until I read the line below it. `session` and
+  // `slot` are both parameters here and neither was read, against a caller that hands in
+  // `worklist.all()` — every run on a shared box. But a live run SUPPRESSES this ask, so the
+  // unfiltered read never misfired: it SILENCED. Any other agent anywhere holding one open sourced
+  // run switched this question off for everybody, and on a box running six agents that is close to
+  // permanently. A false negative with no symptom — the ask names no run in its text, so there was
+  // nothing on screen to report, which is why this one came in with no bug attached to it.
+  const mineAsk = (r) => !session || sameAgent(r.session, session);
+  const live = (runs || []).filter((r) => r && mineAsk(r) && r.source && !excusedOf(r) && Number(r.total) > 0 && Number(r.done) < Number(r.total));
   if (live.length) return null;
 
   // THE BOUNDS ALREADY ON A NUDGE (§5's second claim) — the same three, read the same way, because an
@@ -780,7 +789,20 @@ function pickSkillReload({ runs = [], session = "", stale = [], lastToldAt = 0, 
 
   // WHICH PROCEDURE IS ACTUALLY BEING FOLLOWED — a live run, by the same liveness test §5 uses, so a
   // declared-abandoned run cannot make this fire about a procedure nobody is on.
-  const live = (runs || []).filter((r) => r && String(r.source || "").startsWith("skill:") && !excusedOf(r) && Number(r.total) > 0 && Number(r.done) < Number(r.total));
+  // WHOSE RUN IT IS, AND THIS FILTER WAS ANTICIPATED AND NEVER WIRED — `session` has been a parameter
+  // of this function since it was written and the body never read it, while the caller hands in
+  // `worklist.all()`, which is EVERY run on the machine. `~/.autobot/worklists/` is shared by every
+  // agent on this box, so a stale copy of skill X here plus ANYBODY's live run under `skill:X`
+  // anywhere fired this at the wrong desk, naming a run its reader cannot act on. Measured by
+  // buAPI 2026-12-28, twice, against a live `skill:rfc-execution` run belonging to systemview-test:
+  // a misrouted nudge that RE-FIRES and cannot be satisfied by the agent receiving it is a permanent
+  // false signal, not noise.
+  //
+  // `sameAgent` rather than string equality, because a run's `session` and the asker's differ in
+  // shape and the slot is the identity — the same comparison `loadedRows.js` needed for the same
+  // reason. Unfiltered when no session is given, which is how the pure tests above call it.
+  const mine = (r) => !session || sameAgent(r.session, session);
+  const live = (runs || []).filter((r) => r && mine(r) && String(r.source || "").startsWith("skill:") && !excusedOf(r) && Number(r.total) > 0 && Number(r.done) < Number(r.total));
   if (!live.length) return null;
   const names = new Set(live.map((r) => String(r.source).slice(6)));
   const hit = (stale || []).find((x) => x && x.stale && names.has(x.name));

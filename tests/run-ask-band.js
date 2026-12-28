@@ -60,6 +60,24 @@ sizes.forEach((files, i) => {
   ok("the line is derived off the population's bottom, and the band opens around it");
 }
 
+// ── 2.5 · WHOSE RUN SUPPRESSES IT — and the consequence here is a SILENCE, not a misfire ───────
+//
+// The sibling defect to `pickSkillReload`'s, with the polarity reversed: a live run turns this ask
+// OFF, so an unfiltered `worklist.all()` on a shared box meant any other agent's single open sourced
+// run silenced this question for everybody. No symptom to report — the ask names no run in its text,
+// so there was never anything on screen to notice. Found 2026-12-28 while fixing the misroute buAPI
+// reported, by reading the suppression line rather than the parameter list.
+{
+  const band = asks.bandOf("bandslot");
+  const ask = (runs) => nudge.pickRunAsk({ slot: "bandslot", session: SESSION, runs, band, saw: { files: 7, commits: 1, turns: 4 }, quietMin: 99, settings: CFG });
+  const foreign = { source: "assignment:theirs", session: "session:otherslot:1", done: 1, total: 4 };
+  const mine = { source: "assignment:mine", session: SESSION, done: 1, total: 4 };
+  assert.ok(ask([foreign]), "ANOTHER AGENT'S open run must not silence this agent's ask — the suppression is about work THIS agent has in flight");
+  assert.equal(ask([mine]), null, "…and this agent's own open run still suppresses it, which is the rule the filter must not break");
+  assert.equal(ask([foreign, mine]), null, "a foreign run beside a real one does not rescue the ask — mine is what decides");
+  ok("the suppression reads THIS agent's runs only — a foreign run neither silences the ask nor stops a real run from silencing it");
+}
+
 // ── 3 · THE THREE ZONES, and each one's behaviour ──────────────────────────────────────────────
 {
   const band = asks.bandOf("bandslot"); // line 2, band 0–4

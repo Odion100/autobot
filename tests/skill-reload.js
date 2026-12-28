@@ -63,6 +63,37 @@ const freshRow = (name) => ({ name, stale: false, behindMs: 0, ageMs: 5000, load
   ok("it fires only about the procedure being followed, and never on absence");
 }
 
+// ── 1.5 · WHOSE RUN IT IS — the misroute, measured from another agent's seat ────────────────────
+//
+// `~/.autobot/worklists/` is shared by every agent on this box and the caller hands in
+// `worklist.all()`, so before this filter a stale copy HERE plus anybody's live run under the same
+// skill ANYWHERE fired the nudge at the wrong desk — naming a run its reader has no action for.
+// Reported by buAPI 2026-12-28, twice, against a live `skill:rfc-execution` run owned by
+// systemview-test. The second firing is what made it severe: a misdirected signal that re-fires and
+// cannot be satisfied by the agent receiving it is permanent, not noise.
+{
+  const base = { stale: [staleRow("alpha")], quietMin: 99, settings: CFG, session: SESSION };
+  const foreign = { source: "skill:alpha", session: "session:otherslot:1", done: 1, total: 3 };
+  assert.equal(
+    nudge.pickSkillReload({ ...base, runs: [foreign] }),
+    null,
+    "ANOTHER AGENT'S live run under the stale skill must not fire this — the run named would be one the reader cannot act on",
+  );
+  // AND THE MIXED CASE, which is the one a naive filter gets wrong: the foreign run must not
+  // SUPPRESS a real one either, so the two are handed in together.
+  const both = nudge.pickSkillReload({ ...base, runs: [foreign, liveRun("skill:alpha")] });
+  assert.ok(both, "my own live run still fires with a foreign one sitting beside it");
+  assert.equal(both.skill, "alpha");
+  // THE SLOT IS THE IDENTITY, not the session string — `sameAgent` compares places, because a run's
+  // session and the asker's legitimately differ in shape for one agent.
+  const sameSlotOtherSession = { source: "skill:alpha", session: "session:reloadslot:7", done: 1, total: 3 };
+  assert.ok(
+    nudge.pickSkillReload({ ...base, runs: [sameSlotOtherSession] }),
+    "the same agent on a different session is still this agent — matching the raw session string would have missed it",
+  );
+  ok("it fires on THIS agent's run only — a foreign run neither fires it nor suppresses a real one, and the slot is the identity");
+}
+
 // ── 2 · STALENESS IS THE TRIGGER, NOT AGE ──────────────────────────────────────────────────────
 {
   const base = { runs: [liveRun("skill:alpha")], quietMin: 99, settings: CFG, session: SESSION };
