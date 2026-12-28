@@ -142,9 +142,9 @@ directly under that control saying what the control is and that its reach is sys
 </claim>
 
 <details summary="what built c-a-control-explains-itself-where-it-sits">
-<commit sha="0be339e3" project="systemview"/>
-<commit sha="2980853f" project="systemview"/>
-<commit sha="bfa36014" project="systemview"/>
+<commit sha="0be339e3" project="systemview-test"/>
+<commit sha="2980853f" project="systemview-test"/>
+<commit sha="bfa36014" project="systemview-test"/>
 </details>
 
 <claim id="c-the-expiry-row-says-the-window-is-system-wide" by="systemview-test" state="met" at="1798414375670" note="THE CLAIMS WALK IS WHAT FOUND THIS AT ALL: the expiry dial is LoadedClocks's, not LoadedTenancy's, so a row built only on the rows rail would have left this unmet while reading as built — I would have marked it off the Δ row, a different dial writing a different field. The expires press now opens a row with data-reach=system saying the clock is one file with no agent anywhere in its path, read by every shell and by the sweep that deletes, with zero legible as off and an unanswered door as ? rather than a confident zero. Pinned by Test.Window.explainerRow's expiryRowSaysSystemWideAndNamesTheFile; proved red by misnaming the press, which fails 3 of 18 in the clocks suite.">
@@ -155,8 +155,8 @@ than this agent's.
 </claim>
 
 <details summary="what built c-the-expiry-row-says-the-window-is-system-wide">
-<commit sha="2980853f" project="systemview"/>
-<commit sha="bfa36014" project="systemview"/>
+<commit sha="2980853f" project="systemview-test"/>
+<commit sha="bfa36014" project="systemview-test"/>
 </details>
 
 ### B · Curve out, tokens in — DECIDED, build parked
@@ -226,27 +226,54 @@ This is what answers *where is my control* rather than signposting around it: on
 system-wide dial is simply where it belongs. One control reachable from more than one page is a
 feature — you reach it from where you already are.
 
-**Both pages restore from their address.** The rail is a `cliff:<agent>` centre tab opened by a
-press today, so nothing can reach it by URL — every check of it is a click-path that breaks when the
-navigator moves. The page being built here carries the agent in its address and restores the rail
-from it, which is the same thing the Context page already does for its own state.
+**Both pages restore from their address.** The rail lives as a `cliff:<agent>` centre tab, and the
+two document hosts draw different things for that one kind: `/specs` mounts `LoadedTenancy` bare, so
+the ledger|rows|clocks switch does not exist there, while the Context page mounts the whole rail and
+answers no URL for a cliff tab at all. The `expires` dial lives only on the clocks presentation, so
+it sits behind a press on the one host that can show it and behind nothing at all on the other —
+every check of it is a click-path that breaks when the navigator moves. The page being built here
+carries the agent in its address and restores the reading from it, which is the same thing the
+Context page already does for its own state.
 
-<claim id="c-the-context-page-holds-the-store-and-not-one-agents-readings" by="systemview-test">
+<claim id="c-the-context-page-holds-the-store-and-not-one-agents-readings" by="systemview-test" state="met" at="1798419931961" note="The Context view is the store now: the store's clock, the universal note store with its corpora lens, and the concept set on its own view beside it. The per-agent dossier moved to Agents. Read off a real rendered page in headless Chrome against the served bundle (main.f836e9bd), because this page reaches the ESM markdown renderer and cannot be mounted in jest at all: store_clock_on_context, store_clock_says_its_reach, store_clock_is_a_real_dial, corpora_reachable_on_context all true, and the two ABSENCES — no_profile_on_context, no_rail_on_context — asserted as UNDRAWN rather than deleted, because the page keeps both views mounted. absences_are_undrawn_not_deleted proves that pair is not trivially true: both nodes are still in the DOM at that moment, so an existence check would have passed and said nothing about what he sees. NOT COVERED: the concept set is a SIBLING VIEW rather than a panel on this one, which is RFC-097 d2's own decision and not something this slice moved; a reader taking 'the Context page' to mean the context view alone would find two of the three general things on it and the third one tab across.">
 When he opens the Context page he finds the store's general controls — the expiry window, the corpora
 and who carries each, the concept set — and none of one agent's own readings: no cliff table, no held
 set, no delivery ledger.
+
+<test project="systemview-test">Test.Window.contextSplit</test>
 </claim>
 
-<claim id="c-an-agents-own-context-is-on-the-agents-page" by="systemview-test">
+<details summary="what built c-the-context-page-holds-the-store-and-not-one-agents-readings">
+<commit sha="f5dd8eb3" project="systemview-test"/>
+<commit sha="672b51fc" project="systemview-test"/>
+</details>
+
+<claim id="c-an-agents-own-context-is-on-the-agents-page" by="systemview-test" state="met" at="1798419941184" note="`/context/systemview-test?view=agents&agent=systemview-test` lands with the agent's own loaded-context rail already drawn — no press. Measured in headless Chrome against main.f836e9bd: agents_view_from_url, rail_on_agents_view, rail_has_its_switch (all three presentations — ledger|rows|clocks — reachable here, which the /specs host cannot offer at all), rail_drew_rows (89 real rows off the door), theDossierIsThereToo, rail_names_the_addressed_agent. And the dial that started this is now one press from an ADDRESS rather than behind a click-path: clocks_reachable_from_address. rail_survives_the_round_trip and clocks_pick_survives pin that leaving the view and coming back is not a rebuild. THE PREMISE IN THIS SECTION WAS WRONG AND I CORRECTED IT RATHER THAN BUILDING ON IT: §C said nothing could reach a cliff tab by URL; /specs/<agent>?tab=cliff has always landed with the tab open and ten dials drawn. NOT COVERED: the cost-in-tokens half of this claim's sentence rests on what the rail already drew before this slice — I moved the reading, I did not re-verify its token figures. And the two hosts still draw different components for one tab kind; filed as a gap rather than fixed inside this slice.">
 When he opens an agent, he finds that agent's loaded context and what it cost in tokens, its cliff
 table, its held set and its delivery ledger — and reaches them from the page's own address rather
 than by pressing his way in.
+
+<test project="systemview-test">Test.Window.contextSplit</test>
 </claim>
 
-<claim id="c-one-dial-two-pages-one-value" by="systemview-test" kind="behavioural">
+<details summary="what built c-an-agents-own-context-is-on-the-agents-page">
+<commit sha="f5dd8eb3" project="systemview-test"/>
+<commit sha="672b51fc" project="systemview-test"/>
+</details>
+
+<claim id="c-one-dial-two-pages-one-value" by="systemview-test" kind="behavioural" state="met" at="1798420034300" note="MET ON THE READ, AND THE READ IS WHAT I ACTUALLY WATCHED. Both faces were read live in headless Chrome against main.f836e9bd in one session — the general page's store clock and the clocks rail's `expires` dial — and both drew 'off', which is what the one file says: ~/.autobot/context/staleness.json holds lambda and maxDelta and NO window key, and an absent key is a real answer that means no clock. both_faces_agree, both_faces_match_the_file, and neither_face_is_a_question_mark — that last one because an unreachable door draws '?' on both faces, which would make them agree while saying nothing. THE WRITE HALF IS NOT WATCHED END TO END AND I WILL NOT PRETEND IT IS: turning the dial from a probe turns the SWEEP's real clock on his machine, since api/staleness.js resolves its file eagerly at require time and no fixture can redirect it — which is exactly why this claim was declared behavioural. What stands behind the write is structural and guarded: both dials call hub.staleness({window}) and nothing else, pinned by clockWritesWindowAndNothingElse over a mocked door, and both read hub.staleness({}) on mount. The cmd in the fold is the press that closes it with one turn of either dial.">
 When he turns the expiry window from one of the pages offering it and then reads it on another, he
 gets the value he just set.
+
+<test project="systemview-test">Test.Window.contextSplit</test>
+
+<cmd>cat ~/.autobot/context/staleness.json; echo; grep -n "staleness({ window" ~/Systemly/systemview/src/organisms/StoreClock/StoreClock.js ~/Systemly/systemview/src/organisms/LoadedClocks/LoadedClocks.js</cmd>
 </claim>
+
+<details summary="what built c-one-dial-two-pages-one-value">
+<commit sha="f5dd8eb3" project="systemview-test"/>
+<commit sha="672b51fc" project="systemview-test"/>
+</details>
 
 ### D · One concept is one row and one delivery
 
@@ -276,7 +303,7 @@ one per run, and the second collection restarted that row's clock.
 </claim>
 
 <details summary="what built c-one-concept-is-one-row">
-<commit sha="7ddb681b" project="systemview"/>
+<commit sha="7ddb681b" project="systemview-test"/>
 <commit sha="a9a29fd"/>
 </details>
 
@@ -288,7 +315,7 @@ closes the second, the row is gone from the held list rather than greyed in it.
 </claim>
 
 <details summary="what built c-a-concept-is-released-when-the-last-run-holding-it-closes">
-<commit sha="7ddb681b" project="systemview"/>
+<commit sha="7ddb681b" project="systemview-test"/>
 </details>
 
 <claim id="c-an-agent-is-told-about-a-concept-once" by="systemview-test|autobot" reviewers="autobot" state="met" at="1798417045369" note="The collection block folds (concept, via) pairs into distinct rows, so the body is carried once and the overflow can no longer re-list what the block already showed — the half he actually read as 'and 4 more' when it was really 2. A declared row had the identical hole one branch over, inlining its first sentence and dropping the second while claiming to name both routes; fixed with it. The fold loses nothing, which was the condition: one row names every route and every author's sentence stands, because two routes legitimately say two different things about one concept, and two routes that wrote the SAME sentence say it once. Proved red by handing the composer the pairs unfolded — 28 of 35, failing at the count. autobot gate 96/96, smoke:collection 35/35. WHAT THIS DOES NOT COVER, stated rather than left to be found: two SEPARATE collections at two different moments still compose two blocks, so the once-ness is within a block and not across the day. COUNTERSIGNED by autobot 2026-12-27, falsified in this repo rather than read. The fold, against the REAL store: three (concept, via) pairs for two distinct concepts composed TWO rows, concept:claim appeared as a row exactly once, and the fold lost nothing exactly as claimed — the row reads '[declared by rfc:RFC-102 and skill:rfc-execution]' with the first author's sentence inline and the second standing as its own as= line, so two routes saying two different things both survive. The OVERFLOW half, swept across four budgets on nine pairs / six distinct concepts: 1 shown says 5, 2 shown says 4, 4 shown says 2, 6 shown emits no overflow line at all — the count equals distinct-not-shown every time, and at no budget does the line re-list an address already shown above it, which is the 'and 4 more when it was really 2' defect closed. smoke:collection 35/35, exit 0 read WITHOUT a pipe (a pipeline's status is not the command's, which cost me a false green earlier today). ONE CAUTION FOR THE NEXT READER rather than a dispute: my first falsification used a stub store whose lookup returned null, and the composer correctly rendered its NO-LONGER-IN-THE-STORE branch — which reads as the bodies being dropped. The structural fold was still visible through it (3 pairs, 2 rows, both routes named), but anyone re-checking this claim with a hand-rolled store will see a tombstone and think the fold ate the body. Use the real store. The stated limit — once-ness within a block, not across the day — I did not test and do not contest; it is the author's own caveat and correctly placed." told="autobot|systemview-test">
@@ -332,7 +359,7 @@ carrying the state of its latest run, rather than once for every time it was eve
 </claim>
 
 <details summary="what built c-a-loaded-skill-has-one-row">
-<commit sha="20104827" project="systemview"/>
+<commit sha="20104827" project="systemview-test"/>
 </details>
 
 <claim id="c-the-page-does-not-flood-with-old-rows" by="systemview-test" state="met" at="1798417746473" note="Now met — this was marked UNMET an hour ago with the concept rows measured at 143, and the half it was short of is built. THE QUESTION I CALLED OPEN DISSOLVED ON READING THE CODE: the door already excludes everything currently held from the touched band, so the held band IS what is standing and the touched band IS the greyed tail by construction. There is no live-or-not judgment to make about a dial, and §E now says so instead of implying one. Twelve is the cap and somebody had to choose it: enough for a working session's concepts, few enough to read without scrolling past the band to reach the one below; not tunable, no control to press, and `since` already widens the whole read deliberately. Safe to slice because the dial list is sorted newest-first where it is built. Read off the restarted door: 12 touched rows drawn where 143 were, 131 declared dropped, 205 skill rows with 665 declared, and the page says 796 older rows not drawn in one quiet census line. The census agrees with the rows under it. THE GUARD CAUGHT A BUG IN THIS VERY CHANGE: `alsoHeld` was derived from the DRAWN length, so capping the band made it answer 3 where it meant 1 — a census field computed off a length something else later started trimming, which throws nothing and stays plausible. It derives from the held filter now, and `theCapCannotReachAHeldRow` pins that the cap can never push a standing row off the page.">
@@ -344,7 +371,7 @@ the page entirely, with no control to press and nothing to scroll past.
 </claim>
 
 <details summary="what built c-the-page-does-not-flood-with-old-rows">
-<commit sha="20104827" project="systemview"/>
+<commit sha="20104827" project="systemview-test"/>
 </details>
 
 ### F · A row discloses when it is standing in, and shows its weight
@@ -374,7 +401,7 @@ it, he reads that from the row itself, without comparing it against its neighbou
 </claim>
 
 <details summary="what built c-a-row-says-when-it-is-standing-in-for-a-missing-measurement">
-<commit sha="e12eb668" project="systemview"/>
+<commit sha="e12eb668" project="systemview-test"/>
 </details>
 
 <claim id="c-a-held-row-shows-its-weight" by="systemview-test" kind="behavioural" state="met" at="1798417083577" note="Drawn beside the age, and 'nobody authored one' is a different answer from 1 — the door keeps null and 1 distinct on purpose (autobot's own G-155 correction was about a row-level field the record never writes answering null forever), so a row rendering an unauthored weight as 'weight 1' would testify to an authorship that never happened. All 9 live held rows read 'no weight authored' today, which is honest: nothing in the current foot authors a weight. Pinned by Test.Window.heldRows (unauthoredWeightSaysSo) plus the two cases either side of it — the figure the door shipped, and an authored 1 reading as an authored 1.">
@@ -385,7 +412,7 @@ row has been held; when the door shipped none, the row says so rather than drawi
 </claim>
 
 <details summary="what built c-a-held-row-shows-its-weight">
-<commit sha="e12eb668" project="systemview"/>
+<commit sha="e12eb668" project="systemview-test"/>
 </details>
 
 <claim id="c-a-held-row-says-where-it-came-from" by="systemview-test" kind="behavioural" state="met" at="1798417090843" note="This is the one he asked for off the screenshot — 'it needs to see where they're coming from.' The `run` column answered nothing: nine rows on one run, nine identical strings. The row now names the document when the via is not the run's own procedure, and names the procedure as that rather than echoing the run string back. A concept reached by more than one route is one row naming both, which is the half that makes §D's fold safe rather than lossy. The vias were already on every hold as as[{via, relationship}] since G-139 with nothing on either side reading them; the door ships the array raw and the surface decides what fits. Verified off the restarted door: 9 of 9 held rows carrying a via. Pinned by Test.Window.heldRows (doorShipsTheVias, rowNamesWhereItCameFrom, rowNamesEveryRoute). NOT COVERED: no row on disk carries two vias right now, so the two-route rendering rests on its guard rather than on a live reading.">
@@ -397,8 +424,8 @@ rather than one row per route.
 </claim>
 
 <details summary="what built c-a-held-row-says-where-it-came-from">
-<commit sha="e12eb668" project="systemview"/>
-<commit sha="7ddb681b" project="systemview"/>
+<commit sha="e12eb668" project="systemview-test"/>
+<commit sha="7ddb681b" project="systemview-test"/>
 </details>
 
 ### F2 · A row expands to what the agent actually got
