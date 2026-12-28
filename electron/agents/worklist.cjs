@@ -1493,6 +1493,46 @@ async function attach(id, { kind = "", ref = "", project = "", by = "", ts = 0 }
   // Lazily required and swallowed, for the reason the report stamp above is: a collection that fails
   // must never cost the attachment, and the worst case of a failure is a set the agent collects by
   // calling the door itself.
+  // ── THE SIXTH READING: THERE IS NO SUCH DOCUMENT ────────────────────────────────────────────
+  //
+  // The five readings the reply already carries all presuppose a document that WAS found — it
+  // declares nothing, it points elsewhere, its stanza is unindexed, its scope was refused, it is
+  // unreadable. None of them covers the ref naming no registry row at all, and in that case
+  // `collectFor` hands back nothing, so `relevant` is absent and the reply is a bare "attached".
+  //
+  // REPORTED BY BUAPP 2026-12-28 and reproduced here for every kind, not only the one they hit: a
+  // report written through a bash heredoc never reached the registry (bash is not a watched door),
+  // `attach` answered "attached … on run …", and the run stood on NOTHING — which this system's own
+  // nudge copy calls the loudest state there is. Their words: "a success line and a silent
+  // zero-collection are indistinguishable from a working attach."
+  //
+  // DECIDED: IT SAYS SO, LOUDLY, AND DOES NOT REFUSE — recorded here so it can be walked back.
+  // Refusing would break a legitimate order: attaching the document a run is ABOUT TO WRITE is the
+  // front-of-procedure move every skill now asks for, and a refusal would force agents to re-order
+  // their own work around the verb. The failure here was never the attachment, it was the SILENCE.
+  // The near-matches ride along for the same reason the concept dial carries them: "did you mean"
+  // is what turns a dead end into a next step, and a name that is merely unsaved looks identical to
+  // a name that is misspelled until something lists the neighbours.
+  const DOC_KINDS = new Set(["arc", "rfc", "gap", "report", "document"]);
+  let notRegistered = null;
+  if (DOC_KINDS.has(k) && r) {
+    try {
+      const reg = require("../markdown/registry.cjs");
+      if (!reg.get(r)) {
+        const want = r.toLowerCase();
+        const near = (reg.list({ project: project || undefined }) || [])
+          .map((x) => x && x.id)
+          .filter(Boolean)
+          .filter((x) => {
+            const y = String(x).toLowerCase();
+            return y === want || y.includes(want) || want.includes(y);
+          })
+          .slice(0, 3);
+        notRegistered = { ref: r, kind: k, project: String(project || ""), near };
+      }
+    } catch {}
+  }
+
   let relevant = null;
   try {
     relevant = await require("./concepts.cjs").collectFor({
@@ -1526,9 +1566,14 @@ async function attach(id, { kind = "", ref = "", project = "", by = "", ts = 0 }
   // attachments named no registered documents, so there was nothing to resurrect — the pin for
   // this lives in hold-endings now, with a real registered document in the world.
   if (k === "report") releaseIfExcused(owner);
-  return relevant && relevant.ok && (relevant.collected.length || relevant.already.length || saysWhy)
-    ? { ...entry, relevant }
-    : entry;
+  const out =
+    relevant && relevant.ok && (relevant.collected.length || relevant.already.length || saysWhy)
+      ? { ...entry, relevant }
+      : entry;
+  // Rides BOTH paths: an unregistered ref is exactly the case where `relevant` is absent, so
+  // hanging it off the collection would put the one reading nobody gets behind the one that
+  // already failed to arrive.
+  return notRegistered ? { ...out, notRegistered } : out;
 }
 
 /**
@@ -2233,6 +2278,21 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
           // has now measured eight times.
           const rel = r && r.relevant;
           let collectedLine = "";
+          // THE REF NAMES NO REGISTERED DOCUMENT — said FIRST, before any collection reading, because
+          // it is the reason all the others are silent. Never on a removal: taking off an attachment
+          // whose document has since gone is the ordinary way to fix exactly this mistake, and
+          // scolding someone for it would make the repair read like a second fault.
+          if (!off && r && r.notRegistered) {
+            const n = r.notRegistered;
+            collectedLine +=
+              `\n⚠ NOTHING IS REGISTERED AS "${n.ref}"${n.project ? ` in ${n.project}` : ""}, so this run is standing on NOTHING from it.` +
+              ` The attachment is recorded — it is not refused, because attaching a document you are about to write is a real order of work —` +
+              ` but until that document registers, the collection has nothing to read.` +
+              `\nA document registers by its leaf AND through a door the harness watches: a bash heredoc write is not one, so re-save it through an editing door and attach again.` +
+              (n.near.length
+                ? `\nNearest registered ids: ${n.near.map((x) => `"${x}"`).join(" · ")}`
+                : `\nNothing with a similar id is registered either, so check the id on its \`<${n.kind}>\` leaf against what you typed here.`);
+          }
           if (rel && rel.ok) {
             // THE COLLECTION NOW DELIVERS, IT DOES NOT ANNOUNCE (RFC-100 §2). This was a sentence of
             // addresses — correct, and the thing an agent reads as an acknowledgement rather than as

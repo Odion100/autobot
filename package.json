@@ -82,6 +82,7 @@
     "smoke:wake": "node tests/wake.js",
     "smoke:voice": "node tests/voice.js",
     "smoke:attachments": "node tests/attachments.js",
+    "smoke:attach-unregistered": "node tests/attach-unregistered.js",
     "smoke:markdown-state": "node tests/markdown-state.js",
     "smoke:markdown-parse": "node tests/markdown-parse.js",
     "smoke:markdown-fires": "node tests/markdown-fires.js",
