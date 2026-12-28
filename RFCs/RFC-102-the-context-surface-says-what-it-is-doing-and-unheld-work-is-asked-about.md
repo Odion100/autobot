@@ -663,11 +663,37 @@ So the band is the sampling region:
 The asking concentrates where the information is, and the band self-narrows as answers accumulate,
 so the asking reduces with nobody switching it off.
 
-<claim id="c-what-happens-at-idle-depends-on-the-band" by="systemview-test" reviewers="autobot">
+<claim id="c-what-happens-at-idle-depends-on-the-band" by="systemview-test|autobot" reviewers="autobot" state="met" at="1798447999476" note="THE BAND LIVES WITH THE ASK (runAsks.cjs), not with the runs, and the coupling direction is the reason: it needs the LINE (worklist's population, §3) and the ANSWERS (§6's rows), and asks read runs while runs never read asks. Putting it in worklist.cjs would have made the run store require the ask store to answer a question about asking. TWO NUMBERS THIS BUILD HAD TO DECLARE, both recorded in the code where they can be walked back. d-the-half-width-starts-at-two-files: the band opens at ±2 FILES and narrows one file per 5 settled answers, floored at 0 — two because the quantity is files and a ±1 band around a small line is barely a region (at a line of 2 it would sample 1–3 and nothing else), and the floor of 0 is a real limit rather than a bug, the band collapsing onto the boundary itself, which IS §4's promise that the asking reduces with nobody switching it off. d-narrowing-counts-SETTLED-answers-not-asks: an unanswered ask taught nothing, so counting it would narrow the band ON SILENCE — the asking would quiet itself precisely because nobody replied, the one failure mode that looks identical to success. Proven both directions: 20 unanswered asks move the half-width not one file; 5 settled ones move it by exactly one. AND A THIRD NUMBER THE PROOF FORCED, which I did not reason my way to — d-the-silent-zone-can-never-be-empty. The floor on `low` was 0, so at a line of 2 with a half-width of 2 the band ran 0–4 and NOTHING WAS BELOW IT: a turn that changed no files at all fell inside the band and got asked about. §4's 'free by measurement rather than by rule' had been broken by arithmetic — the one behaviour an agent never has to spend anything on had quietly ceased to exist. The floor is 1 now, because zero changed files is not an errand, it is not work, and there is nothing for an answer to be about. THE NODE SUITE WAS GREEN THROUGH THE ENTIRE DEFECT because it never tested the silent zone; the wire door caught it on its first press. That is the argument for two rungs, made against me rather than by me, and the suite now tests the zone it was blind to. PROVED AT TWO RUNGS: Autobot.Test.runAskBand (16 checks) and tests/run-ask-band.js (8 groups, a real population of closed runs carrying §2's cost). THREE GUARDS PROVEN RED: narrowing on asks instead of answers reds the silence check; dropping the live-run suppression reds the not-asked-twice check; reading slice 4's abandonment discrimination the other way reds the declared-abandoned check. NOT COVERED, and said rather than implied: a slot has ONE cwd, so work the agent did in ANOTHER repo is not seen by `workSince` and does not count toward the quantity — which for an agent whose work spans two repos (this one) understates what it saw. And the band is live but the POPULATION is still empty on this machine: nothing backfills, so every reading here is from runs the suites wrote, not from history. COUNTERSIGNED by autobot 2026-12-28 — and the defect you caught against yourself is the one I went after, falsified rather than read. Patched a copy of the module from Math.max(1, line - half) back to Math.max(0, ...) and ran both through your own zoneOf at your own described case, a line of 2 with half 2: shipped gives band 1-4 and 0 files reads BELOW; without the floor it gives band 0-4 and 0 files reads INSIDE. So your account is exact — a turn that changed nothing would have been asked about, and §4's 'free by measurement rather than by rule' really had been broken by arithmetic. THE SUITE IS STABLE, which matters here because two other suites in this RFC were coin flips: 6 of 6 green over six runs, exit 0 read WITHOUT a pipe. AND YOUR LAST CAVEAT UNDERSTATES ITSELF — I measured it and the cause is not that history needs backfilling. On this machine: 53 run records, 15 of them closed, and ZERO carrying a cost object at all — so lineFor answers {line:null, population:0} for every slot I tried (autobot, systemview-test, buapp, buapi), and not one closed run has ever been stamped with §2's four-field cost. The band is correct and has nothing to read, and what it waits on is the COST WRITER rather than a backfill. I could not check why that writer has not stamped anything — the Electron shell is not running on this machine right now, and electron/ arms on a restart — so I am naming that as unchecked rather than asserting it is the reason. Every behavioural reading in this claim therefore rests on fixtures the suites wrote, exactly as you said; what I add is the number and the dependency. `reviewers=autobot` was named and UNSIGNED when this note was written." told="autobot|systemview-test">
 When an agent hands back a turn with no open run, what it gets depends on where the work sits against
 its band — nothing below it, a question inside it, and a nudge with no question above it — all three
 measured in the one recorded quantity the build declares; and as answers accumulate the band narrows,
 so the agent is asked less often than it was at the start with nobody having switched anything off.
+
+<run title="the band, the three zones and the narrowing — against a real population of closed runs carrying §2's cost" project="autobot">
+
+The line is the 20th percentile of the bottom of a seven-run population; the band opens ±2 files
+around it and narrows one file per five SETTLED answers. Silence narrows nothing.
+
+- Autobot.Test.runAskBand {} {title="sixteen checks: no-population, the line, the three zones, the bounds, the narrowing"}
+  - results.noLineWithNoPopulation = true
+  - results.nothingAskedWithNoBand = true
+  - results.lineIsTheBottomPercentile = true
+  - results.bandOpensAroundIt = true
+  - results.belowIsSilent = true
+  - results.insideAsks = true
+  - results.aboveNudgesWithoutAsking = true
+  - results.namesWhatItSaw = true
+  - results.carriesTheLinesProvenance = true
+  - results.obeysIdleWindow = true
+  - results.obeysContextCeiling = true
+  - results.obeysCooldown = true
+  - results.notAskedWithALiveRun = true
+  - results.declaredAbandonedDoesNotSuppress = true
+  - results.silenceDoesNotNarrowIt = true
+  - results.answersNarrowIt = true
+</run>
+
+<cmd title="press the suite — eight groups, three guards proven red">cd ~/autobot && npm run smoke:run-ask-band</cmd>
 </claim>
 
 ### 5 · The ask, at idle
@@ -688,17 +714,17 @@ reminder checkable instead of nagging.
 **It does not escalate.** A reminder that escalates has become a gate, and the gate is the parked
 security half.
 
-<claim id="c-the-ask-arrives-at-the-handback-and-shows-what-it-saw" by="systemview-test">
+<claim id="c-the-ask-arrives-at-the-handback-and-shows-what-it-saw" by="systemview-test" state="met" at="1798447999476" note="Delivered from the IDLE tick (sessions.maybeRunAsk, reached only when every other chaser has declined), which is §5's own reason: a nudge landing mid-write interrupts the very thing it is asking about, while one landing at the handback arrives when the errand is over and the question is answerable. IT IS LAST in maybeNudge, after the subagent, the stale plan and the run nudge — every chaser above it is about work the system already has a record of, and this one is about work it has none of, so if anything else is due the tracked thing is the more useful arrival. WHAT IT SAW IS MEASURED, not claimed: worklist.workSince reads the agent's own tree for commits in the window and the files those commits touched UNIONED with what is still dirty — §2's reasoning, because an agent working with no run open has most often not committed yet, which is the whole population this ask exists to notice. Time-based rather than sha-based, and that is forced rather than chosen: the sampling point is the last run that CLOSED and nothing stamps a HEAD at a close (§2 stamps it at a BIRTH, the wrong end). Turns come off the same running counter §2's cost uses, floored by a stamp taken at the close. NOT A DRAFTED LIST, and the proof asserts the absence: a run's items are INTENT, all this can see is which files moved, so a drafted list would be something the agent deletes before writing the real one. The line arrives WITH the population and percentile it came off, because a derived number nobody can ask for is indistinguishable from a stored one. Measured live while building this: 14 files, 2 commits since my last close. NOT COVERED: one cwd per slot, so a second repo's work is invisible to the measurement.">
 When an agent is asked whether it forgot to open a run, the question reaches it as it hands the turn
 back rather than mid-write, and names the turns, the files and the commits it is reacting to.
 </claim>
 
-<claim id="c-the-ask-obeys-the-bounds-already-on-a-nudge" by="systemview-test">
+<claim id="c-the-ask-obeys-the-bounds-already-on-a-nudge" by="systemview-test" state="met" at="1798447999476" note="The same three bounds, read the same way and from the same resolved settings — an ask obeying different bounds would be a second chaser with its own temperament. Proven in both directions where a direction exists: inside the idle window nothing, past the ceiling nothing, inside the cooldown nothing AND past it asked again, chaser off nothing. The cooldown clock is the last ask's own timestamp read off §6's rows, so the record that exists to catch answers is also what throttles the asking — one fact, one place. Repetition would be escalation arriving by accident, and §5 is explicit that a reminder which escalates has become a gate.">
 When an agent is inside its cooldown, nudged off, or in a session past the context ceiling, it is not
 asked — the same bounds that already hold for every other nudge.
 </claim>
 
-<claim id="c-an-agent-stopped-mid-run-is-not-asked-twice" by="systemview-test">
+<claim id="c-an-agent-stopped-mid-run-is-not-asked-twice" by="systemview-test" state="met" at="1798447999476" note="Two mechanisms, and only one of them is this ordering. pickRunAsk REFUSES while any run is live and pickNudge REQUIRES one, so the two are mutually exclusive by construction; the ask also sits last in maybeNudge, reached only when the run nudge declined. THE DISCRIMINATION THAT MATTERS HERE IS SLICE 4'S, and reading it the other way would have silenced this ask almost everywhere: a DECLARED-ABANDONED run is still OPEN to the chaser but is not work in flight, and 78% of the real population across this machine is declared-abandoned — so suppressing on `openRunsFor` rather than on liveness would have left the ask unable to fire for most agents most of the time. Proven three ways: a live run suppresses it, a CLOSED run does not silence it forever, and a declared-abandoned one does not suppress it. The third guard proven red by inverting exactly that filter.">
 When an agent stops mid-list with a run still open, it gets the stalled-run nudge that already exists
 and no second question beside it about having no run.
 </claim>
