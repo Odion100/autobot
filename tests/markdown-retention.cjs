@@ -76,7 +76,21 @@ test("permanent and undeclared windows never expire, and an already-retired row 
   assert.deepStrictEqual(done, []);
 });
 
-test("the edit is surgical — an example leaf without the row's id is never stamped", () => {
+// THIS ASSERTION WAS CHANGED ON 2026-12-28, WHICH IS THE MOST DANGEROUS EDIT IN A REPO, so the
+// reason is here rather than in a commit message nobody will be reading at the time.
+//
+// It used to assert `done === []` — that when the first leaf in a file is not the row's, the sweep
+// refuses ENTIRELY rather than stamping. That pinned the implementation (a non-global regex, which
+// can only ever examine the first leaf) instead of the rule, and the module's own comment stated
+// the rule the other way: *"the first `::report{…}` WHOSE ATTRS CARRY THE ROW'S ID"*. The two
+// disagreed, the test pinned the code, and the cost was a silent permanent exemption: any report
+// whose own leaf happened to sit below an example leaf could never expire, on the strength of line
+// ordering and with nothing anywhere saying so.
+//
+// The INTENT was always "never stamp a leaf that is not yours" and that intent is kept and now
+// checked on both sides — the example leaf stays clean AND the row's own leaf is stamped. What is
+// no longer asserted is the part that was never the rule: that the document goes unstamped.
+test("the edit is surgical — the row's OWN leaf is stamped and an example leaf never is", () => {
   const abs = file(
     "r7.md",
     "::report{id=some-other-example as=planning retain=1d}\n\n…and later the real one:\n\n::report{id=r7 as=notice retain=1d}\n"
@@ -86,7 +100,8 @@ test("the edit is surgical — an example leaf without the row's id is never sta
     absPathOf,
     opened: { r7: 1000000 },
   });
-  // the FIRST leaf is not r7's, so the surgical rule refuses rather than stamping the wrong line
-  assert.deepStrictEqual(done, []);
-  assert.doesNotMatch(fs.readFileSync(abs, "utf8"), /retired=/);
+  assert.deepStrictEqual(done, ["r7"], "the row's own leaf is found and stamped wherever it sits");
+  const text = fs.readFileSync(abs, "utf8");
+  assert.match(text, /id=r7[^}]*retired=/, "r7's leaf carries the stamp");
+  assert.doesNotMatch(text, /some-other-example[^}]*retired=/, "and the example leaf above it is untouched");
 });
