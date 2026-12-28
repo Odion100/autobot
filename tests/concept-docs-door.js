@@ -130,6 +130,91 @@ test("THE LAW ITSELF FLIPS BRANCH — which is the point, not the field", async 
   assert.match(bare.accepts, /write the chapter/, "so it asks for the fold instead — the branch this door exists to let an author leave");
 });
 
+// ── THE EDIT PATH — MISSED ON THE FIRST LANDING, AND FOUND BY ITS FIRST USER ────────────────────
+//
+// The handler routes a call carrying `id=` to `editNote`, NOT to `remember`, so the first version of
+// this door covered the create path and nothing else. buapp-e3 reached for it on an edit within
+// minutes of the push — deliberately, because rewriting a 19-edge concept with kind:"concept" would
+// replace a body wholesale — and got a clean "Updated" over a write that set nothing.
+//
+// IT IS THE THIRD FIELD THIS ONE FUNCTION HAS DROPPED BY DESTRUCTURING: the edges half, then
+// `concept`, now `docs`. The handler hands `args` WHOLE and the parameter list is the only filter.
+const toolNamed = (name) => {
+  const tools = ctx.toolsFor({ slot: SLOT, projectCode: null });
+  return tools.find((x) => (x.name || (x.def && x.def.name)) === name) || tools[ctx.TOOL_NAMES.indexOf(name)];
+};
+const callTool = async (t, args) => {
+  const h = t.handler || t.callback || t.run || (t.def && t.def.handler);
+  const fn = typeof t === "function" ? t : h;
+  assert.ok(typeof fn === "function", "the tool exposes a callable handler");
+  return fn(args);
+};
+const memoryIds = () => concepts.read().filter((r) => r.scope === SCOPE && r.kind === "memory").map((r) => r.id);
+
+test("docs on an `id=` EDIT reaches the concept — the path the first landing missed", async () => {
+  const mid = memoryIds()[0];
+  assert.ok(mid, "there is a memory to edit");
+  // Clear it first, so a pass here cannot be the create path's value lingering — the assertion has
+  // to be about THIS call and not about the state before it.
+  const row0 = rowsAt("docs-door-thing")[0];
+  await concepts.save({ ...row0, docs: [] });
+  assert.deepStrictEqual(rowsAt("docs-door-thing")[0].docs, [], "cleared, so the edit has something to prove");
+
+  const out = await callTool(toolNamed("remember"), { id: mid, scope: SCOPE, docs: CHAPTER, subscribe: "no" });
+  const text = out.content[0].text;
+
+  assert.deepStrictEqual(rowsAt("docs-door-thing")[0].docs, [CHAPTER], "the chapter landed on the concept, from an EDIT");
+  assert.strictEqual(rowsAt("docs-door-thing").length, 1, "still one row");
+  // THE RELAY IS THE LESSON, not a nicety: the original failure was a clean "Updated" that said
+  // nothing, so a reader had no reason to check. The sentence is part of the fix.
+  assert.match(text, /Chapter set on/, `the answer SAYS the chapter landed — got: ${text}`);
+  assert.match(text, /measuring\.md/, "and names what it set");
+});
+
+test("the edit does not have to restate `concept` — it falls back to the record's own home", async () => {
+  // An edit correcting a memory usually does not name its concept again. Requiring it would have put
+  // a second silent no-op inside the fix for the first.
+  const mid = memoryIds()[0];
+  await concepts.save({ ...rowsAt("docs-door-thing")[0], docs: [] });
+  await callTool(toolNamed("remember"), { id: mid, scope: SCOPE, docs: [CHAPTER, SECOND], subscribe: "no" });
+  assert.deepStrictEqual(rowsAt("docs-door-thing")[0].docs, [CHAPTER, SECOND], "resolved through the filed-under edge, with no concept= on the call");
+});
+
+test("with no concept to file under it REFUSES OUT LOUD rather than answering Updated", async () => {
+  // The failure shape this whole fix exists to kill. A legacy note on the old shelf has no
+  // filed-under edge, so there is no concept for a chapter to belong to.
+  const out = await callTool(toolNamed("remember"), { text: "a plain note with no concept named", scope: SCOPE, subscribe: "no" }).catch((e) => ({ threw: String(e.message) }));
+  assert.ok(out, "the refusal path is reachable");
+  // The create path refuses a save naming no concept at all, which is the gate doing its job — so the
+  // no-home docs branch is exercised against a record whose home cannot be resolved instead.
+  const orphan = `docs-door-orphan-${process.pid}`;
+  await concepts.save({ id: orphan, scope: SCOPE, body: "a memory-shaped record with no filed-under edge at all.", kind: "memory", by: SLOT });
+  const e = await ctx.editNote({ allowed: [SCOPE], default: SCOPE, by: SLOT, slot: SLOT }, { id: orphan, scope: SCOPE, docs: CHAPTER });
+  assert.ok(e.docs, "the result carries a docs outcome rather than omitting it");
+  assert.strictEqual(e.docs.refused, true, "and it is a REFUSAL, not a quiet success");
+  assert.match(e.docs.why, /names no concept to file under/, "saying exactly what is missing");
+});
+
+test("a value that is not an ADDRESS is refused, not written — the mutation wrote '[object Object]'", async () => {
+  // THIS CHECK CAME OUT OF BREAKING THE OTHER ONES. Removing `docs` from editNote's destructure does
+  // not yield undefined: context.cjs:37 binds `const docs = require("./docs.cjs")` at module scope, so
+  // a bare `docs` captures THE MODULE — truthy, stringified to '[object Object]', and the red showed
+  // it written onto a real concept as its chapter. A garbage pointer that dials nothing is worse than
+  // a field that silently does nothing, so the guard turns it into a refusal at both doors.
+  const row = rowsAt("docs-door-thing")[0];
+  await concepts.save({ ...row, docs: [CHAPTER] });
+
+  const mid = memoryIds()[0];
+  const e = await ctx.editNote({ allowed: [SCOPE], default: SCOPE, by: SLOT, slot: SLOT }, { id: mid, scope: SCOPE, docs: { not: "an address" } });
+  assert.ok(e.docs && e.docs.refused, "the edit door refuses a non-address");
+  assert.match(e.docs.why, /carries no scheme/, "and says why");
+  assert.deepStrictEqual(rowsAt("docs-door-thing")[0].docs, [CHAPTER], "and the chapter it already had is untouched");
+
+  const r = await ctx.remember(scopes, { text: "a record carrying a junk chapter", concept: "docs-door-thing", docs: { not: "an address" }, subscribe: "no", relations: anchor() });
+  assert.strictEqual(r.refused, true, "the create door refuses it too");
+  assert.match(r.why, /chapter ADDRESS/, "with the same sentence");
+});
+
 test("the SCHEMA names docs — the half that was invisible for a whole slice last time", () => {
   // Slice 2 added `kind`, `relations` and `uses` to the remember FUNCTION and never to this schema,
   // and nothing caught it: the spec called the handler directly and never went through the SDK's

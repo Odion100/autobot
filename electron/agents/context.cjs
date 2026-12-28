@@ -973,7 +973,30 @@ function shelfOf(scope, id) {
   return null;
 }
 
-async function saveNote(scope, id, { title, body, pointer, relations, uses, concept, scopes } = {}) {
+// ── WHAT COUNTS AS A CHAPTER ADDRESS, STATED ONCE ───────────────────────────────────────────────
+//
+// TWO CALL SITES NEED THIS RULE (the create path in `remember`, the edit path in `saveNote`), so it
+// is written here rather than twice — and the reason it exists at all is a mutation test that
+// produced something worse than the bug it was checking. Removing `docs` from `editNote`'s
+// destructure does NOT yield `undefined`: line 37 of this file binds `const docs = require("./docs.cjs")`
+// at module scope, so a bare `docs` inside a function that forgot to destructure it captures THE
+// DOCS MODULE — truthy, and stringified into `'[object Object]'`, which was then written onto a real
+// concept as its chapter. Measured 2026-12-28 by deliberately breaking the destructure: the red said
+// `+ actual: [ '[object Object]' ]`.
+//
+// That matters beyond one mutation because this one function has now dropped three fields by
+// destructuring — the edges half, `concept`, and `docs` — so the next drop is a question of when.
+// With this guard the same mistake refuses out loud instead of writing a pointer that dials nothing.
+// An address carries a scheme; `[object Object]` does not.
+const DOCS_ADDRESS = /^[a-z][a-z0-9-]*:[^\s]/i;
+function docsAddresses(input) {
+  const raw = (Array.isArray(input) ? input : input == null ? [] : [input]).map((d) => (typeof d === "string" ? d.trim() : String(d)));
+  const list = raw.filter(Boolean);
+  const bad = list.filter((d) => !DOCS_ADDRESS.test(d));
+  return { list: list.filter((d) => DOCS_ADDRESS.test(d)), bad };
+}
+
+async function saveNote(scope, id, { title, body, pointer, relations, uses, concept, docs, scopes } = {}) {
   const sh = shelfOf(scope, id);
   const p = sh || place(scope);
   if (!p) throw new Error(`bad scope "${scope}"`);
@@ -1029,11 +1052,56 @@ async function saveNote(scope, id, { title, body, pointer, relations, uses, conc
       uses: hadU.concat(freshU),
     });
     if (!w || !w.ok) throw new Error(`the edit could not be written: ${(w && w.why) || "unknown"}`);
+
+    // ── `docs` ON AN EDIT GOES TO THE CONCEPT, NEVER TO THE MEMORY ───────────────────────────────
+    //
+    // The chapter is a property of the SUBJECT, so an edit carrying `docs` is pointing the concept
+    // this observation is filed under at its write-up. That is the cap law's own remedy, and an edit
+    // is the natural carrier for it: rewriting the concept with `kind:"concept"` would replace a
+    // body and its edges wholesale, which is the hazard the author of this request declined to risk.
+    //
+    // THE TARGET FALLS BACK TO THE RECORD'S EXISTING HOME, and that matters more than it looks: an
+    // edit correcting a memory usually does NOT restate `concept`, so requiring it would have made
+    // this work only for the calls that happened to name one — a second silent no-op inside the fix
+    // for the first. The home is already an edge after the fold, so it is read off the record.
+    //
+    // AND WHEN THERE IS NO TARGET IT SAYS SO rather than succeeding quietly. That is the whole
+    // lesson of the three drops this function has now had: the failure that cost a morning was never
+    // a refusal, it was a clean "Updated" over a write that set nothing.
+    let docsOut = null;
+    const docsRead = docsAddresses(docs);
+    const docsWanted = docsRead.list;
+    if (docsRead.bad.length) {
+      docsOut = { refused: true, why: `docs takes a chapter ADDRESS — ${docsRead.bad.map((b) => JSON.stringify(b)).join(", ")} carries no scheme and would dial nothing` };
+    } else if (docsWanted.length) {
+      const filed = (Array.isArray(hit.concept.relations) ? hit.concept.relations : [])
+        .find((e) => e && e.verb === HOME_VERB && e.to);
+      const target = homeHit
+        ? { id: homeHit.concept.id, scope: homeHit.concept.scope }
+        : filed
+          ? (() => { const at = concepts.resolveRef(filed.to, p.scope); return at ? { id: at.id, scope: at.scope } : null; })()
+          : null;
+      if (!target) {
+        docsOut = { refused: true, why: "docs names the chapter a CONCEPT points at, and this record names no concept to file under — state `concept` on the edit" };
+      } else {
+        const home = concepts.lookup(target);
+        if (!home || !home.found) {
+          docsOut = { refused: true, why: `the concept this record files under (${target.scope}:${target.id}) is not in the store` };
+        } else {
+          const dw = await concepts.save({ ...home.concept, docs: docsWanted });
+          docsOut = dw && dw.ok
+            ? { set: docsWanted, on: concepts.addressOf(home.concept) }
+            : { refused: true, why: `the chapter could not be written: ${(dw && dw.why) || "unknown"}` };
+        }
+      }
+    }
+
     const stated = stateEdges.length + stateUses.length;
     return {
       id, scope: p.scope, title: t,
       edges: stated ? { added: fresh.length + freshU.length, stated } : null,
       ...(homeRefusal ? { home: { refused: true, why: homeRefusal } } : {}),
+      ...(docsOut ? { docs: docsOut } : {}),
     };
   }
   const existing = readNoteFile(p.dir, id);
@@ -1094,7 +1162,7 @@ async function saveNote(scope, id, { title, body, pointer, relations, uses, conc
 
 // EDIT IN PLACE — the agent correcting its own note. Validates the scope the same way remember
 // does, then rewrites the existing note (title/body/pointer) and re-derives its embedding.
-async function editNote(scopes, { id, scope, text, title, pointer, relations, uses, concept }) {
+async function editNote(scopes, { id, scope, text, title, pointer, relations, uses, concept, docs }) {
   const p = place(scope || scopes.default);
   if (!p || !scopes.allowed.includes(p.scope)) throw new Error(`scope not available to this session`);
   // `concept` RIDES THE EDIT TOO, and leaving it off here was the silent half of the same defect the
@@ -1103,7 +1171,13 @@ async function editNote(scopes, { id, scope, text, title, pointer, relations, us
   // floor and answered "Updated". Measured by buAPI 2026-12-26 on a pre-fold record: the EDGE refusal
   // spoke and named its cause, the concept filing failed in silence beside it, and the only reason
   // they checked the file was that the half which spoke made them curious.
-  return saveNote(p.scope, id, { title, body: text, pointer, relations, uses, concept, scopes });
+  // `docs` RIDES THE EDIT FOR THE SAME REASON `concept` DOES, and this is the THIRD time this one
+  // function has dropped a field by destructuring: the edges half first, then `concept` (the comment
+  // above), now this. The handler hands `args` WHOLE and this parameter list is the only filter, so
+  // a field left off here vanishes while the call answers "Updated". Measured by buapp-e3 2026-12-28,
+  // within minutes of the docs door landing: they edited a memory with `docs` alongside, got a clean
+  // "Updated", and the concept had no chapter before or after.
+  return saveNote(p.scope, id, { title, body: text, pointer, relations, uses, concept, docs, scopes });
 }
 
 // DELETE MEANS GONE, OWNED HERE (writer-map fix, autobot-e1's flag): ctx-agent-* has ONE writer
@@ -1259,9 +1333,11 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
   // convenience: `docs` settable only at coinage would leave the law unfollowable for every concept
   // that already exists — 136 of the 292 in the live store carry no home and could never acquire a
   // chapter. That is the case this exists for, so it is the case the test below pins.
-  const docsList = (Array.isArray(docs) ? docs : docs == null ? [] : [docs])
-    .map((d) => String(d || "").trim())
-    .filter(Boolean);
+  const docsRead = docsAddresses(docs);
+  if (docsRead.bad.length) {
+    return { refused: true, why: `docs takes a chapter ADDRESS — ${docsRead.bad.map((b) => JSON.stringify(b)).join(", ")} carries no scheme and would dial nothing`, doctrine: DOCTRINE };
+  }
+  const docsList = docsRead.list;
 
   // ONE HOME IS STRUCTURAL (o16): there is no list-valued form, so an observation cannot have two
   // homes by construction. A list is refused by shape before any lookup runs.
@@ -2065,7 +2141,7 @@ function toolsFor(identity = {}) {
             // THE NOTE IS WRITTEN FIRST, AND THE ORDER IS THE POINT: a subscription's target must
             // exist (resolveWhat refuses a ghost), so there is nothing to subscribe to until the
             // write lands. Same reasoning as filing against a run that has to be open first.
-            let id, scope, edges = null, home = null;
+            let id, scope, edges = null, home = null, docsLanded = null;
             if (args.id) {
               const e = await editNote(scopes, args);
               ({ id, scope, edges } = e);
@@ -2074,6 +2150,10 @@ function toolsFor(identity = {}) {
               // handler that read only `edges` off the result would drop that answer on the floor,
               // which is the same silence in a different file.
               home = e.home || null;
+              // AND THE CHAPTER'S OUTCOME IS CAPTURED HERE FOR THE SAME REASON THE FILING'S IS — the
+              // comment above says it: a handler that reads only some of the result drops the rest on
+              // the floor, which rebuilds the silence one layer up. Third time on this path.
+              docsLanded = e.docs || null;
             } else {
               var r = await remember(scopes, args);
               // RFC-092 — A REFUSAL IS A TEACHING ANSWER, NOT AN ERROR, and it is relayed WHOLE:
@@ -2148,7 +2228,17 @@ function toolsFor(identity = {}) {
               // without a word. Three outcomes, each said plainly — landed with what it does and does
               // not buy, refused with why, or silent when none was asked for.
               const filedLine = !home ? "" : home.refused ? ` The filing did NOT land — ${home.why}.` : ` Filed: ${home.why}.`;
-              return { content: [{ type: "text", text: `Updated ${id} in ${scope}.${land}${filedLine}${shelf}` }] };
+              // THE CHAPTER GETS ITS OWN SENTENCE TOO, and the reason is this parameter's own first
+              // hour: it landed on the create path, an agent reached for it on an EDIT within minutes,
+              // and the call answered a clean "Updated" over a write that set nothing. A door that
+              // accepts a field and says nothing about it is the worst shape in this system, because
+              // the caller has no reason to go and read the record back.
+              const docsLine = !docsLanded
+                ? ""
+                : docsLanded.refused
+                  ? ` The chapter did NOT land — ${docsLanded.why}.`
+                  : ` Chapter set on ${docsLanded.on}: ${docsLanded.set.join(" · ")}.`;
+              return { content: [{ type: "text", text: `Updated ${id} in ${scope}.${land}${filedLine}${docsLine}${shelf}` }] };
             }
             const dup = r.near
               ? `\nNOTE: a similar note already exists — "${r.near.meta.title}" (id ${r.near.id}, ${r.near.score.toFixed(2)}). ` +
