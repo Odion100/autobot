@@ -1232,7 +1232,7 @@ function resolveConcept(name, saveScope, allowed) {
 // with their scopes, the doctrine's dialable address, and the coining path. The verb never blocks
 // on SIMILARITY — refusal is for structure the machine can verify (no name, a list, a miss);
 // judgment about near-duplicates stays with the writer, who gets the echo instead.
-async function remember(scopes, { text, title, scope, pointer, supersedes, concept, coin, kind, relations, uses }) {
+async function remember(scopes, { text, title, scope, pointer, supersedes, concept, coin, kind, relations, uses, docs }) {
   const concepts = require("./concepts.cjs");
   const p = place(scope || scopes.default);
   if (!p) throw new Error(`bad scope "${scope}" — use system, project:<code>, or agent:<slot>`);
@@ -1240,6 +1240,28 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
   const body = String(text || "").trim();
   if (!body) throw new Error("nothing to remember");
   const t = String(title || body.split("\n")[0]).slice(0, 120);
+
+  // ── THE CHAPTER A CONCEPT POINTS AT, SETTABLE FROM THIS DOOR ─────────────────────────────────
+  //
+  // WHY IT IS HERE AT ALL: the cap law's no-docs branch tells an author to "fold what is tied to that
+  // subject into a corpus document and point the concept's `docs=` at it" — and until now no agent
+  // door could do the second half. `concepts.normalize` has always accepted `docs`, and `save` has
+  // always defaulted `home` to null when input carries none, so the STORE could hold exactly the
+  // state the law asks for; the only producer was a document stanza, and a stanza declaring an
+  // already-coined id adds a SECOND ROW at that address rather than amending the one there
+  // (`replaceFrom` keys on `home`, not on the address). So the law's own remedy forced the one act
+  // that corrupts the store. Relayed and then verified with buapp-e3, who is the agent it refused.
+  //
+  // THE SAME HOLE AS SLICE 2'S, which is recorded forty lines below: a field the schema does not name
+  // does not survive an agent's call, however well the function handles it. Both halves are here.
+  //
+  // IT APPLIES TO AN ALREADY-COINED CONCEPT, which is the consumer requirement rather than a
+  // convenience: `docs` settable only at coinage would leave the law unfollowable for every concept
+  // that already exists — 136 of the 292 in the live store carry no home and could never acquire a
+  // chapter. That is the case this exists for, so it is the case the test below pins.
+  const docsList = (Array.isArray(docs) ? docs : docs == null ? [] : [docs])
+    .map((d) => String(d || "").trim())
+    .filter(Boolean);
 
   // ONE HOME IS STRUCTURAL (o16): there is no list-valued form, so an observation cannot have two
   // homes by construction. A list is refused by shape before any lookup runs.
@@ -1343,12 +1365,29 @@ async function remember(scopes, { text, title, scope, pointer, supersedes, conce
       return { ...(await refusal(broke.why)), ...broke };
     }
     const made = await concepts.save({
-      id: name, scope: p.scope, label: t, body, from: [], docs: [],
+      id: name, scope: p.scope, label: t, body, from: [], docs: docsList,
       relations: anchors.relations, uses: anchors.uses,
     });
     if (!made.ok) return refusal(`coin refused: ${made.why}`);
     hit = { found: true, via: "coined", concept: made.concept, address: made.address };
     coined = true;
+  }
+
+  // THE ALREADY-COINED CASE — the one this parameter exists for. A concept that was minted by an
+  // earlier save has no stanza and therefore no way to acquire a chapter, which is precisely the
+  // population the cap law refuses and cannot advise. One save, spreading the stored record so the
+  // only field that moves is `docs`.
+  //
+  // SPREADING IS SAFE AND I CHECKED IT RATHER THAN ASSUMING: `save` overwrites wholesale
+  // (`rows[i] = rec`, with `aliases` the one field explicitly carried over), so a partial record
+  // here would silently drop edges. It does not, because `normalize` initialises `relations`/`uses`
+  // to `[]` and then PUSHES them back from its input — the empty literal is an initialiser, not a
+  // reset — and `observations`, `kind`, `by` and `pointer` are all in its whitelist. So the stored
+  // row round-trips and `home` stays null, which is the whole point: no stanza, no second row.
+  if (docsList.length && !coined && hit && hit.found && hit.concept) {
+    const re = await concepts.save({ ...hit.concept, docs: docsList });
+    if (!re.ok) return refusal(`docs refused: ${re.why}`);
+    hit = { ...hit, concept: re.concept };
   }
 
   // RFC-099 §2/§3.5 — THE GATE'S SECOND AND THIRD LAWS. A save that declares EDGES, or declares
@@ -1916,6 +1955,22 @@ function toolsFor(identity = {}) {
             .boolean()
             .optional()
             .describe("mint the named concept as NEW (its first observation stands as its body). Coining and naming are separate acts — a typo'd name refuses instead of minting a drawer"),
+          // THE OTHER HALF OF THE SAME FIX, and the slice-2 comment below says why both are needed in
+          // one motion: a field the schema does not name does not survive an agent's call, however
+          // well the function handles it. That hole was invisible for a slice because the spec called
+          // the handler directly and never went through the SDK's validation.
+          docs: z
+            .union([z.string(), z.array(z.string())])
+            .optional()
+            .describe(
+              "the CHAPTER this concept is written up in — a corpus address like " +
+                "`corpus:<name>:<source>#<heading>`, or several. This is the second half of what the " +
+                "cap law asks for when it refuses a save: fold what is tied to the subject into a " +
+                "document, then point the concept here. It applies to a concept that ALREADY EXISTS, " +
+                "which is the case that matters — the alternative is declaring an ontology stanza for " +
+                "an already-coined id, and that adds a SECOND ROW at the same address rather than " +
+                "amending the one there, with every check an author would make still passing"
+            ),
           // ── RFC-099 §2 + SLICE 4 — THE THREE FIELDS A MEMORY STATES, AND THEY WERE MISSING ──────
           //
           // Slice 2 added `kind`, `relations` and `uses` to the `remember` FUNCTION and never to this

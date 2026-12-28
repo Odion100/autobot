@@ -67,6 +67,7 @@
     "smoke:pointer-checker": "node tests/pointer-checker.js",
     "smoke:context": "node tests/context.js",
     "smoke:context-gate": "node tests/context-gate.js",
+    "smoke:concept-docs-door": "node --test tests/concept-docs-door.js",
     "smoke:docs": "node tests/docs.js",
     "smoke:ledger": "node tests/ledger.js",
     "smoke:hooks": "node tests/hooks.js",
