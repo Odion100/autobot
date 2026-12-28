@@ -431,33 +431,60 @@ rather than one row per route.
 ### F2 · A row expands to what the agent actually got
 
 Pressing a row shows some of it. It is not enough: the question a reader brings to this page is
-*what is this agent actually being handed*, and answering it today means leaving for another
-window. The body the agent was given is already on the record — the hold carries its `relationship`
-sentence per via, the concept carries its own body, and the delivery carried whichever of those fit
-the budget.
+*what is this agent actually being handed*, and answering it today means leaving for another window.
+
+**The text exists, and it is in TWO places rather than one.** The hold carries each via's
+`relationship` sentence on its own row (`as[].relationship`, shipped since slice 2). The concept's
+BODY is not on the row at all — it comes from `Agent.concepts({})`, a second door, which this same
+page already calls for the concept views and which ships `body`, `why`, `docs` and `relations` for
+all 257 concepts. So this slice is a JOIN, not a door change: measured against the running door
+2026-12-27, the `loadedRows` payload contains zero `body`, `text` or `prose` fields.
+
+**And the join is by address with a LADDER WALK, because the short form is the common case.** A held
+row's address is sometimes `concept:<scope>:<id>` and sometimes the bare `concept:<id>`; the concept
+set is keyed with the scope. Measured on the live rows: an exact-address match joins **2 of 10**,
+and resolving the bare ids up the ladder joins the remaining **8**, each to exactly one `system`
+concept with a real body. An exact-match join would work, look correct, and silently answer for a
+fifth of the rows.
 
 **So the expansion shows the TEXT, not a summary of it** — the same words the agent met, read where
-the row is. A concept's body, the relationship sentence each via wrote, and for a passage the
-passage. The surface already knows all three; none of it is drawn.
+the row is: the concept's body, and the relationship sentence each via wrote.
 
 **And long text expands again rather than being truncated.** A body clipped at a line-count is the
 same failure one level down: the reader can see that there is more and cannot reach it without
 leaving. The second expansion is the text's own, inside the row's.
+
+**A PASSAGE HAS NO LIVE CASE AND THIS SECTION NO LONGER PROMISES ONE.** Every row in every band is
+`concept` or `skill` — held 10, touched 12, skills 208, and not one passage among them. Drawing
+prose for a row kind that has never existed on disk would be a surface nothing could check, so the
+passage half waits for a passage.
 
 **This is the same bar every other claim on this page is held to.** A reader should be able to see
 as much here as they can see anywhere else about what an agent is carrying — the page is the
 instrument for controlling context, and an instrument that shows a name and hides the content is
 asking to be trusted rather than read.
 
-<claim id="c-a-row-expands-to-the-text-the-agent-got" by="systemview-test" kind="behavioural">
+<claim id="c-a-row-expands-to-the-text-the-agent-got" by="systemview-test" kind="behavioural" state="met" at="1798421511245" note="Pressing a held lane on the live page opens a text block carrying 340 characters of the concept's own prose, plus the relationship sentence each route wrote, in all three presentations. Read in headless Chrome against main.8e87c4c3: a_held_row_opens, row_shows_the_text_block, row_shows_real_prose, and row_text_is_not_an_excuse — that last one excludes the block's OWN honest-absence states by name, because 'did not answer' and 'holds nothing at this address' are correct things to draw and would both satisfy a presence check, greening this claim on a page telling the reader it has nothing. THIS SECTION'S PREMISE WAS TWO-THIRDS WRONG AND I MEASURED IT BEFORE BUILDING: it said the surface already knows all three texts; loadedRows ships the via sentences and ZERO body/text/prose. So the build is a JOIN against Agent.concepts({}) with a LADDER WALK — exact-address matching resolves 2 of 10 live rows and the bare ids the other 8, so the obvious join would have answered for a fifth of them and read as 'no body' rather than as a bug. Proved at three layers (Test.Window.rowText): the pure join, the rendered row by MOUNTING it, and the live page — because §F's proofs in this same document stopped at a module's return value against this exact wording. NOT COVERED: a PASSAGE's prose. No passage row exists anywhere on disk — held 10, touched 12, skills 208, every one concept or skill — so that third text has no live case and the section was rewritten to stop promising it rather than drawing a surface nothing could check.">
 When he presses a held row, he reads the actual words the agent was handed — the concept's body and
 the sentence each route wrote about it — without leaving the page for another window.
+
+<test project="systemview-test">Test.Window.rowText</test>
 </claim>
 
-<claim id="c-long-text-in-a-row-expands-rather-than-truncating" by="systemview-test" kind="behavioural">
+<details summary="what built c-a-row-expands-to-the-text-the-agent-got">
+<commit sha="6f4c2fbd" project="systemview-test"/>
+</details>
+
+<claim id="c-long-text-in-a-row-expands-rather-than-truncating" by="systemview-test" kind="behavioural" state="met" at="1798421519669" note="Exercised for real rather than argued: on the live page a clipped body was found, its control pressed, and the clip went 1 to 0 — the same node stops being clipped where it sits, which is what 'in place' means. the_second_expansion_opens_in_place and clipped_bodies_all_have_a_control, the latter asserted as an INVARIANT in both directions (every clipped body carries a control; a page whose bodies all fit shows neither) rather than as the presence of a button, because a clipped body with no way past it IS the defect this claim exists to fix. Pinned by Test.Window.rowText: longTextClipsAndOpensInPlace and shortTextGetsNoControl over a mounted component, and the clip-without-a-control break was proven RED before I trusted the guard. The threshold lives beside the resolver (LONG_AT) so one number answers for all three presentations rather than each guessing. NOT COVERED: the threshold is a character count, not a measurement of the room the text actually has — a very narrow panel can still clip a body this calls short, and a container-query answer to that is §G, which stays parked.">
 When the text in an expanded row is longer than the room it has, he can open it in place and read
 all of it, rather than seeing it cut off with no way to reach the rest.
+
+<test project="systemview-test">Test.Window.rowText</test>
 </claim>
+
+<details summary="what built c-long-text-in-a-row-expands-rather-than-truncating">
+<commit sha="6f4c2fbd" project="systemview-test"/>
+</details>
 
 ### G · The panel survives being narrowed
 
