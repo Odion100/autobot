@@ -1243,6 +1243,27 @@ work-manager's countersignature exactly — the base is missing from BIRTH, not 
 the close — and it stays that way until the shell restart arms the writer. `buapi` reads
 `{line: 1, population: 2}`, so the derivation itself works where there is anything to derive from.
 
+**AND THE RESTART LANDED, SO THIS PARAGRAPH'S OWN PREDICTION IS NOW MEASURED RATHER THAN OWED.**
+Electron rebooted 2026-12-28 08:39:14, after all three `electron/` fixes. The reading moved exactly
+as written: `systemview-test` now answers `{line: 0, population: 2, percentile: 20, quantity:
+"files"}` — the population began accumulating from the arming, as the claim said it would, and
+four slots answer with one now (`autobot` 1, `buAPI` 2, `BUApp` 1, `work-manager` 0).
+
+**But the number it accumulated to is `line: 0`, and that is a finding the restart uncovered rather
+than closed.** Both of this slot's measured closes recorded `files: 0` and `commits: 0` while the
+runs in question produced five commits — three in autobot, two in systemview. The cause is one line:
+`costBaseOf` takes `repoOf(session)`, ONE repo, the session's own. I work in autobot from a
+systemview session constantly, so a cross-repo run's whole output is invisible to §2 and then enters
+§3's population as a genuine zero sample. A line derived from those will call every run clean
+forever. Stated here rather than filed, because the claim `c-a-closing-run-records-what-it-cost`
+says FILES ARE THE UNION of committed and still-in-the-tree and does not say *in which repo* — the
+bound was never written down, and nothing about the reading looks wrong.
+
+**`turns: 0` on the same record is NOT part of that, and I checked before saying so.** `turnsSpent`
+accumulates on the SDK's `num_turns` at the end of an exchange (`sessions.cjs:3765`); that run opened
+and closed inside a single unbroken turn, so zero completed exchanges elapsed and `0` is the correct
+answer. The first reading looked like finding 4 resurfacing and it was not.
+
 **11 · Two tautological tests — REMOVED.** Both cases in `heldRowFacts.test.js`'s census block built
 a plain object from literals and asserted `131 + 665 === 796` against it, never calling `buildBands`
 or any production code, under titles a reader would credit. They were not load-bearing and nothing
