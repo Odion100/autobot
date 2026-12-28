@@ -760,6 +760,20 @@ function repoOf(session, prior) {
 
 // THE BASE, at birth. `head` is what the repo's history is measured FROM; `turns` is what the session
 // had already spent, so the run's own share is a subtraction rather than a total.
+// HOW MANY DIRTY PATHS THE BASE MAY CARRY. A baseline longer than this is a tree nobody can
+// attribute anything in, so the honest answer at the close is ABSENCE rather than a number computed
+// against half a baseline.
+const DIRTY_BASE_CAP = 500;
+
+const dirtyPathsOf = (repo) => {
+  const out = [];
+  for (const line of gitOut(repo, ["status", "--porcelain"]).split("\n")) {
+    const f = line.slice(3).trim();
+    if (f) out.push(f.includes(" -> ") ? f.split(" -> ").pop().trim() : f);
+  }
+  return out;
+};
+
 function costBaseOf(session, prior, turns) {
   const repo = repoOf(session, prior);
   const head = gitOut(repo, ["rev-parse", "HEAD"]);
@@ -767,6 +781,18 @@ function costBaseOf(session, prior, turns) {
   if (repo) base.repo = repo;
   if (head) base.head = head;
   if (Number(turns) >= 0) base.turns = Number(turns);
+  // THE DIRTY SET AT THE OPEN — the thing the close had nothing to subtract.
+  //
+  // Found by a blind pass on RFC-102 and then MEASURED: a run of mine that changed zero files of its
+  // own closed carrying `files: 16`, which was exactly the systemview tree's dirty count at that
+  // moment — the previous run's uncommitted work and the human's. Without a baseline the union below
+  // credits a run with every file anybody left lying around, and §3 derives its line off that
+  // population, which is the one number this design exists to avoid guessing.
+  if (repo) {
+    const dirty = dirtyPathsOf(repo);
+    if (dirty.length <= DIRTY_BASE_CAP) base.dirty = dirty;
+    else base.dirtyOver = dirty.length; // said, never silently dropped
+  }
   return base;
 }
 
@@ -789,16 +815,31 @@ function costOf(prior, session, turns, nowTs) {
     // COMMITS: what was decided worth keeping between the two stamps.
     const n = gitOut(repo, ["rev-list", "--count", `${head}..HEAD`]);
     if (/^\d+$/.test(n)) cost.commits = Number(n);
-    // FILES: the UNION of what was committed and what is still sitting in the tree. Committed-only
-    // would read 0 for a run that changed ten files and has not committed yet, which is the shape of
-    // most runs at the moment they are abandoned — exactly the samples this population most needs.
-    const touched = new Set();
-    for (const line of gitOut(repo, ["diff", "--name-only", `${head}..HEAD`]).split("\n")) if (line.trim()) touched.add(line.trim());
-    for (const line of gitOut(repo, ["status", "--porcelain"]).split("\n")) {
-      const f = line.slice(3).trim();
-      if (f) touched.add(f.includes(" -> ") ? f.split(" -> ").pop().trim() : f);
+    // FILES: what was committed, PLUS what is dirty now AND WAS NOT DIRTY AT THE OPEN.
+    //
+    // Committed-only still reads 0 for a run that changed ten files and has not committed yet, which
+    // is the shape of most runs at the moment they are abandoned — exactly the samples this
+    // population most needs, and the reason the union is here at all. But the union against the
+    // WHOLE tree credits a run with everybody else's mess: measured 2026-12-28, two runs closing
+    // three minutes apart in one repo each recorded `files: 16`, which was that tree's dirty count
+    // and not either run's work. Subtracting the baseline keeps the uncommitted-work case and drops
+    // the attribution error.
+    //
+    // NO BASELINE MEANS NO NUMBER. A run opened before this stamp existed, or in a tree too dirty to
+    // baseline, gets `files` ABSENT and `filesBasis` saying why — because a sample that measures the
+    // wrong thing is worse than a missing one, and §3's line is derived off these.
+    if (gitOut(repo, ["rev-parse", "--is-inside-work-tree"]) === "true") {
+      const touched = new Set();
+      for (const line of gitOut(repo, ["diff", "--name-only", `${head}..HEAD`]).split("\n")) if (line.trim()) touched.add(line.trim());
+      if (Array.isArray(base.dirty)) {
+        const was = new Set(base.dirty);
+        for (const f of dirtyPathsOf(repo)) if (!was.has(f)) touched.add(f);
+        cost.files = touched.size;
+      } else {
+        cost.filesBasis = Number(base.dirtyOver) > 0 ? "no-baseline-tree-too-dirty" : "no-baseline-run-predates-the-stamp";
+        cost.commitsOnlyFiles = touched.size; // what CAN be attributed, named so it is not mistaken for `files`
+      }
     }
-    if (gitOut(repo, ["rev-parse", "--is-inside-work-tree"]) === "true") cost.files = touched.size;
   }
 
   // TURNS: the session's own spend across the run. Absent rather than 0 when either end is unknown —
@@ -2604,4 +2645,4 @@ function serverFor(...wiring) {
 // joins them to an agent's chore lines. `stampClosed` is exported for the test, which has to be
 // able to put an OLD close on the record without a time machine; nothing else should call it, the
 // close in writeRun is the only writer.
-module.exports = { DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, milestoneRefusal, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, liveRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markTruncated, abandonmentOf, markMuted, mutedOf, markNudged, lineFor, LINE_PERCENTILE, stampClosed, closesSince, lastClosed, lastClosedBySource, workSince, lastCloseOf, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
+module.exports = { costBaseOf, costOf, DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, milestoneRefusal, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, liveRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markTruncated, abandonmentOf, markMuted, mutedOf, markNudged, lineFor, LINE_PERCENTILE, stampClosed, closesSince, lastClosed, lastClosedBySource, workSince, lastCloseOf, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
