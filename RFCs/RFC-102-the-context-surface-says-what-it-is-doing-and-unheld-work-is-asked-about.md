@@ -318,12 +318,62 @@ closes the second, the row is gone from the held list rather than greyed in it.
 <commit sha="7ddb681b" project="systemview-test"/>
 </details>
 
-<claim id="c-an-agent-is-told-about-a-concept-once" by="systemview-test|autobot" reviewers="autobot" state="met" at="1798417045369" note="BLIND-PASS CORRECTION, 2026-12-28 — THIS MARK IS DISCLOSED AS COVERING THE ADJACENT SUBJECT. The fold's only spec is Test.Window.heldRows, a systemview-test door that runs api/loadedRows.test.js and jest over LoadedTenancy|LoadedClocks|heldRowFacts. This sentence's subject is AUTOBOT's collection-block composer — the body-once row and the overflow line an agent meets in its context — and nothing either runner touches reaches loopContext.conceptNotes. The note previously cited tests/collection.js as the evidence; that suite exercises collectFor, not the block, so the citation was wrong too. WHERE THE BEHAVIOUR IS ACTUALLY PROVEN, found while answering this: tests/loop-context-concepts.js asserts BOTH halves — a freshly-delivered hold matches /recently in front of you, so the body is not repeated/ AND is checked not to contain its own body, while the stalest IS checked to contain it, and the overflow asserts /…and N more standing under this run/ under a budget bound. So the claim is TRUE and its contractual spec does not address it. WHAT WOULD CLOSE IT: Autobot.Test.heldOrder calls loopContext.conceptNotes directly and returns the composed block, so a run block asserting results.block against those two sentences is the right spec. It needs a seeded world (conceptsReset, mint, holdTake, holdDeliver) because the spec service's scratch registry is empty — probed live 2026-12-28: heldOrder returned rows 0, and holdTake refused with 'no concept claim in system'. That spec is NOT written, is held as its own item on skill:rfc-execution, and this mark stands disclosed rather than quietly green until it is." told="autobot|systemview-test">
+<claim id="c-an-agent-is-told-about-a-concept-once" by="systemview-test|autobot" reviewers="autobot" state="met" at="1798417045369" note="BLIND-PASS CORRECTION, 2026-12-28 — THIS MARK IS DISCLOSED AS COVERING THE ADJACENT SUBJECT. The fold's only spec is Test.Window.heldRows, a systemview-test door that runs api/loadedRows.test.js and jest over LoadedTenancy|LoadedClocks|heldRowFacts. This sentence's subject is AUTOBOT's collection-block composer — the body-once row and the overflow line an agent meets in its context — and nothing either runner touches reaches loopContext.conceptNotes. The note previously cited tests/collection.js as the evidence; that suite exercises collectFor, not the block, so the citation was wrong too. WHERE THE BEHAVIOUR IS ACTUALLY PROVEN, found while answering this: tests/loop-context-concepts.js asserts BOTH halves — a freshly-delivered hold matches /recently in front of you, so the body is not repeated/ AND is checked not to contain its own body, while the stalest IS checked to contain it, and the overflow asserts /…and N more standing under this run/ under a budget bound. So the claim is TRUE and its contractual spec does not address it. WHAT WOULD CLOSE IT: Autobot.Test.heldOrder calls loopContext.conceptNotes directly and returns the composed block, so a run block asserting results.block against those two sentences is the right spec. It needs a seeded world (conceptsReset, mint, holdTake, holdDeliver) because the spec service's scratch registry is empty — probed live 2026-12-28: heldOrder returned rows 0, and holdTake refused with 'no concept claim in system'. THAT SPEC IS NOW WRITTEN AND IS IN THIS FOLD — eight steps through the PRODUCTION line, green 28/28 in the document's own runProofs. Two doors were added to autobot's Test module for it: heldWorldSeed, which copies the LIVE ontology's own bodies into the scratch registry (bodies 126–890 chars) rather than inventing lengths nobody tuned against, and momentBoundary, which fires the real compactionBlock at a named window position — the door this needed and heldOrder could not be, because compactionBlock both composes AND records the meeting, and nothing is a SECOND telling until the first is in the ledger. Both share one payloadFacts helper so the two readings cannot drift. THE CHECK IS AGAINST THE STORE'S BODY, NEVER THE ROW'S SENTENCE: each rendered row is matched against the body the registry holds for that address, because an assertion on the words 'the body is not repeated' would pass with the whole body printed directly after them. PROVED RED AT §3.5 by deleting the guard — the pointer branch made to print the body it says it withheld — and the red was ONE step, ONE assertion: bothBodiedAndPointered.length expected 0, got 2. The tier counts (pointers >= 1, bodies >= 1) stayed GREEN under that regression, which is why the cross-reading exists and is the load-bearing assertion rather than the counts. The first run was also red on a real fixture fault of mine (seeded four concepts, held six) — corrected to take:6 before any green was read. WHAT IT DOES NOT COVER: the boundary moment only. The decision-point and per-turn composers share conceptNotes but are not walked here, and the window position is passed in rather than observed, so this proves the payload rule and not the position's own measurement." told="autobot|systemview-test">
 When a run collects a concept the agent is already holding, the block the agent meets carries that
 concept's body once, and the overflow count beneath it covers only the concepts it has not already
 listed.
 
 <test project="systemview-test">Test.Window.heldRows</test>
+
+<run title="told once, then told again entire — the overflow's arithmetic and the withheld body, read off the production boundary block across one window" project="autobot">
+
+THE SPEC THE BLIND PASS FOUND MISSING, and it walks the PRODUCTION line: `compactionBlock` is what
+composes the block an agent meets at a boundary AND what records the meeting, so nothing here is a
+second composition standing beside the real one — and nothing is a *second* meeting until the first
+is in the ledger, which is why `heldOrder` (which composes without recording) cannot answer this
+sentence.
+
+Every row is matched against the body THE STORE HOLDS for that address, never against the row's own
+sentence saying the body was withheld: a check on the sentence would pass with the whole body
+printed directly after it.
+
+- Autobot.Test.heldWorldSeed {"scope":"system","take":6,"runs":["skill:told-once"]} {title="(world) six of the live ontology's own system concepts into the scratch registry, and one sourced run for a hold to ride"}
+  - results.registered = 6
+  - results.why = ""
+  - results.minBody >= 120
+  - results.held = 0
+- Autobot.Test.heldVerb {"hold":"concept:system:concept","run":"skill:told-once"} {title="the agent takes one up through the verb it actually meets"}
+  - results.isError = false
+  - results.text ~ Holding concept:system:concept for skill:told-once
+- Autobot.Test.heldVerb {"hold":"concept:system:relation","run":"skill:told-once"} {title="and a second"}
+  - results.isError = false
+  - results.text ~ Holding concept:system:relation
+- Autobot.Test.heldVerb {"hold":"concept:system:alias","run":"skill:told-once"} {title="and a third"}
+  - results.isError = false
+  - results.text ~ Holding concept:system:alias
+- Autobot.Test.heldVerb {"hold":"concept:system:stanza","run":"skill:told-once"} {title="and a fourth — four standing under one run, none of them yet told"}
+  - results.isError = false
+  - results.text ~ Holding concept:system:stanza
+- Autobot.Test.momentBoundary {"p":0.05,"budget":1900} {title="(measuring read) THE OVERFLOW HALF — a boundary too small to carry every body: what it listed it listed once, and the count beneath covers only what it did not"}
+  - results.overflowRepeatsListed lengthEquals 0
+  - results.listedPlusOverflow = 4
+  - results.held = 4
+  - results.overflowCount >= 1
+  - results.listed minLength 1
+  - results.block ~ so they stay dialable
+- Autobot.Test.momentBoundary {"p":0.07} {title="(measuring read) THE BODY-ONCE HALF — the very next moment of the same window: what was told carries no body, what was not told does, and no row is both"}
+  - results.bothBodiedAndPointered lengthEquals 0
+  - results.unaccounted lengthEquals 0
+  - results.listed lengthEquals 4
+  - results.pointers >= 1
+  - results.bodies >= 1
+  - results.block ~ recently in front of you, so the body is not repeated
+- Autobot.Test.momentBoundary {"p":0.95} {title="(measuring read) and ONCE IS BOUNDED, not permanent — far enough down the window and the subject comes back entire rather than as a pointer forever"}
+  - results.reabsorbs = 4
+  - results.pointers = 0
+  - results.bodies = 4
+  - results.block ~ RE-ABSORB
+</run>
 </claim>
 
 <details summary="what built c-an-agent-is-told-about-a-concept-once">

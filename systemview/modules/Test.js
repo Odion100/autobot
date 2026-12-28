@@ -165,6 +165,72 @@ function mustBeScratch(what, target) {
   };
 }
 
+// ── RFC-102 · WHAT EACH ROW OF A COMPOSED BLOCK HANDED OVER ─────────────────────────────
+//
+// `c-an-agent-is-told-about-a-concept-once` is about the PAYLOAD, not the order, and its sentence has
+// two halves: a concept already in front of the agent carries its body once, and the overflow beneath
+// covers only what was not listed. Both are READ here, never graded — and the body half is matched
+// against the body THE STORE HOLDS for that address rather than against the row's own sentence saying
+// the body was withheld. A check that asserted the sentence would be asserting the label: the same row
+// text would pass with the whole body printed directly after it.
+//
+// Shared by `heldOrder` and `momentBoundary` so the two never drift about what a row contained — one
+// of them composes without recording and the other walks the production line, and a payload reading
+// that disagreed between them would be unresolvable.
+function payloadFacts(text, { order: given = null, by } = {}) {
+  const lines = String(text || "").split("\n");
+  const squashed = (v) => String(v || "").replace(/\s+/g, " ").trim();
+  const order = given || [...String(text || "").matchAll(/^[-•*]?\s*((?:concept|corpus):[^\s—]+)/gm)].map((m) => m[1]);
+  const bodies = new Map();
+  try { for (const r of concepts.read()) bodies.set(concepts.addressOf({ id: r.id, scope: r.scope }), squashed(r.body)); } catch {}
+  const bodied = [];
+  const pointered = [];
+  const reabsorbed = [];
+  for (const addr of order) {
+    const row = squashed(lines.find((l) => l.trim().startsWith(`- ${addr}`)) || "");
+    if (/recently in front of you, so the body is not repeated/.test(row)) pointered.push(addr);
+    if (/RE-ABSORB/.test(row)) reabsorbed.push(addr);
+    // The opening clause of the stored body — what every payload above the pointer tier starts with
+    // (the clip takes from the front, so 60 chars survive a 400-char clip) and what the pointer tier
+    // must not contain at all.
+    const probe = (bodies.get(addr) || "").slice(0, 60);
+    if (probe && row.includes(probe)) bodied.push(addr);
+  }
+  // THE OVERFLOW'S OWN LINE, AND WHETHER IT DOUBLE-COUNTS. `order` is read off line starts and the
+  // overflow line starts with `- …and N more`, so no address named in it can appear there — which is
+  // what makes the intersection below a real check rather than a tautology.
+  const overflowLine = lines.find((l) => /and \d+ more standing/.test(l)) || "";
+  const overflowMatch = overflowLine.match(/and (\d+) more standing/);
+  const overflowCount = overflowMatch ? Number(overflowMatch[1]) : null;
+  const overflowNames = [...overflowLine.matchAll(/(?:concept|corpus):[^\s]+/g)].map((m) => m[0]);
+  let held = null;
+  try { held = concepts.heldSets({ by }).total; } catch { held = null; }
+  // THE TWO CROSS-READINGS, because a count per tier cannot catch either failure they catch. A row
+  // that carries the withheld-body SENTENCE and the body is the exact regression the claim is about
+  // and reads green on both counts; a listed address in neither bucket means the composer rendered
+  // something no tier accounts for, which is how a silent downgrade hides.
+  const bothBodiedAndPointered = bodied.filter((a) => pointered.includes(a));
+  const unaccounted = order.filter((a) => !bodied.includes(a) && !pointered.includes(a));
+  return {
+    listed: order,
+    bodied,
+    pointered,
+    bothBodiedAndPointered,
+    unaccounted,
+    reabsorbed,
+    bodies: bodied.length,
+    pointers: pointered.length,
+    reabsorbs: reabsorbed.length,
+    overflowLine,
+    overflowCount,
+    overflowNames,
+    overflowRepeatsListed: overflowNames.filter((a) => order.includes(a)),
+    listedPlusOverflow: order.length + (overflowCount === null ? 0 : overflowCount),
+    held,
+  };
+}
+
+
 export default {
   // The nudge decision, with the caller's runs and clocks — pickNudge is pure on its inputs.
   async pickNudge({ runs = [], session = "", quietMin = 0, now, settings } = {}) {
@@ -1550,6 +1616,33 @@ export default {
     return { registered: concepts.read().length, opened, place: HELD_PLACE, held: concepts.heldSets({ by: HELD_PLACE }).total };
   },
 
+  // (world) THE LIVE ONTOLOGY'S OWN BODIES, copied into the scratch registry, plus the runs a hold
+  // will ride. Same reason `heldWorld` takes bodies in rather than inventing them: every budget number
+  // in RFC-095 and every tier boundary in RFC-100 was set against REAL system concepts, so a fixture
+  // that wrote its own bodies would be measuring a world nobody tuned against. This builds and clears
+  // a world and it is never the probe — no assertion about the claim reads this answer.
+  //
+  // A MISSING PRECONDITION COMES BACK AS A FIELD, never a throw: a red that says `why` is readable,
+  // and a throw here would surface as every later field undefined, which reads as the composer broken.
+  async heldWorldSeed({ scope = "system", take = 6, runs: sources = [] } = {}) {
+    const file = path.join(process.env.HOME || "", ".autobot", "context", "concepts.json");
+    let live = [];
+    try { live = (JSON.parse(readFileSync(file, "utf8")).concepts || []).filter((c) => String(c.scope) === scope); } catch { live = []; }
+    const recs = live.slice(0, take).map((c) => ({ id: c.id, scope: c.scope, label: c.label, body: c.body, why: c.why, docs: c.docs }));
+    const built = await this.heldWorld({ concepts: recs, runs: sources });
+    if (built && built.refused) return built;
+    const lens = recs.map((c) => String(c.body || "").replace(/\s+/g, " ").trim().length);
+    return {
+      ...built,
+      source: file,
+      available: live.length,
+      addresses: recs.map((c) => concepts.addressOf({ id: c.id, scope: c.scope })),
+      minBody: lens.length ? Math.min(...lens) : 0,
+      maxBody: lens.length ? Math.max(...lens) : 0,
+      why: live.length >= take ? "" : `only ${live.length} concepts at ${scope} in the live registry, ${take} asked for`,
+    };
+  },
+
   // The verb an agent actually meets — hold, drop, held — through the real tool handler.
   async heldVerb(args = {}) {
     const tools = ctx.toolsFor({ slot: "spec-held", projectCode: HELD_PLACE });
@@ -1943,6 +2036,49 @@ export default {
       perTurnCarriesConcepts: /type="concepts"/.test(perTurn),
       perTurnCarriesSkill: /type="skill"/.test(perTurn),
       budgets: { compaction: lc.COMPACTION_BUDGET, decision: lc.DECISION_BUDGET, maxHeld: lc.MAX_HELD === undefined ? "gone" : lc.MAX_HELD },
+    };
+  },
+
+  // (measuring read) THE BOUNDARY BLOCK AN AGENT ACTUALLY MEETS, at a named window position — the
+  // PRODUCTION line and not a composition beside it. `compactionBlock` both composes and RECORDS the
+  // meeting (`recordMeeting`, moment "boundary"), which is why this door and not `heldOrder` is what
+  // `c-an-agent-is-told-about-a-concept-once` is answerable from: the claim is about the SECOND time
+  // a concept comes round, and nothing is the second time until the first one is in the ledger.
+  //
+  // `p` is the window position the gauge grades against, and it is the reason this exists alongside
+  // `momentBlocks` — that door takes no position, so every row it renders reads S=1 and no payload
+  // below the clip can ever appear in it.
+  //
+  // Transcription: it fires the real moment and reports what each row carried. Whether that is the
+  // right payload is the spec's assertion.
+  async momentBoundary({ p = null, budget, now } = {}) {
+    const wl = require("../../electron/agents/worklist.cjs");
+    const runs = wl.openRunsFor(HELD_SESSION) || [];
+    const lc = require("../../electron/agents/loopContext.cjs");
+    const text = String(
+      lc.compactionBlock({
+        runs,
+        by: HELD_PLACE,
+        store: concepts,
+        p,
+        ...(now === undefined ? {} : { now }),
+        ...(budget === undefined ? {} : { budget }),
+      }) || ""
+    );
+    const facts = payloadFacts(text, { by: HELD_PLACE });
+    // THE LEDGER AS IT STANDS AFTER THE MOMENT — read here because "told once" is a statement about
+    // the record, and a spec that only read the text could not tell a withheld body from a row the
+    // composer never reached.
+    const ledger = await this.heldLedger({ by: HELD_PLACE });
+    return {
+      p,
+      chars: text.length,
+      block: text,
+      openRuns: runs.map((r) => r.source),
+      ...facts,
+      deliveriesPerHold: (ledger.holds || []).map((h) => h.deliveries),
+      minDeliveries: (ledger.holds || []).reduce((n, h) => Math.min(n, h.deliveries), Infinity),
+      undelivered: (ledger.holds || []).filter((h) => h.deliveries === 0).map((h) => h.address),
     };
   },
 
@@ -2806,7 +2942,8 @@ export default {
     // rendered text is deliberate — it is the order an AGENT meets, not an internal array.
     const order = [...text.matchAll(/^[-•*]?\s*((?:concept|corpus):[^\s—]+)/gm)].map((m) => m[1]);
     const gauges = [...text.matchAll(/S (\d\.\d+)/g)].map((m) => Number(m[1]));
-    return { order, gauges, rows: order.length, chars: text.length, block: text };
+    const facts = payloadFacts(text, { order, by });
+    return { order, gauges, rows: order.length, chars: text.length, block: text, ...facts };
   },
 
   // ── RFC-100 · INSTANCES, AND THE CHUNK THAT IS ONE TOO ────────────────────────────────────────
