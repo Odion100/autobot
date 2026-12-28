@@ -1313,6 +1313,17 @@ export default {
       const notForSteady = ask([live("skill:steady")]);
       const notForNoRun = ask([]);
       const notForAbandoned = ask([{ source: "skill:moved", session: SES, done: 1, total: 3, status: { text: "abandoned — blocked" }, attachments: [{ kind: "report", ref: "w" }] }]);
+      // A FOREIGN LIVE RUN — the case that actually broke in production, and the one shape the four
+      // absences above cannot see. `noRunNoTelling` hands in an EMPTY runs array, which is
+      // absence-of-population; the caller hands in `worklist.all()`, which is EVERY run on the box,
+      // so the live failure was WRONG population rather than none. Measured against this door's own
+      // claim on 2026-12-28: a nudge reached autobot twice naming a live `skill:gap-processing` run
+      // that belonged to session:buAPI walking G-169 in their own repo. The node suite covers it
+      // (tests/skill-reload.js §1.5) and the door did not, so the claim's own contract proof could
+      // not see its own counter-example. The second half is the subtle one: a foreign run must not
+      // SUPPRESS a real telling either, which is why the pair is asserted together.
+      const notForForeignRun = ask([{ source: "skill:moved", session: "session:otherslot:1", done: 1, total: 3 }]);
+      const foreignDoesNotSuppress = ask([{ source: "skill:moved", session: "session:otherslot:1", done: 1, total: 3 }, live("skill:moved")]);
       const notInCooldown = ask([live("skill:moved")], { now: 100000, lastToldAt: 100000 - 60000 });
       const notOverCeiling = ask([live("skill:moved")], { ctxPct: 90 });
 
@@ -1338,6 +1349,9 @@ export default {
         anAssignmentIsNotAProcedure: notForAssignment === null,
         aFreshCopyIsNotTold: notForSteady === null,
         noRunNoTelling: notForNoRun === null,
+        // wrong population, not absent population — see the comment above
+        aForeignRunIsNotMine: notForForeignRun === null,
+        andAForeignRunDoesNotSuppressARealOne: !!foreignDoesNotSuppress && foreignDoesNotSuppress.skill === "moved",
         anAbandonedRunIsNotFollowing: notForAbandoned === null,
         // the bounds every other nudge obeys
         obeysCooldown: notInCooldown === null,
