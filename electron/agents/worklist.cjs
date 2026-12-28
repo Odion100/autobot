@@ -574,12 +574,24 @@ function runToActOn(getRun, getOwner) {
 // and after a restart that belief is the thing being repaired. So say which source it landed on,
 // and when more than one was open, say that too — a one-of-three pick the caller cannot see is how
 // an account ends up filed against the wrong procedure.
+//
+// AND IT MUST NOT READ AS A HAPPY ENDING, which is what this sentence used to do. TWO VERY
+// DIFFERENT THINGS ARRIVE HERE BY THE SAME PATH: (1) a restart emptied the slot and the run found
+// on disk IS the one the caller opened — benign, and the belief is repaired; (2) the caller's run
+// CLOSED, so `openRunsFor` cannot see it at all, and the pick lands on a DIFFERENT open run — the
+// account filed against somebody else's procedure, which is exactly the silent failure the
+// handbooks warn about and which NOTHING refuses. The mechanism is identical in both and this
+// function cannot tell them apart, so the note names the second reading OUT LOUD instead of
+// describing only the first. The caller is the one who knows which run it thought it was on; all
+// it needs is to be told to check. Reported by BUApp, who read "recovered off disk" as reassurance
+// in exactly the case where it was the warning.
 const recoveredNote = (picked) =>
   !picked.named
     ? ""
-    : picked.count > 1
-      ? ` — recovered off disk (${picked.source || "no source"}); ${picked.count} runs were open, this was the most recently touched`
-      : ` — recovered off disk (${picked.source || "no source"})`;
+    : ` — recovered off disk (${picked.source || "no source"})` +
+      (picked.count > 1 ? `; ${picked.count} runs were open, this was the most recently touched` : "") +
+      ". IF THAT IS NOT THE RUN YOU WERE ON, yours has closed and this landed on another open" +
+      " procedure instead — nothing refuses here, so check before you rely on it.";
 
 const allDone = (items) => items.length > 0 && items.every((i) => i.state === "done");
 

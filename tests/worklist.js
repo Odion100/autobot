@@ -1329,6 +1329,20 @@ await sessions.kill(s.key, { forget: false }).catch(() => sessions.kill(s.key));
   assert.equal(picked.run && picked.run.id, r1, "with the slot empty the run is recovered off disk");
   assert.equal(picked.named, true, "and the recovery is declared rather than silent");
   assert.match(worklist.recoveredNote(picked), /recovered off disk \(skill:orphaned\)/, "the note names the source it landed on");
+  // AND IT NAMES THE OTHER READING, because the benign one and the bad one arrive by the same path:
+  // a restart emptying the slot, or the caller's own run having CLOSED so the pick lands on another
+  // agent's open procedure. Nothing refuses in the second case, so the sentence is the only warning
+  // there is. BUApp read the old wording as reassurance in exactly that case.
+  assert.match(
+    worklist.recoveredNote(picked),
+    /IF THAT IS NOT THE RUN YOU WERE ON/,
+    "the note says out loud that the pick may not be the caller's run at all",
+  );
+  assert.match(
+    worklist.recoveredNote(picked),
+    /nothing refuses here/,
+    "and that nothing is going to stop it — which is why the caller has to check",
+  );
 
   // THE LIVE SLOT STILL WINS when there is one, so nothing changes in the ordinary case.
   const live = worklist.runToActOn(() => ({ id: "in-memory", source: "skill:live" }), () => owner);
