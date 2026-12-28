@@ -3318,11 +3318,31 @@ function filedImage(content) {
   return m ? m[1] : null;
 }
 
+// AND A CLIP SAYS SO. His report, 2026-12-28, made from the outside twice before anybody measured
+// it: "they used to show me what was coming from Notes… now I only see one", and then "even for one
+// part, I was only seeing two results, when I know you get five per section."
+//
+// Measured over nine of this session's own `context()` results: 21,802 chars → 72% lost and
+// 25,736 → 77% lost, with the CHUNKS layer surviving the cut exactly once in nine. The cut is a
+// POSITIONAL slice and the answer is ordered CONCEPT → NOTES → CHUNKS, so the LAST LAYER ALWAYS
+// DIES — which is also why he saw one part of two back when there were only two parts, long before
+// the concept layer existed. Nothing marked it, so a 72%-amputated answer read as a complete one.
+//
+// A log that omits is a log that lies, so the marker is not decoration: it is the difference
+// between a feed that reports and a feed that misleads. It costs one line and it names the
+// percentage, because "some of this is missing" and "three quarters of this is missing" are
+// different facts to the person reading.
 function brief(content, max = 400) {
-  if (typeof content === "string") return content.slice(0, max);
-  if (Array.isArray(content))
-    return content.map((b) => (b.type === "text" ? b.text : `[${b.type}]`)).join("\n").slice(0, max);
-  return "";
+  const whole =
+    typeof content === "string"
+      ? content
+      : Array.isArray(content)
+        ? content.map((b) => (b.type === "text" ? b.text : `[${b.type}]`)).join("\n")
+        : "";
+  if (whole.length <= max) return whole;
+  const cut = whole.length - max;
+  const pct = Math.round((cut / whole.length) * 100);
+  return `${whole.slice(0, max)}\n\n… CLIPPED: ${cut.toLocaleString()} more characters (${pct}% of this result) are not shown. The feed clips at ${max.toLocaleString()}; the result itself was ${whole.length.toLocaleString()}.`;
 }
 // THE EVENT VOCABULARY, NAMED ONCE — RFC-048's list, as data rather than as a comment.
 //
@@ -3348,7 +3368,15 @@ const EVENTS = hooks.EVENTS;
 // `worklist` was missing here, so `get`'s result clipped at 400 chars — the list survived and
 // the whiteboard under it was amputated, invisibly. His catch, watching the logs for it.
 const HARNESS_MCP = /^mcp__(context|discovery|systemlynx|systemview|worklist)__/;
-const resultBudget = (toolName) => (HARNESS_MCP.test(String(toolName || "")) ? 6000 : 400);
+// THE BUDGET IS THE SOURCE'S OWN BOUND, AND IT USED TO BE 6.7x UNDER IT. The comment above this
+// defended 6000 on the grounds that these outputs are "bounded at the source (top-k results, 40KB
+// cap on call), so the budget is honest, not unbounded." The 40KB bound is REAL — `systemview.cjs`
+// and `services.cjs` both slice their payload at 40000 — which is exactly what made 6000
+// dishonest: it clipped three quarters off answers the source had already bounded, and said
+// nothing. Set to the bound, so a harness MCP result the source permitted arrives whole, and the
+// marker in `brief` covers anything that still exceeds it.
+const HARNESS_RESULT_BUDGET = 40000;
+const resultBudget = (toolName) => (HARNESS_MCP.test(String(toolName || "")) ? HARNESS_RESULT_BUDGET : 400);
 
 // Lifecycle breadcrumbs — when a session dies on its own, this file says why.
 function logLife(s, what) {
@@ -5062,6 +5090,9 @@ function transcriptsFor(cwd, projectCode) {
 }
 
 module.exports = {
+  brief,
+  resultBudget,
+  HARNESS_RESULT_BUDGET,
   autoCompactionFields, // test seam: the distance fields are OMITTED (not null) on a dead state
   // TEST SEAM (G-85): a push onto a BUSY session's queue is discarded, not deferred — so the valve
   // holds it for the turn boundary. Driven directly because the only honest proof is that
