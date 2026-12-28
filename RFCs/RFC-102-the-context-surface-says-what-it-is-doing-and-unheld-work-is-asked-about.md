@@ -967,7 +967,7 @@ runs, whose `source: "skill:<name>"` IS the record of a skill taken up*. So LOAD
 entirely on testimony: an agent that writes `source: "skill:rfc-execution"` without ever invoking
 that skill draws a row saying it loaded one.
 
-**The instrument already exists and nothing reads it.** `electron/agents/ledger.cjs:63` classifies
+**The instrument already exists and nothing reads it.** `classify()` in `electron/agents/ledger.cjs` classifies
 the `Skill` tool call and records the skill BY NAME, per agent, with a timestamp — and its own
 comment says *a skill that never fires looks exactly like a skill that was never needed; this is the
 only place the difference becomes visible*. The surface went looking for an instrument, found the
@@ -1225,3 +1225,47 @@ is NOT here.
 <uses ref="concept:system:press" relationship="two presses, and they decide different things — the design press, which landed, settled that a knob in this system may set itself where every other one is a number he sets; the completeness press settles whether the claims below are the whole contract"/>
 
 </ontology>
+
+## The blind pass's remaining findings — answered here, in the open
+
+The pass signs nothing: a subagent advises and a peer signs, so each of its thirteen findings is
+answered where anybody walking this document will meet it. Findings 1–3 and 5–9 are reconciled
+inside the claims they are about. These four had no single claim to live in.
+
+**10 · `lineFor` answered off a population of one — and the live reading has since moved, to
+something sharper than the finding.** It now reads `{line: null, population: 0, percentile: 20,
+quantity: "files"}` for this slot. That is NOT "nothing has closed": **8 of this slot's runs are
+all-done and ZERO carry a finite `cost.files`**, counted directly rather than inferred. So §3's
+population is genuinely EMPTY in the live store, the claim's own null-where-there-is-no-population
+rule is what is actually observed live rather than only in a fixture, and `population` riding beside
+the number is the whole reason a caller can tell that apart from a line of 0. It matches
+work-manager's countersignature exactly — the base is missing from BIRTH, not merely unstamped at
+the close — and it stays that way until the shell restart arms the writer. `buapi` reads
+`{line: 1, population: 2}`, so the derivation itself works where there is anything to derive from.
+
+**11 · Two tautological tests — REMOVED.** Both cases in `heldRowFacts.test.js`'s census block built
+a plain object from literals and asserted `131 + 665 === 796` against it, never calling `buildBands`
+or any production code, under titles a reader would credit. They were not load-bearing and nothing
+rested on them: the door's `censusDeclaresWhatWasNotDrawn` names a fragment that resolves to a real
+MOUNTED case in `LoadedTenancy.test.js:1229`, checked before deleting rather than assumed. What they
+did was add two to a green count. Gone, and the orphaned section header they left behind went with
+them — caught by reading the file afterwards rather than trusting the count.
+
+**12 · `api/loadedRows.js`'s opening header still stated the defect §8 corrected — FIXED.** It read
+*"The runs are the instrument: taking up a skill opens a run under `skill:<name>`, so the record
+already exists."* A run's source is a string THE AGENT TYPED, so reading a skill as loaded because a
+run names it is believing testimony about the agent from the agent — which is precisely what §8
+exists to undo, and the correction landed at the point of use while the header kept stating the
+superseded version for three weeks. The header now says the runs decide which rows EXIST and the
+ledger decides which count as LOADED, and says why a header that contradicts the code beneath it is
+the worst place for a stale sentence to sit: it is read first and trusted most.
+
+**13 · Pointer drift — HALF FIXED, HALF DECLINED WITH THE REASON.** `ledger.cjs:63` named a line
+five short of `classify()`; it now names the SYMBOL, because a line number is the thing that rots
+and naming the function cannot drift. The other half I am declining: three claims name
+`main.f836e9bd` and one names `main.8e87c4c3`, against a served bundle of `main.a9945171`. Those
+sit inside `note=` attributes and they are RECORDS OF WHICH BUILD WAS READ, dated by the mark's own
+`at=`. Updating them would falsify what was actually looked at, and rebuilding the bundle to make a
+document's hashes match would be changing the world to fit the paperwork. A reader who tries to open
+one finds it gone, which is correct — the note's job was to say which build the reading came from,
+not to be an address.
