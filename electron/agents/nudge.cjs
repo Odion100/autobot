@@ -238,16 +238,35 @@ const sourceCounts = (source, sources) => {
 // one agent that will never receive it. It says what it is (the harness's idle nudge, no human
 // typed it), why it fired, where it stands on the give-up clock, and the law that makes it
 // binding: WORK TO COMPLETION — the worklist's own mantra, the philosophy the list exists for.
-// THE CYCLE, DERIVED — NEVER STORED TWICE. The record keeps one monotonic count (the full truth:
-// ×7 means seven nudges ever); where this nudge stands in its cycle is arithmetic on it. Reaching
-// the end of a cycle is NOT an ending (his rule, 2026-10-26: "reaching the end of nudges is not
-// stopping — that's not the rule anymore"): the count keeps climbing, the position wraps, and the
-// nudging continues until the run earns one of its two endings.
+// THE CYCLE, DERIVED — NEVER STORED TWICE. The record keeps one count; where this nudge stands in
+// it is arithmetic on that count.
+//
+// REACHING THE TOP IS NOW AN ENDING OF THE CHASE — his ruling, 2026-12-28: "there needs to be a
+// top amount of nudges… 10 times, first cycle, boom", and "I made it so that the count resets.
+// Maybe now I should make it that once it hits the top it stops." This REVERSES his 2026-10-26
+// rule ("reaching the end of nudges is not stopping"), and the reversal is recorded here rather
+// than argued again: what made the old rule right was that the stop used to be SILENT — runs
+// stood at 7/9 forever with nothing anyone could read about why. The stop is only allowed back
+// because two things now carry it: the final notice SAYS it is the last one, and the run wears
+// `chased ×N, no movement` on its row afterwards. The chase ends; the run does not. It stays
+// open, visible, and owing one of its two endings — nothing is excused by a timeout.
+//
+// AND THE COUNT ONLY CLIMBS ON A STALL — `movedFrom` in worklist.cjs is the other half of this
+// ruling, without which the top is unreachable: before 2026-12-28 any list write reset the count,
+// including the rewrite this very nudge asks for.
 function cycleOf(run, cfg) {
   const giveUp = Math.max(1, Number(cfg && cfg.giveUpAfter) || 1);
   const prior = Number(run && run.nudges && run.nudges.count) || 0;
-  const nth = (prior % giveUp) + 1; // this nudge's position, 1-based
-  return { nth, of: giveUp, finalNotice: nth === giveUp };
+  const nth = Math.min(prior + 1, giveUp); // this nudge's position, 1-based; the top is the last
+  return { nth, of: giveUp, finalNotice: nth >= giveUp };
+}
+
+// HAS THE CHASE RUN OUT? — true once the count has reached the top. Read by the filter below and
+// by any surface that has to explain a quiet run: a chase that stopped must be legible as STOPPED
+// rather than as a run nobody is watching.
+function chaseExhausted(run, cfg) {
+  const giveUp = Math.max(1, Number(cfg && cfg.giveUpAfter) || 1);
+  return (Number(run && run.nudges && run.nudges.count) || 0) >= giveUp;
 }
 
 // THE ONLY TWO ENDINGS (his design, 2026-10-26, verbatim frame: report required, status confirmed).
@@ -398,13 +417,16 @@ function nudgeText(run, cfg, { session, delivered } = {}) {
     );
   }
   return (
-    `${head}${bringCurrent}${standing}\n\nThis is the cycle's FINAL NOTICE — and it is not a stopping point: the cycle ` +
-    `resets and the nudging continues until this run earns one of its two endings. Either drive ` +
-    `the list to done, or end it honestly: write the account as a report document (a file with a ` +
+    `${head}${bringCurrent}${standing}\n\nTHIS IS THE LAST NUDGE THIS RUN GETS. The chase stops after this one — not ` +
+    `because the work is excused, but because ${of} unanswered nudges is already the answer. The ` +
+    `run STAYS OPEN and wears it: its row will read "chased ×${of}, no movement", which is a ` +
+    `worse record than being nudged. Nothing else fires, so this is the moment. Either drive the ` +
+    `list to done, or end it honestly: write the account as a report document (a file with a ` +
     `\`::report\` leaf) saying why it cannot go further, attach it to this run ` +
     `(\`worklist attach\`, kind \`report\`), and declare ` +
-    `it (\`worklist status\`, text starting "abandoned"). The account attached and the word ` +
-    `declared, together, are what stop the nudging — nothing else does.`
+    `it (\`worklist status\`, text starting "abandoned"). And if the list has MOVED and you ` +
+    `simply never wrote it down, write it now — real movement resets the count and the chase ` +
+    `comes back; an identical rewrite does not.`
   );
 }
 
@@ -476,9 +498,14 @@ function pickNudge({ runs = [], session = "", now = Date.now(), quietMin = 0, ct
     const total = Number(r.total) || 0;
     const done = Number(r.done) || 0;
     if (!total || done >= total) return false; // nothing open, or all-done: the run closed properly
-    // THE COUNT NEVER STOPS THE NUDGING (his rule — the old line here read `count >= giveUpAfter
-    // return false`, a silent timeout that left runs standing at 7/9 forever with nothing anyone
-    // could read about why). The only excuse is the DECLARED one: abandoned + the account attached.
+    // THE COUNT STOPS THE NUDGING AT THE TOP — his ruling 2026-12-28, reversing 2026-10-26; the
+    // reasoning and both dates are on cycleOf above. This line existed once and was removed for
+    // being a SILENT timeout; it is back only with the two things that make it legible — the final
+    // notice says it is the last, and the row says `chased ×N, no movement` afterwards. THE RUN IS
+    // NOT EXCUSED: it stays open, counts as unfinished everywhere, and still owes one of its two
+    // endings. What stops is the waking, and only after `giveUpAfter` nudges nobody answered.
+    if (chaseExhausted(r, cfg)) return false;
+    // The only EXCUSE is still the declared one: abandoned + the account attached.
     if (excusedOf(r)) return false;
     // MUTED — a list that is LONG, which is not a list that stopped. His press and never an
     // agent's; the record and the reasoning are in worklist.cjs (markMuted). It sits beside the
@@ -671,4 +698,4 @@ function pickStaleList({ lists = [], session = "", now = Date.now(), quietMin = 
 
 module.exports = { DEFAULTS, FILE, normalizeSettings, readSettings, writeSettings, resolveFor, sourceCounts, nudgeText, pickNudge, pickSubagentNudge,
   pickStaleList,
-  staleListText, cycleOf, excusedOf, mutedOf, sameAgent, managerList, isManager };
+  staleListText, cycleOf, chaseExhausted, excusedOf, mutedOf, sameAgent, managerList, isManager };

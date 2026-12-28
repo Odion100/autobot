@@ -90,21 +90,35 @@ assert.equal(pick({ nudges: { count: 1, lastAt: 100000 - 60000 } }), null, "1 mi
 assert.ok(pick({ nudges: { count: 1, lastAt: 100000 - 40 * 60000 } }), "40 minutes ago is past it");
 ok("the cooldown holds, and releases");
 
-// REACHING THE END OF A CYCLE IS NOT AN ENDING (his rule, 2026-10-26: "reaching the end of nudges
-// is not stopping — that's not the rule anymore"). The old behaviour — `count >= giveUpAfter →
-// never again` — left runs standing at 7/9 forever with nothing anyone could read about why.
-// Now the count climbs, the cycle position wraps, and the nudging continues.
+// THE TOP IS WHERE THE CHASING STOPS — his ruling, 2026-12-28 ("once it hits the top it stops"),
+// REVERSING his 2026-10-26 rule that reaching the end of a cycle is not an ending. The old rule was
+// right for its time: the first stop-at-the-top was SILENT, and runs stood at 7/9 forever with
+// nothing anyone could read about why. It is back only with the two things that make it legible —
+// the last nudge says it is the last, and the row wears `chased ×N` afterwards (systemview's
+// AgentChat). THE RUN IS NOT EXCUSED by it: it stays open, unfinished, owing an ending.
 {
-  const p = pick({ nudges: { count: 3, lastAt: 0 } });
-  assert.ok(p, "a run past the old give-up limit is STILL nudged — the count never stops it");
-  assert.equal(p.nth, 1, "…and the cycle wrapped: nudge 4 of a 3-cycle is position 1 again");
+  assert.equal(pick({ nudges: { count: 3, lastAt: 0 } }), null, "at the top of a 3-cycle, nothing fires again");
+  assert.equal(pick({ nudges: { count: 9, lastAt: 0 } }), null, "…and past it");
   const last = pick({ nudges: { count: 2, lastAt: 0 } });
-  assert.equal(last.finalNotice, true, "the cycle's last nudge says it is the final notice");
-  assert.ok(/FINAL NOTICE/.test(last.text), "…in the text the agent reads");
+  assert.equal(last.finalNotice, true, "the cycle's last nudge knows it is the last");
+  assert.ok(/LAST NUDGE THIS RUN GETS/.test(last.text), "…and SAYS so, which is the condition the stop is allowed on");
+  assert.ok(/stays open/i.test(last.text), "…while saying the run is not excused by it");
   assert.ok(/abandoned/.test(last.text) && /report/.test(last.text), "…and it names the only exit: the account attached, the word declared");
   const first = pick({ nudges: { count: 0, lastAt: 0 } });
   assert.ok(!/report/.test(first.text) && !/abandoned/.test(first.text), "an ORDINARY nudge never mentions the exit — the way out of work is not advertised");
-  ok("the cycle wraps instead of stopping, and only the final notice names the abandonment door");
+  assert.equal(first.nth, 1, "the first nudge is position 1");
+  assert.equal(pick({ nudges: { count: 1, lastAt: 0 } }).nth, 2, "…and the position climbs toward the top instead of wrapping");
+  ok("the chase stops at the top, and the last nudge says it is the last");
+}
+
+// AND THE STOP IS READABLE FROM OUTSIDE — a surface drawing a quiet run has to be able to tell a
+// chase that ENDED from a run the selector is simply not pointing at this second. Both show no
+// countdown; only one of them will never fire again.
+{
+  assert.equal(nudge.chaseExhausted({ nudges: { count: 3 } }, CFG), true, "at the top: exhausted");
+  assert.equal(nudge.chaseExhausted({ nudges: { count: 2 } }, CFG), false, "one short of it: not yet");
+  assert.equal(nudge.chaseExhausted({}, CFG), false, "never nudged: not exhausted");
+  ok("chaseExhausted answers the question the row has to render");
 }
 
 // THE ONLY EXCUSE IS THE DECLARED ONE: the status STARTS with "abandoned" AND the run carries a
@@ -239,7 +253,7 @@ assert.ok(/worklist set/.test(text), "and must name the verb that does it");
 assert.ok(/only what is actually done/.test(text), "updating is distinguished from making the list look finished");
 
 const finalText = nudge.nudgeText(run({ nudges: { count: CFG.giveUpAfter - 1 } }), CFG);
-assert.ok(/FINAL NOTICE/.test(finalText), "the cycle's last word is still the final notice");
+assert.ok(/LAST NUDGE THIS RUN GETS/.test(finalText), "the cycle's last word says it is the last — the 2026-12-28 wording, which is what makes the stop legible rather than silent");
 assert.ok(/BRING THE LIST CURRENT/.test(finalText), "which is still a live run, so it still asks for the list");
 
 // THE DECLARED-BUT-UNACCOUNTED BRANCH IS EXEMPT, for the same reason it does not carry the ordinary
@@ -266,10 +280,29 @@ worklist.markStatus("t1", { text: "waiting on review" });
 assert.equal(worklist.all().find((r) => r.owner === "run:t1").nudges.count, 2, "an unrelated write must not eat the count");
 ok("the count survives a write that knows nothing about it");
 
-// MOVEMENT RESETS IT — the thing that makes "nudged 3 times, no movement" true rather than a phrase.
+// A REWRITE IS NOT A MOVE — the correction of 2026-12-28, and the half without which the stop above
+// can never fire. Every list write used to drop the count, and the nudge's own first instruction is
+// to write the list; an agent obeying the chase cancelled it. Measured on one session: positions
+// descending 7 → 5 → 2 → 1 across four hours with the done count frozen at 17/23, 31 nudges on one
+// run, 28 on another, `giveUpAfter: 10` never once reached.
+worklist.writeRun("t1", "session:sv:1", [{ text: "a", state: "active" }], "skill:x");
+assert.equal(worklist.all().find((r) => r.owner === "run:t1").nudges.count, 2, "an IDENTICAL rewrite keeps the count — a stall honestly reported is still a stall");
 worklist.writeRun("t1", "session:sv:1", [{ text: "a", state: "done" }, { text: "b", state: "active" }], "skill:x");
-assert.equal(worklist.all().find((r) => r.owner === "run:t1").nudges, null);
-ok("moving the list clears the count, so the next stall earns fresh nudges");
+assert.equal(worklist.all().find((r) => r.owner === "run:t1").nudges, null, "a real change clears it");
+ok("a rewrite keeps the count; movement clears it, so the next stall earns fresh nudges");
+
+// MOVEMENT IS MORE THAN TICKING — splitting an item into the steps it really is, or rewording one as
+// understanding arrives, is exactly what the nudge asks for and must count.
+{
+  worklist.writeRun("t2", "session:sv:1", [{ text: "a", state: "active" }], "skill:x");
+  worklist.markNudged("run:t2");
+  worklist.writeRun("t2", "session:sv:1", [{ text: "a, in two parts", state: "active" }], "skill:x");
+  assert.equal(worklist.all().find((r) => r.owner === "run:t2").nudges, null, "an edited item text is movement");
+  worklist.markNudged("run:t2");
+  worklist.writeRun("t2", "session:sv:1", [{ text: "a, in two parts", state: "active" }, { text: "the second part", state: "pending" }], "skill:x");
+  assert.equal(worklist.all().find((r) => r.owner === "run:t2").nudges, null, "an added item is movement");
+  ok("rewording and splitting count as movement — the nudge asks for both");
+}
 
 // ---- MOVEMENT SPENDS THE EXCUSE, AND THE ROW CARRIES THE RECORD --------------------------------
 // The declared ending (abandoned + account) is read off the run by the selector — so all() must

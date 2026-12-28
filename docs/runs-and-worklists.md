@@ -146,12 +146,24 @@ at the run — source, progress, the item left active. The message introduces it
 idle nudge and carries the worklist's mantra: **work to completion**. Settings ride the cog
 (`~/.autobot/nudge.json`): `idleMin`, `cooldownMin` per run, `giveUpAfter` as the cycle length,
 `ctxCeilingPct`, and which source prefixes count. Every nudge leaves a ⏰ row in the feed carrying
-the exact words the agent was woken with, and the count is stamped on the run file (`nudges`) —
-movement (a fresh list write) resets it.
+the exact words the agent was woken with, and the count is stamped on the run file (`nudges`).
 
-**Reaching the end of a cycle is not an ending.** The `giveUpAfter`-th nudge is the cycle's **final
-notice** — it names the only exits — and then the count wraps and the nudging continues. A run stops
-being nudged for exactly two reasons:
+**MOVEMENT resets the count, and a rewrite is not movement.** The count only climbs across a
+stretch where the list did not change — a state ticked, a text edited, an item added, split or
+removed. An identical rewrite keeps it, which is the honest reading of a stall reported truthfully.
+Until 2026-12-28 *any* list write reset it, including the rewrite the nudge's own first line asks
+for ("BRING THE LIST CURRENT"), so an agent obeying the chase cancelled it: one session took 31
+nudges on one run and 28 on another, cycle positions descending 7 → 5 → 2 → 1 across four hours
+with the done count frozen, and `giveUpAfter: 10` was never once reached.
+
+**The chase STOPS at the top of the cycle** (his ruling, 2026-12-28 — *"10 times, first cycle,
+boom"* — reversing his 2026-10-26 rule that reaching the end of a cycle is not an ending). The
+`giveUpAfter`-th nudge says *it is the last one this run gets*, names the exits, and then nothing
+fires again. **The run is NOT excused by it:** it stays open, counts as unfinished everywhere, and
+still owes one of the two endings below. What stops is the waking — and because a silent stop is
+what got the first version of this reverted (runs stood at 7/9 forever with nothing anyone could
+read about why), the row afterwards reads **chased ×N · chase stopped**. Real movement on the list
+resets the count and the chase comes back. A run earns a true *ending* for exactly two reasons:
 
 - **It closes** — every item done. The mantra's ending.
 - **It is declared abandoned, with its account attached.** Both halves required: an attachment on

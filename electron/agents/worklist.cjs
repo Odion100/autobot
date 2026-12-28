@@ -192,14 +192,41 @@ function save(owner, patch) {
   } catch {}
 }
 
+// DID THE LIST ACTUALLY MOVE? — the question the nudge count rests on, and for ten days the code
+// answered a different one. `write()` dropped `nudges` on EVERY write, so the count measured
+// "nobody TOUCHED the list" while the nudge's own first instruction — "FIRST, BRING THE LIST
+// CURRENT … write it now", added 2026-12-18 — told the agent to do the one thing that zeroed it.
+// Obeying the chase cancelled the chase. Measured 2026-12-28 off a four-hour stretch of one
+// session: cycle positions descending 7 → 5 → 2 → 1 with the done count frozen at 17 of 23, 31
+// nudges on one run and 28 on another, ~90 nudge turns in the transcript, and `giveUpAfter: 10`
+// never once reached — which is also why a stop AT the top could never have fired.
+//
+// MOVEMENT IS A CHANGE IN THE STEPS THEMSELVES — a state ticked, a text edited, an item added,
+// split or removed. An identical rewrite is the honest report of a stall, and it KEEPS the count.
+// Deliberately not "the done count rose": splitting an item into the steps it really is, or
+// rewording one as understanding arrives, is real movement and the nudge asks for exactly that.
+const sigOf = (items) =>
+  (Array.isArray(items) ? items : [])
+    .map((i) => `${String((i && i.state) || "")}\u0000${String((i && i.text) || "")}`)
+    .join("\u0001");
+function movedFrom(owner, items) {
+  try {
+    const cur = readFile(owner) || {};
+    if (!Array.isArray(cur.items)) return true; // nothing to compare against: a first write moves
+    return sigOf(cur.items) !== sigOf(items);
+  } catch {
+    return true; // unreadable: treat as movement rather than pin a count on a guess
+  }
+}
+
 // The list and the board share one file, so each write patches its own half and PRESERVES the
 // other — a set() that clobbered the whiteboard would make the two features enemies.
 // MOVING THE LIST RESETS THE NUDGE COUNT, and that is what makes "nudged 3 times, no movement"
-// literally true rather than a figure of speech: the count can only accumulate across a stretch
-// where nobody touched the list. An agent that comes back, does a step and stalls again earns a
-// fresh set of nudges, which is right — it is a different stall.
+// literally true rather than a figure of speech. An agent that comes back, does a step and stalls
+// again earns a fresh set of nudges, which is right — it is a different stall. `nudges` is a
+// PASSENGER in save(), so omitting the key preserves the count; only movement clears it.
 function write(owner, items, source = "") {
-  save(owner, { items, source: source || undefined, nudges: null });
+  save(owner, { items, source: source || undefined, ...(movedFrom(owner, items) ? { nudges: null } : {}) });
   return items;
 }
 
@@ -720,7 +747,10 @@ function writeRun(id, session, items, source, { selfDirected, brief, relevant, o
     source: source || undefined,
     session,
     ...(briefText ? { brief: briefText } : {}),
-    nudges: null, // movement resets it — see write()
+    // MOVEMENT resets it, and a rewrite is not movement — see movedFrom() above. A run REOPENED
+    // with its list verbatim (the only way to attach an account to a run this session did not
+    // open) must not wipe the count that says how long it stalled.
+    ...(movedFrom(owner, items) ? { nudges: null } : {}),
     ...(hadAbandoned ? { status: null } : {}),
     ...(born ? { selfDirected: selfDirected === true, ...cadence } : {}),
     // G-159 — the position stamps, each written once and only when a measurement existed.
