@@ -267,7 +267,7 @@ gets the value he just set.
 
 <test project="systemview-test">Test.Window.contextSplit</test>
 
-<cmd>cat ~/.autobot/context/staleness.json; echo; grep -n "staleness({ window" ~/Systemly/systemview/src/organisms/StoreClock/StoreClock.js ~/Systemly/systemview/src/organisms/LoadedClocks/LoadedClocks.js</cmd>
+<cmd>cat ~/.autobot/context/staleness.json; grep -rln "staleness({ window" ~/Systemly/systemview/src/organisms</cmd>
 </claim>
 
 <details summary="what built c-one-dial-two-pages-one-value">
