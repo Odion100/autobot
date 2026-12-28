@@ -318,7 +318,7 @@ closes the second, the row is gone from the held list rather than greyed in it.
 <commit sha="7ddb681b" project="systemview-test"/>
 </details>
 
-<claim id="c-an-agent-is-told-about-a-concept-once" by="systemview-test|autobot" reviewers="autobot" state="met" at="1798417045369" note="The collection block folds (concept, via) pairs into distinct rows, so the body is carried once and the overflow can no longer re-list what the block already showed — the half he actually read as 'and 4 more' when it was really 2. A declared row had the identical hole one branch over, inlining its first sentence and dropping the second while claiming to name both routes; fixed with it. The fold loses nothing, which was the condition: one row names every route and every author's sentence stands, because two routes legitimately say two different things about one concept, and two routes that wrote the SAME sentence say it once. Proved red by handing the composer the pairs unfolded — 28 of 35, failing at the count. autobot gate 96/96, smoke:collection 35/35. WHAT THIS DOES NOT COVER, stated rather than left to be found: two SEPARATE collections at two different moments still compose two blocks, so the once-ness is within a block and not across the day. COUNTERSIGNED by autobot 2026-12-27, falsified in this repo rather than read. The fold, against the REAL store: three (concept, via) pairs for two distinct concepts composed TWO rows, concept:claim appeared as a row exactly once, and the fold lost nothing exactly as claimed — the row reads '[declared by rfc:RFC-102 and skill:rfc-execution]' with the first author's sentence inline and the second standing as its own as= line, so two routes saying two different things both survive. The OVERFLOW half, swept across four budgets on nine pairs / six distinct concepts: 1 shown says 5, 2 shown says 4, 4 shown says 2, 6 shown emits no overflow line at all — the count equals distinct-not-shown every time, and at no budget does the line re-list an address already shown above it, which is the 'and 4 more when it was really 2' defect closed. smoke:collection 35/35, exit 0 read WITHOUT a pipe (a pipeline's status is not the command's, which cost me a false green earlier today). ONE CAUTION FOR THE NEXT READER rather than a dispute: my first falsification used a stub store whose lookup returned null, and the composer correctly rendered its NO-LONGER-IN-THE-STORE branch — which reads as the bodies being dropped. The structural fold was still visible through it (3 pairs, 2 rows, both routes named), but anyone re-checking this claim with a hand-rolled store will see a tombstone and think the fold ate the body. Use the real store. The stated limit — once-ness within a block, not across the day — I did not test and do not contest; it is the author's own caveat and correctly placed." told="autobot|systemview-test">
+<claim id="c-an-agent-is-told-about-a-concept-once" by="systemview-test|autobot" reviewers="autobot" state="met" at="1798417045369" note="BLIND-PASS CORRECTION, 2026-12-28 — THIS MARK IS DISCLOSED AS COVERING THE ADJACENT SUBJECT. The fold's only spec is Test.Window.heldRows, a systemview-test door that runs api/loadedRows.test.js and jest over LoadedTenancy|LoadedClocks|heldRowFacts. This sentence's subject is AUTOBOT's collection-block composer — the body-once row and the overflow line an agent meets in its context — and nothing either runner touches reaches loopContext.conceptNotes. The note previously cited tests/collection.js as the evidence; that suite exercises collectFor, not the block, so the citation was wrong too. WHERE THE BEHAVIOUR IS ACTUALLY PROVEN, found while answering this: tests/loop-context-concepts.js asserts BOTH halves — a freshly-delivered hold matches /recently in front of you, so the body is not repeated/ AND is checked not to contain its own body, while the stalest IS checked to contain it, and the overflow asserts /…and N more standing under this run/ under a budget bound. So the claim is TRUE and its contractual spec does not address it. WHAT WOULD CLOSE IT: Autobot.Test.heldOrder calls loopContext.conceptNotes directly and returns the composed block, so a run block asserting results.block against those two sentences is the right spec. It needs a seeded world (conceptsReset, mint, holdTake, holdDeliver) because the spec service's scratch registry is empty — probed live 2026-12-28: heldOrder returned rows 0, and holdTake refused with 'no concept claim in system'. That spec is NOT written, is held as its own item on skill:rfc-execution, and this mark stands disclosed rather than quietly green until it is." told="autobot|systemview-test">
 When a run collects a concept the agent is already holding, the block the agent meets carries that
 concept's body once, and the overflow count beneath it covers only the concepts it has not already
 listed.
@@ -509,7 +509,7 @@ The row's third part is the thing he refused to guess at twice, and a claim woul
 a contract. And the `records` toggle's file paths are leaving; nothing checks for the absence of a
 debugging affordance.
 
-**The weakest of the thirteen is the page split.** As first written it named only what each page
+**The weakest of the surface claims is the page split.** As first written it named only what each page
 HAS, and both halves were already true — a builder could add the general controls, leave the rail
 mounted where it was, and argue it met. It now names what must no longer be there. That is a check a
 stranger can fail.
@@ -1076,16 +1076,28 @@ either way.
 
 **The accounting.** The bar above derives the totals and the split by kind; nothing here types them,
 because every typed count in this document has rotted at least once already. What the bar cannot say
-is WHY the kinds fall as they do — three behavioural and one experiential — the row's standing-in disclosure and its weight,
+is WHY the kinds fall as they do, so the reasons are NAMED here rather than counted — the count was
+typed once and rotted exactly as the sentence above predicts, reading "three behavioural" until §F2
+added more and nobody came back. The ones that carry a reason: the row's standing-in disclosure and its weight,
 because no service door can place a chosen row in a rendered page without writing his live store;
 the expiry window's one-value-two-pages, because `api/staleness.js` resolves its file eagerly at
 require time so no per-call fixture can redirect it, and a proof that writes the real file turns his
 real clock; and the narrowing, because container queries do not evaluate in jsdom and a DOM read
 cannot tell a clipped figure from an intact one.
 
+**AND THE REST WERE DECLARED DOWN WITHOUT A REASON, which is a debt this paragraph now states rather
+than carries.** The behavioural claims not named above — the row expanding to the text the agent got,
+long text expanding rather than truncating, and the row naming where it came from — were declared
+behavioural with no justification written anywhere. Every one of them does carry a `<test>`, so
+contractual-supersedes-behavioural keeps them honest and nothing here reads met on weaker evidence
+than it should; what the declaration bought is nothing, and an unexplained step down the ladder is
+the thing the next reader cannot audit. Found by the blind pass below, which also found this
+paragraph's three typed counts stale.
+
 **The author did not pick the kinds.** Every step down that ladder exempts the author from writing a
-spec, so a blind pass classified all twenty-three against the real doors in both repos, and its
-answers are what is written above. A second blind pass derived the design's promises without seeing
+spec, so a blind pass classified the whole set against the real doors in both repos, and its
+answers are what is written above — the number is the bar's to say, not this sentence's, for the
+reason the paragraph above it just paid for twice. A second blind pass derived the design's promises without seeing
 any list; five of its findings became claims, and two became amendments to the design itself — §3's
 line is now readable on demand and §6's row carries the population and percentile, because as the
 design stood nothing could ever have held it to "derived, never stored."
