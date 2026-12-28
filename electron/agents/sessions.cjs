@@ -1068,22 +1068,18 @@ function fireHooks(s, event) {
   // THE COUNT RIDES BESIDE IT because naming one of several is a PICK, and a surface that picks
   // silently is the thing this system keeps finding. `openRun` is the newest; `openRunCount` says
   // whether that was a choice.
-  let openRun = null;
-  let openRunCount = 0;
-  try {
-    const live = worklist.liveRunsFor(s.worklistOwner) || [];
-    openRunCount = live.length;
-    if (live.length && live[0].source) openRun = String(live[0].source);
-  } catch {
-    /* an unreadable worklist dir is honestly unknown — the fields stay absent rather than claiming 0 */
-  }
+  // ONE EXPRESSION, ONE ADDRESS — `worklist.ambientRunFields`, which carries the three decisions this
+  // comment block describes and is the SAME function the spec door calls. It was inline here and
+  // hand-copied there, so the proof asserted a copy: the stamp could have been made unconditional and
+  // every assertion would have stayed green (the blind pass's finding 3).
+  const ambient = worklist.ambientRunFields(s.worklistOwner);
 
   const ev = {
     ...event,
     ...(event.quietMin == null ? { quietMin: quiet } : {}),
     ...(humanQuiet == null ? {} : { humanQuietMin: humanQuiet }),
     agentsWorking: working,
-    ...(openRun ? { openRun, openRunCount } : {}),
+    ...ambient,
     ...(win && s.lastCtxSnapshot ? { ctxPct: Math.round((s.lastCtxSnapshot / win) * 100) } : {}),
     ...(lastQuota
       ? {

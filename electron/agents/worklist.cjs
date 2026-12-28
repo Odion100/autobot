@@ -657,6 +657,40 @@ function openRunsFor(session) {
 //
 // Falling back to the owner string is not MEANINGFUL ordering; it is STABLE ordering, which is the
 // whole requirement — the same set must answer the same way across processes and filter orderings.
+/**
+ * THE AMBIENT RUN FIELDS — RFC-102 §1's stamp, as ONE expression with one address.
+ *
+ * It lived inline in `sessions.cjs` and was RE-IMPLEMENTED by hand in the spec door that proves it,
+ * which is the defect the blind pass found: neither the door nor the suite imported the production
+ * line, so the stamp could have been made unconditional and all twenty-two assertions would have
+ * stayed green. A proof that asserts a copy of the thing asserts the copy.
+ *
+ * HERE RATHER THAN IN A FILE OF ITS OWN, on this document's own precedent: `lineFor` sits beside the
+ * population it reads because a reader of data this module already owns does not earn a file. This
+ * reads `liveRunsFor`, two lines up.
+ *
+ * THE THREE DECISIONS IT CARRIES, each of which is a claim:
+ *   · ABSENT, NOT EMPTY, when there is no run — `{openRun: {exists: false}}` must be answerable, and
+ *     an empty string answers it the wrong way. That is why the object is spread and not filled in.
+ *   · DECLARED-ABANDONED RUNS DO NOT COUNT — `liveRunsFor` carries that filter with its measurement
+ *     behind it (one real session, fifteen open sourced runs, fourteen abandoned). The reminder this
+ *     feeds is about work NOTHING is holding.
+ *   · THE COUNT RIDES BESIDE THE NAME, because naming one of several is a PICK and a surface that
+ *     picks silently is the thing this system keeps finding. `openRun` is the newest; `openRunCount`
+ *     says whether that was a choice.
+ *
+ * An unreadable worklist dir is honestly unknown: both fields stay absent rather than claiming 0.
+ */
+function ambientRunFields(session) {
+  try {
+    const live = liveRunsFor(session) || [];
+    if (!live.length || !live[0].source) return {};
+    return { openRun: String(live[0].source), openRunCount: live.length };
+  } catch {
+    return {};
+  }
+}
+
 function liveRunsFor(session) {
   return openRunsFor(session)
     .filter((r) => !abandonmentOf(String(r.owner).replace(/^run:/, "")))
@@ -2659,4 +2693,4 @@ function serverFor(...wiring) {
 // joins them to an agent's chore lines. `stampClosed` is exported for the test, which has to be
 // able to put an OLD close on the record without a time machine; nothing else should call it, the
 // close in writeRun is the only writer.
-module.exports = { costBaseOf, costOf, DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, milestoneRefusal, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, liveRunsFor, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markTruncated, abandonmentOf, markMuted, mutedOf, markNudged, lineFor, LINE_PERCENTILE, stampClosed, closesSince, lastClosed, lastClosedBySource, workSince, lastCloseOf, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
+module.exports = { costBaseOf, costOf, DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, milestoneRefusal, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, liveRunsFor, ambientRunFields, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markTruncated, abandonmentOf, markMuted, mutedOf, markNudged, lineFor, LINE_PERCENTILE, stampClosed, closesSince, lastClosed, lastClosedBySource, workSince, lastCloseOf, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };

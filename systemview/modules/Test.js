@@ -835,9 +835,11 @@ export default {
       { text: "step two", state: "active" },
     ];
     const stampOf = (sess) => {
-      const live = wl.liveRunsFor(sess) || [];
-      const openRun = live.length && live[0].source ? String(live[0].source) : null;
-      return { ...(openRun ? { openRun, openRunCount: live.length } : {}) };
+      // THE PRODUCTION EXPRESSION ITSELF, not a copy of it — the blind pass's finding 3. This door
+      // re-implemented the stamp by hand, so every assertion below was about the door's own
+      // arithmetic: delete the stamp from sessions.cjs and all of them stayed green. `ambientRunFields`
+      // is now the one address both the harness and this proof read.
+      return wl.ambientRunFields(sess);
     };
     const id = (n) => `spec-openrun-${n}`;
 

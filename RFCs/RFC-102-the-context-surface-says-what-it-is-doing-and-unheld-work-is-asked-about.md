@@ -586,6 +586,16 @@ pins at load. The one surprise it exists to pin: a DECLARED-ABANDONED run stays 
 chaser and is NOT live for this field — measured on a real session at fifteen open sourced runs,
 fourteen abandoned, one live.
 
+**AND IT NOW ASSERTS THE PRODUCTION EXPRESSION RATHER THAN A COPY OF IT — the blind pass's finding
+3.** The stamp lived inline in `sessions.cjs` and this door re-implemented it by hand, so every
+assertion below was about the door's own arithmetic: the stamp could have been deleted from the
+harness and all twelve would have stayed green. It is now one function with one address —
+`worklist.ambientRunFields`, beside the `liveRunsFor` it reads, on this document's own
+code-placement precedent (`lineFor`, §3) — called by the harness and by this door alike. Proved by
+making the stamp unconditional at that one address: four of the twelve flip to false
+(`absentWhenNoRun`, `absentCountToo`, `nothingLiveWhenAllAbandoned`, `anotherSlotSeesNone`), where
+before the extraction the same mutation moved nothing at all.
+
 - Autobot.Test.ambientOpenRun {} {title="read the whole contract in one call"}
   - results.absentWhenNoRun = true
   - results.absentCountToo = true
