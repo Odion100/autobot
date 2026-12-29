@@ -916,6 +916,49 @@ function addTab({ url, kind = "web", title = "", appId = null, activate = true, 
       tab.lastUrl = url;
     } catch {}
   });
+  // A RENDERER THAT DIES OR HANGS IS A BLACK WINDOW, AND NOTHING WAS WATCHING FOR IT.
+  //
+  // Measured 2026-12-29: he lost his window to a completely black screen twice in one night, an
+  // hour apart, and NOTHING on this machine recorded either one — no crash report in
+  // DiagnosticReports, no crashpad dump, no `app.exited` (the hub never died), no `perf.hot`, and a
+  // served bundle unchanged for a day so not a bad swap. The shell listened for `focus`,
+  // `did-finish-load` and `did-fail-load` on this webContents and for neither of the two events
+  // that fire when the process behind it stops answering. So the only instrument was the human,
+  // and the only evidence was his sentence. `split-shots.cjs` and `home-shots.cjs` — two throwaway
+  // probes — both listen for `render-process-gone`, which is the tell: the pattern was known here
+  // and simply never reached the shell.
+  //
+  // ONE EVENT WITH A REASON CODE, not two events. From his seat a dead renderer and a hung one are
+  // the same black rectangle, and a hook that wants to catch "my window died" should not have to
+  // match two names. Electron's own reasons (clean-exit | abnormal-exit | killed | crashed | oom |
+  // launch-failed | integrity-failure) ride through verbatim, and `unresponsive`/`responsive` join
+  // that set — so `{reason: "oom"}` is a matchable fact and is the one that would settle whether
+  // the unnamed window leak is what kills it.
+  //
+  // emitAmbient IS the durable record: it writes every event to the log even when it reaches
+  // nobody live, which is the case this exists for — a crash at 3am with no session awake.
+  const rendererGone = (reason, extra = {}) => {
+    try {
+      sessions.emitAmbient({
+        kind: "page.crashed",
+        reason: String(reason || "unknown"),
+        url: (() => { try { return wc.getURL() || tab.lastUrl || ""; } catch { return tab.lastUrl || ""; } })(),
+        title: tab.lastTitle || tab.title || "",
+        tabId: tab.id,
+        chrome: false,
+        summary: `tab ${tab.id} (${tab.lastTitle || tab.title || "?"}) — renderer ${reason}`,
+        ...extra,
+      });
+    } catch {}
+  };
+  wc.on("render-process-gone", (_e, details = {}) => {
+    rendererGone(details.reason, { exitCode: details.exitCode });
+    broadcast();
+  });
+  // A HANG IS NOT A DEATH AND BOTH LOOK BLACK. `unresponsive` can recover, so the recovery is
+  // reported too — otherwise the log shows a window dying and never coming back when it did.
+  wc.on("unresponsive", () => rendererGone("unresponsive"));
+  wc.on("responsive", () => rendererGone("responsive"));
   wc.on("page-favicon-updated", (_e, favicons) => {
     tab.favicon = favicons[0] ?? null;
     // ...AND WRITE IT DOWN. The event is the only moment this url is ever offered; a tab that is
@@ -1744,6 +1787,25 @@ app.whenReady().then(async () => {
   // The chrome's own first paint — the gap from here back to boot start is the main-process cost
   // the user feels as a dead shell; a tab's content load is a SEPARATE, later thing.
   win.webContents.on("did-finish-load", () => { _bootMark("chrome-did-finish-load"); _bootWrite(); });
+  // THE CHROME CAN DIE TOO, and that is the worse black screen: the tab strip and every control go
+  // with it. Same reason codes, flagged `chrome: true` so a hook can tell the shell's own frame
+  // from a page inside it.
+  for (const [ev, fixed] of [["render-process-gone", null], ["unresponsive", "unresponsive"], ["responsive", "responsive"]]) {
+    win.webContents.on(ev, (_e, details = {}) => {
+      try {
+        sessions.emitAmbient({
+          kind: "page.crashed",
+          reason: String(fixed || details.reason || "unknown"),
+          exitCode: details.exitCode,
+          url: "chrome",
+          title: "autobot chrome",
+          tabId: null,
+          chrome: true,
+          summary: `THE SHELL CHROME — renderer ${fixed || details.reason}`,
+        });
+      } catch {}
+    });
+  }
   wireFindZoomKeys(win.webContents);
   // the reserve follows the bands, so the chrome has to hear about the transition
   for (const ev of ["enter-full-screen", "leave-full-screen"]) win.on(ev, broadcast);

@@ -86,6 +86,7 @@
     "smoke:hook-field-declarations": "node tests/hook-field-declarations.js",
     "smoke:closing-run-cost-attribution": "node tests/closing-run-cost-attribution.js",
     "smoke:feed-clip": "node tests/feed-clip.js",
+    "smoke:page-crashed": "node tests/page-crashed.js",
     "smoke:retention-clock": "node tests/retention-clock.js",
     "smoke:attach-unregistered": "node tests/attach-unregistered.js",
     "smoke:markdown-state": "node tests/markdown-state.js",
