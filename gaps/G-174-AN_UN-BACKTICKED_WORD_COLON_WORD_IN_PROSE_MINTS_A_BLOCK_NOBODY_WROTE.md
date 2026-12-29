@@ -147,3 +147,79 @@ nothing, `proofInside` is `{spec: 0, shown: 0}` and `claimProved` is `false`. **
 cannot count at all** — the `inline` guard is not even reached. A document demonstrating this defect
 cannot avoid demonstrating it, which is fine; the line worth keeping is that the latency argument now
 rests on POSITION here rather than on vocabulary.
+
+## Design — make the READ side honour the rule the WRITE side already states
+
+**This section is a debt being paid.** The acceptance above pointed at G-84's body fix, the rewrite
+ruled that out by measurement, and the pointer was retracted without a replacement — so this gap stood
+accepted with no design. That is the acceptor's obligation and it was mine.
+
+### The rule already exists in this repo, on the other side of the same grammar
+
+`electron/markdown/tagGrammar.cjs:284`, in `inlineDirective`:
+
+```js
+// What still cannot be carried is NEITHER: `:name` on its own identifies nothing and would be a
+// chip with no subject, so that stays a tag.
+if (!label && !d.bag) return null;
+```
+
+**The writer refuses to EMIT a one-colon directive carrying neither a label nor a bag. The reader
+produces a block for exactly that shape.** Every phantom measured in this document is that shape —
+parsed live, a phantom has `kind: "inline"`, `label: ""`, no attrs, empty `src`. So this is not a new
+rule to argue; it is one rule that is enforced on the write path and absent on the read path.
+
+**The mechanism:** at `parse.cjs:27`, `TYPES` maps `textDirective → "inline"`, and the visitor that
+walks nodes into blocks takes every one. Skip a `textDirective` that carries neither a label nor
+attributes, citing `tagGrammar.cjs:284` as the reason. One condition, at the one place the two sides
+already share a fact — `parse.cjs:208` derives `BLOCK_NAMES` from `INLINE_NAMES` precisely so the
+vocabulary is stated once (*"the same fact from the other side, so it must not grow to the whole
+vocabulary"*).
+
+### Why this is not any of the three options the claim left open, and why each of those is worse
+
+| option | why not |
+|---|---|
+| **restrict the inline form to a registered vocabulary** | **it fixes only the harmless half.** The dangerous phantoms ARE registered names: `npm run smoke:test` mints `test`, `yarn test:api` mints `api`, `npm run build:logs` mints `logs`. A vocabulary filter keeps every one of those and drops only the `arc-development`-shaped noise. The ranking is inverted from how it reads |
+| **require it to start a line** | **the inline form parses at ANY indent by design, and that is load-bearing.** A leaf directive parses only at column 0, so an indented chip inside a list item is translated to the INLINE spelling on purpose; anchoring the inline form to column 0 would silently delete every chip in a list |
+| **drop the single-colon form entirely** | it is in real use — `INLINE_NAMES` is `{report, file, ns, ui}` and the labelled form appears in registered documents today. Under the rule above every one of them survives untouched, because each carries a label or a bag |
+
+**And a narrowing has already been tried on this exact grammar and failed.** Note `cln0`: the
+2026-12-12 fix narrowed the grammar to those four names, which stopped the raw-directive leak and left
+54 names with no inline reading at all; the fix that HELD went the other way, widening the renderer.
+Its stated lesson is to ask whether the honest fix is to refuse harder or to build the thing that was
+missing. **This design is neither** — it does not narrow the vocabulary and adds nothing; it applies a
+rule this file already states to the side that was never given it.
+
+### The sweep G-113 asked for, run rather than deferred
+
+G-113 says the repair depends on *"whether any authored document relies on an inline text directive
+today — a question answerable by a sweep, and not one to guess at."* Swept across `gaps/`, `RFCs/` and
+`reports/`: **zero** authored bare `:report`, `:file`, `:ns` or `:ui` with neither a bracket nor a bag,
+and one real `:report[…]`. So the rule breaks nothing authored, and the one form in genuine use is on
+the surviving side of it.
+
+### This is a TWO-REPO change, said here rather than discovered by a red suite
+
+`electron/markdown/tagGrammar.cjs` and systemview's `src/shared/tagGrammar.js` are held
+**byte-identical** by a test in systemview (note `cln0`). The condition above lands in `parse.cjs`
+rather than in the grammar, so it may not touch the twinned file at all — but whoever builds it must
+check, because a one-line edit to the grammar reds a suite in another repo, and that is a coordination
+fact rather than a surprise.
+
+### What I did NOT check, named rather than papered over
+
+- **Whether the window's renderer draws anything for a bare `:name` today.** If it renders an "unknown
+  block" chip spliced into the word — which `concept:system:block` says is the on-screen tell — then
+  this change also removes a visible artefact, and that is a second benefit I have not confirmed.
+- **The other consumers of `parse()`.** `runProofs` is the one G-113 measured breaking on a
+  prose-minted `run`; I have not enumerated the rest, so "no consumer depends on phantoms" is not a
+  claim I am making — only that no consumer SHOULD.
+- **G-84 remains separately owed.** Its body-eating half — the one-line `<cmd>` whose label is cut at
+  the colon — is **not** closed by this, because the truncation happens in the tag translation, not in
+  whether a phantom becomes a block. Two fixes, two documents, and this design closes only one.
+
+**The claim is not narrowed.** It asks that text produce exactly the blocks its author wrote and no
+others; this meets it for prose and bodies alike. **Its kind is silent, which reads contractual** —
+the strictest side — and **the blind pass did not run here**, so the classification is OWED rather
+than decided.
