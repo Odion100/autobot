@@ -50,6 +50,14 @@ contextBridge.exposeInMainWorld("autobotHome", {
   // registry exists — "no way of knowing" is a different truth from "zero nodes" and the page
   // says each honestly. Entries, when they exist, arrive as { id, name, access }.
   nodes: () => ipcRenderer.invoke("home:nodes"),
+  // WHERE HE PUT EACH DISTANT NODE — dragging one is placement, and placement persists.
+  // `get` answers { positions: { [id]: { x, y } } } (percent of the viewport); `set` writes the
+  // whole map back. The page tolerates both verbs rejecting (a host that never registered the
+  // channel), falling back to its fixed stations, so this bridge is an offer and not a demand.
+  layout: {
+    get: () => ipcRenderer.invoke("home:layout"),
+    set: (positions) => ipcRenderer.invoke("home:layout", { positions }),
+  },
   openApp: (appId) => ipcRenderer.invoke("tabs", "openApp", { appId }),
   go: (input) => {
     let url = input;

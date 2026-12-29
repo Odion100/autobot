@@ -1239,6 +1239,28 @@ ipcMain.on("home:version", (e) => { e.returnValue = "c"; });
 // the registry and each entry arrives as { id, name, access } for the page to draw pressable.
 ipcMain.handle("home:nodes", () => ({ known: null }));
 
+// WHERE HE PUT THE DISTANCE. Dragging a distant node on the landing page is placement, and
+// placement is his: the page writes { positions: { [nodeId]: { x, y } } } — percent of the
+// viewport — on drag end, and reads it back on every open so the sky stays where he left it.
+// One channel, both verbs: a payload carrying positions WRITES the file, no payload READS it.
+// A missing or unreadable file answers { positions: {} } and the page falls back to its fixed
+// stations, which is also what the page does on its own when nothing answers this channel at
+// all (a probe or a smoke that registered its own handlers).
+const HOME_LAYOUT_FILE = path.join(os.homedir(), ".autobot", "home-layout.json");
+ipcMain.handle("home:layout", (_e, payload) => {
+  if (payload && payload.positions && typeof payload.positions === "object") {
+    try {
+      fs.mkdirSync(path.dirname(HOME_LAYOUT_FILE), { recursive: true });
+      fs.writeFileSync(HOME_LAYOUT_FILE, JSON.stringify({ positions: payload.positions }, null, 1));
+      return { ok: true };
+    } catch { return { ok: false }; }
+  }
+  try {
+    const read = JSON.parse(fs.readFileSync(HOME_LAYOUT_FILE, "utf8"));
+    return { positions: read && typeof read.positions === "object" && read.positions ? read.positions : {} };
+  } catch { return { positions: {} }; }
+});
+
 // NAMED, so the smokes can drive the real verb instead of reimplementing it. A test that calls a
 // copy of the logic proves the copy.
 async function handleTabs(_e, action, payload = {}) {

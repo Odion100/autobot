@@ -279,6 +279,13 @@
       .dnode[data-vside="top"] .dstop { top: auto; bottom: calc(100% - 2px); }
       .dnode[data-hside="left"] .dstop { left: 0; margin-left: 0; }
       .dnode[data-hside="right"] .dstop { left: auto; right: 0; margin-left: 0; }
+      /* MID-DRAG. Placement is direct manipulation: while the pointer holds a node, nothing
+         eases — the node is wherever the hand is, so every transition inside it goes quiet for
+         the duration. Written after the access rules on purpose: a LOCKED node drags like any
+         other (placement is his regardless of access; only travel is refused), so `grabbing`
+         has to win the cursor from its `not-allowed`. */
+      .dnode.dragging { cursor: grabbing; }
+      .dnode.dragging, .dnode.dragging * { transition: none; }
       .dstop .mtitle {
         display: block; margin-bottom: 4px;
         font-size: 8.5px; letter-spacing: 0.18em; text-transform: uppercase;
@@ -1142,6 +1149,109 @@
         addEventListener("pointerdown", (e) => { if (!layer.contains(e.target)) clearNotices(); });
         addEventListener("keydown", (e) => { if (e.key === "Escape") clearNotices(); });
 
+        /* ---- PLACEMENT ------------------------------------------------------------------
+           The stations are DEFAULTS, not law: a distant node can be dragged anywhere, and
+           where he puts it is where it stands on every open. Positions are percent of the
+           viewport (the layer is fixed, inset 0), keyed by node id, written on drag END only —
+           never mid-drag — through the shell when there is one (~/.autobot/home-layout.json)
+           and localStorage when there is not, the same two tiers as the theme. A shell that
+           does not answer `home:layout` (a probe, a smoke, an older main) is simply a shell
+           with no saved layout: defaults, silently. */
+        let savedLayout = {};
+        const LAYOUT_KEY = "homeLayout";
+        const loadLayout = async () => {
+          if (bridge?.layout?.get) {
+            try {
+              const a = await bridge.layout.get();
+              if (a && typeof a.positions === "object" && a.positions) return a.positions;
+            } catch {}
+            return {};
+          }
+          try {
+            return JSON.parse(localStorage.getItem(LAYOUT_KEY) || "{}").positions || {};
+          } catch { return {}; }
+        };
+        const saveLayout = () => {
+          if (bridge?.layout?.set) {
+            try { bridge.layout.set(savedLayout)?.catch?.(() => {}); } catch {}
+            return;
+          }
+          try { localStorage.setItem(LAYOUT_KEY, JSON.stringify({ positions: savedLayout })); } catch {}
+        };
+        const nodeKey = (n) => n.id || n.name;
+
+        // The notice/label sides follow the NODE, not its station: recomputed with the same
+        // thresholds whenever it moves, so a node dragged to the floor still puts its refusal
+        // where there is room to read it.
+        const setSides = (el, x, y) => {
+          if (y > 55) el.dataset.vside = "top";
+          else delete el.dataset.vside;
+          if (x < 20) el.dataset.hside = "left";
+          else if (x > 80) el.dataset.hside = "right";
+          else delete el.dataset.hside;
+        };
+
+        /* The drag itself. pointerdown only ARMS it; nothing is a drag until the pointer has
+           moved 4px, so an ordinary press stays a press and still travels. Past the threshold
+           the node follows the pointer — clamped so the mark can never be parked off screen,
+           where it could not be dragged back — its course vector re-aimed live if lit, and the
+           click that closes a completed drag is swallowed, so releasing a drag never launches
+           a voyage. The layer's pointer parallax (±1.5px, cosmetic) is ignored on purpose:
+           the math works in pointer deltas, which the parallax is not part of. */
+        const wireDrag = (el, node) => {
+          let armed = false, dragging = false, consumed = false;
+          let sx = 0, sy = 0, ox = 0, oy = 0, cx = 0, cy = 0;
+          el.addEventListener("pointerdown", (e) => {
+            if (voyaging || (e.pointerType === "mouse" && e.button !== 0)) return;
+            armed = true; dragging = false;
+            sx = e.clientX; sy = e.clientY;
+            ox = parseFloat(el.style.getPropertyValue("--x")) || 0;
+            oy = parseFloat(el.style.getPropertyValue("--y")) || 0;
+            // Capture keeps a fast hand on the node after it leaves the button; it can refuse
+            // a synthetic pointer (a probe's), and the drag must not die with it.
+            try { el.setPointerCapture(e.pointerId); } catch {}
+          });
+          el.addEventListener("pointermove", (e) => {
+            if (!armed) return;
+            const dx = e.clientX - sx, dy = e.clientY - sy;
+            if (!dragging) {
+              if (Math.hypot(dx, dy) < 4) return;
+              dragging = true;
+              el.classList.add("dragging");
+            }
+            // 28px in from every edge: enough that the whole mark stays reachable.
+            const mx = (28 / innerWidth) * 100, my = (28 / innerHeight) * 100;
+            cx = Math.min(100 - mx, Math.max(mx, ox + (dx / innerWidth) * 100));
+            cy = Math.min(100 - my, Math.max(my, oy + (dy / innerHeight) * 100));
+            el.style.setProperty("--x", cx.toFixed(2) + "%");
+            el.style.setProperty("--y", cy.toFixed(2) + "%");
+            setSides(el, cx, cy);
+            if (litDBeam && litDBeam.node === el) aimDBeam(litDBeam);
+          });
+          const end = (cancelled) => {
+            if (!armed) return;
+            armed = false;
+            if (!dragging) return;
+            dragging = false;
+            el.classList.remove("dragging");
+            consumed = true; // the click that follows this release closes a DRAG, not a press
+            if (cancelled) {
+              // An interrupted drag was not a placement: the node goes back where it stood.
+              el.style.setProperty("--x", ox + "%");
+              el.style.setProperty("--y", oy + "%");
+              setSides(el, ox, oy);
+              if (litDBeam && litDBeam.node === el) aimDBeam(litDBeam);
+              return;
+            }
+            savedLayout[nodeKey(node)] = { x: Math.round(cx * 100) / 100, y: Math.round(cy * 100) / 100 };
+            saveLayout();
+          };
+          el.addEventListener("pointerup", () => end(false));
+          el.addEventListener("pointercancel", () => end(true));
+          // Read-and-clear: the click handler asks this exactly once per click.
+          return () => { const c = consumed; consumed = false; return c; };
+        };
+
         const renderDistance = (nodes) => {
           layer.textContent = "";
           dbeams.textContent = "";
@@ -1155,12 +1265,15 @@
             el.className = "dnode";
             el.dataset.access = node.access || "none";
             if (node.home) el.dataset.home = "true";
-            el.style.setProperty("--x", st.x + "%");
-            el.style.setProperty("--y", st.y + "%");
+            // His placement wins over the station; the station is where a node stands until
+            // he has put it somewhere.
+            const saved = savedLayout[nodeKey(node)];
+            const x = saved && isFinite(saved.x) ? saved.x : st.x;
+            const y = saved && isFinite(saved.y) ? saved.y : st.y;
+            el.style.setProperty("--x", x + "%");
+            el.style.setProperty("--y", y + "%");
             el.style.setProperty("--s", st.s);
-            if (st.y > 55) el.dataset.vside = "top";
-            if (st.x < 20) el.dataset.hside = "left";
-            else if (st.x > 80) el.dataset.hside = "right";
+            setSides(el, x, y);
             el.innerHTML =
               '<span class="dsysw">' + miniSystem(node, 611 + i * 97) + "</span>" +
               '<span class="dname mono"></span><span class="daccess mono"></span>' +
@@ -1178,7 +1291,8 @@
                   ? name + " — locked, no approach from here"
                   : "Travel to " + name
             );
-            el.addEventListener("click", () => press(node, el));
+            const draggedJustNow = wireDrag(el, node);
+            el.addEventListener("click", () => { if (!draggedJustNow()) press(node, el); });
             // The course vector out to a node you can actually go to — travel and the way back
             // both; a locked node turned the approach down before it was made.
             if (node.access !== "none") {
@@ -1464,6 +1578,10 @@
           }
           sampleDistance = !Array.isArray(known);
           allNodes = sampleDistance ? SAMPLE_NODES : known;
+          // Where he put each node, read BEFORE the first paint — a saved placement must be
+          // the first thing drawn, not a correction after it. `loadLayout` cannot throw: a
+          // host that never registered the channel answers with the defaults, silently.
+          savedLayout = await loadLayout();
           // No bridge at all (the page opened on its own) is a different thing from a bridge
           // reporting an empty node: the first shows the chart it WOULD show, the second says
           // plainly that nothing is installed.
