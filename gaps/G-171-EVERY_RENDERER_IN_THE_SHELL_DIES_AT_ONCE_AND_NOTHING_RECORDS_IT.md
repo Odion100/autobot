@@ -1,4 +1,4 @@
-# G-171 — every renderer in the shell dies at once, and nothing recorded it
+# G-171 — every renderer in the shell dies at once, and nothing recorded it — RESOLVED: an agent's `pkill -f "remote-debugging-port=9"`
 
 <gap id="G-171" by="systemview-test" subscribe="systemview-test" accepted="2026-12-29"/>
 
@@ -77,7 +77,64 @@ That is why the cause is unknown *even with the dead shell in front of me*: the 
 a renderer died and names Electron's reason code; only a dump carries the stack. Started now with
 `uploadToServer: false` and an empty `submitURL` — dumps stay on this machine.
 
+## THE CAUSE — named 2026-12-29, on the instrumentation's first live catch
+
+**An agent's cleanup command: `pkill -f "remote-debugging-port=9"`.** The buapp session ran it twice
+today to kill its own headless Chrome (CDP port 9371), and the pattern also matches **9223** — the
+shell's own CDP port. Both occurrences, agent transcript against shell log:
+
+```
+14:24:35.274Z  buapp Bash: pkill -f "remote-debugging-port=9"; … check-section-heads
+14:24:35.385Z  page.crashed THE SHELL CHROME — renderer killed
+14:24:35.466Z  page.crashed tab 5 (his Cloudflare account tab) — renderer killed
+14:24:35.505Z  page.crashed tab 3 (SystemView) — renderer killed     ← 4 renderers in 120ms
+
+14:28:10.271Z  buapp Bash: pkill -f "remote-debugging-port=9"; … ab-look.mjs
+14:28:10.371Z  page.crashed THE SHELL CHROME — renderer killed
+14:28:10.416Z  page.crashed tab 3 (SystemView) — renderer killed     ← 2 renderers in 145ms
+```
+
+**The mechanism, verified on the live shell rather than inferred — and it explains every signature
+this gap recorded:**
+
+- The shell's MAIN process sets the CDP port via `appendSwitch`, so the flag is **not on main's
+  argv** — main never matches the pattern and **survives**. Verified: `ps` on the live main shows 0
+  mentions.
+- Chromium **propagates the switch to every helper**, so every renderer carries
+  `--remote-debugging-port=9223` on its command line. Verified: 6 live helpers carry it,
+  `--type=renderer` among them. They all match, they all die, within ~150ms of the pkill.
+- Main alive + every renderer dead = **a black window that is not a crash**, which is why no dump
+  ever existed, why jetsam/GPU/JS-hang all read healthy, and why "died at once" was the signature:
+  one pkill sweep, one signal delivery, every match in the same instant.
+- Recurrence "twice an hour while he was away" is an agent's checker loop cleaning up between runs.
+
+**Why it survived five dead hypotheses:** every hypothesis assumed the killer was INSIDE the machine's
+own failure vocabulary — memory, GPU, hang, sandbox, lifecycle. It was an ordinary SIGTERM from a
+sibling process, sent on purpose, at a pattern that read as scoped and was not. The launcher's own
+comment had already named the class (*"an agent's service restart does `kill $(lsof -ti:<port>)`,
+and `lsof -ti` matches ANY socket"*), and `stopApp`'s no-stamp discriminator is what routed the
+investigation outside the shell: no stamp at either kill → external, by design.
+
+**What closed it:** `ba74a40`'s `page.crashed` event — today was its first day armed, and both kills
+landed in `agents.log` with reasons where three prior occurrences left nothing. The instrumentation
+did exactly what it was built to do.
+
+**The fixes, by layer:**
+1. **buapp's habit** — told directly, with the fix: anchor the port (`remote-debugging-port=9371\b`),
+   or kill the LISTENER by port, or save the spawned pid. Done 2026-12-29.
+2. **The convention** — a system-scope memory: a `pkill -f` pattern is a claim about every argv on
+   the machine, and the shell's renderers carry the CDP flag, so any unanchored match on it reaches
+   his window. Written.
+3. **The shell's half, open as the follow-on question:** whether a killed renderer should be
+   RELAUNCHED. Died-in-place is the record, but the chrome renderer dying costs him every tab and a
+   manual restart; a `render-process-gone` handler that recreates the CHROME view (and only it)
+   would turn this class from a blackout into a flicker. Not built — it changes what his window does
+   under failure, and the decision is a design conversation, not a patch.
+
 ## What is NOT answered, and must not be read as answered
+
+**(Answered above as of 2026-12-29 — this section is kept as the record of what the investigation
+could and could not rule out while the cause was unnamed.)**
 
 **Why every renderer died at once.** Memory pressure is ruled out by a positive reading of the OS log
 (Electron is explicitly not jetsam-managed; no kill line exists). A GPU cascade is ruled out by the
