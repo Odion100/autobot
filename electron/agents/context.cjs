@@ -2888,7 +2888,7 @@ ${target.title ? `${target.title}
           question: z.string().optional().describe("RETIRED (RFC-100 §8) — the search half of this verb is gone. Ask `context()` instead: it answers definitions, memories and chunks in one result with a slot per kind. Passing this refuses and hands you the equivalent call rather than silently ignoring it"),
           ladder: z.boolean().optional().describe("RETIRED with `question` (RFC-100 §8) — it only ever widened the search this verb no longer performs. `context()` already reads the asker's whole ladder"),
           converging: z.boolean().optional().describe("which concepts have drifted close together — the pairs, with their scores, so a concept written twice is found by asking"),
-          hold: z.string().optional().describe("TAKE UP a concept for the run you are in, by address — `concept:<scope>:<id>` or `concept:<id>` — OR A PASSAGE, by its corpus address `corpus:<name>:<source>#<heading>` (his landing 2026-12-26: 'I want you to remember how we work in this particular portion' is a passage pinned to a run). It then stands in every prompt you are handed for as long as that run is open, and clears itself when the run closes. A passage hold REQUIRES `relationship:` — the sentence that lets the next agent prune it — and is refused if the address answers to nothing. A hold rides a worklist: with no sourced run open this is refused"),
+          hold: z.string().optional().describe("TAKE UP a concept for the run you are in, by address — `concept:<scope>:<id>` or `concept:<id>` — OR A PASSAGE, by its corpus address `corpus:<name>:<source>#<heading>` (his landing 2026-12-26: 'I want you to remember how we work in this particular portion' is a passage pinned to a run). It then STANDS for the run — delivered at moments (the compaction boundary, worklist movement, a drift fire), searchable between them, never composed into every prompt (RFC-095/099) — and clears itself when the run closes. A passage hold REQUIRES `relationship:` — the sentence that lets the next agent prune it — and is refused if the address answers to nothing. A hold rides a worklist: with no sourced run open this is refused"),
           drop: z.string().optional().describe("Put one down, by the same address (a concept's, or a pinned passage's corpus address) — AND THIS IS THE JUDGMENT IN THIS LAYER. A run collects its material, so the act that shapes the set is PRUNING what the collection got wrong, not assembling it. The drop is remembered for the run's life, so re-attaching the document does not undo it. Dropping something you are not holding is not an error"),
           held: z.boolean().optional().describe("THE RELEVANT CONCEPTS standing for each of your open runs — what the work COLLECTED from the documents it attached and the procedure it follows, what you took up by hand, and how long each has stood. An empty answer is a fact about the run, not about the store"),
           run: z.string().optional().describe("Which open run a hold or drop applies to, when you have more than one — defaults to the one you touched most recently"),
@@ -3161,7 +3161,7 @@ ${target.title ? `${target.title}
                 if (!h.ok) return { content: [{ type: "text", text: h.why }], isError: true };
                 const others = runs.length > 1 && !run ? `\n\nYou have ${runs.length} sourced runs open and this rode the one you touched most recently. Pass \`run:\` to aim it at another: ${runs.map((r) => r.source).join(", ")}.` : "";
                 return {
-                  content: [{ type: "text", text: `${h.already ? "Already holding" : "Holding"} the passage ${h.address} for ${chosen.source}. Its heading stands in every prompt you are handed — the prose one dial away, re-delivered whole when it goes stale — until you drop it or that run closes.${others}` }],
+                  content: [{ type: "text", text: `${h.already ? "Already holding" : "Holding"} the passage ${h.address} for ${chosen.source}. Its heading STANDS for the run — the prose one dial away, re-delivered whole at a moment when it goes stale, never composed into every prompt — until you drop it or that run closes.${others}` }],
                 };
               }
               if (drop) {
@@ -3175,7 +3175,7 @@ ${target.title ? `${target.title}
                 return { content: [{ type: "text", text: h.why }], isError: true };
               const others = runs.length > 1 && !run ? `\n\nYou have ${runs.length} sourced runs open and this rode the one you touched most recently. Pass \`run:\` to aim it at another: ${runs.map((r) => r.source).join(", ")}.` : "";
               return {
-                content: [{ type: "text", text: `${h.already ? "Already holding" : "Holding"} ${h.address} for ${chosen.source}. It stands in every prompt you are handed until you drop it or that run closes.${others}` }],
+                content: [{ type: "text", text: `${h.already ? "Already holding" : "Holding"} ${h.address} for ${chosen.source}. It STANDS for the run — delivered at moments when it drifts stale, searchable in between, not composed into every prompt — until you drop it or that run closes.${others}` }],
               };
             }
 
