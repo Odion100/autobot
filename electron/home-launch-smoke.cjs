@@ -32,8 +32,8 @@ ipcMain.handle("home:nodes", () => ({ known: null })); // main's own truth today
 
 const OUT = path.join(__dirname, "..", ".systemview", "starfleet");
 const REPORT = path.join(OUT, "home-launch.json");
-// One home since 2026-12-27 — "I use C"; the a/b variants are deleted.
-const PAGES = ["home-c.html"];
+// One home — home-n1, the Stellar OS node view (his call 2026-12-29).
+const PAGES = ["home-n1.html"];
 
 app.whenReady().then(async () => {
   const win = new BrowserWindow({

@@ -80,19 +80,18 @@ if (!headless && !app.requestSingleInstanceLock()) {
 // His call: "original goes the fuck away, nobody wants original — it's just different versions, so
 // whatever users want they can set it to and it remains. You could also set it on random."
 //
-// THE HOME IS ONE PAGE NOW. The bake-off ended twice: first his press made C the standing default
-// ("the best one, which I really like" — the orbital fleet chart), then on 2026-12-27 he retired
-// the variants outright: "get rid of those other three variants, I use C" — C is the node view
-// Stellar OS's plan (n8/n18) grows from, and a version bar under a vision page was scaffolding.
-// The preference file (~/.autobot/home.json) is simply no longer read; stale contents are inert.
+// THE HOME IS ONE PAGE NOW: home-n1 — Stellar OS's node view (the plan's n8/n18), the page that
+// shows the vision: the distance drawn as miniature systems, travel between nodes, the ask-Stellar
+// bar. His call 2026-12-29: "the current page is obsolete. I just want the page that shows my
+// vision." The preference file (~/.autobot/home.json) is not read; stale contents are inert.
 function homeUrl() {
-  return `file://${path.join(__dirname, "home-c.html")}`;
+  return `file://${path.join(__dirname, "home-n1.html")}`;
 }
 // `isHome` decides which preload a file:// tab gets, so it has to match every version — matching
 // only one meant pressing another on the bar loaded a page with NO bridge: no apps, no theme, no
 // search. `home.html` stays in the pattern deliberately: the Original design is gone, but a stale
 // restored tab or an AUTOBOT_START_URL still pointing there must not land without its bridge.
-const isHome = (url) => !!(url && url.startsWith("file:") && /\/home(?:-[abc])?\.html$/.test(url.split("?")[0]));
+const isHome = (url) => !!(url && url.startsWith("file:") && /\/home(?:-[abc]|-n[12])?\.html$/.test(url.split("?")[0]));
 const SETUP_URL = `file://${path.join(__dirname, "setup.html")}`;
 const isSetup = (url) => url && url.startsWith("file:") && url.endsWith("setup.html");
 // THE APPS PAGE IS A PAGE NOW, not an overlay drawn over the chrome. His words: "it pops up as
@@ -2601,29 +2600,29 @@ app.whenReady().then(async () => {
         await new Promise((r) => setTimeout(r, 500));
         await snap("live flip back to dark", "dark");
 
-        // The one home, reached the way he will reach it: the bar's own navigation. (The a/b
-        // variants were retired 2026-12-27 — "I use C" — so there is one candidate, exercised in
-        // the scheme opposite to the flips above so a hardcoded palette cannot pass by luck.)
+        // The one home, reached the way he will reach it: the bar's own navigation. (home-n1,
+        // the Stellar OS node view — his 2026-12-29 call — exercised in the scheme opposite to
+        // the flips above so a hardcoded palette cannot pass by luck.)
         themeDark = false;
         broadcastTheme();
-        await navigate(`location.href = "home-c.html"; true`);
+        await navigate(`location.href = "home-n1.html"; true`);
         await new Promise((r) => setTimeout(r, 500));
-        await snap("home-c.html via the bar, shell=light", "light");
+        await snap("home-n1.html via the bar, shell=light", "light");
 
-        // ...AND THE HOME RESOLVES TO C ALWAYS, with nothing read from the retired preference
+        // ...AND THE HOME RESOLVES TO N1 ALWAYS, with nothing read from the retired preference
         // file: stale contents must be inert rather than resolved into a deleted variant's path.
         const pref = {};
-        pref.resolvesToC = homeUrl().endsWith("home-c.html");
+        pref.resolvesToHome = homeUrl().endsWith("home-n1.html");
         try {
           const HOME_PREF = path.join(os.homedir(), ".autobot", "home.json");
           const before = fs.existsSync(HOME_PREF) ? fs.readFileSync(HOME_PREF, "utf8") : null;
           fs.mkdirSync(path.dirname(HOME_PREF), { recursive: true });
           fs.writeFileSync(HOME_PREF, JSON.stringify({ version: "a" }));
-          pref.stalePrefIsInert = homeUrl().endsWith("home-c.html");
+          pref.stalePrefIsInert = homeUrl().endsWith("home-n1.html");
           if (before === null) fs.rmSync(HOME_PREF, { force: true });
           else fs.writeFileSync(HOME_PREF, before);
         } catch { pref.stalePrefIsInert = false; }
-        const prefOk = pref.resolvesToC && pref.stalePrefIsInert;
+        const prefOk = pref.resolvesToHome && pref.stalePrefIsInert;
 
         const ok = steps.length === 4 && steps.every((s) => s.ok) && prefOk;
         for (const s of steps)
