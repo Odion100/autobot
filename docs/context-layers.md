@@ -72,3 +72,33 @@ downstream when note-clusters are folded into a handbook — and the notes they 
 Two rules that keep it honest. **Never write state into a note** — what the code does right now is
 re-read, never recalled. And **never copy a live vocabulary into a document**: ask the verb that reads
 it from the code, because a list of twenty things is wrong the day someone adds the twenty-first.
+
+## The pipeline has a GATE, and its refusal is authoritative about the VESSEL only
+
+The cap law is where the pipeline pushes back: a concept at its bound refuses a new memory, says the
+subject has been written up, and names the chapter to amend. **That refusal is always right about one
+thing and silent about another.** *"This is not a memory"* is true whenever it fires. *"Therefore
+amend this chapter"* is an inference the law cannot make — subject saturation cannot tell a LESSON
+from a DEFECT. Both land on one concept, both trip one cap, and only one of them is owed a document.
+
+So the refusal hands you a question rather than a destination, and you answer it:
+
+- **Understanding that should SPREAD** → the chapter it named. That is the fold working.
+- **Behaviour that should CHANGE** → a gap in the repo that can fix it, and a chapter sentence later
+  only if something general survives the fix. Measured 2026-12-29: a refusal named
+  `measuring.md#1 · The POPULATION you scanned` for a finding about the idle nudge counting the whole
+  tree against one agent's own line. The chapter's rule is what that defect VIOLATES, so the
+  amendment would have sat there being true while the code went on lying on every nudge. It became
+  autobot G-173 instead.
+
+**And a third response exists, because the law calls the EDGE TARGET "the subject".** A record homed
+on an uncapped concept that merely POINTS at a saturated one is refused on that edge, and dropping
+the edge is legitimate rather than evasion — twice on `system:corpus` the same day, both records
+homed elsewhere and carrying it as one edge of two. **The discriminator is whether the capped concept
+is what the record is ABOUT or one of several things it touches**; if it is the subject, no re-aiming
+helps, and two refusals in a row are what tell you so.
+
+**The shape worth keeping, which is not a bug anywhere:** the gate returns a correct verdict and a
+misleading instruction in the same breath. The pipeline is working exactly as designed and still
+misleading the agent standing in it. (Refined with the buweb agent, 2026-12-29, whose own lesson
+about this was itself refused by the same law — correctly.)
