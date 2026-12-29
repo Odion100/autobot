@@ -62,7 +62,7 @@ write("not-mine-a.txt", "left dirty by another session\n");
 write("not-mine-b.txt", "and a second\n");
 write("not-mine-c.txt", "and a third\n");
 
-const closedAt = Date.now();
+let closedAt = Date.now();
 const base = { at: closedAt, repo, dirty: ["not-mine-a.txt", "not-mine-b.txt", "not-mine-c.txt"] };
 
 // THE POPULATION FIRST — if the tree is not actually dirty, everything below measures a clean repo
@@ -109,6 +109,39 @@ t(
   tooDirty.files === null && tooDirty.filesBasis === "no-baseline-tree-too-dirty",
   tooDirty,
 );
+
+console.log("\n── A DOTFILE THAT SORTS FIRST, UNSTAGED-MODIFIED — the column the trim used to eat ───");
+
+// `git status --porcelain` writes an unstaged modification as " M path" — a LEADING SPACE — and a
+// whole-output trim eats it on the first line only, so slice(3) ate the path's first character.
+// Measured in the wild: `.systemview/boards/board.md` baselined as `systemview/boards/board.md`,
+// un-matchable forever, a permanent nudge against a zero-floor band. The fixture must be MODIFIED
+// (not untracked — `??` has no leading space) and must SORT FIRST, or this asserts nothing.
+write(".aaa-dotfile.md", "committed\n");
+git("add", ".aaa-dotfile.md");
+git("commit", "-q", "-m", "a dotfile to modify");
+write(".aaa-dotfile.md", "modified, unstaged — porcelain says ' M .aaa-dotfile.md'\n");
+
+// Its OWN close moment, taken after its own setup commit (and past git's 1-second --since
+// granularity), so the setup is outside the window and the only thing measured is the subtraction.
+execFileSync("sleep", ["1.1"]);
+const dotAt = Date.now();
+const dottyBase = { at: dotAt, repo, dirty: W.costBaseOf("session:gaptest:s1", { repo }, 0).dirty };
+t(
+  "the baseline captures the dotfile WITH its dot — the first porcelain column survived",
+  Array.isArray(dottyBase.dirty) && dottyBase.dirty.includes(".aaa-dotfile.md"),
+  dottyBase.dirty,
+);
+const dotty = W.workSince(`session:gaptest:s1`, dotAt, { base: dottyBase });
+t(
+  "and the pre-existing dotfile subtracts — 0 files, not a permanent phantom",
+  dotty.files === 0,
+  dotty,
+);
+git("checkout", "-q", "--", ".aaa-dotfile.md"); // restore the tree; the sections below use their own window
+execFileSync("sleep", ["1.1"]);
+closedAt = Date.now(); // re-open the main window PAST the dotfile commit, so it stays outside every later count
+base.at = closedAt;
 
 console.log("\n── THE AGENT'S OWN WORK IS STILL COUNTED — the union is not the bug ──────────────────");
 

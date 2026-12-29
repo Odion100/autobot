@@ -175,6 +175,23 @@ and the honest reading of it is that the count becomes *work in this window by a
 *everything dirty, ever, by anyone* — a strictly smaller lie, not zero. If it proves to matter, the
 next move is the label, applied to the residual alone, where it would be describing something true.
 
+## One defect found in the fix itself — by use, within hours, which is the system working
+
+**The baseline stripped a leading dot, so a dotfile-prefixed path could never match and never
+subtract** — `.systemview/boards/board.md` baselined as `systemview/boards/board.md`, newly-touched
+in every nudge forever, which against a zero-floor band is a permanent ask. Found by buweb from a
+CONTRADICTION the honest numbers made visible: a path reported as new-since-baseline with an mtime
+older than the baseline, which is impossible, so they looked.
+
+The mechanism was not the subtraction — it was the PARSE, and it predates this gap: porcelain writes
+an unstaged modification as ` M path` with a leading space, `gitOut` whole-output-trims, and the
+first line's `slice(3)` then eats the path's first character. Only the file sorting FIRST while
+unstaged-modified is hit, which is why 777f7d6's `costOf` baseline carried the same hole unnoticed
+and why a 14-assertion suite missed it: its fixtures led with untracked (`??`) lines, which have no
+leading space. Fixed at the reader (`gitStatusLines`, no trim, both call sites), pinned by a fixture
+that is modified-and-sorts-first, 24 assertions green. Mangled baselines already on disk self-heal:
+every close overwrites its place's row.
+
 ## What is NOT in scope
 
 **The turn count, which was accurate and is the half that matters.** Seven turns of substantive work

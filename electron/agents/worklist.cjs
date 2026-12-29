@@ -845,6 +845,27 @@ const gitOut = (dir, args) => {
   }
 };
 
+// PORCELAIN IS COLUMNAR AND MUST NOT BE TRIMMED. `git status --porcelain` writes an unstaged
+// modification as ` M path` — a LEADING SPACE in the two status columns — and gitOut's whole-output
+// trim eats it on the FIRST line only, so the fixed slice(3) below then eats the first character of
+// that line's path. Measured (G-173's follow-up, found by buweb USING the fix rather than reading
+// it): `.systemview/boards/board.md` stored in a close baseline as `systemview/boards/board.md`, a
+// path that can never match the tree again — so it read as newly-touched in every nudge forever,
+// and against a zero-floor band that is a permanent ask. Only the file that happens to sort FIRST
+// while unstaged-modified is hit, which is why it survived a 14-assertion suite whose fixtures led
+// with untracked (`??`) lines. Every porcelain parse goes through this reader so the columns live.
+const gitStatusLines = (dir) => {
+  try {
+    if (!dir) return [];
+    return require("child_process")
+      .execFileSync("git", ["-C", dir, "status", "--porcelain"], { encoding: "utf8", timeout: 4000, stdio: ["ignore", "pipe", "ignore"] })
+      .split("\n")
+      .filter((l) => l.length > 3);
+  } catch {
+    return [];
+  }
+};
+
 // WHERE THE RUN'S WORK LANDS. A lane stamps its own repo (markLaneRepo); everything else happens in
 // the agent's own tree, which is on its definition — the same per-slot directory windowPosOf reads.
 function repoOf(session, prior) {
@@ -870,7 +891,7 @@ const DIRTY_BASE_CAP = 500;
 
 const dirtyPathsOf = (repo) => {
   const out = [];
-  for (const line of gitOut(repo, ["status", "--porcelain"]).split("\n")) {
+  for (const line of gitStatusLines(repo)) {
     const f = line.slice(3).trim();
     if (f) out.push(f.includes(" -> ") ? f.split(" -> ").pop().trim() : f);
   }
@@ -1014,7 +1035,7 @@ function workSince(session, sinceTs, opts) {
   const fresh = base && Math.abs(Number(base.at) - since) <= 1000 ? base : null;
   if (fresh && Array.isArray(fresh.dirty)) {
     const was = new Set(fresh.dirty);
-    for (const line of gitOut(repo, ["status", "--porcelain"]).split("\n")) {
+    for (const line of gitStatusLines(repo)) {
       const f0 = line.slice(3).trim();
       if (!f0) continue;
       const f = f0.includes(" -> ") ? f0.split(" -> ").pop().trim() : f0;
