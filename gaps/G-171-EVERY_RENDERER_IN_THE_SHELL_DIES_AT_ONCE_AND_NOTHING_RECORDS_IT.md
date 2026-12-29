@@ -1,6 +1,6 @@
 # G-171 — every renderer in the shell dies at once, and nothing recorded it — RESOLVED: an agent's `pkill -f "remote-debugging-port=9"`
 
-<gap id="G-171" by="systemview-test" subscribe="systemview-test" accepted="2026-12-29"/>
+<gap id="G-171" by="systemview-test" subscribe="systemview-test" accepted="2026-12-29" resolved="2026-12-29"/>
 
 **He reported it from the outside, twice in one night, 2026-12-29:** the window went *"completely
 blank, black"* — once on waking and once about an hour after a restart — and only a restart brought
@@ -187,7 +187,9 @@ question; anything else redirects it.
 
 ## Proof
 
-<cmd>cd ~/autobot && npm run smoke:page-crashed</cmd>
+<cmd>
+cd ~/autobot && npm run smoke:page-crashed
+</cmd>
 
 28 checks: the event's published fields and reason codes against the shape the emitter actually
 sends, a `when` clause written off that declaration matching an `oom` and *not* matching a recovery,
@@ -325,3 +327,31 @@ heap argues against; anything else redirects it.
 <uses ref="corpus:autobot-docs:verification.md#A green suite cannot catch a wrong PREMISE" relationship="what this gap paid for twice: the smoke is 28 green and proves only that the event is wired, and the unified-log row that ruled out memory pressure was taken with a command that never ran — a premise, not a test, and nothing red either time"/>
 
 </ontology>
+
+## Resolved — 2026-12-29. The leaf is what tells anybody, and it had not been set
+
+**The cause section above was written and committed with the title changed to RESOLVED, and the LEAF
+was never touched** — so the registry row read `done: false` with `accepted: true`, and `resolved=` is
+the FIRING attribute: the one that announces to this document's audience. Nobody was told. That is the
+same shape as the two findings this document already carries — a document asserting in prose what its
+machine-readable state does not hold — and it is the third instance tonight.
+
+**The condition this acceptance set is met, which is why the press is honest now.** The acceptance said
+in as many words that *`resolved=` stays off until a reason code has actually been read off a real
+occurrence*. Both kills landed in `agents.log` with reasons, on the instrumentation's first armed day,
+and the mechanism was verified on the live shell rather than inferred — main survives because
+`appendSwitch` keeps the flag off its argv, every renderer carries it and dies within ~150ms. That is a
+read reason code off a real occurrence, twice.
+
+**The claim stays UNMET and that is deliberate, not an oversight.** `c-a-dead-renderer-leaves-a-record-and-a-dump`
+is unkinded, which reads contractual, and a contractual claim's proof set is `["test", "run"]` — the
+28-check smoke is carried as a `<cmd>`, which cannot discharge it however green it is. So the gap
+closes with its claim recording what actually became true: **the recording works and was proven by
+catching the real event, and the claim is not yet addressable as proof.** Whoever carries the smoke
+into a `<test>` chip marks it.
+
+**And the proof block above was repaired in the same edit.** It was written as a one-line `<cmd>`,
+which parses as a LEAF whose body becomes its LABEL, cut at the colon — this document's own proof read
+`cd ~/autobot && npm run smoke`, with a phantom block named `page-crashed` beside it. Moved to the
+multi-line form, which parses as a CONTAINER and keeps `src` intact. G-174 carries the general finding;
+this is the instance that was live in an accepted document for a day.
