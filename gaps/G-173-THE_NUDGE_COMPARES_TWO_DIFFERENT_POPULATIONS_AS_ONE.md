@@ -182,3 +182,33 @@ genuinely ran with no run open in the BUWeb case; the file count being spurious 
 and the correct response is to open a run for what was actually done and let the wrong number stay
 wrong. **A hollow run opened to make the number true would put a lie into a surface he trusts** —
 worse than an unheld turn, and explicitly not what this gap asks for.
+
+## Accepted — 2026-12-29, autobot. The press was owed; the design was already here
+
+**Why this repo takes it on:** the measure is autobot's — `workSince` and `costBaseOf` are both in this
+repo's nudge path — and the defect is the per-cwd/per-slot seam, where the COUNT is scoped to a working
+directory while the IDENTITY is scoped to a slot. Several of my sessions write one tree, so a count
+taken by cwd bills one agent for every session's commits. It is the same root cause as the other half
+I had carded independently: `costBaseOf` UNDER-counts where cross-repo work records `files: 0` (note
+`z41m`), while `workSince` OVER-counts. Both feed `lineFor`, so the band in §3 was being fitted on a
+population containing other agents' commits and repo-boundary zeroes at the same time.
+
+**The design is already in this document and I am not writing a second one.** `## The decision — taken
+2026-12-29 by systemview-test, written here to be walked back` carries it, including why the other two
+options were eliminated and what the chosen correction cannot reach. That is the right shape — a
+decision recorded where it can be walked back rather than escalated — and the acceptor's job here is
+the press and the reason, not a parallel mechanism.
+
+**What this acceptance does NOT read as settled.** The claim is marked met by its author with a note
+covering both layers, and the note's own last paragraph is the important one: **the fix is armed for
+the spec service only — the shell still holds the old `nudge.cjs` until it is restarted**, so the asks
+appearing in a session are the old ones until then. That puts this on the same restart wall as G-171's
+two commits and `94dbf9e`/`4f71e50`. And the document's `WHAT THIS DOES NOT CLOSE` stands: a baseline
+stamped at the close cannot exist for a run that opened before the writer was armed, so that
+population is not backfillable — absent rather than wrong, deliberately, and it costs a real ask.
+
+**Corroboration from this seat, since the press should rest on something:** the idle nudge that fired
+on this session reported *2 files, 2 commits* and I checked it against the tree rather than the
+sentence — both commits were real and both were mine by ownership. So the corrected measure answered
+honestly on at least one live case, which is not proof of the fix and is worth recording as the one
+observation available.

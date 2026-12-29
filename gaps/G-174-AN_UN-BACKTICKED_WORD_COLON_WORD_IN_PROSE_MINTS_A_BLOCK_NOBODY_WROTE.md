@@ -84,3 +84,66 @@ reason to argue it rather than pick it here.
 reason — a BUApp claim `note=` carrying a nested `{at=… note="…"}` with unescaped quotes — and that is
 a document to fix, not this parser. Confirmed separately: both suites were red at HEAD before any of
 tonight's work.
+
+## The acceptor's reading — 2026-12-29, autobot. Three measurements, two of them corrections
+
+The press stands and the rewrite's population work settles the design question: **bare prose outside
+any block mints, so G-84's body fix cannot close this** and a body-scoped repair would leave the larger
+half standing. That is this document's own finding and it also kills the pointer-at-G-84 answer I had
+written against the earlier version. Recorded here rather than quietly dropped, because the reasoning
+is what the next reader needs.
+
+**1 · THE GUARD NAMED ABOVE IS THE WRONG ONE — measured, not argued.** This gap says the phantom fails
+to count because `proofBearing` rejects a block with no body, no label and no attributes. It never
+reaches that test. Parsed live, the phantom's `kind` is **`inline`**, and `proofBearing`'s FIRST line
+is `if (b.kind === "inline") return false` — the G-132 chip-in-a-sentence guard. The emptiness floor is
+the second idea; the inline check is the first and it is what actually stands here. This matters in the
+direction that costs something: **a future edit relaxing the emptiness floor would not open the
+forgery**, so anybody protecting that line per this document would guard the wrong one. Conversely a
+change to the `inline` branch — which reads like a rendering concern — would open it with nothing
+connecting the files, which is this gap's own argument landing one line over.
+
+**2 · THERE IS NO `PROOF_KINDS.contract`.** `PROOF_KINDS` is `{spec, shown}`, and `spec` carries `cmd`
+— it is **behavioural's** set. The contract set is `CONTRACT_BLOCKS = ["test", "run"]`
+(`systemview-plugin/claimKinds.js:29`, exported as `SPECS` at `blocks.cjs:223`), reached through
+`kindOf(kind).proof`. Read live, all four: contractual `["test","run"]` · behavioural `+cmd` ·
+experiential `+shown` · **silence → contractual**. So `test` is correctly described as a contract spec,
+but not because of `PROOF_KINDS`. Note `jmc2` already warns that reading those two as one is a live
+trap that cost one agent eleven claims across four documents, all reading met and none counting.
+
+**3 · "NOTHING IS LOST" IS TRUE OF BLOCKS AND FALSE OF A ONE-LINE `<cmd>` — which answers G-84's own
+open question.** G-84 says whether the command is *visibly* wrong or merely carries an ignored node
+*"is not measured"*, and that it decides urgency. The shape decides it:
+
+| the shape | parses as | the command |
+|---|---|---|
+| **one-line tag** — `<cmd>npm run smoke:test</cmd>` | **leaf**, body becomes the LABEL | **truncated to `npm run smoke`**, `src` empty |
+| multi-line tag | container | `src` intact |
+| fence `:::cmd` | container | `src` intact |
+
+Note `jmc2`'s *"the cmd's own `src` survives intact either way"* holds for the two CONTAINER forms and
+is silent on the one-line tag form, which is the lossy one. **Live in registered documents, read off
+disk:** `G-171`'s proof parses to `cd ~/autobot && npm run smoke` (phantom `page-crashed`), and
+**`RFC-102` carries six `<cmd>` blocks that all parse to that same prefix**, beside twenty phantoms.
+`lostBlocks` is silent on every one — correctly, because nothing was lost; the command was *replaced*.
+
+**So the latency finding needs one qualification.** *0 of 25 phantoms carry a registered block name* is
+right and is the reason nothing is currently leaning on the guard. But the one-line `<cmd>` case is not
+latent at all: it is already costing a reader the command they would press, in two documents, today —
+and that half needs no vocabulary collision to do damage.
+
+**The kind is not mine.** The claim carries no `kind=`, which reads contractual — the strictest side.
+**The blind pass did not run here**; this session could not spawn one, so the classification is OWED
+rather than decided.
+
+**And the corpus count moved when this document was rewritten — THIS document is now the exception to
+its own sentence.** The illustrative sentences added above (*Filed under `concept:system:claim`
+tonight*, *…`concept:system:test` tonight*) are written un-backticked on purpose, so they mint, and
+the block list for this file reads `gap, claim(inline), test(inline), claim(container)`. **`test` is a
+registered proof name**, which makes *0 of 25 phantoms carry a registered block name* false of the
+corpus as of this rewrite. It is still harmless and the reason is positional, so it is worth stating
+exactly: the phantom sits at line 47 and the claim container opens at line 68, so `insideOf` returns
+nothing, `proofInside` is `{spec: 0, shown: 0}` and `claimProved` is `false`. **Outside the span it
+cannot count at all** — the `inline` guard is not even reached. A document demonstrating this defect
+cannot avoid demonstrating it, which is fine; the line worth keeping is that the latency argument now
+rests on POSITION here rather than on vocabulary.

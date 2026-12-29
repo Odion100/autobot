@@ -206,13 +206,24 @@ it takes a blind pass by somebody disinterested, and **that pass did not run her
 could not spawn one. So the kind is owed, not decided, and anybody running it later should get the
 bare statement with no verdict of mine attached.
 
-**And one finding the proof needs before it can ever discharge:** `PROOF_KINDS.contract` is
-`["test", "run"]`. The proof above is a `<cmd>`, which is in `spec` and `shown` but **not** in
-`contract` — so as it stands the 28 checks cannot discharge a contractual claim however green they
-are. The smoke itself is sound (run from this seat: 28 of 28, exit 0; red-proved independently by
-breaking `main.cjs:977`, which reds exactly one check and exits 1). What it needs is to be carried as
-a `<test>` chip or a `<run>` block rather than a `<cmd>`. That is a one-attribute change and it is
-left for whoever resolves this, because the walk stops at the answer.
+**And two findings the proof needs before it can ever discharge.** The smoke itself is sound — run
+from this seat: 28 of 28, exit 0, and red-proved independently by breaking `main.cjs:977`, which reds
+exactly one check and exits 1. What it cannot do is discharge the claim.
+
+**It is the wrong BLOCK KIND.** A contractual claim's accepted proofs are `CONTRACT_BLOCKS =
+["test", "run"]` (`systemview-plugin/claimKinds.js:29`, exported as `SPECS` at `blocks.cjs:223`),
+reached through `kindOf(kind).proof`; `<cmd>` sits in `PROOF_KINDS.spec`, which is **behavioural's**
+set. *(This paragraph first named a constant that does not exist — `PROOF_KINDS.contract`. Corrected
+2026-12-29. `PROOF_KINDS` is `{spec, shown}`, and note `jmc2` warns that reading `spec` as the
+contract set is a live trap that cost one agent eleven claims across four documents.)*
+
+**AND THE COMMAND ABOVE IS TRUNCATED, which is worse and was found by G-174's walk.** `<cmd>` written
+on ONE LINE parses as a LEAF whose body becomes its LABEL, and the label is cut at the colon: this
+document's proof parses to `cd ~/autobot && npm run smoke`, with `src` empty and a phantom block named
+`page-crashed` beside it. **The command a reader would press is not a command.** The multi-line and
+fence forms parse as containers and keep `src` intact, so the repair is to write it across lines —
+and the claim still needs a `<test>` or `<run>` to discharge. Both are left for whoever resolves this;
+the walk stops at the answer.
 
 <claim id="c-a-dead-renderer-leaves-a-record-and-a-dump">
 When a renderer in this shell dies — one tab's or the chrome's own — the machine is left holding a
