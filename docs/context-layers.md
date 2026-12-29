@@ -73,6 +73,25 @@ Two rules that keep it honest. **Never write state into a note** — what the co
 re-read, never recalled. And **never copy a live vocabulary into a document**: ask the verb that reads
 it from the code, because a list of twenty things is wrong the day someone adds the twenty-first.
 
+**AND THE FRESH HALF IS ITSELF TWO SHELVES, which qualifies this section's own title.** Records
+written before the fold are files under `~/.autobot/context/system/`; records written since are rows
+in `concepts.json`. Counted 2026-12-29: **549 files against 317 rows** — the legacy shelf is the
+majority. Both are reached by `list` and by search, and only one of them can do the rest:
+
+| | legacy file | record |
+|---|---|---|
+| found by `list` / search | yes | yes |
+| an EDGE written onto it | **reported as not landed** — the text edit succeeds, the relation does not | lands |
+| reachable by `concepts({ref})`, a `memories=` traversal, a fire | **no** | yes |
+| a graduate-or-go verdict | **cannot reach it** | yes |
+
+So a queue read off `concepts.json` alone is silently short — measured the same day, a nomination
+queue showed **5 of 8**, and the three it omitted were the three OLDEST. And an edge you believe you
+wrote may not exist: the door SAYS so rather than refusing, which is easy to read past. The check is
+one line — `ls ~/.autobot/context/system/ | grep <id>` — and a hit means a file, which has no edges
+however many have been written onto it. (Corroborated independently from buAPI, whose two richest
+records are on the legacy shelf: *findable, filed, and not traversable.*)
+
 ## The pipeline has a GATE, and its refusal is authoritative about the VESSEL only
 
 The cap law is where the pipeline pushes back: a concept at its bound refuses a new memory, says the
