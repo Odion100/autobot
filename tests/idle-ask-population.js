@@ -156,6 +156,73 @@ t(
 t("a measured zero below a floor of 1 stays silent as an errand", askWith(0, 1) === null, askWith(0, 1));
 t("and real work inside the band still asks", askWith(3, 1) !== null, askWith(3, 1));
 
+console.log("\n── AND EVERY NUMBER IN THE SENTENCE IS SCOPED OR LABELLED ────────────────────────────");
+
+const said = (saw, low = 1) => {
+  const r = nudge.pickRunAsk({
+    runs: [],
+    session: "session:gaptest:s1",
+    slot: "gaptest",
+    band: { low, high: low + 8, line: low + 1, population: 6, percentile: 20, quantity: "files" },
+    saw,
+    lastAskAt: 0,
+    quietMin: 99,
+    ctxPct: 10,
+    settings,
+  });
+  return r ? r.text.split("open: ")[1].split(" since")[0] : null;
+};
+
+// THE ONE NUMBER THAT CANNOT BE AGENT-SCOPED SAYS SO. Every session here commits as the same person,
+// so nothing in git separates them — the claim's second branch (labelled as not being) is the only
+// one available for commits, and it is the branch this asserts.
+t(
+  "a non-zero commit count names its population in the sentence",
+  said({ files: 3, commits: 5, turns: 7 }) === "7 turns, 3 files touched in the repo this window, 5 commits in the repo (any session)",
+  said({ files: 3, commits: 5, turns: 7 }),
+);
+// FILES CARRIES THE RESIDUAL'S LABEL AT THE CONDITION THE RESIDUAL EXISTS. With commits in the
+// window the union includes their --name-only and those may be any session's; with a measured zero
+// nothing but this agent's own new dirt can be in the count, so no hedge is owed.
+t(
+  "files is labelled when commits in the window could have contributed to it",
+  said({ files: 3, commits: 5, turns: 7 }).includes("3 files touched in the repo this window"),
+  said({ files: 3, commits: 5, turns: 7 }),
+);
+t(
+  "files is plain when the commit count is a MEASURED zero — nothing else moved",
+  said({ files: 3, commits: 0, turns: 7 }).includes("3 files,"),
+  said({ files: 3, commits: 0, turns: 7 }),
+);
+// UNKNOWN IS NOT ZERO, and the conservative branch is the labelled one.
+t(
+  "an UNKNOWN commit count still labels files — nobody counted, so nothing is ruled out",
+  said({ files: 3, commits: null, turns: 7 }) === "7 turns, 3 files touched in the repo this window",
+  said({ files: 3, commits: null, turns: 7 }),
+);
+t(
+  "zero commits needs no label — there is nothing to misattribute",
+  said({ files: 3, commits: 0, turns: 7 }) === "7 turns, 3 files, 0 commits",
+  said({ files: 3, commits: 0, turns: 7 }),
+);
+// THE `Number(null)` TRAP AGAIN, third instance in this one function: workSince hands null when it
+// cannot measure, and the coercing form rendered that as "0 commits" about a window nobody counted.
+t(
+  "an UNMEASURED commit count is absent from the sentence, never rendered as 0",
+  !said({ files: 3, commits: null, turns: 7 }).includes("commit"),
+  said({ files: 3, commits: null, turns: 7 }),
+);
+t(
+  "an uncounted turn count is absent too",
+  said({ files: 3, commits: 0, turns: undefined }) === "3 files, 0 commits",
+  said({ files: 3, commits: 0, turns: undefined }),
+);
+t(
+  "and a real zero on a zero-floor band reads honestly rather than vacantly",
+  said({ files: 0, commits: 0, turns: 2 }, 0) === "2 turns, 0 files, 0 commits",
+  said({ files: 0, commits: 0, turns: 2 }, 0),
+);
+
 try {
   fs.rmSync(repo, { recursive: true, force: true });
 } catch {}

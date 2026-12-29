@@ -98,11 +98,40 @@ gap is committing somebody else's in-flight files, which commit hygiene forbids.
 
 ## Claim
 
-<claim id="c-the-nudge-counts-only-what-the-reader-could-have-done">
+<claim id="c-the-nudge-counts-only-what-the-reader-could-have-done" kind="contractual" state="met" by="systemview-test" at="1798556400000" note="MET 2026-12-29, both layers seen rather than one assumed. THE MEASUREMENT LAYER, against a real git repo: three foreign dirty paths present at the close, the agent then does nothing, and workSince answers files: 0 where before it answered 3 - then its own commit plus its own dirty file answer 2, so the union that makes the ask useful is kept and only the attribution error is gone. THE DECISION LAYER, through the live door after restarting the :6100 service: Autobot.Test.idleAsk with files null and low 0 answers asked=false, while files 0 and low 0 answers asked=true/inside on the SAME band - the only difference being the TYPE of the count, which is the Number(null) defect this mark is partly about, and both asked before the fix. The sentence now reads '7 turns, 3 files touched in the repo this window, 5 commits in the repo (any session)' when commits exist in the window and '7 turns, 3 files, 0 commits' when the commit count is a measured zero. 22 assertions green. TWO THINGS THE MARK DOES NOT CLAIM: the first probe of the door was hand-rolled curl and answered identically for every input (bandLow 0 whatever was passed) - caught only because the door echoes its own inputs back, and corrected by calling through the real client, which is the convention the store already carries. And this is ARMED FOR THE SPEC SERVICE ONLY; the shell still holds the old nudge.cjs until it is restarted, so the asks he sees are the old ones until then.">
 Every number the idle nudge compares against an agent's own line is scoped to that agent, or is
 labelled as not being — so an agent in a tree several sessions write to is never told it is over its
 line by work it did not do, and never has to choose between an unexplained number and committing
 somebody else's files.
+
+<run title="an ABSENT file count asks nothing, while a MEASURED zero is zoned honestly — the same band, only the type differing" project="autobot">
+THE DISCRIMINATING PAIR, and a door that answered only one of them would pass vacuously. A band whose
+floor is 0 is a real agent's band — documentation and definition work sits there — and that is the
+band on which `Number(null)` being finite zero turns "nobody could measure this" into an ask
+asserting "0 files". Both rows below asked before the fix.
+
+The door echoes `sawFiles` and `bandLow` back on purpose: the first probe of it was hand-rolled HTTP
+and answered identically for every input, which reads as a verdict rather than as arguments being
+dropped.
+
+- Autobot.Test.idleAsk {"files": null, "commits": 0, "turns": 7, "low": 0} {title="an absent count, against a zero floor"}
+  - results.asked equals false
+  - results.bandLow equals 0
+- Autobot.Test.idleAsk {"files": 0, "commits": 0, "turns": 7, "low": 0} {title="a measured zero, same band"}
+  - results.asked equals true
+  - results.zone equals inside
+- Autobot.Test.idleAsk {"files": 3, "commits": 5, "turns": 7, "low": 1} {title="the number that cannot be agent-scoped says so"}
+  - results.asked equals true
+  - results.said equals 7 turns, 3 files touched in the repo this window, 5 commits in the repo (any session)
+</run>
+
+<cmd title="press the measurement layer — a real git repo, a baseline subtracted, the union kept, and every number in the sentence scoped or labelled">
+cd ~/autobot && npm run smoke:idle-ask-population
+</cmd>
+
+<cmd title="press the surrounding contract — the band, the three zones, the ask at the handback, and the record every answer lands in">
+cd ~/autobot && npm run smoke:run-ask-band && npm run smoke:run-asks-record && npm run smoke:nudge
+</cmd>
 </claim>
 
 ## The decision — taken 2026-12-29 by systemview-test, written here to be walked back

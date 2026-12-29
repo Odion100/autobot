@@ -728,9 +728,36 @@ function pickRunAsk({ runs = [], session = "", slot = "", band = null, saw = nul
   if (zone === null) return null; // no band yet: §3's population has not accumulated, so ask nothing
   if (zone === "below") return null; // an errand — free BY MEASUREMENT rather than by rule
 
-  const saidFiles = `${size} file${size === 1 ? "" : "s"}`;
-  const saidCommits = Number.isFinite(Number(saw.commits)) ? `${Number(saw.commits)} commit${Number(saw.commits) === 1 ? "" : "s"}` : null;
-  const saidTurns = Number.isFinite(Number(saw.turns)) ? `${Number(saw.turns)} turn${Number(saw.turns) === 1 ? "" : "s"}` : null;
+
+  // THE SAME TYPE CHECK as the zone's, for the same `Number(null)` reason — and `commits` genuinely
+  // needed it: `workSince` hands null when it cannot measure, which the coercing form rendered as
+  // "0 commits" about a window nobody counted. (`turns` arrives undefined rather than null, so it was
+  // already safe; it is written the same way because a reader must not have to know which is which.)
+  const num = (v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+  const nCommits = num(saw.commits);
+  const nTurns = num(saw.turns);
+  // AND COMMITS IS SAID TO BE WHAT IT IS — G-173's residual, labelled rather than left to be read as
+  // the agent's own. The file count is now baseline-corrected and the turn count is authorship-scoped,
+  // but a commit count over a window is every commit in the repo in that window, whoever made it, and
+  // nothing in git can tell them apart: every session here commits as the same person. So the one
+  // number that cannot be scoped says so in the sentence, which is the claim's second branch —
+  // "scoped to that agent, OR labelled as not being" — and is only worth a clause when it is non-zero.
+  const saidCommits = nCommits === null ? null : `${nCommits} commit${nCommits === 1 ? "" : "s"}${nCommits > 0 ? " in the repo (any session)" : ""}`;
+  const saidTurns = nTurns === null ? null : `${nTurns} turn${nTurns === 1 ? "" : "s"}`;
+  // AND FILES CARRIES THE SAME HONESTY, conditioned on the one thing that can contaminate it. With
+  // NO commits in the window, every counted file is a path that became dirty since the close and was
+  // not dirty at it — as agent-scoped as a filesystem can be, because nothing else moved. With
+  // commits in the window the union includes their `--name-only`, and those commits may be any
+  // session's, so the count spans the repo for that window and the sentence says so. This is G-173's
+  // residual labelled at the exact condition under which it exists, rather than a permanent hedge on
+  // a number that is usually clean.
+  // THE PLAIN FORM REQUIRES A MEASURED ZERO, not merely "not positive" — `nCommits === null` means
+  // nobody counted, and unknown is not zero. Written as `=== 0` so the unknown case takes the
+  // labelled branch, which is the conservative direction: over-labelling costs four words, and
+  // under-labelling is the whole defect.
+  const saidFiles = nCommits === 0
+    ? `${size} file${size === 1 ? "" : "s"}`
+    : `${size} file${size === 1 ? "" : "s"} touched in the repo this window`;
   const evidence = [saidTurns, saidFiles, saidCommits].filter(Boolean).join(", ");
 
   // ABOVE THE BAND — the answer is known. Nudging without asking is not a softer ask: spending the

@@ -244,6 +244,38 @@ export default {
     return { nudged: !!picked, source: picked ? picked.run.source : null };
   },
 
+  // THE IDLE ASK, transcribed — G-173. A DOOR IS TRANSCRIPTION: it calls, reads and hands back what
+  // it saw; it does not decide whether the answer is good. So this returns the zone, the sentence's
+  // evidence clause and the raw `files` it was handed, and the claim reading it is what judges.
+  //
+  // Why a door at all: the defect was that an ABSENT file count became a measurement of zero —
+  // `Number(null)` is finite zero — which fires an ask asserting "0 files" against a band whose floor
+  // is 0. That is a property of the decision function and of nothing a human can press, so without a
+  // door the claim rests on a `<cmd>` and reads unproved.
+  async idleAsk({ files = null, commits = 0, turns = 7, low = 0 } = {}) {
+    const band = { low, high: low + 4, line: low, population: 6, percentile: 20, quantity: "files" };
+    const picked = nudge.pickRunAsk({
+      runs: [],
+      session: "session:gaptest:s1",
+      slot: "gaptest",
+      band,
+      saw: { files, commits, turns },
+      lastAskAt: 0,
+      quietMin: 99,
+      ctxPct: 10,
+      settings: nudge.normalizeSettings({ on: true, idleMin: 0, ctxCeilingPct: 100, cooldownMin: 0 }),
+    });
+    return {
+      asked: !!picked,
+      zone: picked ? picked.zone : null,
+      // The evidence clause exactly as the agent would read it, so a label can be asserted rather
+      // than described.
+      said: picked ? String(picked.text).split("open: ")[1].split(" since")[0] : null,
+      sawFiles: files,
+      bandLow: low,
+    };
+  },
+
   // The front-matter settings reader, against a document written from the caller's text.
   async runConfigFor({ frontMatter = "" } = {}) {
     const dir = mkdtempSync(path.join(tmpdir(), "spec-rc-"));
