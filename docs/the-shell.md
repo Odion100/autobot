@@ -27,6 +27,10 @@ Three different edits reach a running shell three different ways, and mixing the
 The third row is why registering an app takes effect immediately while a capability change in
 `capabilities.cjs` does not.
 
+**These three rows are the SHELL's.** A session that also edits `~/Systemly/systemview` has three
+more paths to arm and two processes that cache differently — the full table, the hub-restart flow,
+and how to verify an arming actually took, is `working-across-two-trees.md`.
+
 **The freeze applies to context too.** The layers composed into an agent session — presence, the
 system context, the agent doc, the CLAUDE.md stack — are assembled once when the session opens.
 Editing any of those files changes nothing for a session already running, and a compaction does
