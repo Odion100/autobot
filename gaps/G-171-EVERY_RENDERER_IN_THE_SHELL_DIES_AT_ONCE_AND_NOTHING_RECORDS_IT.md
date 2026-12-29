@@ -119,13 +119,36 @@ investigation outside the shell: no stamp at either kill → external, by design
 landed in `agents.log` with reasons where three prior occurrences left nothing. The instrumentation
 did exactly what it was built to do.
 
+**Independently confirmed by the perpetrator, 2026-12-29, read-only against the live table** —
+buapp's own check: `pgrep -f "remote-debugging-port=9"` and `pgrep -f "remote-debugging-port=9223"`
+return the SAME TWO pids, both his window's renderer helpers. Their headless Chrome was already gone
+at both kill moments, so on both occasions the pattern's entire match set was his tabs — the command
+killed nothing else at all.
+
+**And the fix landed where the habit came from, which is better than a told agent.** The unsafe
+pattern was never in a committed tool — it was an ad-hoc shell habit, unfindable by grep. Its source
+was `BUWeb/tools/cdp.mjs`'s own error text: when its port is held, the error taught clearing it with
+a command-line grep — correctly anchored to the full port, but teaching the SHAPE, one lazy edit from
+the pattern that broke the window. That error now teaches `kill $(lsof -nP -iTCP:<port> -sTCP:LISTEN -t)`
+— a kill by port ownership, which cannot match a process it does not belong to — with this gap's
+measurement written above it (buweb `fba8e49`).
+
 **The fixes, by layer:**
 1. **buapp's habit** — told directly, with the fix: anchor the port (`remote-debugging-port=9371\b`),
    or kill the LISTENER by port, or save the spawned pid. Done 2026-12-29.
 2. **The convention** — a system-scope memory: a `pkill -f` pattern is a claim about every argv on
    the machine, and the shell's renderers carry the CDP flag, so any unanchored match on it reaches
    his window. Written.
-3. **The shell's half, open as the follow-on question:** whether a killed renderer should be
+3. **The ASYMMETRY, which stays open and is the sharpest residue** (buapp's point, and they are the
+   one agent positioned to make it): the agent that kills the window gets NOTHING in its own
+   transcript — the pkill exits 0, nothing errors, and the cost lands on him silently. The hook
+   `the-window-went-black` reaches ME; nothing reaches the KILLER. The diagnostic that closed this
+   gap (agents.log `page.crashed` correlated with the calls ledger by span) is a door an agent only
+   knows about if told — the system now knows the correlation is COMPUTABLE, so a `page.crashed`
+   handler that scans the last few seconds of Bash spans and tells the owning session "your command
+   probably did this" is buildable off the same two files. Unbuilt, recorded here as the design the
+   next occurrence justifies.
+4. **The shell's half, open as the follow-on question:** whether a killed renderer should be
    RELAUNCHED. Died-in-place is the record, but the chrome renderer dying costs him every tab and a
    manual restart; a `render-process-gone` handler that recreates the CHROME view (and only it)
    would turn this class from a blackout into a flicker. Not built — it changes what his window does
