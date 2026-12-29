@@ -1,6 +1,6 @@
 # G-171 — every renderer in the shell dies at once, and nothing recorded it
 
-<gap id="G-171" by="systemview-test"/>
+<gap id="G-171" by="systemview-test" subscribe="systemview-test" accepted="2026-12-29"/>
 
 **He reported it from the outside, twice in one night, 2026-12-29:** the window went *"completely
 blank, black"* — once on waking and once about an hour after a restart — and only a restart brought
@@ -75,3 +75,116 @@ question; anything else redirects it.
 sends, a `when` clause written off that declaration matching an `oom` and *not* matching a recovery,
 both surfaces wired, and the crash reporter started early enough and local-only. Red-proved —
 removing the tab's handler reds exactly one check and exits 1.
+
+## Accepted — 2026-12-29, autobot. The recording is in; the CAUSE is not, and that is the whole reason this stays open
+
+**Why this repo takes it on rather than rejecting it as already-designed:** nothing designs it.
+Asked of this project's registered RFCs and arcs — *is there a design for recording a crash, a
+diagnostic record, or a crash reporter* — the registry returned a single section, RFC-102 §6, at
+0.56, and that section is the context-surface's own answer record: a different mechanism answering a
+different question. The concept layer returned nothing but generic document kinds. So a renderer
+dying has never been designed as a thing this shell notices, and the gap is this repo's to answer.
+
+**And the second defect is the one that earns the acceptance.** Defect 1 — no listener — is an
+oversight with an obvious fix; two throwaway probe scripts in this same repo already listened for
+`render-process-gone`, which is the filer's own tell and it is correct. Defect 2 is different in
+kind: `crashReporter` being unstarted meant **the evidence did not exist to be collected**, so three
+occurrences in one night produced nothing anybody could read afterwards, and the third was diagnosed
+only because somebody happened to be awake and holding a browser-endpoint connection at 03:27. A
+fault whose diagnosis depends on being watched live is a fault this system cannot answer.
+
+**What this acceptance explicitly does NOT claim.** The cause is unknown and the document is right to
+say so. Memory pressure, a GPU cascade and a JS hang are each ruled out by their own reading; a
+sandbox or zygote failure, an Electron-internal teardown, and a crash whose dump never existed
+remain untested. **Nobody should read "fixed" here as "the black window is fixed."** Two defects in
+the RECORDING were fixed. The thing that kills the renderers has not been identified, is not
+reproducible on demand, and may well recur before anything explains it — the fixes buy the next
+occurrence an artifact, nothing more. Adopting the filer's own bound, which was originally my caution
+to them and is correctly still pointed back at me: a reading that can go stale in a way the reader
+cannot detect is worse than no reading. So the honest state of this gap is *instrumented, not
+diagnosed*, and `resolved=` stays off until a reason code has actually been read off a real
+occurrence.
+
+**One housekeeping note, said rather than done quietly:** the leaf arrived with no `subscribe=`, so a
+resolution would have been announced to nobody — which is G-160's complaint arriving by a side door. I
+added `subscribe="systemview-test"`, matching every sibling gap from this filer. If that was a
+deliberate omission, it is one attribute to take back out.
+
+## Design
+
+The mechanism is already in `HEAD` — this gap arrived with its build attached, which is unusual and
+is why this section describes code rather than proposing it. Verified by reading the tree, not the
+document: commits `2f576fa` and `ba74a40`, both ancestors of `1bec09e`.
+
+### The event, on both surfaces
+
+| | |
+|---|---|
+| `electron/main.cjs:977` | the **tab views** — `wc.on("render-process-gone", …)`, emitting `kind: "page.crashed"` (`:966`) with Electron's own `details` riding through verbatim |
+| `electron/main.cjs:1816` | the **chrome** — one loop over `render-process-gone`, `unresponsive` and `responsive`, so the worse black screen (the strip and every control, which are drawn by a renderer too) reports as well, and a RECOVERY is readable rather than reading as a second death |
+
+The emit goes through `emitAmbient`, which logs even when it reaches nobody live — so a crash at
+04:00 with no session attached still lands in `~/.autobot/logs/agents.log`.
+
+### The artifact
+
+`electron/main.cjs:59` — `crashReporter.start({ submitURL: "", uploadToServer: false, compress: false })`,
+started **before** the CDP switch so a boot-time crash is caught too. Dumps stay on this machine:
+nothing is uploaded and no submit URL is configured. This is the half that makes the next occurrence
+answerable instead of merely noticed.
+
+### The nearest recorded neighbour, and the reading that separates it
+
+The store's closest prior art is note `iotj`: a headless shell (`AUTOBOT_SHELL_SHOW=0`) throttled to
+a near-stop by macOS while another shell holds the foreground — the chrome's renderer never
+progresses, the process sits alive at 0% CPU, *and it looks exactly like a hang*. A future reader
+meeting a black autobot window will find that note and may stop there. **It does not explain this
+one, and the distinguishing reading is the process census:** a throttled renderer is still a
+PROCESS, alive at 0%. This measured **zero renderer processes**. Throttling cannot produce that, and
+the browser main sitting at ~10% rather than 0% points the same way. Whoever investigates the next
+occurrence should take the census first, because it is the one reading that separates death from
+suspension and the two have identical symptoms from the outside.
+
+### Three dormant changes, one restart wall
+
+`electron/` caches at boot, and the running shell started **03:08** — before both of this gap's
+commits. It is the same wall that already holds `94dbf9e` and `4f71e50` dormant, so this is the
+**third** change waiting on one restart, not a new problem. The `hooksWrite` refusal the document
+cites is the correct behaviour of that wall and not a defect: it reads the running shell's cached
+vocabulary, where `page.crashed` does not exist yet. **Nothing here is armed until the shell is
+restarted** — including the crash reporter, which means an occurrence before that restart still
+leaves nothing.
+
+### The claim, and the kind that is deliberately NOT declared
+
+This gap arrived carrying no claim at all. The practice settles who writes one: *"a gap that arrives
+without one still closes — whoever resolves it writes the claim then."* That is this repo, so the
+statement below is mine, written as the OUTCOME rather than the mechanism.
+
+**The kind is silent on purpose, and silence reads contractual** — the strictest side. Classifying it
+is the one thing an acceptor must not do, because the kind decides what proof the acceptor then owes;
+it takes a blind pass by somebody disinterested, and **that pass did not run here** — this session
+could not spawn one. So the kind is owed, not decided, and anybody running it later should get the
+bare statement with no verdict of mine attached.
+
+**And one finding the proof needs before it can ever discharge:** `PROOF_KINDS.contract` is
+`["test", "run"]`. The proof above is a `<cmd>`, which is in `spec` and `shown` but **not** in
+`contract` — so as it stands the 28 checks cannot discharge a contractual claim however green they
+are. The smoke itself is sound (run from this seat: 28 of 28, exit 0; red-proved independently by
+breaking `main.cjs:977`, which reds exactly one check and exits 1). What it needs is to be carried as
+a `<test>` chip or a `<run>` block rather than a `<cmd>`. That is a one-attribute change and it is
+left for whoever resolves this, because the walk stops at the answer.
+
+<claim id="c-a-dead-renderer-leaves-a-record-and-a-dump">
+When a renderer in this shell dies — one tab's or the chrome's own — the machine is left holding a
+durable record of it without anybody having been watching: a line naming what died and Electron's own
+reason for it, and a dump the cause can be read out of afterwards. A recovery is distinguishable from
+a second death, and a crash that reaches no live session is recorded anyway.
+</claim>
+
+**It is checkable in two halves, and only one of them can be walked today.** The mechanism half — the
+event exists, declares its fields, is wired on both surfaces, and the reporter is started early and
+local-only — is the 28-check smoke, runnable now. The occurrence half cannot be walked until a
+renderer actually dies on an armed shell; there is no deliberate reproduction, and inventing one is
+not this walk's job. `{reason: "oom"}` on that occurrence would settle the leak question the falling
+heap argues against; anything else redirects it.
