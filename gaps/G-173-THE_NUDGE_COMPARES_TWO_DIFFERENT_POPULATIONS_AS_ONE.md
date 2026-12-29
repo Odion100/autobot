@@ -28,17 +28,64 @@ birth, and the idle nudge fires *because no run is open*. There is nothing to su
 comment at :926 says the sampling point is forced to be time-based for the same reason — nothing
 stamps a HEAD at a close.
 
-## Measured twice, by two agents, in two repos
+## Measured six times, by two agents, in two repos
 
-- **BUWeb, 2026-12-29, two consecutive nudges.** First: *"43 files, 5 commits since the last one
-  closed."* A run was opened, worked and closed 7/7. Second: *"7 turns, 26 files, 0 commits."*
-  Checked against disk both times: the 26 files were already dirty at session open
-  (`reports/shots/*.png` mid-capture, `.systemview/boards/board.md`, a report retired that day), none
-  of them touched by that session; **2 of the 5 commits were other sessions'** (`faa94fe`,
-  `32a26f3`), with `git log -- <their files>` returning only their own three; and
-  `find . -newermt '-20 minutes'` came back empty.
-- **systemview, 2026-12-28.** Two runs closing three minutes apart each recorded `files: 16` — that
-  tree's dirty count, not either run's work. This is the measurement `777f7d6` was built from.
+The systemview case came first and is the one `777f7d6` was built from: **two runs closing three
+minutes apart each recorded `files: 16`** — that tree's dirty count at the moment, not either run's
+work.
+
+### The five BUWeb nudges — 2026-12-29, one session
+
+Five idle nudges, **every one immediately following a legitimate close** of the six runs that agent
+shut that night. (The first two are the pair this gap was originally filed on; the table is the whole
+population rather than a second sighting of them.)
+
+| nudge | reported | actually since the close |
+|---|---|---|
+| 1 | 43 files, 5 commits | 2 of those 5 commits were another session's |
+| 2 | 7 turns, 26 files, 0 commits | nothing — 7/7 had just closed |
+| 3 | 23 turns, 30 files, 0 commits | nothing |
+| 4 | 10 turns, 37 files, 0 commits | nothing |
+| 5 | 34 turns, 44 files, 0 commits | one reply |
+
+**Each one checked against disk rather than taken from the sentence.** On the first pair: the 26
+files were already dirty at session open (`reports/shots/*.png` mid-capture,
+`.systemview/boards/board.md`, a report retired that day), none of them touched by that session;
+**2 of the 5 commits were other sessions'** (`faa94fe`, `32a26f3`), with `git log -- <their files>`
+returning only their own three; and `find . -newermt '-20 minutes'` came back empty.
+
+**THE FILE COUNT ROSE FROM 26 TO 44 WHILE THAT AGENT COMMITTED NOTHING TO THOSE PATHS.** The union
+grew as a *different* session worked, which is the measured side reading the tree rather than the
+reader — demonstrated by movement rather than argued from the code.
+
+**AND THE THRESHOLD MOVED IN THE WRONG DIRECTION AS THEY WORKED**, which is the half that makes it
+unfixable by effort: it was quoted *"0 files, derived from 3 closed runs of yours at the 20th
+percentile"*, then 4, then 5, then *"1 files, derived from 6 closed runs"*. That agent's runs are
+documentation and definition work, so its own 20th percentile sits at 0–1 files — while the measured
+side is a union over a tree carrying ~29 files another session left dirty. **The floor is derived
+from the reader's authorship and the measurement is not, so working harder raises the line and
+cannot lower the count.**
+
+### What that evidence settles about the code, read on both sides
+
+The diagnosis above said "two populations", which is true and not sharp enough. It is **one quantity,
+corrected on one side and uncorrected on the other**:
+
+- `lineFor` (:1883) builds the line from `r.cost.files` — and `costOf` was taught by `777f7d6` to
+  SUBTRACT the dirty set stamped at a run's birth.
+- `workSince` (:912) subtracts nothing.
+- `zoneOf(size, band)` then compares the corrected number against the uncorrected one as though they
+  were the same measurement.
+
+### The behavioural cost, which the wrong number does not convey
+
+A nudge that fires unconditionally after every close **trains the agent to dismiss it**. In the
+session above: three dismissed, the fourth checked properly and found a real error of that agent's
+own, the fifth found work it genuinely owed — an edit to a `tally()` helper that 38 checkers import,
+verified by running one. **So the signal is real often enough that ignoring it is wrong, and false
+often enough that heeding it is expensive, and that is the worst place a check can sit.** It is a
+stronger argument for the fix than the wrong number is, because a merely-wrong number is survivable
+and a check nobody reads is not.
 
 ## Why it is a measurement defect and not a counter bug
 
@@ -58,11 +105,46 @@ line by work it did not do, and never has to choose between an unexplained numbe
 somebody else's files.
 </claim>
 
-**What the claim deliberately leaves open, because it is the acceptor's:** whether the fix is a
-baseline stamped at the last CLOSE rather than at a run's birth, a label that names the counts
-tree-wide, or dropping the file count from the sentence entirely. *Absence stated beats a stale copy
-shown* applies, and one of those three is the cheapest honest answer — but which one is a design
-decision, not a finding.
+## The decision — taken 2026-12-29 by systemview-test, written here to be walked back
+
+<decision label="The dirty set is stamped at the CLOSE and subtracted, and an absent baseline makes the count absent rather than wrong" id="d-baseline-at-the-close" state="decided" chose="stamp the dirty set at the close — the moment cost and closePos are already stamped — and subtract it in workSince; files: null when there is no baseline" over="a label naming the counts tree-wide / dropping the file count from the sentence entirely" by="systemview-test">
+
+**The evidence picked this, and it picked it by eliminating the other two.**
+
+**The label is rejected because `zoneOf` decides before anybody reads a word.** A label makes a wrong
+firing legible; it does not stop the firing. The five-nudge table is a measurement of the FIRING
+being the cost — three dismissed, two real — so a fix that leaves the trigger intact and annotates
+its output addresses the sentence and not the defect.
+
+**Dropping the file count is rejected because it deletes the ask.** `pickRunAsk` returns null when
+`saw.files` is not finite, and `zoneOf` has nothing to zone without it; RFC-102 §6 declared files as
+the one quantity recorded on both sides. Removing it is not "absence stated", it is the feature
+removed while reading as a correction.
+
+**What is left is the correction the sibling path already got.** `costOf` subtracts a dirty set
+stamped at a run's BIRTH (`777f7d6`). The reason that fix "cannot reach this case" was that the ask
+fires with no run open — but the sampling point it compares against, `lastCloseOf`, is a moment this
+code already writes at: `cost` and `closePos` are both stamped on the write that closes a run. So
+there IS an end to stamp, and the gap's own §1 was reading the absence of a stamp as the absence of a
+moment. **Correct one side the way the other is already corrected, and the comparison becomes one
+quantity again.**
+
+**Absent rather than wrong, deliberately, and it costs a real ask.** A close with no stamped baseline
+— every run that closed before this lands — yields `files: null`, and `pickRunAsk` reads that as "ask
+nothing". That is silence where today there is a confident wrong number, and it is the direction this
+system already chose at `costBaseOf`. The population rebuilds within a day of normal work.
+
+</decision>
+
+**WHAT THIS DOES NOT CLOSE, said here rather than discovered later.** A baseline at the close cannot
+catch files **another session dirties DURING the window** — the filesystem records no author for a
+dirty path, and every session commits as the same person, so there is no discriminator to filter on.
+Concretely: BUWeb's nudges 2–4 are fully fixed (nothing happened since the close; the entire count
+was pre-existing dirt, which the baseline removes). Nudge 1 is only partly fixed — the pre-existing
+29 drop out, the two foreign commits' files do not. **That residual is structural, not an oversight**,
+and the honest reading of it is that the count becomes *work in this window by anyone* instead of
+*everything dirty, ever, by anyone* — a strictly smaller lie, not zero. If it proves to matter, the
+next move is the label, applied to the residual alone, where it would be describing something true.
 
 ## What is NOT in scope
 

@@ -85,6 +85,7 @@
     "smoke:attachments": "node tests/attachments.js",
     "smoke:hook-field-declarations": "node tests/hook-field-declarations.js",
     "smoke:closing-run-cost-attribution": "node tests/closing-run-cost-attribution.js",
+    "smoke:idle-ask-population": "node tests/idle-ask-population.js",
     "smoke:feed-clip": "node tests/feed-clip.js",
     "smoke:page-crashed": "node tests/page-crashed.js",
     "smoke:retention-clock": "node tests/retention-clock.js",

@@ -400,6 +400,38 @@ function readCloses() {
   }
 }
 
+// THE DIRTY SET AT THE LAST CLOSE — G-173. A THIRD file for the same reason the second one exists:
+// the stamp keeps a timestamp per source+place and the closes log keeps a list of them, and neither
+// can carry a payload without reaching every reader of the board.
+//
+// WHY IT IS KEYED BY PLACE AND NOT BY SOURCE, which is the one thing to get right here: the idle ask
+// samples from `lastCloseOf(slot)`, the MAX across every source for that agent. A baseline filed per
+// source would be the wrong one more often than not — the latest close is whichever procedure
+// happened to finish last, so the baseline has to be filed where the question is asked.
+//
+// ONE ENTRY PER AGENT, overwritten at each close, never accumulated: the only window anybody asks
+// about is "since the last close", so a history of baselines would be bytes nothing reads.
+const CLOSE_BASES = path.join(DIR, ".close-bases.json");
+
+function readCloseBases() {
+  try {
+    const r = JSON.parse(fs.readFileSync(CLOSE_BASES, "utf8"));
+    return r && typeof r === "object" ? r : {};
+  } catch {
+    return {};
+  }
+}
+
+// THE BASELINE FOR ONE AGENT, or null. Null means "no baseline", which `workSince` must read as
+// ABSENCE rather than as an empty set — an empty set would subtract nothing and silently restore the
+// bug this exists to fix.
+function lastCloseBaseOf(place = "") {
+  const p = String(place || "").toLowerCase();
+  if (!p) return null;
+  const row = readCloseBases()[p];
+  return row && typeof row === "object" && Number(row.at) > 0 ? row : null;
+}
+
 // HOW MANY TIMES each source closed at or after `since`, scoped to one place ("" = every place).
 // The count a "twice weekly" chore is measured against; 0 for a source with no closes in the window.
 function closesSince(place = "", since = 0) {
@@ -474,6 +506,31 @@ function stampClosed(source, session, ts = Date.now()) {
       cp[place] = list.filter((n) => n >= floor).sort((a, b) => a - b).slice(-200);
       closes[src] = cp;
       fs.writeFileSync(CLOSES, JSON.stringify(closes, null, 2));
+    } catch {}
+    // AND THE DIRTY SET AT THIS CLOSE — G-173. The close is the sampling point the idle ask measures
+    // FROM, so it is the only moment the tree's pre-existing state can be captured; without it the
+    // ask credits an agent with every path anybody left lying around, compared against a line derived
+    // from `cost.files`, which `777f7d6` already taught to subtract its own baseline. One quantity,
+    // corrected on one side and not the other, is what made the comparison meaningless.
+    //
+    // Swallowed on purpose and written AFTER the stamp, for the same reason the closes log is: a
+    // failure here must never cost the close. Its cost is one ask going absent instead of wrong.
+    try {
+      const repo = repoOf(session, null);
+      if (repo) {
+        const dirty = dirtyPathsOf(repo);
+        const row = { at: when, repo };
+        // THE SAME CAP AND THE SAME HONESTY as `costBaseOf`: a tree dirtier than this cannot be
+        // attributed in, so the baseline says how many it saw and carries no list — and the reader
+        // turns that into an absent count rather than a number computed against half a baseline.
+        if (dirty.length <= DIRTY_BASE_CAP) row.dirty = dirty;
+        else row.dirtyOver = dirty.length;
+        const bases = readCloseBases();
+        if (!(Number((bases[place] || {}).at) > when)) {
+          bases[place] = row;
+          fs.writeFileSync(CLOSE_BASES, JSON.stringify(bases, null, 2));
+        }
+      }
     } catch {}
     return when;
   } catch {
@@ -906,12 +963,33 @@ function costOf(prior, session, turns, nowTs) {
 // run that CLOSED, and nothing stamps a HEAD at a close — §2 stamps the head at a run's BIRTH, which
 // is the wrong end for this question. A timestamp is the one thing both ends genuinely have.
 //
-// FILES ARE THE UNION of what was committed in the window and what is still dirty, for exactly §2's
-// reason: an agent that has been working with no run open has most often not committed yet, which is
-// the whole population this ask exists to notice.
-function workSince(session, sinceTs) {
+// FILES ARE THE UNION of what was committed in the window and what is still dirty AND WAS NOT DIRTY
+// AT THE CLOSE. The union is here for exactly §2's reason: an agent working with no run open has most
+// often not committed yet, which is the whole population this ask exists to notice. The SUBTRACTION
+// is G-173: without it the union is every dirty path in the tree whoever made it, compared against a
+// line built from `cost.files`, which `777f7d6` already taught to subtract its own baseline — one
+// quantity, corrected on the threshold's side and raw on the measured side. Measured six times across
+// two repos; in one session five consecutive asks fired after legitimate closes and the count rose
+// 26 → 44 while that agent committed nothing to any of those paths.
+//
+// NO BASELINE MEANS NO NUMBER, which is `costOf`'s rule at the other end and costs a real ask: a close
+// stamped before `.close-bases.json` existed, or in a tree too dirty to baseline, yields `files: null`
+// and a `filesBasis` saying why. `pickRunAsk` reads a non-finite `files` as "ask nothing", so the
+// failure mode is SILENCE rather than a confident wrong number — and the population rebuilds at the
+// next close.
+// THE BASELINE IS A PARAMETER WITH A LOOKUP AS ITS DEFAULT, which is `costOf`'s shape and is here for
+// `costOf`'s reason: the subject is git state against a stamped set, and a function that reads its own
+// baseline off the real store cannot be tested without writing into the human's `~/.autobot`. Pass
+// `{ base }` to hand one in — including `{ base: null }` to assert the no-baseline path, which the
+// lookup default can never produce on demand.
+function workSince(session, sinceTs, opts) {
   const since = Number(sinceTs) || 0;
-  const repo = repoOf(session, null);
+  const base = opts && Object.prototype.hasOwnProperty.call(opts, "base") ? opts.base : lastCloseBaseOf(placeOf(session));
+  // THE BASELINE'S OWN REPO WINS, which is `costOf`'s rule (`base.repo || repoOf(...)`) and matters
+  // for more than tests: the baseline was stamped against a specific tree, so subtracting it from a
+  // different one would be the attribution error this fix exists to remove, wearing a correction's
+  // clothes. Falls back to the slot's definition when the baseline carries none.
+  const repo = String((opts && opts.repo) || (base && base.repo) || "") || repoOf(session, null);
   const out = { files: null, commits: null, repo: repo || null, since };
   if (!repo || since <= 0) return out;
   if (gitOut(repo, ["rev-parse", "--is-inside-work-tree"]) !== "true") return out;
@@ -929,11 +1007,30 @@ function workSince(session, sinceTs) {
       }
     }
   }
-  for (const line of gitOut(repo, ["status", "--porcelain"]).split("\n")) {
-    const f = line.slice(3).trim();
-    if (f) touched.add(f.includes(" -> ") ? f.split(" -> ").pop().trim() : f);
+  // THE BASELINE IS READ BY PLACE, because `sinceTs` is already the max across this agent's sources
+  // and the baseline is filed at the same grain. A row whose `at` disagrees with the window we were
+  // handed is still the right one — both come from the same close — but a row for a DIFFERENT close
+  // than the caller sampled from would subtract the wrong set, so the guard is the timestamp.
+  const fresh = base && Math.abs(Number(base.at) - since) <= 1000 ? base : null;
+  if (fresh && Array.isArray(fresh.dirty)) {
+    const was = new Set(fresh.dirty);
+    for (const line of gitOut(repo, ["status", "--porcelain"]).split("\n")) {
+      const f0 = line.slice(3).trim();
+      if (!f0) continue;
+      const f = f0.includes(" -> ") ? f0.split(" -> ").pop().trim() : f0;
+      if (!was.has(f)) touched.add(f);
+    }
+    out.files = touched.size;
+  } else {
+    // ABSENT, AND IT SAYS WHICH ABSENCE. `commits` stays — it is a count over the window and carries
+    // its own (smaller, named) attribution error; `files` is the one the zone decides on.
+    out.filesBasis = !base
+      ? "no-baseline-close-predates-the-stamp"
+      : Number(base.dirtyOver) > 0
+        ? "no-baseline-tree-too-dirty"
+        : "no-baseline-for-this-close";
+    out.committedFiles = touched.size; // what CAN be attributed to the window, named so it is not read as `files`
   }
-  out.files = touched.size;
   return out;
 }
 
@@ -2705,4 +2802,4 @@ function serverFor(...wiring) {
 // joins them to an agent's chore lines. `stampClosed` is exported for the test, which has to be
 // able to put an OLD close on the record without a time machine; nothing else should call it, the
 // close in writeRun is the only writer.
-module.exports = { costBaseOf, costOf, DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, milestoneRefusal, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, liveRunsFor, ambientRunFields, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markTruncated, abandonmentOf, markMuted, mutedOf, markNudged, lineFor, LINE_PERCENTILE, stampClosed, closesSince, lastClosed, lastClosedBySource, workSince, lastCloseOf, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };
+module.exports = { costBaseOf, costOf, DEFAULT_LIST, DEFAULT_LIST_ID, compactionBlock, KINDS, kindOf, PREFIXES, OWN_PREFIXES, attach, HOW, removeAttachment, attachmentsOf, ATTACH_KINDS, serverFor, toolsFor, milestoneRefusal, normalize, DIR, STAMPS, read, write, readBoard, writeBoard, all, newRunId, runOwner, openRunFor, openRunsFor, liveRunsFor, ambientRunFields, runToActOn, recoveredNote, writeRun, allDone, pruneRuns, misspelledLane, laneRuns, stripRuns, registeredLanes, deleteRun, runIdForLane, markBroughtIn, markLaneRepo, markStatus, markTruncated, abandonmentOf, markMuted, mutedOf, markNudged, lineFor, LINE_PERCENTILE, stampClosed, closesSince, lastClosed, lastClosedBySource, workSince, lastCloseOf, lastCloseBaseOf, readCloseBases, CLOSE_BASES, placeOf, SERVER, TOOL, TOOL_READ, TOOL_ATTACH, TOOL_BOARD, TOOL_NAME, TOOL_READ_NAME, TOOL_ATTACH_NAME, TOOL_BOARD_NAME, TOOL_STATUS, TOOL_STATUS_NAME, TOOL_ASSIGN, TOOL_ASSIGN_NAME, TOOL_NAMES };

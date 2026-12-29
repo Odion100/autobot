@@ -714,7 +714,15 @@ function pickRunAsk({ runs = [], session = "", slot = "", band = null, saw = nul
 
   // THE ZONE DECIDES, and it is the ONE recorded quantity on both sides — §6 declared files, §5 says
   // the ask shows files, so the quantity asked about and the quantity scored are the same number.
-  const size = saw && Number.isFinite(Number(saw.files)) ? Number(saw.files) : null;
+  //
+  // A TYPE CHECK, NOT `Number.isFinite(Number(x))` — G-173, and `lineFor` carries the same guard for
+  // the same reason. `Number(null)` IS FINITE ZERO, so the coercing form turned "never measured" into
+  // "measured as zero" and handed it to `zoneOf`. That looked harmless because a 0 lands `below` for
+  // most agents and `below` returns null — but a band whose floor is 0 (a documentation agent's, the
+  // very population this gap was measured on) zones 0 as INSIDE and fires an ask asserting "0 files"
+  // about a window nobody could measure. Verified both ways before and after: low=1 silent either
+  // form, low=0 fires on the coercing one and is silent on this one.
+  const size = saw && typeof saw.files === "number" && Number.isFinite(saw.files) && saw.files >= 0 ? saw.files : null;
   if (size === null) return null;
   const zone = require("./runAsks.cjs").zoneOf(size, band);
   if (zone === null) return null; // no band yet: §3's population has not accumulated, so ask nothing
