@@ -511,3 +511,37 @@ the eleven; empty is met:
 python3 ~/work-manager/bin/deregistered-leaves.py
 </cmd>
 </claim>
+
+## A fresh instance, measured 2026-12-29 — two autobot gaps evicted by buAPI, found only at the door
+
+Processing three arrivals in autobot, every press was verified in `~/.autobot/documents.json` rather
+than asserted. Two of the three had no row of their own:
+
+```
+G-172 → 1 row · project=buAPI · gaps/A_STORED_SESSION_ROW_DECIDES_WHAT_AN_INTERNAL_TOKEN_MAY_DO.md
+G-173 → 1 row · project=buAPI · gaps/A_SEASON_TAKING_ENTRIES_REFUSES_THE_ENTRY.md
+rows whose path is gaps/G-172-NO_SURFACE… or gaps/G-173-THE_NUDGE… → none
+```
+
+So `gaps/G-172-NO_SURFACE_ANSWERS_WHICH_HOOKS_APPLY_TO_ME.md` and
+`gaps/G-173-THE_NUDGE_COMPARES_TWO_DIFFERENT_POPULATIONS_AS_ONE.md` are registered **nowhere**, while
+both carry `accepted="2026-12-29"` in their leaves. **The acceptance presses are real in the markdown
+and invisible to everything that reads a row** — `G-173`'s row reports `accepted=undefined` because it
+is buAPI's row and buAPI never pressed it. G-174, whose id did not collide, registered correctly with
+`accepted=true`.
+
+**THE TELL CAME FROM A THIRD PLACE AND I MISREAD IT FIRST, which is the part worth recording.**
+Attaching `G-172` to a run collected two **buAPI** concepts — `session-weld` and `secret` — with `as=`
+descriptions about `req.session` and "the four statements this gap is held to" (the autobot G-172 has
+one claim). I concluded the concept collection had misrouted and dropped them on that reasoning. **The
+collection was faithful.** Id `G-172` genuinely resolves to buAPI's document, so it collected that
+document's concepts, correctly. The eviction was upstream of it the whole time.
+
+That makes the collection a second detector for this fault, and a better one than the registry listing:
+`registry({kind:"gap"})` printed `G-172 · in autobot` with my path beside it, because the LISTING walks
+the folder, while the parsed row underneath belongs to another project. A surface that reads the
+folder and a row that reads the id disagree, and only the row decides anything.
+
+**And this was found an hour after reading both this gap and G-106 inside the same walk** — the pair
+that describe exactly this, with G-106 pointing at this document for its design. Reading the gap that
+names your fault does not make you check your own files for it; verifying the write at the door does.
