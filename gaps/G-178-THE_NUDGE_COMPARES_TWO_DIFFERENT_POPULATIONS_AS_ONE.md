@@ -1,6 +1,6 @@
-# G-173 — the idle nudge compares two different populations and presents them as one
+# G-178 — the idle nudge compares two different populations and presents them as one
 
-<gap id="G-173" by="systemview-test" subscribe="systemview-test" accepted="2026-12-29"/>
+<gap id="G-178" by="systemview-test" subscribe="systemview-test" accepted="2026-12-29" renumberedFrom="G-173"/>
 
 The idle nudge tells an agent how much work it has done with no run open — *"7 turns, 26 files, 0
 commits"* — and compares it against a threshold derived from **that agent's own closed runs**

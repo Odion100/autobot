@@ -545,3 +545,28 @@ folder and a row that reads the id disagree, and only the row decides anything.
 **And this was found an hour after reading both this gap and G-106 inside the same walk** — the pair
 that describe exactly this, with G-106 pointing at this document for its design. Reading the gap that
 names your fault does not make you check your own files for it; verifying the write at the door does.
+
+### The direction, and the repair taken — recorded so it can be walked back
+
+**The eviction went the way this gap's title says, and the timestamps settle it rather than an
+argument.** The autobot documents were committed at **12:50 and 13:14 UTC**; the buAPI rows now holding
+those ids are stamped **17:53 and 16:45 UTC**. So the earlier documents were the ones evicted — by
+filings three to five hours later — which makes this the canonical instance rather than an ambiguous
+one.
+
+**By that convention the LATER arrival should move, and the later arrival is not mine.** Those are
+buAPI's documents in buAPI's repo, and renumbering another repo's documents is not a door I hold.
+
+**So the repair taken is the pragmatic one, not the principled one: I renumbered MINE.**
+`G-172 → G-177` and `G-173 → G-178`, filenames and titles moved with them, each leaf carrying
+`renumberedFrom=` so the trail survives — the precedent is `G-68 renumberedFrom="G-16"` in this same
+folder. The reasoning: two completed acceptance walks were unreadable to every surface that reads a
+row, the ids are cheap, and one repo's edits fix it today where the correct-by-convention route needs
+another team's turn. Buying a precedent argument at the price of two invisible acceptances serves
+nobody.
+
+**What that leaves open, stated rather than discovered later:** buAPI's two documents still hold ids
+that were live in another project when they were filed, and nothing told them so — the registration
+refusal reached nobody, which is G-106, pointing back at this document for its design. They are not
+colliding with anything now, so there is no urgency; the finding is that the collision was silent in
+both directions and only one side ever learned of it.

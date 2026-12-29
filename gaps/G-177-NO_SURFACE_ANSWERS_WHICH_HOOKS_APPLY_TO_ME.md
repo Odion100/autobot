@@ -1,6 +1,6 @@
-# G-172 — no surface answers "which hooks' matchers apply to me"
+# G-177 — no surface answers "which hooks' matchers apply to me"
 
-<gap id="G-172" by="systemview-test" subscribe="systemview-test" accepted="2026-12-29"/>
+<gap id="G-177" by="systemview-test" subscribe="systemview-test" accepted="2026-12-29" renumberedFrom="G-172"/>
 
 `hooksList` prints, per hook: name · event · kind · pointer · rate · delivery · **`by`** (its author) —
 and its `when` beneath. It does **not** print who CARRIES it, and nothing else does either. So the one
