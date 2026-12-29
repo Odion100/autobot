@@ -29,8 +29,8 @@ When he summons a chat on a second component while one is already open, the firs
 stand open and usable over their own anchors, and dismissing either leaves the other.
 </claim>
 
-<ontology scope="project:autobot" label="G-176 — a second summon replaces the first instead of standing beside it" at="1798574400000">
+<ontology label="G-176 — a second summon replaces the first instead of standing beside it" scope="project:autobot" at="1798574400000">
 
-<uses ref="concept:system:gap" relationship="this document is one — his ask filed into the repo that owns the summon's one-overlay policy, so it survives the conversation that raised it" />
+<uses ref="concept:system:gap" relationship="this document is one — his ask filed into the repo that owns the summon's one-overlay policy, so it survives the conversation that raised it"/>
 
 </ontology>
