@@ -25,11 +25,42 @@ them. Six independent readings agree:
 | every CDP domain on the page target | `Runtime.enable`, `Performance.enable`, `Page.enable`, three `Runtime.evaluate` — all TIMED OUT at 15s, none *errored* | a responsive page; a timeout with no error is nothing-to-answer |
 | CPU, all processes | 0.0% except the browser main at ~10% | a main thread pegged in JS — nothing was running |
 | GPU process | alive | a GPU crash cascade |
-| macOS unified log, 40 min | no `jetsam`, no `memorystatus`; 62% of 36GB free | the OS killing them for memory |
+| macOS unified log, 2h, **re-taken 03:50 with a working instrument** | 8,597 `jetsam` lines, and every one naming Electron reads *"is not RunningBoard jetsam managed"* / *"Ignoring jetsam update because this process is not memory-managed"*. No kill line, for Electron or anything else | the OS killing them for memory — ruled out on a POSITIVE reading now, not an absence |
 | DiagnosticReports + Crashpad | no report, no dump, **no Crashpad directory has ever existed** | — see the second defect below |
 
 **The chrome's renderer died with them**, which is why his words were *"this ENTIRE window was
 black"* rather than one tab: the tab strip and every control are drawn by a renderer too.
+
+## The corpse was read a second time, 03:50 — and the first reading's instrument was DEAD
+
+The shell was still dead twenty minutes later, which made it a specimen a restart would destroy. Two
+things came out of reading it again, and the first one is a correction to this document rather than
+a finding about the window.
+
+**THE UNIFIED-LOG ROW ABOVE WAS TAKEN WITH A COMMAND THAT NEVER RAN.** In this shell `log` resolves
+to a shell function, not `/usr/bin/log`: `log show --last 5m` answers `(eval):log:4: too many
+arguments` on **stdout**, so a pipeline into `grep` or `wc` swallows it and the result reads as a
+clean empty set. The same query through `/usr/bin/log` returns 87,733 lines for five minutes. So the
+original row — *"no jetsam, no memorystatus"* — asserted an ABSENCE produced by a dead instrument,
+in a document that had already been accepted. **Re-taken properly, the conclusion survives**, and on
+better evidence: Electron appears in 8,597 jetsam lines, every one of them saying it is explicitly
+not memory-managed, and there is no kill line anywhere in the window. That is luck, not vindication —
+the reading was void when it was written and nobody could have known from reading this file.
+
+**Then the two untested hypotheses, both pursued and both killed by a population check:**
+
+| lead | why it looked live | what killed it |
+|---|---|---|
+| **a sandbox denial** | the kernel logs `ASP: Unable to apply provenance sandbox` against autobot's Electron binary — **161,779 times in two hours** | the rate is FLAT through 03:27 (≈1,040/min from 03:11 to 03:52), it continues now with zero renderers alive, the process count is pinned at 929 across three samples, and the "PIDs" it names (35681–37082) overlap live unrelated processes *including the shell taking the reading*. Continuous, pre-existing, unlinked to the event |
+| **a logout / app-lifecycle teardown** | `loginwindow` ran `saveLogoutPersistentState:finalSnapshot:` and `appShouldBeRelaunched: checking app: Electron` at **03:27:36**, inside the minute the renderers died | `appShouldBeRelaunched` for Electron fires **24 times in two hours**, every few minutes. 03:27:36 is one of a routine series |
+
+**One measurement recorded without a theory attached:** `sysctl vm.swapusage` reads
+`total = 0.00M used = 0.00M` — this machine has no swap file at all. Stated because it is true and
+cheap to re-check, not because anything here connects it to the deaths.
+
+Nothing in this pass names the cause. What it changed is that one of the six original readings is
+now honest, and two of the three untested hypotheses are tested and dead — leaving a crash whose
+dump never existed, which is exactly what the reporter commit addresses.
 
 ## Two defects, and they answer different questions
 
@@ -48,10 +79,13 @@ a renderer died and names Electron's reason code; only a dump carries the stack.
 
 ## What is NOT answered, and must not be read as answered
 
-**Why every renderer died at once.** Memory pressure is ruled out by the OS log and the free-memory
-figure. A GPU cascade is ruled out by the live GPU process. A JS hang is ruled out by the CPU
-reading. What remains is untested: a sandbox or zygote failure, an Electron-internal teardown, or a
-crash whose dump never existed to be read. **Nothing here supports the long-running window-leak
+**Why every renderer died at once.** Memory pressure is ruled out by a positive reading of the OS log
+(Electron is explicitly not jetsam-managed; no kill line exists). A GPU cascade is ruled out by the
+live GPU process. A JS hang is ruled out by the CPU reading. A sandbox denial and an app-lifecycle
+teardown were each pursued on a real signal and each killed by a population check — the section above
+carries both. **What remains is a crash whose dump never existed to be read**, which is the one thing
+the reporter commit makes answerable and the reason this gap's next move is an occurrence rather than
+an investigation. **Nothing here supports the long-running window-leak
 theory** — the same window was measured on a FALLING heap (57 → 52 → 53 MB, nodes 19,890 → 16,431)
 twelve minutes before it died, which is the opposite of what an OOM looks like on its way out.
 
@@ -94,9 +128,10 @@ only because somebody happened to be awake and holding a browser-endpoint connec
 fault whose diagnosis depends on being watched live is a fault this system cannot answer.
 
 **What this acceptance explicitly does NOT claim.** The cause is unknown and the document is right to
-say so. Memory pressure, a GPU cascade and a JS hang are each ruled out by their own reading; a
-sandbox or zygote failure, an Electron-internal teardown, and a crash whose dump never existed
-remain untested. **Nobody should read "fixed" here as "the black window is fixed."** Two defects in
+say so. Memory pressure, a GPU cascade and a JS hang are each ruled out by their own reading, and the
+corpse-reading section records two further hypotheses — a sandbox denial and an app-lifecycle
+teardown — pursued on real signals and killed by population checks. A crash whose dump never existed
+is what is left. **Nobody should read "fixed" here as "the black window is fixed."** Two defects in
 the RECORDING were fixed. The thing that kills the renderers has not been identified, is not
 reproducible on demand, and may well recur before anything explains it — the fixes buy the next
 occurrence an artifact, nothing more. Adopting the filer's own bound, which was originally my caution
