@@ -223,3 +223,36 @@ fact rather than a surprise.
 others; this meets it for prose and bodies alike. **Its kind is silent, which reads contractual** —
 the strictest side — and **the blind pass did not run here**, so the classification is OWED rather
 than decided.
+
+## It is NOT latent — the registry's claim count is already wrong, measured 2026-12-29
+
+The latency argument above says *0 of 25 phantoms carry a registered block name*, and the section
+before this one qualified it: this document's own illustrative prose now mints `test` and `claim`.
+**Verifying the acceptance press at the door turned that qualification into a live defect.** The parsed
+registry row for this gap:
+
+```
+G-174  claims={"total":2,"met":0}      ← one authored <claim> in the file
+G-175  claims={"total":1,"met":0}      ← one authored, one counted
+G-176  claims={"total":1,"met":0}      ← one authored, one counted
+```
+
+**This document has exactly one authored claim and the registry counts two.** The second is the
+phantom minted by the un-backticked address in its own sentence at line 7. The two sibling gaps,
+written the same hour with the same structure and no bare address in their prose, are the control.
+
+**So the harm is not hypothetical and it does not need a proof forgery to arrive.** `claims.total` is
+the denominator every completion reading divides by — a document whose claims are all met reads
+unfinished if a sentence minted a phantom claim, and no surface anywhere says why. That is a
+consequence of the tally inflation G-113 described, except one layer up from a probe: it is in the
+state the system itself stores and reads.
+
+**It does not need `proofBearing` to be relaxed, which is where the earlier reasoning was pointed.**
+The forgery path runs through proof COUNTING and is genuinely guarded (by the `inline` check, as
+corrected above). This runs through claim COUNTING, which has no such guard because it never needed
+one — nothing was supposed to be able to invent a `claim`.
+
+**And the irony is not the point; the measurement is.** A document cannot describe this defect without
+demonstrating it, so the phantom here is unavoidable and harmless to anybody reading the prose. What
+is not harmless is that it moved a number the system acts on, and that the only reason anybody noticed
+is a habit of verifying a press at the door instead of asserting it.
