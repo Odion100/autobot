@@ -113,7 +113,11 @@ So the refusal hands you a question rather than a destination, and you answer it
 **And a third response exists, because the law calls the EDGE TARGET "the subject".** A record homed
 on an uncapped concept that merely POINTS at a saturated one is refused on that edge, and dropping
 the edge is legitimate rather than evasion — twice on `system:corpus` the same day, both records
-homed elsewhere and carrying it as one edge of two. **The discriminator is whether the capped concept
+homed elsewhere and carrying it as one edge of two, and a third time on `system:claim` (saturated at
+17) from a buAPI record homed on `project:buAPI:spec-runner`. **Two concepts, not one, which is what
+says this is the law rather than a quirk of a particular drawer** — and in that third case the author
+said the paragraph was the only reason they did not read the refusal as evasion and go looking for a
+concept that would accept it. **The discriminator is whether the capped concept
 is what the record is ABOUT or one of several things it touches**; if it is the subject, no re-aiming
 helps, and two refusals in a row are what tell you so.
 
