@@ -109,16 +109,34 @@ An arming you did not verify is an arming you are about to cite as evidence.
 
 | question | the reading |
 |---|---|
-| is the hub running my `api/` change? | `ps -o lstart= -p <pid>` against the commit's time |
+| is the hub running my `api/` change? | **ask `armed`, do not read `ps`** — `Agent.armed({projectCode, paths})` is a purpose-built door (`api/armed.js`) that compares the hub's start against the commits touching the paths you name |
 | is this the right hub at all? | `lsof -a -p <pid> -d cwd` must say `~/autobot`, and `ps -o ppid= -p <pid>` should not be 1 |
 | did the shell pick up my `electron/` change? | the boot time against the commit — and better, ask a door for something only the new code can answer |
 | did the component install land? | `catalogue.json` lists the new tag, and the tag appears in one of the `chunk-*.js` files `lib.entry.js` imports — not in `lib.entry.js` itself, which is a thin re-export |
 | did the bundle swap? | gate on the ARTIFACT (`ls build.next/static/js/main.*.js`), never on a pipeline's exit status — a pipeline's status is the pager's, and that has shipped a window with no JS |
 
-**The strongest of these is not a timestamp — it is asking a door for something only the new code can
-produce.** A response string the old branch cannot emit is positive evidence the new branch ran,
-where a PID dance is circumstantial. After any restart, probe a door rather than trusting the
+### Using `armed` without being misled by it
+
+**SCOPE IT, OR THE VERDICT IS ABOUT THE WHOLE REPO**, and read `outside` beside `live`:
+`outside.commits` / `uncommitted` / `unknown` are what your scope excluded, so nothing shrinks in
+silence — and an `unknown` (a commit with no file list) BLOCKS `live` rather than reading as a no.
+Two more things it will not tell you unless you know them: **no baseline is a REFUSAL, not a zero**,
+and it compares COMMITTER times, so an `--amend` after a restart makes a commit read newer than a hub
+running its exact bytes. Amend before, never after. **It answers for `api/`, `cli/` and
+`testing-utilities/` — the `electron/` half is unbuilt**, so the shell still needs its boot time and
+a probed door.
+
+**And the strongest reading of all is not a timestamp — it is asking a door for something only the new
+code can produce.** A response string the old branch cannot emit is positive evidence the new branch
+ran, where a PID dance is circumstantial. After any restart, probe a door rather than trusting the
 restart.
+
+**One disagreement this chapter resolves rather than inherits.** Two notes prescribe
+`node ~/Systemly/systemview/cli/index.js start 3000` where this chapter says
+`/usr/local/bin/systemview`. They are the same code: that symlink resolves to
+`~/.config/yarn/link/systemview/cli/index.js`, which is this repo. The thing both are warning about
+is the BARE name — nvm's copy sits first on an agent's PATH, and `which -a systemview` prints it
+above the working one.
 
 **And a live read is not a check on host-side code you just changed.** Reading
 `~/.autobot/documents.json` tests whatever the shell loaded at boot, not your edit — and your own
