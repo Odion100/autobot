@@ -48,9 +48,14 @@ cd ~/autobot && /usr/local/bin/systemview start 3000
   repo's `cli/index.js`, and it is the one the shell itself launches.
 - **From `~/autobot`, because the cwd is load-bearing** — see the next section. Started from the
   systemview repo, the chat rooms buffer into a different store, silently.
-- **`stop` first — never `pkill` plus `nohup`.** `nohup` reparents the hub to pid 1, outside the
-  harness's supervision; and without a kill the new process cannot bind 3000, so it dies silently
-  while the old one keeps serving.
+- **`stop` first — and if you reach for `nohup` instead, kill the LISTENER.** Two notes disagreed
+  here and the reconciliation is the useful part: *without* a kill, the new process cannot bind 3000
+  and dies silently while the old one keeps serving — but `kill <listener pid>` plus
+  `nohup /usr/local/bin/systemview start 3000 &` does work, measured four times on 2026-12-27, each
+  serving new code within seconds, and one such hub survived a full shell restart. The cost is
+  parentage: `nohup` reparents it to pid 1, outside the harness's supervision. **So prefer `stop`
+  because the shell's hub has the durable parent, use the kill-plus-nohup when you are mid-change,
+  and never `pkill`** — which is how the wrong process gets killed (see the `lsof` clause below).
 - **`stop` prints a wall of ECONNREFUSED and that is not a failure.** It is the stop command's own
   client failing to reconnect *after* the shutdown succeeded. It ends with "shutdown successful"
   and exit 0.
