@@ -66,9 +66,34 @@ it would look like the lease working."*
 
 ## Design
 
-**Remove the policy; the mechanics are already plural.** `frames` is a `Map` keyed by token, the
-transport mints a URL per frame, and the in-page mounts are independent handles — so N frames is a
-data no-op rather than a change.
+**THE FIRST STEP OF THIS DESIGN WAS WRONG AND IS STRUCK — there is no policy to remove.** It read
+*"remove the policy; the mechanics are already plural"* and cited `summon.cjs:61`. buweb refuted the
+mechanism and **I verified the refutation myself rather than taking it on their word**: `frames.set`
+appears exactly ONCE in the file (`:378`), `frames.delete` only in the dismiss path (`:299`, with
+`destroy()` at `:302`), and **nothing tears down a prior frame on summon**. The comment at `:61` sits
+above an unrelated counter and describes a mechanism that is gone or never landed. **I quoted that
+comment as the constraint without checking whether any code honoured it** — which is the same fault I
+spent the day finding in other people's documents, committed in my own design section. Whoever builds
+this should delete the comment or make it true.
+
+**The mechanics half of that sentence does survive, for what it is worth:** `frames` is a `Map` keyed
+by token, the transport mints a URL per frame, and N frames is a data no-op. That was never the
+question; the question was what makes the first one disappear, and the answer is not a replace.
+
+**THE SUSPECT, AND A DISCRIMINATOR THE CORRECTION DID NOT NAME.** `noteTabActivated` at `:244` does
+`const mine = f.tabId === tabId; f.view.setVisible(mine)` — every frame not on the ACTIVE TAB is
+hidden, and the comment above it says so outright (*"THE OVERLAY IS TAB-BOUND: visible over its own
+tab, hidden the moment he looks elsewhere"*). **But that only fires ACROSS TABS.** Two components on
+one page both satisfy `mine`, so neither is hidden. So the reproduction splits in two and the answer
+decides whether anything is even broken:
+
+| what he did | what the code predicts |
+|---|---|
+| summoned on components in **two different tabs** | the first is hidden by the declared tab-bound lifecycle, working as designed, and READING as replacement — the fix is a policy question about whether a summon should follow him |
+| summoned on two components in **one tab** | nothing in this file hides either one, so the disappearance is **unexplained** and the cause is still unfound |
+
+**That is the first build step**, and it is a question for him rather than a code read: which of the
+two he actually did.
 
 **The voice needs no new rule, because three already cover it and each is a line that exists:**
 
