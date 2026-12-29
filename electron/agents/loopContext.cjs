@@ -225,6 +225,9 @@ const DECISION_BUDGET = 1800;
 //     NOT the compaction's 6,000: this moment rides a tool reply or one injected turn in the middle
 //     of work, where the compaction block is the whole of what an agent wakes up holding.
 const COLLECTION_BUDGET = 4000;
+// THE ACQUAINTANCE INSTALLMENT (2026-12-29). The same unit as a collection, because it is the same
+// debt being paid late: whole bodies an agent was owed at take-up and never got.
+const ACQUAINTANCE_BUDGET = 4000;
 
 // PER-ENTRY CLIPPING, because one record carrying 900 characters is a measured event on this surface
 // and not a hypothetical. A concept gets far more room than a container label (64) because the body
@@ -364,7 +367,7 @@ const heldAge = (ms) => {
  * overflow line at every moment, and read as freshly delivered forever — which makes slice 4's
  * unbribable sort bribable by exactly the holds it exists to rescue.
  */
-function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delivered = null, p = null } = {}) {
+function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delivered = null, p = null, only = null } = {}) {
   const concepts = store || require("./concepts.cjs");
   const live = (runs || []).filter((r) => r && r.source);
   if (!live.length) return "";
@@ -396,15 +399,31 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
     // composition must not depend on that having happened — the block is what an agent reads.
     const set = byRun.get(run.source);
     if (!set || !set.concepts.length) {
+      if (only === "unmet") continue; // the debt pass owes nothing to a run holding nothing
       const zeroth = standingOnNothing(run);
       if (zeroth) out.push(zeroth);
       continue;
     }
+    // ── THE ACQUAINTANCE DEBT — his ruling, 2026-12-29: "they add the concepts themselves, but
+    // they never get them delivered. I don't like that." `only: "unmet"` restricts the composition
+    // to rows whose ledger is EMPTY — held, and never once had their body in front of the agent.
+    // Measured the day of the ruling: a skill:rfc-execution collection of 13 was cut at 3 by the
+    // collection budget, and no later moment fired for that session in over an hour, so ten rows
+    // stood at "never delivered" with nothing owing them anything — the guarantee everyone assumed
+    // of a hold did not exist. Met rows stay the moments' business: this is a FINITE catch-up that
+    // goes silent when the debt is zero, not the per-turn channel RFC-099 §5 retired.
+    const members = only === "unmet" ? set.concepts.filter((c) => !c.deliveries) : set.concepts;
+    if (!members.length) continue;
 
-    const lines = [
-      `<relevant-concepts run="${set.run}" relevant="${set.concepts.length}">`,
-      "These are the concepts this run is standing on — collected from the documents it attached and the procedure it follows. Dial any address here verbatim for the full body; drop any the work does not need.",
-    ];
+    const lines = only === "unmet"
+      ? [
+          `<relevant-concepts run="${set.run}" type="acquaintance" unmet="${members.length}">`,
+          "First acquaintance — these holds were collected or taken up and their bodies have never been delivered: the moment that took them up ran out of budget, and no later moment fired. Handed over now, in installments; what does not fit returns next turn until every held row has been met once.",
+        ]
+      : [
+          `<relevant-concepts run="${set.run}" relevant="${set.concepts.length}">`,
+          "These are the concepts this run is standing on — collected from the documents it attached and the procedure it follows. Dial any address here verbatim for the full body; drop any the work does not need.",
+        ];
     // SPENT AGAINST THE BUDGET AS THE BODIES ARE BUILT, so the cut is made on what the entries
     // ACTUALLY cost rather than on a count standing in for their cost. A five-entry cap and a
     // character budget disagree by a factor of two over the measured spread (363 to 766), which is
@@ -422,7 +441,7 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
     // NEVER-DELIVERED FIRST. A hold that has never had its body in front of the agent is the stalest
     // thing in the set by definition, and `lastDeliveredMs` is null for it — sorting nulls last is
     // the default a comparator gets wrong by accident, so it is stated.
-    const queue = [...set.concepts].sort((a, b) => {
+    const queue = [...members].sort((a, b) => {
       const an = a.lastDeliveredMs === null || a.lastDeliveredMs === undefined;
       const bn = b.lastDeliveredMs === null || b.lastDeliveredMs === undefined;
       if (an !== bn) return an ? -1 : 1;
@@ -485,7 +504,11 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
         const chunked = chunkEntry(c, { tier, gauge: `S ${S === null ? "?" : S.toFixed(2)}${w !== 1 ? ` ×${w} weight` : ""}`, big, bar, age });
         const entry = chunked.lines;
         const cost = entry.reduce((n, l) => n + l.length + 1, 0);
-        if (budget !== null && spent + cost > budget) { full = true; rest.push(c); continue; }
+        // THE PROGRESS GUARANTEE (2026-12-29). In the acquaintance drain the budget is a TARGET,
+        // not a wall the first row can die against: a body costlier than what the preamble left
+        // would deliver zero every round, and one round per turn means that row is never met —
+        // the starvation this mode exists to end, reborn at the budget's own edge.
+        if (budget !== null && spent + cost > budget && !(only === "unmet" && delivered && !delivered.length)) { full = true; rest.push(c); continue; }
         spent += cost;
         lines.push(...entry);
         if (delivered)
@@ -587,7 +610,8 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
         }
       }
       const cost = entry.reduce((n, l) => n + l.length + 1, 0);
-      if (budget !== null && spent + cost > budget) { full = true; rest.push(c); continue; }
+      // THE PROGRESS GUARANTEE — same clause as the chunk branch above, same reason.
+      if (budget !== null && spent + cost > budget && !(only === "unmet" && delivered && !delivered.length)) { full = true; rest.push(c); continue; }
       spent += cost;
       lines.push(...entry);
       // DELIVERED — the body is in the block. Recorded even when the concept no longer resolves and
@@ -1110,6 +1134,13 @@ const endedNote = (ended) =>
  * the reader is looking at and what it is for right now, which at this one moment is different from
  * what it is for on an ordinary turn.
  */
+// THE ACQUAINTANCE DRAIN'S COMPOSER — conceptNotes restricted to unmet rows. Called at the turn
+// boundary (the same idle point the fires flush at) until no held row on an open run has an empty
+// ledger. Empty string the moment the debt is zero, which is what makes it finite.
+function acquaintanceBlock({ runs, by, store, p = null, delivered = null } = {}) {
+  return conceptNotes(runs, { store, by, budget: ACQUAINTANCE_BUDGET, delivered, p, only: "unmet" });
+}
+
 function compactionBlock({ runs, by, store, now = Date.now(), budget = COMPACTION_BUDGET, p = null } = {}) {
   const { live, ended } = partitionEnded(runs);
   const delivered = [];
@@ -1168,4 +1199,4 @@ const _reset = () => _cache.clear();
 // re-implemented this function and got 2-of-18 where the answer is 17. A consumer measuring the same
 // property had to pull the body out of this module's SOURCE TEXT to avoid repeating it. Anything that
 // wants to know whether a clip is honest calls this, never a copy of it.
-module.exports = { current, configFor, recordMeeting, renderBlock, objectiveReminder, skillNotes, conceptNotes, collectionBlock, compactionBlock, decisionBlock, firedBlock, loopContextKey, clipTo, CLIP_FLOOR, COMPACTION_BUDGET, DECISION_BUDGET, COLLECTION_BUDGET, HELD_BODY, HELD_WHY, HELD_RELATIONSHIP, _reset };
+module.exports = { current, configFor, recordMeeting, renderBlock, objectiveReminder, skillNotes, conceptNotes, collectionBlock, compactionBlock, decisionBlock, firedBlock, acquaintanceBlock, loopContextKey, clipTo, CLIP_FLOOR, COMPACTION_BUDGET, DECISION_BUDGET, COLLECTION_BUDGET, ACQUAINTANCE_BUDGET, HELD_BODY, HELD_WHY, HELD_RELATIONSHIP, _reset };

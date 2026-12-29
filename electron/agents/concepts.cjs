@@ -1586,7 +1586,7 @@ function recordDeliveries(entries, { moment, at = Date.now(), p = null } = {}) {
 // write for N rows, the same reason `recordDeliveries` takes a list.
 // THE MOMENT VOCABULARY, NAMED ONCE. It is matched on by the big clock's origin scan, so a second
 // spelling of any of these is a clock that never resets with nothing reading wrong.
-const MOMENTS = ["collection", "boundary", "worklist", "nudge", "reabsorb", "dial", "fire"];
+const MOMENTS = ["collection", "boundary", "worklist", "nudge", "reabsorb", "dial", "fire", "acquaintance"];
 
 const RIPENING = ["lookup", "search", "traverse"];
 function recordDial({ id, scope, by, how, at = Date.now(), p = null } = {}) {

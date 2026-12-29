@@ -781,6 +781,7 @@ function flushTurnEndHooks(s) {
   // busy sessions it most needs to reach. The gap is open as G-162 and the channel it names is the
   // tool stream — the one path that already reaches an agent mid-turn.
   try { flushFiredHolds(s); } catch { /* the fire never blocks the boundary */ }
+  try { flushAcquaintance(s); } catch { /* the debt never blocks the boundary */ }
   const pend = s.pendingHooks;
   if (!pend || !pend.size) return;
   const held = [...pend.values()];
@@ -1872,6 +1873,38 @@ function flushFiredHolds(s) {
   s.nextTurnFromHook = true;
   try { emit(s, { kind: "context.injected", moment: "fire", chars: block.length, text: block }); } catch {}
   concepts.consumeFired({ by: place, p: windowPosOf(s), at: Date.now() });
+}
+
+// THE ACQUAINTANCE DRAIN — his ruling, 2026-12-29: "they add the concepts themselves, but they
+// never get them delivered. I don't like that." A hold whose ledger is empty has NEVER had its
+// body in front of the agent — the moment that took it up ran out of budget, and the draining
+// moments (boundary, worklist, nudge) may simply not occur: measured on a live skill:rfc-execution
+// run, 10 of 13 collected rows stood at "never delivered" for over an hour on an active session.
+// So unmet acquaintance is a DEBT, paid here at the same idle boundary the fires flush at, one
+// ACQUAINTANCE_BUDGET installment per turn, until no held row on an open run is unmet. Finite by
+// construction — a met row never rides this channel — so it is not the per-turn delivery RFC-099
+// §5 retired. Recorded at the PUSH, never at a compose (the tick flood's lesson, 5b4a7e7).
+function flushAcquaintance(s) {
+  let worklist;
+  try { worklist = require("./worklist.cjs"); } catch { return; }
+  const place = worklist.placeOf(s.worklistOwner);
+  if (!place) return;
+  const runs = worklist.openRunsFor(s.worklistOwner) || [];
+  if (!runs.length) return;
+  const loop = require("./loopContext.cjs");
+  const delivered = [];
+  let block = "";
+  try { block = loop.acquaintanceBlock({ runs, by: place, p: windowPosOf(s), delivered }); } catch { block = ""; }
+  if (!block) return;
+  s.input.push({
+    type: "user",
+    message: { role: "user", content: [{ type: "text", text: block }] },
+    parent_tool_use_id: null,
+    session_id: "",
+  });
+  s.nextTurnFromHook = true;
+  try { emit(s, { kind: "context.injected", moment: "acquaintance", source: "concepts", chars: block.length, text: block }); } catch {}
+  try { loop.recordMeeting(null, delivered, { moment: "acquaintance", at: Date.now(), p: windowPosOf(s) }); } catch {}
 }
 
 function pushDelivery(s, tag, m) {

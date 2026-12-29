@@ -781,6 +781,84 @@ async function main() {
   assert.deepStrictEqual(addressesIn(afterClose), [], `the closed run still composes a concept: ${afterClose.slice(0, 200)}`);
   assert.ok(loop.conceptNotes(runs(RUN_B), { by: PLACE }).includes("skill:beta"), "the open run stopped composing");
   ok("and the agent's side agrees: nothing stands for the closed run, everything still stands for the open one");
+
+  // ── THE ACQUAINTANCE DEBT — held and never delivered is a DEBT, and the drain is finite ──────
+  //
+  // His ruling, 2026-12-29: "they add the concepts themselves, but they never get them delivered.
+  // I don't like that." Measured the same day: a collection of 13 was cut at 3 by the collection
+  // budget and no later moment fired for the session in over an hour — ten rows standing at
+  // "never delivered" with nothing owing them anything. The drain pays that debt at the turn
+  // boundary in installments and goes SILENT at zero, which is what keeps it from being the
+  // per-turn channel RFC-099 §5 retired.
+  const RUN_C = "skill:acq";
+  const idC = worklist.newRunId();
+  worklist.writeRun(idC, SESSION, [{ text: "one", state: "active" }], RUN_C);
+  const four = live.slice(0, 4);
+  for (const c of four) {
+    const h = concepts.hold({ id: c.id, scope: "system", run: RUN_C, by: PLACE });
+    assert.ok(!h.refused, `the fixture hold was refused: ${h.why}`);
+  }
+  const acqD1 = [];
+  const acqB1 = loop.acquaintanceBlock({ runs: runs(RUN_C), by: PLACE, delivered: acqD1 });
+  assert.ok(/type="acquaintance"/.test(acqB1), `the drain's block does not say what it is: ${acqB1.slice(0, 160)}`);
+  assert.ok(/never been delivered/.test(acqB1), "the preamble does not say why these rows are here");
+  assert.ok(acqD1.length >= 1, "the drain composed a block and reported delivering nothing");
+  let rounds = 0;
+  let block = acqB1;
+  let dd = acqD1;
+  while (block) {
+    loop.recordMeeting(concepts, dd, { moment: "acquaintance", at: Date.now(), p: 0.5 });
+    rounds += 1;
+    assert.ok(rounds <= 10, "the drain never converges — the debt is not being paid down");
+    dd = [];
+    block = loop.acquaintanceBlock({ runs: runs(RUN_C), by: PLACE, delivered: dd });
+  }
+  const setC = concepts.heldSets({ by: PLACE, run: RUN_C }).runs.find((r) => r.run === RUN_C);
+  assert.ok(setC.concepts.every((c) => c.deliveries >= 1), "the drain went silent while a row was still unmet");
+  assert.strictEqual(loop.acquaintanceBlock({ runs: runs(RUN_C), by: PLACE }), "", "a met row rode the acquaintance channel");
+  const stillStanding = loop.conceptNotes(runs(RUN_C), { by: PLACE });
+  assert.ok(addressesIn(stillStanding).length >= 4, "paying the debt removed rows from the moments channel");
+  ok(`the acquaintance drain delivered every unmet row whole in ${rounds} installment(s), went silent at zero, and the moments channel still stands on all of them`);
+
+  // A NEW HAND-HOLD REOPENS THE DEBT BY EXACTLY ONE — the case his ruling was about: an agent that
+  // looked something up cold and took it up itself is OWED the body at the next boundary.
+  const fifth = live[4];
+  const h5 = concepts.hold({ id: fifth.id, scope: "system", run: RUN_C, by: PLACE });
+  assert.ok(!h5.refused, h5.why);
+  const acqD2 = [];
+  const acqB2 = loop.acquaintanceBlock({ runs: runs(RUN_C), by: PLACE, delivered: acqD2 });
+  assert.strictEqual(acqD2.length, 1, `a fresh hand-hold should be the whole debt — delivered ${acqD2.length}`);
+  assert.ok(acqB2.includes(fifth.id), "the drain delivered a different row than the one just held");
+  loop.recordMeeting(concepts, acqD2, { moment: "acquaintance", at: Date.now(), p: 0.6 });
+  assert.strictEqual(loop.acquaintanceBlock({ runs: runs(RUN_C), by: PLACE }), "", "the paid debt did not go silent");
+  ok("a hand-hold taken mid-run reopens the debt by exactly one and is met at the next boundary — held now means it WILL be delivered");
+
+  // AND THE INSTALLMENT EDGE ITSELF — the exact place the live bug lived: a budget that cuts the
+  // block must leave the remainder UNMET (owed next round), never silently met. Forced with a
+  // budget sized for roughly one body.
+  const RUN_D = "skill:acq-edge";
+  worklist.writeRun(worklist.newRunId(), SESSION, [{ text: "one", state: "active" }], RUN_D);
+  for (const c of live.slice(0, 4)) assert.ok(!concepts.hold({ id: c.id, scope: "system", run: RUN_D, by: PLACE }).refused);
+  // One round per TURN in production — no loop saves a round that delivers nothing. So the two
+  // properties are: every round delivers AT LEAST ONE body however small the budget (the progress
+  // guarantee), and a round's cut rows stay owed, paid by LATER rounds without re-delivering met
+  // ones. Driven to empty exactly as the boundary would, one round at a time.
+  const metIds = new Set();
+  let edgeRounds = 0;
+  for (;;) {
+    const edgeD = [];
+    const edgeB = loop.conceptNotes(runs(RUN_D), { by: PLACE, only: "unmet", budget: 900, delivered: edgeD });
+    if (!edgeB) break;
+    edgeRounds += 1;
+    assert.ok(edgeRounds <= 8, "the 900-char drain never converges");
+    assert.ok(edgeD.length >= 1, `a round delivered NOTHING under a tight budget — the progress guarantee is gone and this row would starve forever`);
+    assert.ok(edgeD.length < 4, `a 900-char budget delivered all 4 bodies at once — the budget is not cutting`);
+    assert.ok(edgeD.every((e) => !metIds.has(e.id)), "an installment re-delivered a met row instead of the remainder");
+    for (const e of edgeD) metIds.add(e.id);
+    loop.recordMeeting(concepts, edgeD, { moment: "acquaintance", at: Date.now(), p: 0.5 });
+  }
+  assert.strictEqual(metIds.size, 4, `the drain went silent with ${4 - metIds.size} row(s) never met`);
+  ok(`a tight budget paid the debt in ${edgeRounds} installments — at least one body per round, never a re-delivery, silent only when all 4 were met`);
 }
 
 const done = () => {
