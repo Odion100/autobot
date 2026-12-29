@@ -7,22 +7,38 @@ first vanished. His words, relayed 2026-12-29: *"It went away... I don't know wh
 from one and pops up on another"* and the ask itself: *"Why couldn't you have multiple chats
 open?"*
 
-**What happens:** one summoned overlay per window, and a second summon replaces the first. The
-constraint is one deliberate line — `electron/summon.cjs:61`: *"One overlay at a time, per window.
-Summoning again replaces rather than stacks: two floating chats over one page is a thing nobody
-asked for and a lease race nobody needs."* It was a default written when nobody had asked for
-multiple. He has now asked.
+**What happens, observed:** he summons a chat on a second component and the first is gone from in
+front of him.
+
+**What the code actually holds — corrected 2026-12-29 after buweb checked the first version's
+mechanism and refuted it.** Nothing enforces one-at-a-time: `frames` is a `Map`, a new summon only
+`frames.set()`s, and no prior frame is torn down. The comment at `electron/summon.cjs:61` — *"One
+overlay at a time, per window. Summoning again replaces rather than stacks"* — sits above a
+counter it has nothing to do with and describes a mechanism that is gone or never landed; whoever
+fixes this should delete it or make it true, because a reader quoting it (this document's first
+version did) designs against a line that is not there. The prime suspect for the observed
+disappearance is the TAB-BOUND visibility in `noteTabActivated` (~:243): a frame is
+`setVisible(false)` the moment he looks at another tab — "it went away" would then be "it is
+hidden over the tab he left", which is the declared lifecycle doing its job and READING as
+replacement. Unverified against his specific presses; the first build step is reproducing which
+one he actually hit.
+
+**And the in-page half of the summon is dead, so every live summon is an overlay frame.**
+`summon.cjs:331` imports `/sv-bundle/place.js` from the page; on SystemView's own hub that path
+falls through to the CRA catch-all and answers **200 text/html (index.html)** — the hub's
+`/sv-bundle` route is the self-update poll, not a module server — so the import throws, the
+`.catch(() => ({}))` swallows it, and a page that DECLARED `agents` gets a silent nothing.
+Measured by curl 2026-12-29. The serving half of that fix is systemview's and is tracked on its
+board; it is named here because a multi-chat design that assumes two live paths is designing
+around one that cannot execute.
 
 **What should happen:** summoning a chat on a second component leaves the first standing — several
 chats open at once, each over its own anchor, each dismissable on its own.
 
-**Nothing structural is in the way** — stated so the design starts from the right place: the
-frames record is already a `Map` keyed per token, the instance book (`instances`) tracks plural
-instances of both kinds, the transport mints a URL per frame, and the in-page path's mounts are
-independent handles. The one real design question is the comment's own second clause: **the voice
-lease** — with N chats open over one page, which holds the agent's voice, and what a claim/release
-race between frames does. That is the acceptor's design, named here only so it is not discovered
-at build time.
+**The one real design question** stands regardless of mechanism: **the voice lease** — with N
+chats open over one page, which holds the agent's voice, and what a claim/release race between
+frames does. That is the acceptor's design, named here only so it is not discovered at build
+time.
 
 <claim id="c-a-second-summon-leaves-the-first-standing" by="systemview-test">
 When he summons a chat on a second component while one is already open, the first stays — both
