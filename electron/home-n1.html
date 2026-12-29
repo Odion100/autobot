@@ -177,6 +177,25 @@
                    scale(var(--dflys, 1));
         opacity: var(--dflyo, 1);
       }
+      /* ---- DISTANCE COURSE VECTORS ----------------------------------------------------
+         The same grammar as the chart's beams, one plane out: hovering a node you can travel
+         to draws the line from this system's star out to that node's — the connection you are
+         about to take. Locked nodes get none (a course vector is a line toward something you
+         can DEPART for, and a locked node refuses the approach). The plane is fixed and never
+         parallaxes; both endpoints are measured live, so the line tracks the layers it ties. */
+      .dbeams { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+      .dbeam {
+        position: absolute; left: 0; top: 0; height: 1px;
+        transform-origin: 0 50%;
+        opacity: 0;
+        transition: opacity 0.22s ease;
+        background: linear-gradient(90deg, var(--beam) 0%, var(--beam) 32%, var(--beam-hi) 100%);
+      }
+      .dbeam.on { opacity: 1; }
+      /* A voyage owns the sky: mid-travel the tie would pin two layers that are flying apart. */
+      body.outbound .dbeams, body.arriving .dbeams, body.jumped .dbeams,
+      body.leaning .dbeams, body.turning-back .dbeams { opacity: 0; }
+
       .dnode {
         position: absolute; left: var(--x); top: var(--y);
         transform: translate(-50%, -50%);
@@ -679,6 +698,7 @@
       <div class="d3" id="d3"></div>
     </div>
     <div class="distance" id="distance"></div>
+    <div class="dbeams" id="dbeams" aria-hidden="true"></div>
     <div class="grain" aria-hidden="true"></div>
     <div class="vignette" aria-hidden="true"></div>
     <div class="frame" aria-hidden="true"></div>
@@ -771,6 +791,7 @@
             queued = false;
             document.documentElement.style.setProperty("--px", nx.toFixed(3));
             document.documentElement.style.setProperty("--py", ny.toFixed(3));
+            if (litDBeam) aimDBeam(litDBeam);
           };
           addEventListener("pointermove", (e) => {
             nx = (e.clientX / innerWidth - 0.5) * 2;
@@ -823,6 +844,21 @@
         const overflow = document.getElementById("overflow");
         const legend = document.getElementById("legend");
         const layer = document.getElementById("distance");
+        const dbeams = document.getElementById("dbeams");
+
+        // The lit distance beam, if any — re-aimed on the parallax frame, because its two ends
+        // live on layers that drift at different depths under the pointer.
+        let litDBeam = null;
+        const aimDBeam = (t) => {
+          const c = chart.getBoundingClientRect();
+          const m = t.node.querySelector(".dsys").getBoundingClientRect();
+          const x0 = c.left + c.width / 2, y0 = c.top + c.height / 2;
+          const dx = m.left + m.width / 2 - x0, dy = m.top + m.height / 2 - y0;
+          t.beam.style.left = x0.toFixed(1) + "px";
+          t.beam.style.top = y0.toFixed(1) + "px";
+          t.beam.style.width = Math.hypot(dx, dy).toFixed(1) + "px";
+          t.beam.style.transform = "rotate(" + ((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(2) + "deg)";
+        };
         const stageEl = document.querySelector(".stage");
         const depthEl = document.querySelector(".depth");
 
@@ -1108,6 +1144,8 @@
 
         const renderDistance = (nodes) => {
           layer.textContent = "";
+          dbeams.textContent = "";
+          litDBeam = null;
           if (!Array.isArray(nodes)) return;
           nodes.slice(0, STATIONS.length).forEach((node, i) => {
             const st = STATIONS[i];
@@ -1141,6 +1179,23 @@
                   : "Travel to " + name
             );
             el.addEventListener("click", () => press(node, el));
+            // The course vector out to a node you can actually go to — travel and the way back
+            // both; a locked node turned the approach down before it was made.
+            if (node.access !== "none") {
+              const beam = document.createElement("div");
+              beam.className = "dbeam";
+              dbeams.appendChild(beam);
+              const t = { node: el, beam };
+              const lit = (on) => {
+                beam.classList.toggle("on", on);
+                litDBeam = on ? t : litDBeam === t ? null : litDBeam;
+                if (on) aimDBeam(t);
+              };
+              el.addEventListener("pointerenter", () => lit(true));
+              el.addEventListener("pointerleave", () => lit(false));
+              el.addEventListener("focus", () => lit(true));
+              el.addEventListener("blur", () => lit(false));
+            }
             layer.appendChild(el);
           });
         };
