@@ -44,3 +44,10 @@ together.
 
 Repro is cheap if the cause is the sweep: open a sourced run, wait out the retention window, call
 `worklist get`, then `ls ~/.autobot/worklists/run-<id>.json`.
+
+<ontology label="An open run is rendered in full with no record on disk" scope="project:autobot" at="1798548883312">
+
+<uses ref="concept:system:gap" relationship="this document as a node — a defect filed into the repo that owes the fix, carrying the outcome its fix is checked against rather than the mechanism"/>
+<uses ref="concept:system:run" relationship="the subject entire: the thing being rendered without a file is a sourced run, and what makes the defect serious is that the worklist is what the system READS to know a procedure was followed"/>
+
+</ontology>

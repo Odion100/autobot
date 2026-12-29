@@ -69,3 +69,11 @@ defect.
 Where the carry list LIVES. On the agent, one file one write, matching the act of enabling. The
 inversion the 2026-12-29 comment declined is still correctly declined; a scan across a handful of
 definition files is cheap. The gap is that nobody ever has to do it.
+
+<ontology label="No surface answers which hooks' matchers apply to me" scope="project:autobot" at="1798548883312">
+
+<uses ref="concept:system:gap" relationship="this document as a node — filed into autobot because hooksList is autobot's surface, with the claim naming the outcome and leaving the column to the acceptor"/>
+<uses ref="concept:system:narrowed-guard" relationship="the CLASS this defect belongs to, and the reason it is tooling rather than epistemics: a config states its scope twice — declared and enacted — and only the enacted one runs, so the row an agent reads is the only place the two could be reconciled and it shows one of them"/>
+<uses ref="corpus:autobot-docs:verification.md#A green suite cannot catch a wrong PREMISE" relationship="why no test closes this: a check over the declaration passes and a check over the matcher passes, because the guard IS the thing lying — there is no assertion whose failure would catch it"/>
+
+</ontology>

@@ -89,9 +89,13 @@ an investigation. **Nothing here supports the long-running window-leak
 theory** — the same window was measured on a FALLING heap (57 → 52 → 53 MB, nodes 19,890 → 16,431)
 twelve minutes before it died, which is the opposite of what an OOM looks like on its way out.
 
-**And the fixes are not armed.** `electron/` caches at boot; the shell booted 03:08 and both landed
-after. The `hooksWrite` verb proved it by refusing a hook on `page.crashed` — it reads the running
-shell's cached vocabulary, where the event does not exist yet. That refusal is correct behaviour.
+**The fixes are ARMED as of 04:46** — he restarted after both commits, and it was verified by reading
+rather than assumed: `crashReporter.start` and four `render-process-gone` handlers in the running
+file, renderers alive, and `page.crashed` present in the event vocabulary where an hour earlier
+`hooksWrite` had correctly refused a hook on it. The hook `the-window-went-black` is written and
+carried (`{reason: {not: "responsive"}}` → `skill:perf-triage`, cooldown 10m). **This paragraph is
+the one thing in this document that is state rather than a finding**, so it is dated on purpose: what
+it asserts is that one restart happened, not that the shell is currently up.
 
 ## Repro, and the honest note on it
 
@@ -223,3 +227,10 @@ local-only — is the 28-check smoke, runnable now. The occurrence half cannot b
 renderer actually dies on an armed shell; there is no deliberate reproduction, and inventing one is
 not this walk's job. `{reason: "oom"}` on that occurrence would settle the leak question the falling
 heap argues against; anything else redirects it.
+
+<ontology label="Every renderer in the shell dies at once, and nothing recorded it" scope="project:autobot" at="1798548883312">
+
+<uses ref="concept:system:gap" relationship="this document as a node — and one whose claim is deliberately about the RECORDING becoming durable, never about the cause, because the cause is not known"/>
+<uses ref="corpus:autobot-docs:verification.md#A green suite cannot catch a wrong PREMISE" relationship="what this gap paid for twice: the smoke is 28 green and proves only that the event is wired, and the unified-log row that ruled out memory pressure was taken with a command that never ran — a premise, not a test, and nothing red either time"/>
+
+</ontology>
