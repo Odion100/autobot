@@ -6,7 +6,7 @@
 // on our own child only).
 // .cjs on purpose: the repo is ESM, but Electron's entry resolves the builtin
 // `electron` module reliably only through CommonJS.
-const { app, BrowserWindow, WebContentsView, ipcMain, Menu, clipboard, session, systemPreferences, dialog, nativeTheme } = require("electron");
+const { app, BrowserWindow, WebContentsView, ipcMain, Menu, clipboard, session, systemPreferences, dialog, nativeTheme, crashReporter } = require("electron");
 const path = require("path");
 const fs = require("fs");
 // Hoisted to the top because the landing page's version preference (below) resolves a path in
@@ -35,6 +35,29 @@ const jobs = require("./agents/jobs.cjs");
 const hooks = require("./agents/hooks.cjs");
 const defs = require("./agents/definitions.cjs");
 const sessions = require("./agents/sessions.cjs");
+
+// A RENDERER CRASH LEFT NO ARTIFACT, BY CONFIGURATION — so the cause was unknowable even with the
+// dead shell in front of you.
+//
+// Measured 2026-12-29, 03:27, on the live failure he reported twice: `SystemInfo.getProcessInfo`
+// from the BROWSER endpoint answered `{browser:1, GPU:1, NetworkService:1, AudioService:1}` —
+// ZERO renderer processes — while the browser still listed seven page targets, every one
+// `attached: false`. Every CDP domain timed out rather than erroring (no renderer to service it),
+// nothing burned CPU (nothing was running), the GPU process was alive (so not a GPU cascade), and
+// the macOS unified log had no `jetsam` and no `memorystatus` with 62% of 36GB free (so the OS did
+// not kill them). Every renderer in the shell was gone at once, including the CHROME's — which is
+// why his report was "this ENTIRE window was black" rather than one tab.
+//
+// And there was nothing to read, because `crashReporter` was never started: no Crashpad directory
+// has ever existed under this app's userData. `render-process-gone` (wired below) reports THAT a
+// renderer died and carries Electron's reason code; this reports WHY, with a stack. Both halves are
+// needed and neither existed.
+//
+// `uploadToServer: false` IS THE WHOLE POINT and is not a default worth trusting to silence: dumps
+// stay on this machine. Nothing about a crash in his shell leaves it.
+try {
+  crashReporter.start({ submitURL: "", uploadToServer: false, compress: false });
+} catch {}
 
 const CDP_PORT = process.env.AUTOBOT_CDP_PORT || "9223";
 app.commandLine.appendSwitch("remote-debugging-port", CDP_PORT);

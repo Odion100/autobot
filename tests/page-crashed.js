@@ -59,5 +59,14 @@ t("the CHROME is wired as well — the worse black screen", /win\.webContents\.o
 t("the emit goes through emitAmbient, which logs even when it reaches nobody live", /emitAmbient\(\{[\s\S]{0,200}kind: "page\.crashed"/.test(MAIN));
 t("Electron's own reason rides through verbatim rather than being re-coded", /details\.reason/.test(MAIN));
 
+console.log("\nTHE CAUSE LEAVES AN ARTIFACT — the other half, and it was absent by configuration");
+t("crashReporter is started", /crashReporter\.start\(/.test(MAIN));
+t("dumps stay on THIS machine — uploadToServer false", /uploadToServer:\s*false/.test(MAIN));
+t("…and no submit URL is configured either", /submitURL:\s*""/.test(MAIN));
+t("it is required from electron", /crashReporter[,\s}]/.test(MAIN.split("\n").find((l) => l.includes('require("electron")')) || ""));
+t("started BEFORE the CDP switch, i.e. early enough to catch a boot-time crash",
+  MAIN.indexOf("crashReporter.start(") < MAIN.indexOf('appendSwitch("remote-debugging-port"'),
+  { reporter: MAIN.indexOf("crashReporter.start("), cdp: MAIN.indexOf('appendSwitch("remote-debugging-port"') });
+
 console.log(`\n${pass} of ${pass + fail}`);
 process.exit(fail ? 1 : 0);
