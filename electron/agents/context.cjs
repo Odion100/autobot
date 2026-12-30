@@ -2279,7 +2279,9 @@ function toolsFor(identity = {}) {
           "verbatim, and for a concept the whole node around it — out-edges, in-edges, who references " +
           "it, and the memories filed under it as pointers. An empty answer means nothing matched THAT " +
           "PHRASING — ask again from another angle before concluding it is unrecorded, then proceed " +
-          "and remember() what you learn.",
+          "and remember() what you learn. READ FACE IN THE CONSOLE: when composing multi-step work " +
+          "through mcp__systemview__console, use('autobot.AutobotShell') answers the two halves as " +
+          "Concepts.ask and Docs.search (reads only — writes have no service door, deliberately).",
         {
           question: z.string().describe("what you want to know, in plain language"),
           scope: z.string().optional().describe("narrow to one note scope; omit to search all"),
@@ -2853,7 +2855,10 @@ ${target.title ? `${target.title}
           "node. THERE IS NO SEARCH HERE ANY MORE (RFC-100 §8) — `question` is retired and refuses " +
           "with the equivalent `context()` call, because one index with two similarity doors meant " +
           "an agent picked the narrower one and never learned what the other half held. Searching " +
-          "is `context()`; this verb answers EXISTENCE, the node, the standing set and curation.",
+          "is `context()`; this verb answers EXISTENCE, the node, the standing set and curation. " +
+          "READ FACE IN THE CONSOLE: in mcp__systemview__console scripts, use('autobot.AutobotShell') " +
+          "mirrors the read half as Concepts.{exists,inScope,at,ask,findings,converging,resolve,space} " +
+          "— hold/drop and every write stay here, with no service door, deliberately.",
         {
           id: z.string().optional().describe("a concept id — answers whether it exists, definitely"),
           scope: z.string().optional().describe(`"system", "project:<code>" or "agent:<slot>" — alone it lists that scope; beside id it narrows`),

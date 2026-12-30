@@ -447,8 +447,33 @@ function renderStats(r) {
 // can be deleted, and whether a row tells the truth about where work landed, and both shipped with
 // no claim on them at all because there was no door to hold.
 function toolsFor(identity = {}) {
-  const { tool } = require("@anthropic-ai/claude-agent-sdk");
+  const { tool: sdkTool } = require("@anthropic-ai/claude-agent-sdk");
   const who = identity.slot || identity.projectCode || null;
+  // THE CONSOLE POINTER (RFC-105; his ask 2026-12-30). Every tool here that is a pure hub
+  // passthrough is ALSO reachable in the console — same door, composable — and an agent reaching
+  // for the one-shot tool is exactly the reader who needs to learn that, at exactly that moment.
+  // So the pointer lives IN each tool's own definition, appended from this one map rather than
+  // twenty hand edits: the map is the documentation (the audit "The console tool map" regenerates
+  // from it), and a tool absent from it is absent on purpose — console (it IS the door), lanes
+  // (mixed: the run-record half is in-process), mark/sendUpdate/shot (no service door at all,
+  // which for mark keeps its note-required refusal safe; doctrine does not travel through the
+  // console, so write verbs with MCP-layer guards are not pointed).
+  const CONSOLE_ROUTES = {
+    runTests: "Agent.runTests", runProofs: "Agent.runProofs", probe: "Agent.probe",
+    projects: "SystemView.getProjects", logs: "Agent.getLogs", stats: "Agent.stats",
+    reply: "Agent.reply", board: "Agent.board", comments: "Agent.comments",
+    nav: "Agent.nav", refresh: "Agent.refresh", act: "Agent.act",
+    connect: "Agent.connect", disconnect: "Agent.disconnect",
+    terminal: "Agent.terminalRun", terminals: "Agent.terminalGrants",
+    documents: "Agent.documents", registry: "Agent.documentsRegistry", commitLinks: "Agent.commitLinks",
+  };
+  const tool = (name, description, schema, handler) => {
+    const route = CONSOLE_ROUTES[name];
+    const pointed = route
+      ? `${description}\n\nCOMPOSABLE IN THE CONSOLE: for multi-step work, mcp__systemview__console reaches this same door as use('systemview-test.Hub').${route}(…) — one script, loops and intermediate values, every call echoed — instead of one tool call at a time.`
+      : description;
+    return sdkTool(name, pointed, schema, handler);
+  };
   // sessions.cjs requires this file, so this file cannot require it back. The git half of clearing a
   // lane is the hub's; the RECORD and the announce are the session host's, and they arrive here as a
   // function rather than an import.
