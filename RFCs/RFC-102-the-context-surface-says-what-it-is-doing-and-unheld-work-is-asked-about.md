@@ -1097,7 +1097,7 @@ list: an absence check over nothing is the vacuous pass wearing a guard's clothe
 </run>
 
 <cmd title="press the harness half — six groups, three guards proven red, and five consecutive stable runs">
-cd ~/autobot &amp;&amp; npm run smoke:skill-reload
+cd ~/autobot && npm run smoke:skill-reload
 </cmd>
 </claim>
 
