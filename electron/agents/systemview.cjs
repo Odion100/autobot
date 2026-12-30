@@ -22,7 +22,7 @@ const SERVER = "systemview";
 const HUB = () => `http://localhost:${process.env.SV_PORT || 3000}/systemview/api`;
 const TOOL_NAME = (t) => `mcp__${SERVER}__${t}`;
 const TOOL_NAMES = [
-  "runTests", "runProofs", "probe", "projects", "logs", "stats",
+  "runTests", "runProofs", "probe", "console", "projects", "logs", "stats",
   "reply", "board", "comments",
   "nav", "refresh", "act", "lanes",
   "connect", "disconnect",
@@ -83,6 +83,56 @@ const fail = (e) => ({ content: [{ type: "text", text: e.message || String(e) }]
 // the whole verb, not the one section it could not draw. Every renderer reading a list off a hub
 // answer goes through this, so a field added tomorrow degrades a section instead of ending a door.
 const held = (rows) => (Array.isArray(rows) ? rows : []);
+
+// ---- THE CONSOLE (RFC-105): the verb is a THIN CLIENT to AutobotShell.Console.run ----
+//
+// Through the real SystemLynx client, never a hand-rolled POST — the envelope is the framework's
+// problem and the service face is the one door everything calls (the window surface later, a job,
+// this verb). The MCP server runs in the same process that hosts the shell service, and the call
+// still goes through the front door on purpose: whatever middleware and auth apply to anything
+// apply to an agent identically.
+const SHELL_SERVICE = () => `http://localhost:${process.env.AUTOBOT_SHELL_SERVICE_PORT || 6110}/autobotshell/api`;
+let _shellSvc = null;
+async function consoleDoor() {
+  if (_shellSvc) return _shellSvc;
+  const { createClient } = require("systemlynx");
+  // G-31: loadService can hang forever awaiting a socket connect — raced, so a down service is a
+  // refusal in words rather than a tool that never answers.
+  const svc = await Promise.race([
+    createClient().loadService(SHELL_SERVICE()),
+    new Promise((_, rej) =>
+      setTimeout(() => rej(new Error(`the shell service did not answer at ${SHELL_SERVICE()} within 10s — the console lives in the shell, so no shell service means no console`)), 10_000),
+    ),
+  ]);
+  if (!svc || !svc.Console || typeof svc.Console.run !== "function")
+    throw new Error("this shell's service predates the console (no Console module) — restart the desktop shell so RFC-105's host loads");
+  _shellSvc = svc;
+  return svc;
+}
+
+// The reply, formatted for a reader — result, echo, console output, errors, in that order (RFC-105).
+const renderConsole = (r) => {
+  if (!r) return "the console answered nothing — which is itself a defect worth filing";
+  const lines = [];
+  if (r.ok) {
+    if (r.truncated) lines.push(`result — TRUNCATED at ${String(r.resultText || "").length} of ${r.resultLength} bytes:\n${r.resultText}`);
+    else if (r.result !== undefined) lines.push(`result:\n${typeof r.result === "string" ? r.result : JSON.stringify(r.result, null, 1)}`);
+    else if (r.resultText !== undefined) lines.push(`result:\n${r.resultText}`);
+    else lines.push("result: undefined — the script returned nothing (its side effects are on the scope)");
+  }
+  if (held(r.echo).length) {
+    lines.push(`\nwhat actually ran (${r.echo.length} call${r.echo.length === 1 ? "" : "s"}):`);
+    for (const e of held(r.echo))
+      lines.push(`  ${e.service}.${e.module}.${e.method}(${JSON.stringify(e.args)}) — ${e.ms}ms${e.threw ? ` → threw: ${e.threw}` : ""}`);
+  }
+  if (held(r.console).length) {
+    lines.push("\nconsole:");
+    for (const l of held(r.console)) lines.push(`  [${l.level}] ${l.text}`);
+  }
+  if (r.error) lines.push(`\nerror: ${r.error.message}${r.error.stack ? `\n${r.error.stack}` : ""}`);
+  lines.push(`\n— ${r.origin || "?"} context · ${r.duration == null ? "?" : r.duration}ms${r.timeout ? ` · timed out at ${r.timeout}ms` : ""}`);
+  return lines.join("\n");
+};
 
 // THE TERMINAL'S ANSWER ARRIVES WRAPPED, the way a cross-session message does — his ask, and the
 // reason is the same one: this text came from somewhere else and the boundary has to be visible, or
@@ -833,6 +883,30 @@ function toolsFor(identity = {}) {
         },
         async (a) => {
           try { return text(renderProbe(await hub("Agent", "probe", a))); } catch (e) { return fail(e); }
+        }
+      ),
+      tool(
+        "console",
+        "RUN A SCRIPT WHERE THE SESSIONS LIVE (RFC-105) — a JavaScript program evaluated in a " +
+          "hidden page context that holds the shell's real cookies, so a signIn STICKS and the " +
+          "next call is signed in (the thing probe cannot do). The script is an async function " +
+          "body: `use(name)` loads a connected service through the real client (project code, or " +
+          "`project.Service` when it hosts several), `scope` persists between calls (`scope.user = " +
+          "await (await use('buAPI.Profiles')).Users.get(...)` reads back next call), console.* is " +
+          "captured, and every service call is ECHOED back — service, method, the arguments the " +
+          "wire received — so a wrong call cannot wear a right answer. `fresh: true` discards the " +
+          "scope and rebuilds the context. For ONE stateless call, probe stays the cheaper tool.",
+        {
+          script: z.string().describe("the program — an async function body; `return` sends a value back, `scope.x =` keeps one for the next call"),
+          origin: z.string().optional().describe("which registered app's origin (and cookies) the script runs in — default systemview; the app registry is the bound"),
+          fresh: z.boolean().optional().describe("discard the REPL scope and rebuild the context before running"),
+          timeout: z.number().optional().describe("ms before the run is abandoned and the context reset — default 30000, max 120000"),
+        },
+        async ({ script, origin, fresh, timeout }) => {
+          try {
+            const svc = await consoleDoor();
+            return text(renderConsole(await svc.Console.run({ script, origin, fresh, timeout })));
+          } catch (e) { return fail(e); }
         }
       ),
       tool(
