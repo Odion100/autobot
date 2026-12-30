@@ -146,7 +146,8 @@
     "smoke:staleness": "node tests/staleness.js",
     "smoke:instances": "node tests/instances.js",
     "smoke:chunk-instances": "node tests/chunk-instances.js",
-    "smoke:dialmoment": "node tests/dial-moment.js"
+    "smoke:dialmoment": "node tests/dial-moment.js",
+    "smoke:console": "node tests/console-host.js"
   },
   "repository": {
     "type": "git",

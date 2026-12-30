@@ -1173,6 +1173,11 @@ function broadcastTheme() {
   }
 }
 
+// A CONSOLE CONTEXT IS NOT A TAB (RFC-105). The hidden views the console host creates register
+// here so the grant resolver below can answer their preloads — same origin check, same
+// ABSENT = NONE default, just a second place to learn WHICH app a webContents claims to be.
+// Nothing else writes this map, and the factory's destroy() is the only delete.
+const consoleViews = new Map(); // webContents → appId
 ipcMain.on("app:grants", (e) => {
   // ONE ASSIGNMENT TO returnValue, AT THE END, AND THAT IS NOT STYLE. Electron sends the sync
   // reply on the FIRST assignment — a `deny` default written at the top and refined later never
@@ -1181,8 +1186,9 @@ ipcMain.on("app:grants", (e) => {
   let answer = { appId: null, origin: null, capabilities: [] };
   try {
     const tab = tabs.find((t) => t.view && !t.view.webContents.isDestroyed() && t.view.webContents === e.sender);
-    if (tab && tab.kind === "app" && tab.appId) {
-      const app = registry.current().find((a) => a.id === tab.appId);
+    const askingAppId = tab && tab.kind === "app" && tab.appId ? tab.appId : consoleViews.get(e.sender) || null;
+    if (askingAppId) {
+      const app = registry.current().find((a) => a.id === askingAppId);
       if (app && app.url) {
         // getURL() is the page this preload is being created for — the POST-navigation URL, not
         // the one the tab was opened with. Verified: it is already correct at preload time.
@@ -1999,6 +2005,36 @@ app.whenReady().then(async () => {
     };
   };
 
+  // THE CONSOLE HOST (RFC-105) — hidden page contexts agent scripts evaluate into. The factory
+  // lives here for the makeOverlay reason: WebContentsView only exists in a shell, so the host's
+  // own logic (queue, fresh, timeout, the cap) stays testable in plain node against a fake.
+  // NEVER addChildView: the view is not in his tab strip, never visible, and is not a page he has
+  // open — c-never-his-window is this absence, not a flag.
+  const consoleHost = require("./agents/console.cjs")({
+    apps: () => registry.current(),
+    makeContext: (app) => {
+      // svPreload rides the context so the ORIGIN'S OWN grants apply — the systemlynx injection
+      // included — resolved through app:grants via consoleViews, by the same origin check a tab
+      // gets. The default (systemview) context loads the hub's console page; another registered
+      // app's context loads that app's own URL, its cookies and session riding the shared
+      // partition (slice 4's ground).
+      const view = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "apps/svPreload.cjs"), sandbox: false } });
+      consoleViews.set(view.webContents, app.id);
+      try { view.webContents.setBackgroundThrottling(false); } catch {}
+      const base = String(app.url || "").replace(/\/+$/, "");
+      const url = app.id === "systemview" ? `${base}/console.html` : base;
+      const ready = view.webContents.loadURL(url);
+      return {
+        ready,
+        evaluate: (code) => view.webContents.executeJavaScript(code, true),
+        destroy: () => {
+          consoleViews.delete(view.webContents);
+          try { view.webContents.close(); } catch {}
+        },
+      };
+    },
+  });
+
   require("./agents/shellService.cjs")({
     tabsNow: () => state().tabs,
     webContentsFor: (appId) => {
@@ -2006,6 +2042,7 @@ app.whenReady().then(async () => {
       return t && t.view && !t.view.webContents.isDestroyed() ? t.view.webContents : null;
     },
     openAutomationPane,
+    consoleRun: (args) => consoleHost.run(args),
   });
 
   // HIS TABS COME BACK — "if I refresh the app, the tabs should be remembered." Sets, splits and

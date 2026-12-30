@@ -15,15 +15,17 @@
 // artifact, two readers: `::test[AutobotShell.Window.read]` for a claim's defence, and an HTTP MCP
 // endpoint for an agent that is not this session (another agent, another machine, eventually a
 // visiting one). Publication is DECLARED, never inferred: a method is a tool only when it has a
-// schema AND `expose` names it, which is why there is no `evaluate` anywhere below.
+// schema AND `expose` names it, which is why no evaluation verb is on the MCP face below.
 //
-// READ-ONLY, DELIBERATELY — with ONE decided exception. Nothing here clicks, navigates, reloads
-// or writes INTO A PAGE HE IS USING. The window is his instrument; a door that could take it is
-// not a proof door. `executeJavaScript` is used INTERNALLY to read the page and is never exposed —
-// and every selector crosses that boundary as a JSON argument, never interpolated into the script
-// body. The exception is RFC-084's staging verb: Automation.pane OPENS a new tab in the second
-// pane for the automated browser. It adds a surface beside his work; it never acts on anything he
-// already has open, and it is not published as an MCP tool.
+// READ-ONLY TOWARD HIS PAGES, DELIBERATELY — with TWO decided exceptions, neither of which touches
+// a page he is using. Nothing here clicks, navigates, reloads or writes INTO A PAGE HE IS USING.
+// The window is his instrument; a door that could take it is not a proof door.
+// `executeJavaScript` is used INTERNALLY to read the page and is never exposed — and every
+// selector crosses that boundary as a JSON argument, never interpolated into the script body. The
+// exceptions: RFC-084's staging verb (Automation.pane OPENS a new tab in the second pane for the
+// automated browser — a surface beside his work) and RFC-105's Console.run, which evaluates agent
+// scripts ONLY into shell-owned HIDDEN console contexts — never a tab, never visible, never a page
+// he has open. Neither is published as an MCP tool.
 const path = require("path");
 
 const docs = require("./docs.cjs");
@@ -201,7 +203,7 @@ const Concepts = {
 // is absent here because it is absent from the module above, and that absence is the design.
 const CONCEPT_FACE = ["exists", "inScope", "at", "ask", "findings", "converging", "resolve", "space"];
 
-module.exports = function startShellService({ tabsNow, webContentsFor, openAutomationPane } = {}) {
+module.exports = function startShellService({ tabsNow, webContentsFor, openAutomationPane, consoleRun } = {}) {
   const tabs = typeof tabsNow === "function" ? tabsNow : () => [];
   const wcFor = typeof webContentsFor === "function" ? webContentsFor : () => null;
 
@@ -434,6 +436,19 @@ module.exports = function startShellService({ tabsNow, webContentsFor, openAutom
           return await openAutomationPane({ url });
         },
       });
+    // RFC-105 — THE CONSOLE. Agent scripts run in a shell-owned HIDDEN page context that holds the
+    // partition's real sessions: REPL scope between calls, console capture, a stated timeout, a
+    // stated cap, and (slice 2) use() clients whose every call is echoed as the wire received it.
+    // Served through the service face — the systemview MCP's `console` verb is a thin client to
+    // exactly this method — and deliberately NOT exposed on the shell-mcp face below: the
+    // no-evaluation rule there is about his window, and the cheapest way to keep that rule
+    // readable is to keep every evaluation verb off that face entirely.
+    if (typeof consoleRun === "function")
+      app.module("Console", {
+        async run({ script, origin, fresh, timeout } = {}) {
+          return await consoleRun({ script, origin, fresh, timeout });
+        },
+      });
 
     // MOUNTED on the service, not standing beside it: calls arrive through this service's own front
     // door, so middleware and auth apply to the agent exactly as to the spec.
@@ -608,9 +623,10 @@ module.exports = function startShellService({ tabsNow, webContentsFor, openAutom
       },
     });
 
-    // EXACTLY WHAT IS NAMED, and nothing by accident. There is no `evaluate` in this list because
-    // there is no `evaluate` in this file: a general code-execution door into his window would not
-    // be a proof door, it would be a way to take the window.
+    // EXACTLY WHAT IS NAMED, and nothing by accident. There is no evaluation verb in this list:
+    // Console.run (RFC-105) evaluates only into shell-owned hidden console contexts — never his
+    // pages — and is served through the service face alone. A general code-execution door into his
+    // window would not be a proof door, it would be a way to take the window.
     mcp.serve("shell-mcp", {
       expose: [
         "Window.tabs",
