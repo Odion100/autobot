@@ -35,13 +35,23 @@ app is ready and then exits with a verdict.
 AUTOBOT_SHELL_SHOW=0 AUTOBOT_<NAME>SMOKE=1 node electron/launch.js
 ```
 
-Two conventions make them usable:
+Three conventions make them usable:
 
 - **Print the evidence, then the verdict.** Every smoke logs the object it judged before `PASS` or
   `FAIL`, so a failure tells you what the world actually looked like instead of only that it was
   wrong.
 - **Pass `AUTOBOT_CDP_PORT=<other>` to run one beside a live shell**, or the two fight over the
   debugging port.
+- **A scratch world is EVERY store the doors under test can reach — pin them all.** A suite that
+  pins one env dir and not the others writes THROUGH the unpinned ones into the real `~/.autobot`
+  state, reports green, and the leak surfaces as a different suite's live-state check going red
+  days later. Measured 2026-12-30: `tests/ambient-open-run.js` pinned `AUTOBOT_WORKLISTS_DIR` alone,
+  so every run it opened wrote its hold collection into the real context store — 12 orphan holds
+  re-minted per gate run, reading as "a door is leaking" when the door was the test. The pin set to
+  copy is at the top of `tests/hold-endings.js` (worklists + context + documents + collection), set
+  BEFORE the first `require`, because the dirs are read at module load. The discriminator when a
+  live check reds repeatedly after cleaning: leaked rows carry the suite's own scratch session name
+  in their session tails — it names the leaking suite directly.
 
 Run `npm run` to see what exists — the list changes, and a list copied into a document is wrong
 the day someone adds the next one.
