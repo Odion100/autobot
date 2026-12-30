@@ -92,6 +92,32 @@ one line — `ls ~/.autobot/context/system/ | grep <id>` — and a hit means a f
 however many have been written onto it. (Corroborated independently from buAPI, whose two richest
 records are on the legacy shelf: *findable, filed, and not traversable.*)
 
+**AND THERE IS A THIRD ASYMMETRY IN THE SAME FAMILY, ON THE OTHER AXIS: A CONCEPT'S BODY HAS NO
+EDIT DOOR AT ALL.** The table above asks what can be written onto a RECORD. This asks what can be
+written onto the DEFINITION a record is filed under, and the answer is nothing. `remember(id=…)`
+reaches memories only — measured 2026-12-30 from buweb, both `id: "app-shell"` and
+`id: "concept:project:buweb:app-shell"` answered *"no note … in project:buweb"*. `concepts()`
+offers `hold`, `drop`, `uses` and `docs`, and no body write. Declaring the id again does not amend
+the row; it risks a SECOND ROW at the same address.
+
+**WHICH MAKES ONE PARTICULAR MISTAKE ALMOST INVITED.** A search returns the concept body AND the
+memories filed under it, together, with nothing marking which is older. So you read a stale
+definition, write a correcting memory, and reasonably believe the subject is now right — while the
+definition goes on answering every future search exactly as before. Measured the same day, on this
+very pass: `concept:project:buweb:app-shell` still said two pages did not wear the shell six hours
+after both did, and the maintenance report that "corrected the concept and its note" had only ever
+been able to correct one of them.
+
+**The remedy in use is to say it in the memory, in its title, loudly** — *"its own concept body is
+stale, read this instead"* — which `project:buweb` now does twice (`i4p6` for
+`activity-is-a-side-panel`, `the-app-shell-eyiu` for the shell). It works because the pair always
+arrives together; it is a convention rather than a fix.
+
+**The PREVENTION belongs at coinage, and it is the transferable half: a concept body states what is
+DURABLE and leaves anything datable to the memories under it.** The buweb body rotted for one
+sentence — *"which pages wear it is the OPEN QUESTION"* — a fact with a clock on it, written into
+the one record in the store that has no way to be wound.
+
 ## Editing the file is not what changes the answer — a doc fix is three steps
 
 *Lifted out of the pipeline section above and promoted to its own `##` deliberately: that section is
