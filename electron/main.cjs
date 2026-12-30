@@ -2010,6 +2010,48 @@ app.whenReady().then(async () => {
   // own logic (queue, fresh, timeout, the cap) stays testable in plain node against a fake.
   // NEVER addChildView: the view is not in his tab strip, never visible, and is not a page he has
   // open — c-never-his-window is this absence, not a flag.
+  //
+  // THE CONSOLE'S COOKIES ARE THE SHELL'S JAR, NOT CHROMIUM'S (c-a-session-sticks, measured
+  // 2026-12-30): a service's `SameSite=Lax` session cookie is REFUSED STORAGE when it arrives in a
+  // cross-site context, and localhost→127.0.0.1 is cross-site (hosts differ; ports never counted) —
+  // so a console sign-in could never stick, while the same pair through curl's jar succeeded.
+  // webSecurity:false disables CORS, not SameSite. So console traffic gets curl's semantics, scoped
+  // HARD: the two webRequest hooks below act ONLY on requests whose webContentsId is a console
+  // view — his windows' requests pass through untouched — and Set-Cookie is STRIPPED from console
+  // responses into a per-context jar, so nothing a console script signs into ever lands in the
+  // partition his windows share. Browser-attached same-site cookies still ride beside the jar's.
+  // (These are the default session's ONLY webRequest listeners — Electron allows one per event per
+  // session, so a future listener must merge into these, not register beside them.)
+  const consoleJar = require("./agents/consoleCookies.cjs")();
+  const consoleViewIds = new Map(); // webContents.id → appId, for webRequest details
+  {
+    const ses = session.defaultSession;
+    const findSetCookie = (headers) => {
+      for (const k of Object.keys(headers || {})) if (k.toLowerCase() === "set-cookie") return { key: k, lines: [].concat(headers[k]) };
+      return null;
+    };
+    ses.webRequest.onBeforeSendHeaders((details, cb) => {
+      const appId = consoleViewIds.get(details.webContentsId);
+      if (!appId) return cb({});
+      const mine = consoleJar.cookiesFor(appId, details.url);
+      if (!mine) return cb({});
+      const headers = { ...details.requestHeaders };
+      const existingKey = Object.keys(headers).find((k) => k.toLowerCase() === "cookie");
+      if (existingKey) headers[existingKey] = `${headers[existingKey]}; ${mine}`;
+      else headers.Cookie = mine;
+      cb({ requestHeaders: headers });
+    });
+    ses.webRequest.onHeadersReceived((details, cb) => {
+      const appId = consoleViewIds.get(details.webContentsId);
+      if (!appId) return cb({});
+      const sc = findSetCookie(details.responseHeaders);
+      if (!sc) return cb({});
+      consoleJar.store(appId, details.url, sc.lines);
+      const headers = { ...details.responseHeaders };
+      delete headers[sc.key];
+      cb({ responseHeaders: headers });
+    });
+  }
   const consoleHost = require("./agents/console.cjs")({
     apps: () => registry.current(),
     makeContext: (app) => {
@@ -2026,6 +2068,7 @@ app.whenReady().then(async () => {
       // touches a page he is using.
       const view = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "apps/svPreload.cjs"), sandbox: false, webSecurity: false } });
       consoleViews.set(view.webContents, app.id);
+      consoleViewIds.set(view.webContents.id, app.id);
       try { view.webContents.setBackgroundThrottling(false); } catch {}
       const base = String(app.url || "").replace(/\/+$/, "");
       const url = app.id === "systemview" ? `${base}/console.html` : base;
@@ -2061,6 +2104,9 @@ app.whenReady().then(async () => {
         evaluate: (code) => view.webContents.executeJavaScript(code, true),
         destroy: () => {
           consoleViews.delete(view.webContents);
+          consoleViewIds.delete(view.webContents.id);
+          // fresh:true and a timeout both promise a discarded WORLD — the jar is part of it.
+          consoleJar.clear(app.id);
           try { view.webContents.close(); } catch {}
         },
       };
