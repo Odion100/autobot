@@ -71,6 +71,30 @@
         ]
       },
       {
+        "title": "reused if present — two use() calls for one name hand back the SAME client object, asserted by identity inside the script",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "const a = await use('systemview-test.Hub'); const b = await use('systemview-test.Hub'); return a === b", "timeout": 20000 }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true },
+          { "namespace": "results.result", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true }
+        ]
+      },
+      {
+        "title": "the echo carries REAL arguments as the wire received them — a structured call's own argument reads back verbatim in the echo row",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "const sv = await use('systemview-test.Hub'); await sv.SystemView.getServices('buAPI'); return 'asked'", "timeout": 20000 }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.result", "expected_type": "string", "validations": [{ "name": "strEquals", "value": "asked" }], "save": true },
+          { "namespace": "results.echo", "expected_type": "array", "validations": [{ "name": "lengthEquals", "value": 1 }], "save": true },
+          { "namespace": "results.echo[0].args", "expected_type": "array", "validations": [{ "name": "lengthEquals", "value": 1 }], "indexed": true, "save": true },
+          { "namespace": "results.echo[0].args[0]", "expected_type": "string", "validations": [{ "name": "strEquals", "value": "buAPI" }], "indexed": true, "save": true }
+        ]
+      },
+      {
         "title": "a project the hub does not hold is a refusal in words within the timeout — never a hang",
         "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
         "args": [
