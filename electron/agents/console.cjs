@@ -79,6 +79,11 @@ const HARNESS = `(() => {
         try { console[level](...a); } catch {}
       };
     }
+    // PUBLISHED FOR THE RUNTIME: use()'s call wraps push {service, module, method, args, ms} onto
+    // the CURRENT run's echo through this pointer. Runs are serialized by the host's queue, so the
+    // pointer is never two runs' at once; a zombie evaluation's late rows land in its own old
+    // array, never the next caller's.
+    state.currentEcho = echo;
     try {
       const fn = new AsyncFunction("scope", "echo", "console", script);
       const value = await fn(state.scope, echo, captured);

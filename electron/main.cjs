@@ -2018,7 +2018,13 @@ app.whenReady().then(async () => {
       // gets. The default (systemview) context loads the hub's console page; another registered
       // app's context loads that app's own URL, its cookies and session riding the shared
       // partition (slice 4's ground).
-      const view = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "apps/svPreload.cjs"), sandbox: false } });
+      // webSecurity OFF in this hidden context ONLY (RFC-105, decided in execution): stock
+      // SystemLynx services answer `Access-Control-Allow-Origin: *` with no credentials header, and
+      // a browser refuses credentialed CORS against that — so a console whose whole point is
+      // sessions that stick could never call a cross-origin service with cookies riding. The agent
+      // already reaches every localhost service from bash; this widens nothing, and it never
+      // touches a page he is using.
+      const view = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "apps/svPreload.cjs"), sandbox: false, webSecurity: false } });
       consoleViews.set(view.webContents, app.id);
       try { view.webContents.setBackgroundThrottling(false); } catch {}
       const base = String(app.url || "").replace(/\/+$/, "");

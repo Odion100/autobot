@@ -76,6 +76,15 @@ function freshHost(overrides = {}) {
   assert.equal(events.filter((e) => e === "destroyed:systemview").length, before + 1);
   ok("fresh discards the scope and destroys the old context");
 
+  // ── 3.5 · THE ECHO POINTER: what the runtime's use() wraps push lands on THIS run's reply ────
+  const ec = await host.run({ script: "window.__svConsole.currentEcho.push({ service: 'buAPI', module: 'Users', method: 'exists', args: [{ email: 'x@y.z' }], ms: 12 }); return 'called'" });
+  assert.equal(ec.echo.length, 1);
+  assert.equal(ec.echo[0].method, "exists");
+  assert.deepEqual(ec.echo[0].args, [{ email: "x@y.z" }]);
+  const ecNext = await host.run({ script: "return 'nothing called'" });
+  assert.deepEqual(ecNext.echo, []); // the pointer moved with the run — no leak across calls
+  ok("a row pushed on currentEcho rides THIS run's reply and never the next one's");
+
   // ── 4 · CONSOLE OUTPUT IS CAPTURED WHOLE ────────────────────────────────────────────────────
   const c = await host.run({ script: "console.log('hello', { a: 1 }); console.error('bad'); return true" });
   assert.equal(c.console.length, 2);
