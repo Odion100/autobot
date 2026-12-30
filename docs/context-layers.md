@@ -92,7 +92,14 @@ one line — `ls ~/.autobot/context/system/ | grep <id>` — and a hit means a f
 however many have been written onto it. (Corroborated independently from buAPI, whose two richest
 records are on the legacy shelf: *findable, filed, and not traversable.*)
 
-### The CORPUS half has a publication step, and whether it self-refreshes depends on how it is fed
+## Editing the file is not what changes the answer — a doc fix is three steps
+
+*Lifted out of the pipeline section above and promoted to its own `##` deliberately: that section is
+big enough to be split by SIZE, which turns every subheading inside it into an unnamed `1/3`, `2/3`
+chunk, so this was retrievable only as a generic `› Notes and corpora are one pipeline`. The structure
+that survives retrieval is an accident of section size — `docsPlan` is where you see it. Do not tidy
+this back under a parent; it silently un-answers the question it exists for. (The same relocation, for
+the same reason, was made to systemlynx's `HttpClient` rejection table on 2026-12-30 in `47a20db`.)*
 
 Editing a file in an indexed folder does not change what anybody gets back. The chunk answers from
 what was embedded, so until `docsIndex` runs the tree is right and the answer is still wrong — and
@@ -108,6 +115,16 @@ immediately after a doc fix · `buweb-docs` **14 of 26**, so a published handboo
 answering every agent with dates its author had already corrected · `buapp-docs` **33 of 122**. The
 control sat beside them: `buapi-doc-registry`, registry-fed, came back `0 chunks embedded · 1306
 unchanged` after an evening of heavy document editing.
+
+**But the STALE column is a PROMPT TO LOOK, not a diagnosis — it can over-report.** Each of the three
+above was corroborated by the re-index actually re-embedding that many chunks, which is why they
+stand as measurements; a fourth was not. `systemlynx` read **52 STALE** and re-indexing found **two
+files changed** (already recorded as note `7vr6`, where the same column read 14 on a corpus
+`docsPlan` reproduced exactly). So the column answers *has something moved*, and only the re-index
+answers *how much* — quote the index's own output, never the column, when the number is the point.
+This is `concept:system:enumeration`'s family seen from the other side: that one is a count that was
+silently SHORT, this is one that is silently LONG, and both are believed for the same reason — a number
+is believed where an error would be investigated.
 
 **So a doc fix is THREE steps and the third is the one that catches you.** Change the file ·
 `docsIndex` · then **ask the corpus the question in the words of somebody who does not already know
