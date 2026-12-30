@@ -1997,13 +1997,30 @@ function releaseRun({ run, by, session, how = "held", now = Date.now() } = {}) {
  * THE DETECTOR — pure, so the gate can aim it at any population: a scratch world, or the real
  * files read without touching them. `standing` is the set of `${source} ${session}` pairs
  * that are still ENTITLED to hold — open, not excused; the caller builds it from the run records,
- * so this module takes no dependency on worklist/nudge shapes. A row that never recorded a session
- * is judged on its source alone: unattributable is not a licence to stand forever.
+ * so this module takes no dependency on worklist/nudge shapes.
+ *
+ * ORPHANHOOD IS JUDGED ON SOURCE + PLACE, NEVER ON THE SESSION ID — measured 2026-12-30, the day
+ * the session-qualified predicate took a LIVE run's standing set. A sourced run legitimately
+ * outlives the session that opened it (reopening under the same source IS the same run continuing
+ * — the worklist's own doctrine), and a long-lived run's holds carry the session that WROTE them
+ * while the run record carries the session that last touched it. Session-ID matching therefore
+ * read every cross-session survivor's earlier holds as debris: the sweep released an OPEN planning
+ * run's four standing concepts, and a closed run's release had been missing its cross-session rows
+ * for the same reason. The PLACE (the second segment of "session:<place>:…") is what survives a
+ * reopen AND still separates agents — source alone would let one agent's standing run keep another
+ * agent's dead holds alive, because sources are global strings and two agents really do run
+ * skill:planning at once. A row that never recorded a session is judged on its source alone:
+ * unattributable is not a licence to stand forever.
  */
 function orphanedHolds({ holds = [], drops = [], standing = new Set() } = {}) {
+  const placeOf = (s) => String(s || "").split(":")[1] || "";
   const sources = new Set([...standing].map((k) => String(k).split(" ")[0]));
+  const placePairs = new Set([...standing].map((k) => {
+    const [src, ...sess] = String(k).split(" ");
+    return `${src} ${placeOf(sess.join(" "))}`;
+  }));
   const orphan = (r) =>
-    isSourcedRun(r.run) && (r.session ? !standing.has(`${r.run} ${r.session}`) : !sources.has(r.run));
+    isSourcedRun(r.run) && (r.session ? !placePairs.has(`${r.run} ${placeOf(r.session)}`) : !sources.has(r.run));
   return { holds: holds.filter(orphan), drops: drops.filter(orphan) };
 }
 

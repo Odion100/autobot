@@ -135,13 +135,24 @@ const standingRows = (run) => concepts.heldSets({ by: BY, run }).runs.flatMap((r
       { id: "b", scope: "system", run: "skill:deleted-long-ago", by: BY, session: SESSION_A },
       { id: "c", scope: "system", run: "skill:still-open", by: BY }, // no session — judged on source
       { id: "d", scope: "system", run: "not-a-sourced-run", by: BY },
+      // THE CROSS-SESSION SURVIVOR (measured 2026-12-30): a long-lived run's hold carries the
+      // session that WROTE it while the run record carries the session that last touched it.
+      // Session-ID matching read this as debris and the sweep took a LIVE run's standing set — so
+      // orphanhood is judged on SOURCE + PLACE (the session's second segment, which survives a
+      // reopen): reopening under the same source is the same run continuing, and its earlier
+      // holds are its own.
+      { id: "f", scope: "system", run: "skill:still-open", by: BY, session: `session:${String(SESSION_A).split(":")[1] || ""}:an-earlier-life` },
+      // AND THE OTHER AGENT'S DEAD RUN STAYS DEAD: same source standing at a DIFFERENT place must
+      // not keep this row alive — sources are global strings and two agents really do run one
+      // skill at once, which is why source-alone matching was the over-correction.
+      { id: "g", scope: "system", run: "skill:still-open", by: "someone-else", session: "session:another-agent:their-life" },
     ],
     drops: [{ id: "e", scope: "system", run: "skill:deleted-long-ago", by: null }],
     standing,
   });
-  assert.deepStrictEqual(found.holds.map((h) => h.id), ["b"], "only the dead pair's hold is an orphan");
+  assert.deepStrictEqual(found.holds.map((h) => h.id).sort(), ["b", "g"], "the dead source's hold and the other PLACE's hold are the orphans — a live source+place keeps every session's rows, including the earlier life's");
   assert.deepStrictEqual(found.drops.map((d) => d.id), ["e"], "the tombstone is the other half of the leak");
-  ok("the detector names orphans by (run, session) and nothing else");
+  ok("the detector names orphans by SOURCE + PLACE — a run that outlived its opening session keeps its holds, and another agent's dead twin does not ride them");
 }
 
 // ── the SWEEP — releases orphans through releaseRun itself, so the touch history is written ─────
