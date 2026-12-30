@@ -2029,7 +2029,33 @@ app.whenReady().then(async () => {
       try { view.webContents.setBackgroundThrottling(false); } catch {}
       const base = String(app.url || "").replace(/\/+$/, "");
       const url = app.id === "systemview" ? `${base}/console.html` : base;
-      const ready = view.webContents.loadURL(url);
+      const ready = (async () => {
+        await view.webContents.loadURL(url);
+        const wc = view.webContents;
+        // THE RUNTIME REACHES EVERY ORIGIN (RFC-105 slice 4). console.html loads it with a script
+        // tag; any other registered app's context gets the SAME file evaluated in by the shell —
+        // and a grantless app gets the client bundle first, the very injection svPreload performs
+        // for granted ones, here a shell decision about a shell-owned view. Both halves are
+        // idempotent guards: injection for granted apps lands a beat after page scripts, so poll
+        // briefly before concluding the grant is absent.
+        const hasLynx = await wc.executeJavaScript(
+          `new Promise((res) => { const t0 = Date.now(); (function poll() { if (window.systemlynx) return res(true); if (Date.now() - t0 > 1500) return res(false); setTimeout(poll, 100); })(); })`,
+          true,
+        ).catch(() => false);
+        if (!hasLynx) {
+          const bundle = fs.readFileSync(path.join(__dirname, "apps/systemlynx.browser.js"), "utf8");
+          await wc.executeJavaScript(bundle, true).catch(() => {});
+        }
+        const hasUse = await wc.executeJavaScript("!!window.use", true).catch(() => false);
+        if (!hasUse) {
+          const hubApp = registry.current().find((a) => a.id === "systemview");
+          const hubBase = String((hubApp && hubApp.url) || "http://localhost:3000").replace(/\/+$/, "");
+          // The hub is not this page's origin out here — say where it lives before the runtime reads it.
+          await wc.executeJavaScript(`window.__SV_HUB = ${JSON.stringify(hubBase)}; true`, true).catch(() => {});
+          const runtime = await (await fetch(`${hubBase}/console-runtime.js`)).text();
+          await wc.executeJavaScript(runtime, true);
+        }
+      })();
       return {
         ready,
         evaluate: (code) => view.webContents.executeJavaScript(code, true),
