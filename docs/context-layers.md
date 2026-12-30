@@ -92,6 +92,39 @@ one line — `ls ~/.autobot/context/system/ | grep <id>` — and a hit means a f
 however many have been written onto it. (Corroborated independently from buAPI, whose two richest
 records are on the legacy shelf: *findable, filed, and not traversable.*)
 
+### The CORPUS half has a publication step, and whether it self-refreshes depends on how it is fed
+
+Editing a file in an indexed folder does not change what anybody gets back. The chunk answers from
+what was embedded, so until `docsIndex` runs the tree is right and the answer is still wrong — and
+nothing about the commit says so. **This is not symmetrical with the notes half**, where a write IS
+the publication.
+
+**And it splits again by how the corpus is fed.** A corpus fed by the documents REGISTRY tracks its
+documents without anybody asking; one fed by a GLOB only re-embeds when somebody runs the verb. So
+the drift lands entirely on glob-fed corpora, and the discipline is on the editor.
+
+Measured 2026-12-29 across three repos in one evening, all glob-fed: `buapi-media` 13 stale chunks
+immediately after a doc fix · `buweb-docs` **14 of 26**, so a published handbook spent an hour
+answering every agent with dates its author had already corrected · `buapp-docs` **33 of 122**. The
+control sat beside them: `buapi-doc-registry`, registry-fed, came back `0 chunks embedded · 1306
+unchanged` after an evening of heavy document editing.
+
+**So a doc fix is THREE steps and the third is the one that catches you.** Change the file ·
+`docsIndex` · then **ask the corpus the question in the words of somebody who does not already know
+the answer**, and read which chunk comes back on top. A grep finds every copy and says nothing about
+which one a retrieval SURFACES, and ranking is what decides whose answer is wrong. Measured the same
+evening: a phantom field name was corrected in one file and committed as fixed, while a second file
+carried the same error in a chunk that **outranked the corrected one** — 0.78 against 0.70 on the
+question a caller actually asks. The commit was confidently wrong and the re-query is the only thing
+that caught it. The reason the third step cannot be skipped is that you would verify the row YOU
+would have read, and you would read it already holding the answer.
+
+**This is one instance of a law this handbook already states for code**, and the two are worth
+reading together: `working-across-two-trees.md` opens on exactly this shape — *"the edit lands, the
+suite is green, and the running system goes on serving the old code."* Same failure, different
+vessel; there the stale copy is a process holding cached code, here it is a collection holding stale
+embeddings. The tell is identical and it is the dangerous part: **nothing fails.**
+
 ## The pipeline has a GATE, and its refusal is authoritative about the VESSEL only
 
 The cap law is where the pipeline pushes back: a concept at its bound refuses a new memory, says the
