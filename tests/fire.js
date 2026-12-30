@@ -1,8 +1,8 @@
-// THE FIRE — his design, 2026-12-26: a held row whose weighted drift crosses Δ fires.
+// THE FIRE — his design, 2026-12-26 (payload superseded 2026-12-30 by d-the-fire-is-a-reminder): a held row whose weighted drift crosses Δ fires.
 //
 // `w × (p_now − p_foot) × 100 ≥ Δ` — foot = newest positioned delivery (the chart's own), Δ = the
 // knob's field in the one home, weight = max-across-authors. The crossing latches the row and emits;
-// the turn-end carrier re-delivers it whole, visibly, and the positioned record of that delivery
+// the turn-end carrier delivers the four-part REMINDER (never the body — nothing is handed), and the positioned record of that delivery
 // replants the foot so the bar starts over. This suite proves the whole chain in a scratch world:
 // the pure arithmetic, the latch, the knob being read, the block, and the replant making the
 // inequality false again — fire → re-deliver → restart, with no state beyond the row.
@@ -102,9 +102,14 @@ const RUN = "assignment:the-fire";
   assert.strictEqual(pending[0].address, "concept:system:fire-subject");
   assert.ok(Number.isFinite(pending[0].fired.p), "the latch lost its position");
 
+  // d-the-fire-is-a-reminder (2026-12-30): the fire hands back a REMINDER, never the body — "when
+  // you get handed it, it feels like you gotta do something about it. If you just take a look,
+  // then you just decide." No body, no label, no address; the run names still ride so the agent
+  // knows where to look.
   const block = loop.firedBlock({ rows: pending, store: concepts });
   assert.match(block, /^<relevant-concepts type="fire" fired="1">/, "the block does not open with the fire tag");
-  assert.ok(block.includes("What the fire re-delivers."), "the row was not handed back ENTIRE — the body is the whole point of a fire");
+  assert.match(block, /- REMINDER — 1 concept you have already met fired: each has drifted a whole Δ/, "the fire is not the reminder");
+  assert.ok(!block.includes("concept:system:fire-subject"), "the fired row's ADDRESS leaked into the block — nothing is handed, deliberately");
   assert.ok(block.includes(RUN), "the block does not say which run the row rides");
   assert.ok(/<\/relevant-concepts>$/.test(block), "the block does not close");
 
@@ -137,5 +142,5 @@ const RUN = "assignment:the-fire";
   ok("...and a carrier with no window reading replants at the latch's own crossing position — slightly stale and real beats a null that refires forever");
 }
 
-console.log(`\n${n} assertions, all green — the fire: crossing Δ is an event, the carrier re-delivers whole, and the replant restarts the bar\n`);
+console.log(`\n${n} assertions, all green — the fire: crossing Δ is an event, the carrier delivers the REMINDER (d-the-fire-is-a-reminder), and the replant restarts the bar\n`);
 process.exit(0);

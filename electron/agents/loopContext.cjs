@@ -412,8 +412,32 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
     // stood at "never delivered" with nothing owing them anything — the guarantee everyone assumed
     // of a hold did not exist. Met rows stay the moments' business: this is a FINITE catch-up that
     // goes silent when the debt is zero, not the per-turn channel RFC-099 §5 retired.
-    const members = only === "unmet" ? set.concepts.filter((c) => !c.deliveries) : set.concepts;
-    if (!members.length) continue;
+    // ── d-the-fire-is-a-reminder (his ruling, 2026-12-30) — ONLY FIRST MEETINGS GET BODIES. ──────
+    //
+    // "When you get handed it, it feels like you gotta do something about it. If you just take a
+    // look, then you just decide." Injected content reads as a task, whatever its size — a body
+    // demands re-absorption, a label demands an answer — so a row the agent has ALREADY MET is
+    // never enumerated again: no body, no label, no address. The met rows fold into one REMINDER
+    // (composed below the first-meeting entries), and the agent looks and decides. The two keepers
+    // are both FIRST meetings: the collection at worklist initialization ("of course"), and this
+    // composer's never-delivered rows — including the acquaintance drain, which is the same first
+    // meeting arriving in installments. This supersedes d-the-survey (labels were still a handing)
+    // and the 12-26 fire design (bodies entire); the decision and its walk-back condition live in
+    // the planning report "Procedures on the context layer".
+    const unmet = set.concepts.filter((c) => !c.deliveries);
+    const metRows = only === "unmet" ? [] : set.concepts.filter((c) => !!c.deliveries);
+    const members = unmet;
+    // WHICH MET ROWS HAVE DRIFTED — graded on the same gauge, and the grade decides SILENCE vs the
+    // reminder, never a payload: fresh rows (pointer tier) earn nothing at all, drifted ones share
+    // one reminder line below the first meetings.
+    const drifted = metRows.filter((c) => {
+      if (!knob) return true;
+      const l = Array.isArray(c.deliveredAt) && c.deliveredAt.length ? c.deliveredAt[c.deliveredAt.length - 1] : null;
+      const lastP = l && Number.isFinite(l.p) ? l.p : null;
+      const w = Number.isFinite(c.weight) && c.weight > 0 ? c.weight : 1;
+      return knob.earns(knob.staleness({ now: p, since: lastP, lambda, weight: w })) !== "pointer";
+    });
+    if (!members.length && !drifted.length) continue;
 
     const lines = only === "unmet"
       ? [
@@ -422,7 +446,9 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
         ]
       : [
           `<relevant-concepts run="${set.run}" relevant="${set.concepts.length}">`,
-          "These are the concepts this run is standing on — collected from the documents it attached and the procedure it follows. Dial any address here verbatim for the full body; drop any the work does not need.",
+          ...(members.length
+            ? ["These are the first meetings — concepts this run stands on whose bodies have never been in front of you. Dial any address verbatim for the full body; drop any the work does not need."]
+            : []),
         ];
     // SPENT AGAINST THE BUDGET AS THE BODIES ARE BUILT, so the cut is made on what the entries
     // ACTUALLY cost rather than on a count standing in for their cost. A five-entry cap and a
@@ -646,10 +672,41 @@ function conceptNotes(runs, { store, by, now = Date.now(), budget = null, delive
         `- …and ${rest.length} more standing under this run${budget === null ? "" : `, whose bodies did not fit this moment's ${budget}-character budget`} — shown by address so they stay dialable: ${marked.join(" ")}`
       );
     }
+    // ── THE REMINDER (d-the-fire-is-a-reminder, 2026-12-30) — what an already-met, drifted hold
+    // earns: one shared line, NO bodies, NO labels, NO addresses. "When you get handed it, it feels
+    // like you gotta do something about it. If you just take a look, then you just decide." The
+    // reminder counts as the meeting (recorded below) — the replant now marks REMINDED rather than
+    // content-in-front, which is the decision's recorded trade; without the record it would
+    // recompose at every moment forever.
+    if (drifted.length) {
+      lines.push(conceptReminder(drifted.length));
+      if (delivered)
+        for (const c of drifted)
+          delivered.push(
+            c.chunk
+              ? { chunk: c.chunk, run: set.run, by: by === undefined ? undefined : by || null }
+              : { id: c.id, scope: c.scope, run: set.run, by: by === undefined ? undefined : by || null }
+          );
+    }
     lines.push("</relevant-concepts>");
     out.push(lines.join("\n"));
   }
   return out.join("\n");
+}
+
+/**
+ * d-the-fire-is-a-reminder (his ruling, 2026-12-30, planning report "Procedures on the context
+ * layer") — the ONE payload a stale already-met hold earns, shared by the moment composer and the
+ * fire. Four parts and no content: look, how to dial, the memory pointer, the curation invitation.
+ * Deliberately no addresses and no labels — anything handed reads as a task; the look and the
+ * deciding are the agent's.
+ */
+function conceptReminder(n, { fired = false } = {}) {
+  return [
+    `- REMINDER — ${n} concept${n === 1 ? "" : "s"} you have already met ${fired ? "fired: each has drifted a whole Δ" : "may have drifted"} since you last absorbed ${n === 1 ? "it" : "them"}. Nothing is re-handed, deliberately: take a look and decide.`,
+    `  concepts({held:true}) lists what you are standing on; dial any address verbatim — concepts({ref:"concept:<scope>:<id>"}) or context("corpus:<name>:<source>#<heading>") — and the edges fan out from whatever answers. Memories may be filed under what you hold, each one a dial away.`,
+    `  And it is the moment to CURATE: link a memory you have made (remember, with relations), coin a concept the work surfaced, drop what has gone dead.`,
+  ].join("\n");
 }
 
 /**
@@ -715,37 +772,23 @@ function chunkEntry(c, { tier, gauge, big, bar, age }) {
  * only composes.
  */
 function firedBlock({ rows, store } = {}) {
+  // d-the-fire-is-a-reminder (2026-12-30) SUPERSEDES the 12-26 entire-body design this function
+  // used to implement: "when you get handed it, it feels like you gotta do something about it. If
+  // you just take a look, then you just decide." The fire now composes the same four-part reminder
+  // the moment composer uses — no bodies, no labels, no addresses — and the caller's mechanics are
+  // unchanged: the latch is consumed and the delivery recorded with moment "fire", so the replant
+  // (now marking REMINDED) still stops the row firing forever. `store` stays in the signature for
+  // the callers that pass it; nothing here reads it any more.
+  void store;
   const list = (Array.isArray(rows) ? rows : []).filter(Boolean);
   if (!list.length) return "";
-  const concepts = store || require("./concepts.cjs");
-  let bar = 0.75;
-  try { bar = require("./staleness.cjs").read().reabsorbBar; } catch { /* the default stands */ }
-  const lines = [
+  const runs = [...new Set(list.map((c) => c && c.run).filter(Boolean))];
+  return [
     `<relevant-concepts type="fire" fired="${list.length}">`,
-    `THESE FIRED — each drifted a whole Δ past where you last absorbed it, so here it is entire. The foot replants at this delivery: the bar starts over, and it will fire again after the next Δ of drift. Before reading each: say in one clause what you believe it holds and where your work stands against it — THEN read, and let the difference tell you what drifted. Explore what the diff makes worth opening (a memories= pointer is one dial); nothing obliges you to study every body.`,
-  ];
-  for (const c of list) {
-    const firedAt = c.fired && Number.isFinite(c.fired.p) ? ` — fired at ${(c.fired.p * 100).toFixed(1)}%` : "";
-    const gauge = `${c.weight !== 1 ? `×${c.weight} weight, ` : ""}run ${c.run}${firedAt}`;
-    if (c.chunk) {
-      lines.push(...chunkEntry(c, { tier: "reabsorb", gauge, big: 1, bar, age: heldAge(c.heldAt ? Date.now() - c.heldAt : null) }).lines);
-      continue;
-    }
-    let hit = null;
-    try { hit = concepts.lookup({ id: c.id, scope: c.scope }); } catch { hit = null; }
-    if (!hit || !hit.found || !hit.concept) {
-      // ABSENCE STATED, NEVER A STALE COPY — and the fire still counts as the meeting.
-      lines.push(`- ${c.address} — NO LONGER IN THE STORE. It fired, and nothing answers to that address now. [${gauge}]`);
-      continue;
-    }
-    const rec = hit.concept;
-    const whole = String(rec.body || "").replace(/\s+/g, " ").trim();
-    lines.push(`- ${c.address} — ${whole}${rec.why ? ` Why: ${String(rec.why).replace(/\s+/g, " ").trim()}` : ""} [${gauge}]`);
-    for (const a of c.as || []) if (a.relationship) lines.push(`  as=${a.relationship} (${a.via})`);
-    { const ml = memoryLine(concepts, rec); if (ml) lines.push(ml); }
-  }
-  lines.push("</relevant-concepts>");
-  return lines.join("\n");
+    conceptReminder(list.length, { fired: true }),
+    ...(runs.length ? [`  (standing under: ${runs.join(", ")})`] : []),
+    "</relevant-concepts>",
+  ].join("\n");
 }
 
 /**

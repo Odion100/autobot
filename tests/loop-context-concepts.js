@@ -6,6 +6,14 @@
 // suite asserting a per-entry ceiling against 40-character bodies would go green on a ceiling that
 // clips every real concept, which is exactly the defect the measurement caught.
 //
+// d-the-fire-is-a-reminder (2026-12-30, supersedes RFC-100 §4's met-row tiers and §5's
+// reabsorb-entire payload) reshaped the composed block: only FIRST MEETINGS (rows with an empty
+// ledger) render bodies, with the same sort, budget, overflow and clip machinery as before. A row
+// the agent has ALREADY MET earns total silence while fresh (pointer tier — no line, no ledger
+// record) and folds into ONE shared REMINDER past that — no body, no label, no address, ever. The
+// sections below assert that contract where they used to assert the met-row payload tiers; the
+// acquaintance path (`only: "unmet"`) is unchanged.
+//
 // Three pins, because this suite touches three stores: AUTOBOT_CONTEXT_DIR for the registry and the
 // holds file, AUTOBOT_CONCEPTS_COLLECTION for the derived space, AUTOBOT_WORKLISTS_DIR for the runs
 // a hold rides. All three before the requires, and the live store is checked unchanged at the end.
@@ -362,6 +370,9 @@ async function main() {
 
   // APPEND, NEVER REWRITE — and heldAt is the invariant that proves it is a history rather than a
   // latest-value field. This is the one write path that could quietly erase a first acquaintance.
+  // Under d-the-fire-is-a-reminder the SECOND meeting is the shared REMINDER (these rows are met,
+  // and drifted at p=.77 off an absorption at .42), and the replant writes the same append-only
+  // ledger entry the body write did — which is why these assertions survive the design change.
   const bornAt = new Map(afterOne.map((c) => [c.address, c.heldAt]));
   const T2 = T1 + 60000;
   loop.compactionBlock({ runs: runs(RUN_A), by: PLACE, now: T2, p: 0.77 });
@@ -387,30 +398,33 @@ async function main() {
   // overflow line at every moment, and read as freshly delivered — which makes the unbribable sort
   // bribable by exactly the holds it exists to rescue.
   //
-  // THE BUDGET IS DERIVED FROM THE RENDERED BLOCK RATHER THAN GUESSED: the bodies are real system
-  // concepts and a hand-picked number either carries all of them or none, which makes the control
-  // prove nothing in both directions.
+  // REBUILT UNDER d-the-fire-is-a-reminder (2026-12-30): it used to budget-walk `compactionBlock`
+  // over RUN_A's rows, and both halves of that died with the met-row tiers. RUN_A's rows were MET
+  // by the ledger section above, and a met row renders no body at any budget — the walk would
+  // count zero entries forever. And `compactionBlock` RECORDS, so the first unbudgeted probe would
+  // itself meet every row and turn the control into its own fixture. So: FRESH never-delivered
+  // holds under their own run (the overflow machinery now operates on unmet rows only, and these
+  // are unmet), the split budget found through `conceptNotes` — which composes and writes nothing —
+  // and ONE `compactionBlock` call at that budget, the real boundary door, judged on the store.
   //
-  // IT USED TO BE AN OFFSET INTO `conceptNotes`' OUTPUT AND THAT WAS THE WRONG COORDINATE SPACE —
-  // the defect that left this suite red, found 2026-12-26 by printing what the composer actually
-  // emitted instead of reasoning about it. `compactionBlock` wraps the same entries in a
-  // `<loop-context>` element with its own ~200-character preamble, and that preamble is CHARGED
-  // against the budget while the standing-context header above it is not. So "the offset of the
-  // second entry in the unwrapped render" (382 here) left too little for even the FIRST entry: the
-  // block came back with zero full entries and both concepts on the overflow line, `grew` was 0,
-  // and the assertion below read that correct behaviour as a composition that delivered nothing.
-  // An offset in one composer's string is not a budget in another's, and no arithmetic relating
-  // them stays true — the preamble is prose and prose gets edited.
-  //
-  // SO ASK THE COMPOSER. Walk the budget down from the unbudgeted length and keep the first one that
-  // splits the set, which is self-adjusting against any future wording change. Measured today: 382
-  // renders 0 full entries, 450-550 renders exactly 1, and 600+ renders both.
+  // THE BUDGET IS STILL DERIVED RATHER THAN GUESSED: the bodies are real system concepts and a
+  // hand-picked number either carries all of them or none, which makes the control prove nothing
+  // in both directions. Walking down from the unbudgeted render is self-adjusting against any
+  // future wording change in the block's preamble.
+  const RUN_OV = "skill:overflowing";
+  worklist.writeRun(worklist.newRunId(), SESSION, [{ text: "one", state: "active" }], RUN_OV);
+  const ovPool = live.slice(1).filter((c) => {
+    const len = String(c.body || "").replace(/\s+/g, " ").trim().length;
+    return len >= 200 && len <= 2000;
+  });
+  assert.ok(ovPool.length >= 2, "no two mid-sized system concepts to build the overflow control from");
+  const ovPair = ovPool.slice(0, 2);
+  for (const c of ovPair) assert.ok(concepts.hold({ id: c.id, scope: "system", run: RUN_OV, by: PLACE }).ok);
   const splitOf = (b) => {
-    const txt = String(loop.compactionBlock({ runs: runs(RUN_A), by: PLACE, now: T2 + 1, p: 0.5, budget: b }) || "");
+    const txt = String(loop.conceptNotes(runs(RUN_OV), { by: PLACE, p: 0.5, budget: b }) || "");
     return (txt.match(/^- concept:/gm) || []).length;
   };
-  const held = splitOf(null);
-  assert.ok(held >= 2, `this run renders fewer than two full entries unbudgeted (${held}), so the overflow control cannot be built`);
+  assert.strictEqual(splitOf(null), 2, "both fresh holds must render unbudgeted, or there is no set to split");
   let splitBudget = null;
   for (let b = 1200; b >= 100; b -= 10) if (splitOf(b) === 1) { splitBudget = b; break; }
   // NOT A SILENT SKIP. If no budget splits the set the control is unbuildable and that is a finding,
@@ -419,22 +433,25 @@ async function main() {
     splitBudget !== null,
     "no budget between 100 and 1200 renders exactly one of the held concepts in full — the overflow control cannot be built, which is itself a change in the composer worth looking at",
   );
-  const tinyBefore = ledgerOf(RUN_A).map((c) => [c.address, c.deliveries]);
-  loop.compactionBlock({ runs: runs(RUN_A), by: PLACE, now: T2 + 2, p: 0.5, budget: splitBudget });
-  const tinyAfter = new Map(ledgerOf(RUN_A).map((c) => [c.address, c.deliveries]));
+  const ovLedger = () => concepts.heldSets({ by: PLACE, run: RUN_OV }).runs[0].concepts;
+  const tinyBefore = ovLedger().map((c) => [c.address, c.deliveries]);
+  loop.compactionBlock({ runs: runs(RUN_OV), by: PLACE, now: T2 + 2, p: 0.5, budget: splitBudget });
+  const tinyAfter = new Map(ovLedger().map((c) => [c.address, c.deliveries]));
   const grew = tinyBefore.filter(([a, d]) => tinyAfter.get(a) > d);
   const stood = tinyBefore.filter(([a, d]) => tinyAfter.get(a) === d);
   assert.ok(grew.length >= 1, "a tiny budget recorded nothing at all — the composition delivered no body");
   assert.ok(stood.length >= 1, `nothing overflowed at a ${splitBudget}-character budget, so this control proves nothing: ${JSON.stringify(tinyBefore)}`);
   ok(`an OVERFLOWED hold is named by address and NOT recorded as met — ${grew.length} delivered, ${stood.length} left standing at their old count, which is what keeps the re-injection sort unbribable`);
 
-  // ── RFC-100 §4 · THE SORT IS A CLOCK SORT, AND THE GAUGE DECIDES ONLY HOW MUCH ───────────────
+  // ── d-the-fire-is-a-reminder (2026-12-30, supersedes RFC-100 §4's met-row tiers) ─────────────
   //
-  // THE ONE CONFUSABLE LINE IN THIS SLICE: λ shapes the gauge — what a row shows and how much it
-  // earns — and NEVER the order. An implementation that sorts by S looks like it implements §4 and
-  // has broken the no-burst guarantee, because S is the thing a dial can move and a clock is not.
-  // So the order is asserted against a ledger whose clocks and whose positions DISAGREE: the hold
-  // delivered longest ago is given the FRESHEST window position, so a sort on S would reverse it.
+  // "When you get handed it, it feels like you gotta do something about it. If you just take a
+  // look, then you just decide." Injected content reads as a task, so a row the agent has ALREADY
+  // MET is never re-enumerated: the gauge now decides SILENCE vs ONE SHARED REMINDER, never a
+  // payload. A fresh met row (pointer tier) earns nothing at all — no line, no ledger record — and
+  // every met row past that tier folds into one reminder with no body, no label, no address. The
+  // positions are the measured ones from the superseded tier fixture: absorbed at .88/.7/.1 and
+  // read at .9, the readings are .14/.56/.72 — one row under the pointer bar, two past it.
   {
     const RUN_S = "skill:sorted";
     const idS = worklist.newRunId();
@@ -442,69 +459,97 @@ async function main() {
     const three = live.slice(0, 3);
     for (const c of three) assert.ok(concepts.hold({ id: c.id, scope: "system", run: RUN_S, by: PLACE }).ok);
     const addr = (c) => concepts.addressOf({ id: c.id, scope: "system" });
+    // THE STORE'S BODY, not the fixture's — an earlier section rewrites one of these on purpose.
+    const bodyBit = (c) => String(concepts.lookup({ id: c.id, scope: "system" }).concept.body || "").replace(/\s+/g, " ").trim().slice(0, 40);
     // THE LEDGER, WRITTEN BY HAND THROUGH THE REAL RECORDER so the fixture cannot drift from the
-    // field the composer reads. Oldest meeting carries the freshest position and vice versa.
-    // THE POSITIONS WERE CHOSEN BY MEASURING THE CURVE, not by picking round numbers — read at .9,
-    // absorbed at .88/.7/.1 lands one hold in each of the three tiers (.14 pointer, .56 sentence,
-    // .72 clip), which is the only window position where one fixture exercises all three. The first
-    // attempt put every hold in the clip tier at p=.99 and the "fresh row" assertion red on a
-    // correct block; the lesson is the same one §2 of smoke:staleness carries — read the curve, do
-    // not intuit it.
+    // field the composer reads.
     const T = 1798400000000;
     concepts.recordDeliveries([{ id: three[0].id, scope: "system", run: RUN_S, by: PLACE }], { moment: "boundary", at: T, p: 0.88 });
     concepts.recordDeliveries([{ id: three[1].id, scope: "system", run: RUN_S, by: PLACE }], { moment: "boundary", at: T + 50000, p: 0.7 });
     concepts.recordDeliveries([{ id: three[2].id, scope: "system", run: RUN_S, by: PLACE }], { moment: "boundary", at: T + 90000, p: 0.1 });
 
-    const block = loop.conceptNotes(runs(RUN_S), { by: PLACE, now: T + 100000, p: 0.9 });
-    const order = [...block.matchAll(/^- (concept:\S+)/gm)].map((m) => m[1]);
+    const d1 = [];
+    const block = loop.conceptNotes(runs(RUN_S), { by: PLACE, now: T + 100000, p: 0.9, delivered: d1 });
+    assert.match(block, /^- REMINDER — \d+ concept/m, `no reminder line at all: ${block.slice(0, 300)}`);
+    assert.match(block, /^- REMINDER — 2 concepts you have already met may have drifted/m, `the reminder does not count exactly the two drifted rows: ${block}`);
+    assert.strictEqual((block.match(/^- REMINDER/gm) || []).length, 1, "the drifted rows got a reminder EACH instead of one shared line");
+    assert.ok(!/These are the first meetings/.test(block), "a block with no unmet rows printed the first-meetings header");
+    // NO body, NO label, NO address of any met row — fresh or drifted — appears anywhere, ever.
+    assert.deepStrictEqual(addressesIn(block), [], `a met row's address leaked into the block: ${block}`);
+    for (const c of three) {
+      assert.ok(!block.includes(addr(c)), `a met row's address was re-enumerated: ${addr(c)}`);
+      assert.ok(!block.includes(bodyBit(c)), `a met row's body was re-delivered: ${addr(c)}`);
+    }
+    // The reminder's two continuation lines: the dial syntax, and the curation invitation.
+    assert.match(block, /concepts\(\{held:true\}\)/, "the reminder does not say how to look");
+    assert.match(block, /dial any address verbatim/, "the reminder does not carry the dial syntax");
+    assert.match(block, /moment to CURATE/, "the reminder does not invite curation");
+    // THE LEDGER: the reminder IS the meeting for the drifted rows (the replant = "reminded"), and
+    // a fresh row's silence writes NOTHING — recording one would move its clock for a payload it
+    // never got.
     assert.deepStrictEqual(
-      order,
-      [addr(three[0]), addr(three[1]), addr(three[2])],
-      `the delivery order is not least-recently-delivered first: ${JSON.stringify(order)}`,
+      d1.map((d) => d.id).sort(),
+      [three[1].id, three[2].id].sort(),
+      `delivered records belong to the drifted rows and ONLY them — got ${JSON.stringify(d1)}`,
     );
-    // AND THE S READINGS RUN THE OTHER WAY, which is what makes the assertion above mean something:
-    // if the sort read the gauge, this order would be exactly reversed.
-    const shown = [...block.matchAll(/S (\d\.\d\d)/g)].map((m) => Number(m[1]));
-    assert.strictEqual(shown.length, 3, `every row must print its reading: ${block}`);
-    assert.ok(shown[0] < shown[2], `a sort on S would have reversed this order, so the test proves nothing: ${JSON.stringify(shown)}`);
-    ok("THE DELIVERY ORDER IS LEAST-RECENTLY-DELIVERED AND NOT THE GAUGE — asserted against a ledger whose clocks and window positions run opposite, so a sort on S would come out exactly backwards");
+    ok("FRESH MET ROWS ARE SILENT AND DRIFTED ONES SHARE ONE REMINDER — no body, label or address of any met row, the dial and curation lines ride it, and the ledger records exactly the drifted rows");
 
-    // THE THREE PAYLOADS, graded by S and no tier a gate. The hold absorbed at .1 and read at .99 is
-    // nearly spent; the one absorbed at .95 is not. Both print their address.
-    const rowFor = (c) => (block.match(new RegExp(`^- ${addr(c).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*$`, "m")) || [""])[0];
-    const fresh = rowFor(three[0]);
-    const middle = rowFor(three[1]);
-    const spent = rowFor(three[2]);
-    assert.match(fresh, /recently in front of you, so the body is not repeated/);
-    assert.ok(!fresh.includes(String(three[0].body).replace(/\s+/g, " ").trim().slice(0, 40)), `the freshest hold had its body re-sent: ${fresh}`);
-    // THE MIDDLE TIER IS THE ONE A THREE-WAY GRADE CAN SILENTLY LOSE — two tiers look like three
-    // until something lands between them, so the band is exercised rather than assumed.
-    assert.ok(!middle.includes(String(three[1].body).replace(/\s+/g, " ").trim().slice(0, 40)), `the middle tier re-sent a body: ${middle}`);
-    assert.ok(/Why:/.test(middle) || /as=/.test(block), `the middle tier carried neither the why nor the author's sentence: ${middle}`);
-    assert.ok(spent.includes(String(three[2].body).replace(/\s+/g, " ").trim().slice(0, 40)), `the stalest hold did not get its body: ${spent}`);
-    // NO TIER IS A GATE — the one thing retrieval cannot recover is knowing you hold anything at all,
-    // so even the cheapest payload prints the dialable address.
-    for (const c of three) assert.ok(block.includes(addr(c)), `${addr(c)} was graded out of the block entirely`);
-    ok("THE THREE PAYLOADS ARE GRADED BY THE GAUGE AND NO TIER IS A GATE — the freshest hold is named and told why its body is not repeated, the stalest gets the clip, and every row prints its address whatever it earned");
+    // A RUN WHOSE UNMET SET IS EMPTY AND WHOSE MET ROWS ARE ALL FRESH IS SKIPPED ENTIRELY — no
+    // empty block stands in the loop, and total silence writes no ledger record.
+    concepts.recordDeliveries([{ id: three[1].id, scope: "system", run: RUN_S, by: PLACE }], { moment: "boundary", at: T + 95000, p: 0.88 });
+    concepts.recordDeliveries([{ id: three[2].id, scope: "system", run: RUN_S, by: PLACE }], { moment: "boundary", at: T + 96000, p: 0.88 });
+    const d2 = [];
+    const silent = loop.conceptNotes(runs(RUN_S), { by: PLACE, now: T + 100000, p: 0.9, delivered: d2 });
+    assert.strictEqual(silent, "", `an all-fresh met set still composed a block: ${silent.slice(0, 200)}`);
+    assert.deepStrictEqual(d2, [], "total silence wrote a ledger record");
+    ok("A RUN WITH NOTHING UNMET AND EVERY MET ROW FRESH IS SKIPPED ENTIRELY — no block, no record");
 
-    // AND THE BUDGET IS STILL THE BUDGET AT THE CLIFF (c-the-cliff-never-bursts, as reworded by the
-    // author after this suite measured the floor). At p=.99 every reading is high — that is the
-    // equation, not a defect — so the guarantee has to be the budget and the order, and this is it:
-    // the same set at the cliff's edge spends no more than the budget allows.
-    const atCliff = loop.conceptNotes(runs(RUN_S), { by: PLACE, now: T + 200000, p: 0.995, budget: 900 });
-    assert.ok(atCliff.length <= 1100, `the cliff produced a ${atCliff.length}-character block against a 900 budget`);
-    assert.match(atCliff, /…and \d+ more standing under this run/);
-    const allHigh = [...atCliff.matchAll(/S (\d\.\d\d)/g)].map((m) => Number(m[1]));
-    assert.ok(allHigh.every((x) => x > 0.4), `the cliff readings are not all high, so this is not the burst case: ${JSON.stringify(allHigh)}`);
-    ok("AT THE CLIFF THE BUDGET IS STILL THE BUDGET — every reading is high there and the block still overflows into addresses rather than bursting, which is what the no-burst guarantee actually rests on");
+    // THE NEGATIVE CONTROL: unmet and drifted-met rows in ONE block. The first meeting renders in
+    // full; the met rows' bodies and addresses appear NOWHERE in it. Doc-less on purpose, so the
+    // address census below can be exact.
+    const fourth = live.slice(3).find(
+      (c) =>
+        String(c.body || "").replace(/\s+/g, " ").trim().length >= 60 &&
+        !(c.docs && [].concat(c.docs).filter(Boolean).length) &&
+        !three.some((t) => t.id === c.id),
+    );
+    assert.ok(fourth, "no doc-less system concept to stand in as the unmet row");
+    assert.ok(concepts.hold({ id: fourth.id, scope: "system", run: RUN_S, by: PLACE }).ok);
+    const d3 = [];
+    // No `p`: an unknown absorption point grades as the full drift, so all three met rows are in
+    // the reminder while the fourth is a first meeting — both kinds in one composition.
+    const mixed = loop.conceptNotes(runs(RUN_S), { by: PLACE, delivered: d3 });
+    assert.match(mixed, /<relevant-concepts run="skill:sorted" relevant="4">/);
+    assert.match(mixed, /These are the first meetings/, "the header must print when unmet rows exist");
+    const a4 = concepts.addressOf({ id: fourth.id, scope: "system" });
+    assert.ok(mixed.includes(a4), "the unmet row's address is not in the block");
+    assert.ok(mixed.includes(bodyBit(fourth)), "the unmet row's body is not in the block");
+    assert.deepStrictEqual(addressesIn(mixed), [a4], `an address other than the unmet row's appears: ${JSON.stringify(addressesIn(mixed))}`);
+    for (const c of three) {
+      assert.ok(!mixed.includes(addr(c)), `a met row's address appears beside the first meeting: ${addr(c)}`);
+      assert.ok(!mixed.includes(bodyBit(c)), `a met row's body appears beside the first meeting: ${addr(c)}`);
+    }
+    assert.match(mixed, /^- REMINDER — 3 concepts you have already met may have drifted/m);
+    const entryLines = mixed.split("\n").filter((l) => l.startsWith("- ") && !l.startsWith("- REMINDER"));
+    assert.strictEqual(entryLines.length, 1, `a met row got an entry line of its own: ${JSON.stringify(entryLines)}`);
+    // And both kinds of meeting are recorded: the body for the unmet row, the replant for the met.
+    assert.deepStrictEqual(
+      d3.map((d) => d.id).sort(),
+      [fourth.id, ...three.map((t) => t.id)].sort(),
+      `the mixed block must record the first meeting AND the three replants: ${JSON.stringify(d3)}`,
+    );
+    ok("UNMET AND DRIFTED-MET IN ONE BLOCK — the first meeting renders whole, the met rows appear NOWHERE except as the reminder's count, and both kinds of meeting reach the ledger");
   }
 
-  // ── RFC-100 §3 · c-weight-ripens-never-reorders — THE BOUND IS THE CLAIM ─────────────────────
+  // ── RFC-100 §3 · WEIGHT, under d-the-fire-is-a-reminder (2026-12-30) ─────────────────────────
   //
-  // A weight that jumped the queue is how storms return, so the claim carries BOTH halves and the
-  // second is the load-bearing one: the heavier hold ripens sooner, and the delivery order and the
-  // budget never move. Asserted on one set delivered twice — identical ledgers, identical clocks,
-  // one row weighted — so the only variable is the weight.
+  // The weight half that SURVIVES is the store's: how an authored weight reaches the row (the
+  // both-lists trap, the sub-unit band, max-across-authors). What died with §4's met-row tiers is
+  // weight grading a met row's PAYLOAD — a met row now earns silence or the shared reminder, so
+  // the one thing weight decides at composition is WHEN a row crosses from one to the other: a
+  // heavier met row crosses into the reminder sooner than a weight-1 peer at the same window
+  // distance. Asserted on one set with identical ledgers and clocks, one row weighted, so the only
+  // variable is the weight.
   {
     const stal = require("../electron/agents/staleness.cjs");
     const RUN_W = "skill:weighted";
@@ -557,145 +602,113 @@ async function main() {
     const TW = 1798600000000;
     for (const c of pair)
       concepts.recordDeliveries([{ id: c.id, scope: "system", run: RUN_W, by: PLACE }], { moment: "boundary", at: TW, p: 0.5 });
-    const block = loop.conceptNotes(runs(RUN_W), { by: PLACE, now: TW + 1000, p: 0.72 });
-    const rowOf = (c) => (block.match(new RegExp(`^- ${addrW(c).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*$`, "m")) || [""])[0];
-    const lightRow = rowOf(pair[0]);
-    const heavyRow = rowOf(pair[1]);
-    const reading = (row) => Number((row.match(/S (\d\.\d\d)/) || [0, "0"])[1]);
-    assert.ok(reading(heavyRow) > reading(lightRow), `the weighted row did not ripen sooner: ${reading(heavyRow)} vs ${reading(lightRow)}`);
-    assert.match(heavyRow, /×3 weight/);
-    assert.ok(!/weight/.test(lightRow), `an unweighted row advertised a weight: ${lightRow}`);
-    // THE PAYLOAD RIPENED, which is what "bigger payloads earlier" means — and it is only visible
-    // because the two rows differ in nothing else.
-    assert.ok(
-      reading(heavyRow) >= 2 / 3 || /Why:/.test(heavyRow),
-      `the heavier row earned no more than the lighter one: ${heavyRow}`,
-    );
-    ok("A WEIGHTED HOLD RIPENS SOONER OFF AN IDENTICAL LEDGER — same clock, same window position, same delivery history, and the heavier row reads higher and earns more, with its weight printed so the agent can say the planning author got it wrong");
-
-    // AND THE ORDER DID NOT MOVE — the bound, and the half the claim exists for. The heavy row is the
-    // SECOND in the clock order, so if weight touched the sort it would come first.
-    const order = [...block.matchAll(/^- (concept:\S+)/gm)].map((m) => m[1]);
-    const expected = [...seen].sort((a, b) => (b.lastDeliveredMs || 0) - (a.lastDeliveredMs || 0)).map((c) => c.address);
-    assert.deepStrictEqual(order, expected, `weight reordered the queue: ${JSON.stringify(order)}`);
-    // AND THE BUDGET DID NOT MOVE EITHER: the same set under a budget spends the same and overflows
-    // the same whether or not a row is heavy.
-    const tight = loop.conceptNotes(runs(RUN_W), { by: PLACE, now: TW + 2000, p: 0.72, budget: 600 });
-    assert.ok(tight.length <= 800, `a weighted set blew a 600-character budget at ${tight.length}`);
+    // NEAR: off an absorption at .5 the base reading at p=.65 is ~.16 — pointer for the weight-1
+    // row, which is SILENCE now, and ~.49 for the ×3 row — past the pointer bar, so it is the
+    // reminder's whole count. Neither compose below records, so both reads are off one ledger.
+    const dNear = [];
+    const near = loop.conceptNotes(runs(RUN_W), { by: PLACE, now: TW + 1000, p: 0.65, delivered: dNear });
+    assert.match(near, /^- REMINDER — 1 concept you have already met may have drifted/m, `at the near distance only the heavy row should have crossed: ${near.slice(0, 300)}`);
+    assert.deepStrictEqual(addressesIn(near), [], `the reminder named an address: ${near}`);
+    assert.deepStrictEqual(dNear.map((d) => d.id), [pair[1].id], `the replant must record the heavy row and ONLY it: ${JSON.stringify(dNear)}`);
+    // FAR: at p=.78 the base reading is ~.38, past the pointer bar unweighted — both have crossed.
+    const dFar = [];
+    const far = loop.conceptNotes(runs(RUN_W), { by: PLACE, now: TW + 2000, p: 0.78, delivered: dFar });
+    assert.match(far, /^- REMINDER — 2 concepts you have already met may have drifted/m, `at the far distance both rows should have crossed: ${far.slice(0, 300)}`);
+    assert.deepStrictEqual(dFar.map((d) => d.id).sort(), pair.map((c) => c.id).sort());
     assert.strictEqual(stal.weigh(0.2, 3), 0.6000000000000001, "the multiplier itself moved");
-    ok("...AND NEITHER THE ORDER NOR THE BUDGET MOVED — the heavy row is second in the clock order and stays second, and the set under a budget still overflows rather than spending more, which is the half of the claim a storm would break");
+    ok("A HEAVIER MET ROW CROSSES FROM SILENCE INTO THE REMINDER SOONER — at the same window distance the ×3 row is the reminder's whole count while the weight-1 peer is still silent, further out both have crossed, and no body, label or address rides either read");
   }
 
-  // ── RFC-100 §5 · c-drips-never-replace-the-whole — TWO CLOCKS ────────────────────────────────
+  // ── d-the-fire-is-a-reminder (2026-12-30, supersedes RFC-100 §5's reabsorb-entire payload) ───
   //
-  // ONE CLAIM BECAUSE IT IS ONE LIE SEEN AT ONCE: a drip of light touches that forever defers the
-  // full re-read while the paraphrase of the whole rots underneath. So the check has to walk the
-  // whole shape — deliver light touches, watch the big clock keep running, cross the bar, get the
-  // thing whole, and see only THAT reset it.
+  // §5's two clocks drove a payload ramp that ended in the subject handed back ENTIRE past the bar.
+  // His ruling supersedes the payload: a row the agent has already met NEVER gets its body
+  // re-delivered — at any drift, including a whole Δ — because anything handed reads as a task.
+  // What a drifted met row earns is the shared reminder; the look and the deciding are the agent's.
+  // The replant (recording the reminder) is what stops it recomposing forever, and the FIRE — the
+  // turn-end carrier for rows past Δ — is the same reminder with the fired wording, no store read,
+  // no bodies, no addresses.
   {
-    const st = require("../electron/agents/staleness.cjs");
     const RUN_R = "skill:reabsorbing";
     const idR = worklist.newRunId();
     worklist.writeRun(idR, SESSION, [{ text: "one", state: "active" }], RUN_R);
-    // THE LONGEST BODY IN THE STORE, AND IT HAS TO BE LONGER THAN THE CLIP — otherwise "unclipped"
-    // is unprovable: a 90-character body renders identically in both tiers, and the assertion below
-    // would go green against a payload that clipped everything. Read off the STORE rather than the
-    // live file because an earlier section here rewrites a body on purpose.
+    // THE LONGEST BODY IN THE STORE — the row the superseded design would have handed back entire,
+    // so it is the strongest subject for "the body appears nowhere": if any payload re-delivered,
+    // this one would. Read off the STORE because an earlier section rewrites a body on purpose.
     const subject = [...concepts.read().filter((r) => r.scope === "system")]
       .sort((a, b) => String(b.body || "").length - String(a.body || "").length)[0];
-    const subjectLen = String(subject.body || "").replace(/\s+/g, " ").trim().length;
-    assert.ok(subjectLen > loop.HELD_BODY, `no stored concept is longer than the ${loop.HELD_BODY}-character clip, so the whole-body assertion cannot be built (longest is ${subjectLen})`);
+    const subjBody = String(subject.body || "").replace(/\s+/g, " ").trim();
+    assert.ok(subjBody.length > loop.HELD_BODY, `no stored concept is longer than the ${loop.HELD_BODY}-character clip, so a re-delivery would be invisible (longest is ${subjBody.length})`);
     assert.ok(concepts.hold({ id: subject.id, scope: "system", run: RUN_R, by: PLACE }).ok);
-    const row = () => concepts.heldSets({ by: PLACE, run: RUN_R }).runs[0].concepts[0];
+    const subjAddr = concepts.addressOf({ id: subject.id, scope: "system" });
+    const subjBit = subjBody.slice(0, 40);
     const T = 1798500000000;
 
-    // FIRST ACQUAINTANCE, deep in the window: the big clock starts here and the bar is crossed from
-    // it. Written through the real recorder so the fixture is the field the composer reads.
+    // FIRST ACQUAINTANCE deep in the window, then a DRIP OF TOUCHES — the exact ledger the
+    // superseded reabsorb payload used to fire from, written through the real recorder.
     concepts.recordDeliveries([{ id: subject.id, scope: "system", run: RUN_R, by: PLACE }], { moment: "collection", at: T, p: 0.1 });
-    st.write({ reabsorbBar: 0.6 });
-
-    // A DRIP OF LIGHT TOUCHES. Each one is a real delivery at a nearly-identical position, so the
-    // SMALL clock resets every time and reads almost zero — the state in which a broken
-    // implementation stops re-reading forever.
     for (let i = 1; i <= 4; i += 1)
       concepts.recordDeliveries([{ id: subject.id, scope: "system", run: RUN_R, by: PLACE }], { moment: "nudge", at: T + i * 1000, p: 0.2 + i * 0.01 });
-    const dripped = row();
-    assert.strictEqual(dripped.deliveries, 5, "the drip did not land");
-    const small = st.staleness({ now: 0.25, since: dripped.deliveredAt[4].p, lambda: st.read().lambda });
-    assert.ok(small < 0.1, `the small clock is not fresh after a drip, so this is not the deferral case: ${small}`);
-    // AND THE BIG CLOCK IS STILL RUNNING FROM THE FIRST MEETING — the measurement the claim turns on.
-    const bigNow = st.staleness({ now: 0.25, since: 0.1, lambda: st.read().lambda });
-    assert.ok(bigNow > small * 3, `the big clock tracked the touches instead of the acquaintance: big ${bigNow} vs small ${small}`);
-    const stillDripping = loop.conceptNotes(runs(RUN_R), { by: PLACE, now: T + 9000, p: 0.25 });
-    assert.ok(!/RE-ABSORB/.test(stillDripping), `it re-absorbed before the bar: ${stillDripping.slice(0, 200)}`);
-    ok("A DRIP OF LIGHT TOUCHES KEEPS THE SMALL CLOCK AT NEARLY ZERO WHILE THE BIG ONE RUNS FROM FIRST ACQUAINTANCE — the state in which a broken implementation defers the full re-read forever, and nothing has been re-absorbed yet");
 
-    // CROSS THE BAR, STILL DRIPPING. The small clock is as fresh as it has ever been and the payload
-    // changes anyway, which is the whole of the claim.
-    concepts.recordDeliveries([{ id: subject.id, scope: "system", run: RUN_R, by: PLACE }], { moment: "nudge", at: T + 10000, p: 0.88 });
-    const whole = loop.conceptNotes(runs(RUN_R), { by: PLACE, now: T + 11000, p: 0.9 });
-    assert.match(whole, /RE-ABSORB/);
-    assert.match(whole, /here it is entire/);
-    // THE BODY UNCLIPPED — asserted against the clip ceiling rather than against a length I chose, so
-    // it reds if the payload is the same clipped body under a louder heading.
-    // READ OFF THE STORE, NOT OFF THE FIXTURE — an earlier section of this suite deliberately rewrites
-    // this concept's body to prove a hold renders what the store says NOW rather than what it said at
-    // heldAt, so the live file's copy is the wrong comparand and matching against it reds on correct
-    // code. The whole point of the re-absorption is that it hands back what is in the store, entire.
-    const full = String(concepts.lookup({ id: subject.id, scope: "system" }).concept.body).replace(/\s+/g, " ").trim();
-    assert.ok(whole.includes(full), `the re-absorption handed back a clip rather than the whole body (${full.length} chars, clip is ${loop.HELD_BODY})`);
-    // AND THE CONTROL: the same concept at the clip tier IS truncated, so the two tiers are provably
-    // different payloads rather than one payload under two headings.
-    assert.ok(!whole.includes(loop.clipTo(full, loop.HELD_BODY)), "the re-absorption rendered the clipped form");
-    assert.ok(loop.clipTo(full, loop.HELD_BODY).length < full.length, "the clip did not actually clip this body");
-    assert.match(whole, new RegExp(`big clock \\d\\.\\d\\d past the 0.6 bar`));
-    // AND THE SMALL CLOCK WAS FRESH WHEN IT HAPPENED — without this the assertion above is just
-    // "a stale hold got its body", which the clip tier already does.
-    const atCross = st.staleness({ now: 0.9, since: 0.88, lambda: st.read().lambda });
-    assert.ok(atCross < 0.6, `the small clock was itself past the bar, so the big clock proved nothing: ${atCross}`);
-    ok("PAST THE BAR THE DRIP STOPS AND THE SUBJECT COMES BACK WHOLE — the unclipped body, its stanza named, and a skill named as something to RE-READ off disk — while the small clock was fresher than the bar, which is what makes it the big clock's doing");
+    // FRESH DISTANCES: total silence — the run's block is SKIPPED, not emptied (contract 4).
+    for (const pos of [0.3, 0.6]) {
+      assert.strictEqual(
+        loop.conceptNotes(runs(RUN_R), { by: PLACE, now: T + 9000, p: pos }),
+        "",
+        `a fresh met row composed a block at p=${pos}`,
+      );
+    }
+    // DRIFTED — including the unknown-absorption read, which grades as the full drift: the reminder
+    // and NEVER the body, whatever the old ramp would have paid at this distance.
+    for (const pos of [0.9, null]) {
+      const b = loop.conceptNotes(runs(RUN_R), { by: PLACE, now: T + 10000, p: pos });
+      assert.match(b, /^- REMINDER — 1 concept you have already met may have drifted/m, `no reminder at drift p=${pos}: ${b.slice(0, 200)}`);
+      assert.ok(!/RE-ABSORB/.test(b) && !/here it is entire/.test(b), `the superseded reabsorb payload is back at p=${pos}`);
+      assert.ok(!b.includes(subjBit), `a met row's body was re-delivered at p=${pos}`);
+      assert.ok(!b.includes(subjAddr), `a met row's address was printed at p=${pos}`);
+      assert.deepStrictEqual(addressesIn(b), [], `an address rode the reminder at p=${pos}: ${b}`);
+    }
+    ok("A MET ROW NEVER GETS ITS BODY RE-DELIVERED AT ANY DRIFT — fresh it is silence, drifted it is the one reminder, and the entire-body ramp §5 built is gone: no body, no label, no address, whatever the clocks read");
 
-    // ── THE CALLER, NOT THE MECHANISM — and the absence of this check is why §5 shipped half-built.
-    //
-    // Everything above proves that a `reabsorb` ENTRY does what §5 says. It proved nothing about
-    // anybody writing one: measured 2026-12-26 across all 102 `.cjs` files under electron/, the
-    // string appeared in the moment enum, the bar, the tier computation and the origin scan, and in
-    // NO writer anywhere. The four real writers — collection ×2, boundary, nudge, dial — each stamped
-    // the composing door's own name, so past the bar a hold was handed back whole, recorded as a
-    // boundary, and its origin never moved: it re-absorbed at every moment forever. The only
-    // `reabsorb` entry in existence was the hand-written one that used to be on this line, which is
-    // precisely what hid it — a fixture standing in for the production caller it was meant to prove.
-    //
-    // So this composes the real block, collects what it says it delivered, and lets the BOUNDARY door
-    // record it. The entry must come back `reabsorb` anyway.
-    const reabsorbed = [];
-    const whole2 = loop.conceptNotes(runs(RUN_R), { by: PLACE, now: T + 11000, p: 0.9, delivered: reabsorbed });
-    assert.match(whole2, /RE-ABSORB/, "the fixture stopped being past the bar, so this proves nothing");
-    assert.deepStrictEqual(
-      reabsorbed.map((d) => d.moment),
-      ["reabsorb"],
-      `the composer handed the subject back ENTIRE and did not say so — the entry it reported: ${JSON.stringify(reabsorbed)}`
-    );
-    const beforeWrite = row().deliveredAt.filter((d) => d.moment === "reabsorb").length;
-    loop.recordMeeting(concepts, reabsorbed, { moment: "boundary", at: T + 12000, p: 0.9 });
+    // THE REPLANT: the reminder IS the meeting. Recording it moves the row's clock, so the next
+    // read at a fresh distance is silence again — without the record it would recompose at every
+    // moment forever, which is the trade the decision wrote down.
+    const dR = [];
+    loop.conceptNotes(runs(RUN_R), { by: PLACE, now: T + 10000, p: 0.9, delivered: dR });
+    assert.strictEqual(dR.length, 1, `the reminder reported ${dR.length} deliveries for one drifted row`);
+    assert.ok(!dR[0].moment, "a reminder replant stamped its own moment — the recording door names it");
+    loop.recordMeeting(concepts, dR, { moment: "boundary", at: T + 11000, p: 0.9 });
+    const rowR = concepts.heldSets({ by: PLACE, run: RUN_R }).runs[0].concepts[0];
+    assert.strictEqual(rowR.deliveredAt.at(-1).p, 0.9, "the replant did not reach the ledger");
     assert.strictEqual(
-      row().deliveredAt.filter((d) => d.moment === "reabsorb").length,
-      beforeWrite + 1,
-      "the BOUNDARY door stamped its own name over a re-absorption — the entry's moment must win over the call's"
+      loop.conceptNotes(runs(RUN_R), { by: PLACE, now: T + 12000, p: 0.92 }),
+      "",
+      "a replanted row kept recomposing the reminder from the old clock",
     );
-    assert.strictEqual(row().deliveredAt.at(-1).moment, "reabsorb");
-    ok("THE RE-ABSORPTION WRITES ITS OWN MOMENT, through the real composer and the real boundary door — the entry nobody typed by hand, which is the half that did not exist");
+    ok("THE REMINDER IS THE MEETING — recorded as reminded, it moves the clock and the row goes silent again instead of recomposing forever");
 
-    // ONLY A RE-ABSORPTION RESETS THE BIG CLOCK. A light touch after one must not read as a reset,
-    // and this is the half an implementation gets wrong by writing the reset on every delivery.
-    const after = loop.conceptNotes(runs(RUN_R), { by: PLACE, now: T + 13000, p: 0.92 });
-    assert.ok(!/RE-ABSORB/.test(after), `it re-absorbed again immediately after re-absorbing: ${after.slice(0, 200)}`);
-    concepts.recordDeliveries([{ id: subject.id, scope: "system", run: RUN_R, by: PLACE }], { moment: "nudge", at: T + 14000, p: 0.93 });
-    const touched = loop.conceptNotes(runs(RUN_R), { by: PLACE, now: T + 15000, p: 0.94 });
-    assert.ok(!/RE-ABSORB/.test(touched), "a light touch after a re-absorption re-triggered the whole payload");
-    assert.strictEqual(row().deliveredAt.filter((d) => d.moment === "reabsorb").length, 1, "the ledger lost which delivery was the re-absorption");
-    st.write({ reabsorbBar: st.DEFAULTS.reabsorbBar });
-    ok("...and ONLY the re-absorption resets the big clock — a light touch after one does not re-trigger it, and the ledger keeps which delivery was the full one rather than inferring it");
+    // THE FIRE (contract 3): the same four-part reminder with the fired wording, the runs the rows
+    // stand under, and NOTHING of the rows themselves — no body, no address, no store lookup.
+    const firedRows = [
+      { id: subject.id, scope: "system", run: RUN_R },
+      { chunk: "corpus:handbook:claims.md#the-drift-section", run: "skill:other" },
+    ];
+    const fire = loop.firedBlock({ rows: firedRows });
+    assert.match(fire, /^<relevant-concepts type="fire" fired="2">/);
+    assert.match(fire, /^- REMINDER — 2 concepts you have already met fired: each has drifted a whole Δ/m);
+    assert.match(fire, /\(standing under: skill:reabsorbing, skill:other\)/);
+    assert.ok(fire.trimEnd().endsWith("</relevant-concepts>"), `the fire's block is unclosed: ${fire}`);
+    assert.match(fire, /concepts\(\{held:true\}\)/, "the fired reminder lost the dial line");
+    assert.match(fire, /moment to CURATE/, "the fired reminder lost the curation invitation");
+    assert.ok(!fire.includes(subjAddr) && !fire.includes(subjBit), "the fire re-handed a body or an address");
+    assert.ok(!fire.includes("corpus:handbook"), "the fire printed a pinned passage's address");
+    assert.deepStrictEqual(addressesIn(fire), []);
+    // The `store` arg is DEAD by contract — a store that explodes on any read must change nothing.
+    const poison = new Proxy({}, { get() { throw new Error("firedBlock read the store it was told to ignore"); } });
+    assert.strictEqual(loop.firedBlock({ rows: firedRows, store: poison }), fire, "the store arg is not ignored");
+    assert.strictEqual(loop.firedBlock({ rows: [] }), "", "an empty fire composed a block");
+    assert.strictEqual(loop.firedBlock(), "", "no args must compose nothing");
+    ok("THE FIRE IS A REMINDER — the fired wording, the latch count, the runs it stands under, and not one body, label, address or store read");
   }
 
   // ── RFC-100 §4 · c-standing-on-nothing-is-said — THE ZEROTH ROW ──────────────────────────────
@@ -816,9 +829,15 @@ async function main() {
   const setC = concepts.heldSets({ by: PLACE, run: RUN_C }).runs.find((r) => r.run === RUN_C);
   assert.ok(setC.concepts.every((c) => c.deliveries >= 1), "the drain went silent while a row was still unmet");
   assert.strictEqual(loop.acquaintanceBlock({ runs: runs(RUN_C), by: PLACE }), "", "a met row rode the acquaintance channel");
+  // d-the-fire-is-a-reminder: paying the debt must not DROP the holds — the store still says all
+  // four stand — but the moments channel no longer re-enumerates met rows, so what it owes them now
+  // is at most the shared reminder (these rows read without a position, which grades as drifted),
+  // never an address.
+  assert.strictEqual(setC.concepts.length, 4, "paying the debt dropped holds from the store");
   const stillStanding = loop.conceptNotes(runs(RUN_C), { by: PLACE });
-  assert.ok(addressesIn(stillStanding).length >= 4, "paying the debt removed rows from the moments channel");
-  ok(`the acquaintance drain delivered every unmet row whole in ${rounds} installment(s), went silent at zero, and the moments channel still stands on all of them`);
+  assert.deepStrictEqual(addressesIn(stillStanding), [], "a met row was re-enumerated by the moments channel");
+  assert.match(stillStanding, /^- REMINDER — 4 concepts you have already met may have drifted/m, `four met rows read without a position must fold into one reminder: ${stillStanding.slice(0, 300)}`);
+  ok(`the acquaintance drain delivered every unmet row whole in ${rounds} installment(s), went silent at zero, and the holds still stand — behind the reminder now, never re-enumerated`);
 
   // A NEW HAND-HOLD REOPENS THE DEBT BY EXACTLY ONE — the case his ruling was about: an agent that
   // looked something up cold and took it up itself is OWED the body at the next boundary.

@@ -238,52 +238,62 @@ async function main() {
     assert.strictEqual(pinned.deliveries, 0, "a fresh pin claims a meeting");
     ok("A FOOT'S PASSAGE REFERENCE BECOMES A HOLD ON THE SAME ROW SHAPE — it answers on the same `address` field every surface already prints, so nothing had to learn a second field to show it");
 
-    // THE RAMP, over one ledger, with the tier boundaries coming from the gauge. Each delivery is
-    // written through the real recorder so the fixture is the field the composer reads.
+    // THE MET/UNMET SPLIT (d-the-fire-is-a-reminder, 2026-12-30 — supersedes the met-row ramp this
+    // section used to assert): a pinned passage's PROSE is handed over exactly once, at the first
+    // meeting; after that a fresh row earns silence and a drifted one earns the shared REMINDER,
+    // never the passage again. Each delivery is written through the real recorder so the fixture is
+    // the field the composer reads.
     const T = 1798700000000;
     const at = (p, now) => loop.conceptNotes([{ source: RUN_P, items: [{ text: "x", state: "active" }] }], { by: PLACE, now, p });
     const rowOf = (t) => (t.match(new RegExp(`^- ${B.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*$`, "m")) || [""])[0];
 
-    // LIGHT — delivered a moment ago, so the heading and nothing more.
-    concepts.recordDeliveries([{ chunk: B, run: RUN_P, by: PLACE }], { moment: "collection", at: T, p: 0.5 });
-    const light = rowOf(at(0.52, T + 1000));
-    assert.match(light, /a PASSAGE: “Why the word is ordinary” in method\.md/);
-    assert.ok(!light.includes("word of art"), `the light touch handed back the prose: ${light}`);
-    // MID — the clip, which is the prose read from the FILE rather than from anything stored.
-    const mid = rowOf(at(0.85, T + 2000));
-    assert.ok(mid.includes("word of art"), `the mid tier did not hand back the passage's prose: ${mid}`);
-    // THE TIERS ARE THE GAUGE'S, not this suite's — assert the readings bracket the thirds so the
-    // walk cannot pass on a renderer that ignores S.
-    const read = (row) => Number((row.match(/S (\d\.\d\d)/) || [0, "0"])[1]);
-    assert.ok(read(light) < 1 / 3 && read(mid) >= 1 / 3, `the two tiers are not on opposite sides of the gauge: ${read(light)} vs ${read(mid)}`);
-    ok("A PINNED PASSAGE RAMPS WITH ATTENTION — the heading as a light touch and the prose as a clip, with the two readings on opposite sides of the gauge's own boundary rather than of anything this suite decided");
+    // FIRST MEETING — never delivered, so the passage renders, prose read from the FILE.
+    const first = rowOf(at(0.5, T + 500));
+    assert.match(first, /a PASSAGE: “Why the word is ordinary” in method\.md/);
+    assert.ok(first.includes("word of art") || at(0.5, T + 500).includes("word of art"), `the first meeting did not hand over the prose`);
+    ok("A PINNED PASSAGE'S FIRST MEETING HANDS OVER THE PROSE — read from the document, never from a copy on the row");
 
-    // ENTIRE AT RE-ABSORPTION — the big clock, which a light touch does not reset.
+    // A PASSAGE THE DOCUMENT NO LONGER HAS SAYS SO AT THE FIRST MEETING rather than quietly
+    // degrading to its heading, which would read exactly like a thinner payload.
+    const methodPath = path.join(CORPUS_ROOT, "method.md");
+    const keep = fs.readFileSync(methodPath, "utf8");
+    fs.writeFileSync(methodPath, keep.replace("## Why the word is ordinary", "## Why the word is plain"));
+    const broken = rowOf(at(0.5, T + 800));
+    assert.match(broken, /NO LONGER IN THE DOCUMENT/);
+    assert.match(broken, /the foot that names it needs fixing/);
+    fs.writeFileSync(methodPath, keep);
+    ok("A PINNED PASSAGE WHOSE HEADING WAS RENAMED SAYS SO at the first meeting — a row that quietly fell back to its heading would read as the composer working, which is the one thing it must not look like");
+
+    // MET AND FRESH — silence. Not a heading, not a line, and (with nothing unmet and nothing
+    // drifted) no block at all: nothing handed is the design, not a thinner payload.
+    concepts.recordDeliveries([{ chunk: B, run: RUN_P, by: PLACE }], { moment: "collection", at: T, p: 0.5 });
+    const fresh = at(0.52, T + 1000);
+    assert.strictEqual(rowOf(fresh), "", `a fresh met passage still rendered a row: ${rowOf(fresh)}`);
+    assert.ok(!/- REMINDER —/.test(fresh), `a fresh met passage earned a reminder: ${fresh}`);
+    ok("MET AND FRESH IS SILENT — recently in front of the agent earns nothing, not even a heading");
+
+    // MET AND DRIFTED — the shared REMINDER, carrying no heading, no prose, no address.
+    const driftedBlock = at(0.85, T + 2000);
+    assert.match(driftedBlock, /- REMINDER — 1 concept you have already met may have drifted/);
+    assert.ok(!driftedBlock.includes("word of art"), `the reminder handed back the prose: ${driftedBlock}`);
+    assert.ok(!driftedBlock.includes(B), `the reminder named the passage's address — nothing is handed, deliberately`);
+    ok("MET AND DRIFTED EARNS THE REMINDER — look and decide; the prose, the heading and the address all stay the agent's dial");
+
+    // AND PAST THE OLD RE-ABSORB BAR IT IS STILL THE REMINDER — the entire-passage payload is the
+    // superseded design, and its return would be the handing the ruling removed.
     stal.write({ reabsorbBar: 0.6 });
-    const whole = rowOf(at(0.95, T + 3000));
-    assert.match(whole, /RE-ABSORB, so here is the passage entire/);
-    const full = String((ctx.sectionOf(B) || {}).body || "").replace(/\s+/g, " ").trim();
-    assert.ok(whole.includes(full), `the re-absorption clipped the passage: ${whole}`);
-    assert.ok(full.length > 0, "the fixture passage has no prose");
+    const far = at(0.95, T + 3000);
+    assert.ok(!/RE-ABSORB, so here is the passage entire/.test(far), "the re-absorb payload came back from the dead");
+    assert.ok(!far.includes("word of art"), `past the bar the prose was re-handed: ${far}`);
+    assert.match(far, /- REMINDER — 1 concept/);
     stal.write({ reabsorbBar: stal.DEFAULTS.reabsorbBar });
-    ok("...AND THE PASSAGE ENTIRE AT RE-ABSORPTION — read from the document, never from a copy on the row, so an edited file cannot leave a stale passage standing");
+    ok("...AND PAST THE OLD BAR IT IS STILL THE REMINDER — no drift distance re-hands a met passage");
 
     // THE PROSE IS NEVER STORED ON THE ROW — the same discipline §7 keeps for a chunk's position. A
     // cached passage would be a second copy drifting against a file somebody edits.
     const holdsRaw = fs.readFileSync(path.join(tmp, "context", "concept-holds.json"), "utf8");
     assert.ok(!holdsRaw.includes("word of art"), "the passage's prose was cached on the hold row");
     ok("...and the prose is NEVER on the row — the document is the copy, and a cached passage would be a second one drifting against a file somebody edits");
-
-    // A PASSAGE THE DOCUMENT NO LONGER HAS SAYS SO rather than quietly degrading to its heading,
-    // which would read exactly like the gauge working.
-    const methodPath = path.join(CORPUS_ROOT, "method.md");
-    const keep = fs.readFileSync(methodPath, "utf8");
-    fs.writeFileSync(methodPath, keep.replace("## Why the word is ordinary", "## Why the word is plain"));
-    const broken = rowOf(at(0.85, T + 4000));
-    assert.match(broken, /NO LONGER IN THE DOCUMENT/);
-    assert.match(broken, /the foot that names it needs fixing/);
-    fs.writeFileSync(methodPath, keep);
-    ok("A PINNED PASSAGE WHOSE HEADING WAS RENAMED SAYS SO — a row that quietly fell back to its heading would read exactly like the gauge doing its job, which is the one thing it must not look like");
   }
 
   assert.strictEqual(
