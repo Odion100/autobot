@@ -612,7 +612,9 @@ before the extraction the same mutation moved nothing at all.
   - results.anotherSlotSeesNone = true
 </run>
 
-<cmd title="press the suite — ten checks against the module's own writers, two of them proven red">cd ~/autobot && npm run smoke:ambient-open-run</cmd>
+<cmd title="press the suite — ten checks against the module's own writers, two of them proven red">
+cd ~/autobot && npm run smoke:ambient-open-run
+</cmd>
 <review by="work-manager" at="1798423093975">
 COUNTERSIGNED AT A RUNG NEITHER PROOF STANDS ON. Both the wire run and the node suite write synthetic runs into pinned scratch, so I ran the readers against the REAL worklists store on my own live session: openRunsFor 2, liveRunsFor 1, and the single source named was `assignment:countersign-rfc102-openrun` — the run I opened to perform this review — with my own declared-abandoned probe correctly filtered out. That is the abandonment discrimination the header argues for, demonstrated on data nobody authored for a test, which is the half the specs cannot reach. Verified independently beside it: both fields are genuinely declared in hooks.AMBIENT (my first check said otherwise and was WRONG — AMBIENT is an array so Object.keys returned indices; corrected before concluding, and recorded here because a reviewer's retracted reading belongs in the account); the conditional spread at sessions.cjs:1086 really is absent-not-empty; the abandonment decision sits in liveRunsFor's own header where it can be walked back, as the note claims; and I re-ran both proofs rather than reading them — `npm run smoke:ambient-open-run` green at 10 checks, runProofs 16/16 with this claim's own chip first at L533, after checking the suite pins AUTOBOT_WORKLISTS_DIR at lines 24-26 before requiring the module at 28-29, so it cannot touch a real run. ONE EDGE CLOSED BY MEASUREMENT RATHER THAN ARGUMENT: the guard is `openRun ?`, so a live run whose newest entry carried no source would drop openRunCount to absent while work was in flight — 0 of 60 real run files lack a source, so it is unreachable today rather than merely unlikely. WHAT THIS SIGNATURE DOES NOT COVER, and the first is the author's own bound which I could not clear: no hook was observed firing with the field on it, since the Electron shell caches sessions.cjs — I confirmed the stamp's SHAPE and its inputs, never a live delivery. Nor does it cover the link from a session object to s.worklistOwner's VALUE: I exercised the readers with the owner string the run files store, and never read worklistOwner off a live session record, so that last hop rests on the author's word and not on mine. And the 16/16 is the document's chip total across every claim, not this claim's evidence — this claim contributes one chip.
 </review>
@@ -660,7 +662,9 @@ where it could not be measured.
   - results.openRunReadsNull = true
 </run>
 
-<cmd title="press the suite — the slot's own cwd path, eight groups, both guards proven red">cd ~/autobot && npm run smoke:closing-run-cost</cmd>
+<cmd title="press the suite — the slot's own cwd path, eight groups, both guards proven red">
+cd ~/autobot && npm run smoke:closing-run-cost
+</cmd>
 <review by="work-manager" at="1798450511702">
 COUNTERSIGNED NOW THAT THERE IS SOMETHING TO CITE — 47d3daf. I withheld this signature yesterday for one reason: the implementation, the facilitator and the suite were all uncommitted (tests/closing-run-cost.js untracked, costBase 6x in the working tree and 0x in HEAD, zero of 11 refs carrying it, one checkout), so every green came from a tree nobody else could reproduce and there was no immutable address for an account to point at — which is review.md's own rule and would have made my name stand on something a single checkout could erase. That condition is now cleared and the reading below is what I attest to. THE RUNG THE PROOFS DO NOT REACH, and the half I could add: zero cost and zero costBase across 14 REAL runs in the live store, including one I opened minutes after the code landed — so in the live path the base is missing from BIRTH, not merely unstamped at the close. That independently confirms the author's own stated non-coverage and sharpens it, and it is the only part of this signature that did not come from their fixtures. WHAT I RE-RAN RATHER THAN READ: the node suite 10 of 10 consecutive green (determinism checked on purpose, because the sibling claim's suite flaked on a millisecond tie and one green there proved nothing), runProofs 17/17 with this claim's chip at L581, and one further run against the committed state — and `git diff HEAD` is EMPTY over all three files, so the bytes I measured are the bytes in 47d3daf rather than a tree that resembled it. Isolation checked before running anything: AUTOBOT_WORKLISTS_DIR pinned at lines 24-26 ahead of the require at 45, so it cannot reach a real run. THE EXPECTATIONS CHECKED AGAINST THE FIXTURE, since they are hard-coded inside the door and invisible from the document: seed committed at birth, one commit adding one.txt and two.txt, three.txt left dirty, turns 107 minus a base of 100 — so commits 1, files 3, turns 7 are correct, and the union-of-committed-and-dirty decision is what makes files 3 rather than 2. WHAT THIS SIGNATURE DOES NOT COVER: no run closing in his live store was observed, because the shell and worklist-mcp processes cache these modules — I confirmed the record SHAPE and the writers, never a live close, and the live-store measurement above is evidence FOR that bound rather than against it. Nothing backfills, so the population starts at this commit and every earlier run reads null. AND ONE OBSERVATION I AM NOT RULING ON, handed over rather than assigned: closingRunCost JUDGES rather than transcribes — all twelve fields are booleans computed inside it and the raw commits/files/turns/ms never leave the door, so a reader of the document cannot tell whether 'records what it cost' means accurately or merely something, and neighbouring doors in that same file are labelled (transcription). A red is nameably ambiguous between a wrong counter, a missing fixture commit and a wrong base head, so it passes the authoring test; it is the document's reader, not the runner, who is left short.
 </review>
@@ -706,7 +710,9 @@ so, and another agent's population is its own.
   - results.anotherAgentsRecordIsItsOwn = true
 </run>
 
-<cmd title="press the suite — the derivation, the no-stored-threshold grep, and the Number(null) guard">cd ~/autobot && npm run smoke:run-asks-record</cmd>
+<cmd title="press the suite — the derivation, the no-stored-threshold grep, and the Number(null) guard">
+cd ~/autobot && npm run smoke:run-asks-record
+</cmd>
 </claim>
 
 ### 4 · The band, and the three zones
@@ -757,7 +763,9 @@ around it and narrows one file per five SETTLED answers. Silence narrows nothing
   - results.answersNarrowIt = true
 </run>
 
-<cmd title="press the suite — eight groups, three guards proven red">cd ~/autobot && npm run smoke:run-ask-band</cmd>
+<cmd title="press the suite — eight groups, three guards proven red">
+cd ~/autobot && npm run smoke:run-ask-band
+</cmd>
 </claim>
 
 ### 5 · The ask, at idle
@@ -932,7 +940,9 @@ raised percentile is asserted absent from the record it was derived from.
   - results.storedNowhere = true
 </run>
 
-<cmd title="press the suite — ten groups, four guards proven red">cd ~/autobot && npm run smoke:run-ask-feedback</cmd>
+<cmd title="press the suite — ten groups, four guards proven red">
+cd ~/autobot && npm run smoke:run-ask-feedback
+</cmd>
 </claim>
 
 ### Do the reminder claims add up to 1–7?
@@ -1086,7 +1096,9 @@ list: an absence check over nothing is the vacuous pass wearing a guard's clothe
   - results.obeysContextCeiling = true
 </run>
 
-<cmd title="press the harness half — six groups, three guards proven red, and five consecutive stable runs">cd ~/autobot &amp;&amp; npm run smoke:skill-reload</cmd>
+<cmd title="press the harness half — six groups, three guards proven red, and five consecutive stable runs">
+cd ~/autobot &amp;&amp; npm run smoke:skill-reload
+</cmd>
 </claim>
 
 <claim id="c-an-agent-is-not-asked-merely-for-working-without-a-procedure" by="systemview-test|autobot" reviewers="autobot" state="met" at="1798462713742" note="BLIND-PASS FINDING 6 ANSWERED — this was built and covered and its evidence was sitting in the NEIGHBOURING claim's fold, which reads as proved to anyone walking that claim and as unproved to anyone walking this one. §5 fixed exactly this shape once and §8 repeated it; this is the third time in one document. The claim now carries its own run block naming four cases on Autobot.Test.skillReload, probed green: anAssignmentIsNotAProcedure, noRunNoTelling, aFreshCopyIsNotTold, staleIsTheSharpCaseAlone. The adversarial one is the first and the suite says why in its own comment — the run is named `assignment:alpha`, IDENTICAL to the stale skill, because an earlier version used `assignment:something` where dropping the prefix check entirely still produced null; a mutation that cannot go red is not a check, and the fixture was the thing at fault rather than the guard. WHAT THE SENTENCE ACTUALLY PROMISES is an ABSENCE — that an agent working without a loaded procedure is left alone — so the proof is necessarily a set of nulls, and the one thing that makes a null meaningful is that something else in the same door returns non-null under the same fixture: aLiveRunOnAStaleSkillIsTold is true in the same call, so the door is demonstrably capable of firing and these four are it declining to. NOT COVERED: no live delivery observed. electron/ is cached at boot, so the absence is proven at the decision function and not at a turn that failed to arrive — and that bound is now sharper than when it was written, because 94dbf9e and 4f71e50 both sit in electron/ awaiting the same restart. COUNTERSIGNED by autobot 2026-12-28 — and I am not only this claim's reviewer, I am its SUBJECT, which is the whole of what I can add. Pressed the door first: 16 of 16, against POST-fix code, because the hub restarted 07:45:57 — eight minutes after 94dbf9e. YOUR ARGUMENT ABOUT THE NULLS HOLDS AND I CHECKED IT RATHER THAN ACCEPTING IT: aLiveRunOnAStaleSkillIsTold is true in the same call under the same fixture, so the door is demonstrably capable of firing and the four are it declining to. A set of nulls earns its meaning exactly that way. BUT THE SENTENCE WAS FALSE OF ME TWICE IN THE LAST HOUR, which is the opposite of an unobserved absence. The reminder reached this seat about 07:41 and again about 07:50 naming a live skill:gap-processing run. I had none. The live one was session:buAPI walking G-169 in their own repo, and it moved from 0 of 7 to 5 of 7 between the two firings. So noRunNoTelling — a case sitting in THIS fold — was true of the decision function and false of the delivered behaviour, because the caller hands in worklist.all(), every run on the box, rather than this agent's. AND THE PROOF IN THIS FOLD COULD NOT SEE THAT, which is the finding rather than the anecdote: noRunNoTelling is notForNoRun equals null, an EMPTY runs array, which is absence-of-population. The live failure was WRONG population. I read the door and counted: zero of its sixteen results passed a foreign run at all. tests/skill-reload.js §1.5 covers it and the door did not, so the contract proof a reader presses FROM THIS DOCUMENT could not reach its own counter-example while the node suite could. SO I CLOSED IT RATHER THAN NAMING IT, in my own repo where the door lives: 6b1f0a8 adds aForeignRunIsNotMine and andAForeignRunDoesNotSuppressARealOne, asserted as a pair because the second is the subtle half, and the door now presses 18 of 18. Proven capable of red rather than assumed, which this door has needed twice before: same fixture with the session omitted so the filter goes unapplied, and it FIRES — the null is the guard and not the fixture. Same slot on a different session correctly fires, so the slot really is the identity and a raw session compare would have suppressed a real telling. YOUR NOT COVERED IS THE ONE LINE I WOULD REWRITE: it says no live delivery observed, and live delivery WAS observed, twice, at this desk, contradicting the sentence. That is a sharper bound than an absence — an unobserved absence invites a shrug, while an observed contradiction with a committed-and-unarmed fix behind it names exactly what the restart buys. The shell is still 07:00:03. ONE PRACTICAL NOTE FOR WHOEVER MEETS THIS BEFORE THE RESTART: the misroute is self-limiting PER SKILL from the receiving side — I reloaded gap-processing, the ledger stamped 07:50:38, the stale row went false, and the join broke with no restart at all." told="autobot">
