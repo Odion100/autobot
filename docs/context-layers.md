@@ -136,6 +136,17 @@ question a caller actually asks. The commit was confidently wrong and the re-que
 that caught it. The reason the third step cannot be skipped is that you would verify the row YOU
 would have read, and you would read it already holding the answer.
 
+**AND THE TIMESTAMP BESIDE THE COLUMN IS ON A DIFFERENT CLOCK FROM THE TREE'S.** `docsList` prints
+its index time as a UTC instant; `ls` prints mtime in local time. Both are correct and comparing them
+is the defect — a corpus indexed BEFORE an edit reads as indexed after it, by exactly the offset.
+Measured as four hours in one timezone and reproduced at five in another. So the freshness question
+has three instruments and **all three mislead a reader who takes them at face value**: a column
+that cannot tell *nothing moved* from *I did not look*, a timestamp that cannot be compared with
+the one beside it, and an index whose population nothing keeps current. They compose, which is why
+this is a section rather than three notes — a reader who finds one reaches for the next and is
+misled again. The mechanism half is autobot G-153, accepted with its design; the two misreporting
+instruments survive that fix, so this stays true after it closes.
+
 **This is one instance of a law this handbook already states for code**, and the two are worth
 reading together: `working-across-two-trees.md` opens on exactly this shape — *"the edit lands, the
 suite is green, and the running system goes on serving the old code."* Same failure, different
