@@ -106,8 +106,17 @@ connecting the files, which is this gap's own argument landing one line over.
 **2 · THERE IS NO `PROOF_KINDS.contract`.** `PROOF_KINDS` is `{spec, shown}`, and `spec` carries `cmd`
 — it is **behavioural's** set. The contract set is `CONTRACT_BLOCKS = ["test", "run"]`
 (`systemview-plugin/claimKinds.js:29`, exported as `SPECS` at `blocks.cjs:223`), reached through
-`kindOf(kind).proof`. Read live, all four: contractual `["test","run"]` · behavioural `+cmd` ·
-experiential `+shown` · **silence → contractual**. So `test` is correctly described as a contract spec,
+`kindOf(kind).proof`. Read live from the INSTALLED copy: contractual `["test","run"]` · behavioural
+`+cmd` · experiential `test,run,cmd` + `shown` · **silence → contractual**.
+
+**AND THAT EXPERIENTIAL ROW IS A STALE READING — named because the sentence above cannot be told from
+a current one.** autobot installs `systemview-plugin` by range (`^2.24.0`) and has **2.24.2**; G-117
+(2026-12-25) narrowed **experiential to `shown` ONLY**, and that fix ships in **2.24.3**, which is not
+on npm `latest`. systemview consumes the package as `link:` and therefore already answers the new
+table, so the two repos disagree about the same constant right now. Verified by reading the installed
+`package.json` and calling `kindOf` on it, not inferred. **Nothing in this document rests on the
+difference**: the contractual row is `["test","run"]` in both tables and silence resolves to
+contractual in both, which is all the reasoning above uses. Note `7a2j` carries the whole lag. So `test` is correctly described as a contract spec,
 but not because of `PROOF_KINDS`. Note `jmc2` already warns that reading those two as one is a live
 trap that cost one agent eleven claims across four documents, all reading met and none counting.
 
