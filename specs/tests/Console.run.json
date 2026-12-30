@@ -1,0 +1,215 @@
+[
+  {
+    "title": "REPL state survives calls, and fresh empties it — a value set on the scope in one call reads back in the next, and fresh:true discards the world",
+    "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+    "Main": [
+      {
+        "title": "set a value on the scope in a fresh context — the reply carries it back",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "scope.user = { id: 7, name: 'walt' }; return scope.user.id", "fresh": true }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true },
+          { "namespace": "results.result", "expected_type": "number", "validations": [{ "name": "numEquals", "value": 7 }], "save": true },
+          { "namespace": "results.origin", "expected_type": "string", "validations": [{ "name": "strEquals", "value": "systemview" }], "save": true }
+        ]
+      },
+      {
+        "title": "a SEPARATE call reads the same scope back — this is the composition probe cannot do",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "return scope.user.name" }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true },
+          { "namespace": "results.result", "expected_type": "string", "validations": [{ "name": "strEquals", "value": "walt" }], "save": true }
+        ]
+      },
+      {
+        "title": "fresh:true discards the scope — the value is gone, said by the script itself",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "return scope.user === undefined ? 'gone' : 'leaked'", "fresh": true }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.result", "expected_type": "string", "validations": [{ "name": "strEquals", "value": "gone" }], "save": true }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "discard the context's scope (world)",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "return 'cleared'", "fresh": true }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "use() answers with the loaded client and the echo names what actually ran — service, module, method, the arguments the wire received, the duration; a name the hub does not hold is refused in words",
+    "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+    "Main": [
+      {
+        "title": "use('systemview-test.Hub') loads the hub through the injected real client and the call is echoed beside the result",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "const sv = await use('systemview-test.Hub'); const p = await sv.SystemView.getProjects(); return Object.keys(p).includes('systemview-test')", "fresh": true, "timeout": 20000 }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true },
+          { "namespace": "results.result", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true },
+          { "namespace": "results.echo", "expected_type": "array", "validations": [{ "name": "lengthEquals", "value": 1 }], "save": true },
+          { "namespace": "results.echo[0].service", "expected_type": "string", "validations": [{ "name": "strEquals", "value": "systemview-test.Hub" }], "indexed": true, "save": true },
+          { "namespace": "results.echo[0].module", "expected_type": "string", "validations": [{ "name": "strEquals", "value": "SystemView" }], "indexed": true, "save": true },
+          { "namespace": "results.echo[0].method", "expected_type": "string", "validations": [{ "name": "strEquals", "value": "getProjects" }], "indexed": true, "save": true },
+          { "namespace": "results.echo[0].ms", "expected_type": "number", "validations": [{ "name": "min", "value": 0 }], "indexed": true, "save": true }
+        ]
+      },
+      {
+        "title": "a project the hub does not hold is a refusal in words within the timeout — never a hang",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "return use('no-such-project')", "timeout": 15000 }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": false }], "save": true },
+          { "namespace": "results.error.message", "expected_type": "string", "validations": [{ "name": "isLike", "value": "not a connected project" }], "save": true }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "discard the context's scope (world)",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "return 'cleared'", "fresh": true }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "failures speak — a throw comes back with its stack, a timeout is named and the reset scope stated, an oversized result is truncated and SAYS so",
+    "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+    "Main": [
+      {
+        "title": "a thrown error is a result, never an empty reply",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "throw new Error('boom')", "fresh": true }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": false }], "save": true },
+          { "namespace": "results.error.message", "expected_type": "string", "validations": [{ "name": "strEquals", "value": "boom" }], "save": true },
+          { "namespace": "results.error.stack", "expected_type": "string", "validations": [{ "name": "minLength", "value": 10 }], "save": true }
+        ]
+      },
+      {
+        "title": "a run past its timeout is named in words, with the discarded scope stated",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "scope.mark = 1; await new Promise(() => {})", "timeout": 2000 }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": false }], "save": true },
+          { "namespace": "results.timeout", "expected_type": "number", "validations": [{ "name": "numEquals", "value": 2000 }], "save": true },
+          { "namespace": "results.error.message", "expected_type": "string", "validations": [{ "name": "isLike", "value": "timeout after 2000ms" }], "save": true }
+        ]
+      },
+      {
+        "title": "the timeout RESET is real — the next call's scope is clean, so a zombie run can never share it",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "return scope.mark === undefined ? 'clean' : 'leaked'" }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.result", "expected_type": "string", "validations": [{ "name": "strEquals", "value": "clean" }], "save": true }
+        ]
+      },
+      {
+        "title": "a result past the cap comes back truncated and SAYS so, with the full length beside the cut",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "return 'x'.repeat(100000)" }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true },
+          { "namespace": "results.truncated", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true },
+          { "namespace": "results.resultLength", "expected_type": "number", "validations": [{ "name": "numEquals", "value": 100002 }], "save": true },
+          { "namespace": "results.resultText", "expected_type": "string", "validations": [{ "name": "lengthEquals", "value": 65536 }], "save": true }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "discard the context's scope (world)",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "return 'cleared'", "fresh": true }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "origins are bounded by the app registry — a name outside it is refused with the registry named, and no context is created for it",
+    "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+    "Main": [
+      {
+        "title": "an unregistered origin is refused by name — an origin's session is a credential, so arbitrary URLs are not origins here",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "return 1", "origin": "not-an-app" }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": false }], "save": true },
+          { "namespace": "results.error.message", "expected_type": "string", "validations": [{ "name": "isLike", "value": "not a registered app" }], "save": true },
+          { "namespace": "results.error.message", "expected_type": "string", "validations": [{ "name": "isLike", "value": "registry is the bound" }], "save": true }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "one cold call carries everything — result, the echo of what ran, console output — with no other setup",
+    "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+    "Main": [
+      {
+        "title": "a single fresh call composes use(), console.log and a return — and the ONE reply carries all three parts",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "const sv = await use('systemview-test.Hub'); const p = await sv.SystemView.getProjects(); console.log('projects seen:', Object.keys(p).length); return 'done'", "fresh": true, "timeout": 20000 }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true },
+          { "namespace": "results.result", "expected_type": "string", "validations": [{ "name": "strEquals", "value": "done" }], "save": true },
+          { "namespace": "results.echo", "expected_type": "array", "validations": [{ "name": "lengthEquals", "value": 1 }], "save": true },
+          { "namespace": "results.echo[0].method", "expected_type": "string", "validations": [{ "name": "strEquals", "value": "getProjects" }], "indexed": true, "save": true },
+          { "namespace": "results.console", "expected_type": "array", "validations": [{ "name": "lengthEquals", "value": 1 }], "save": true },
+          { "namespace": "results.console[0].level", "expected_type": "string", "validations": [{ "name": "strEquals", "value": "log" }], "indexed": true, "save": true },
+          { "namespace": "results.console[0].text", "expected_type": "string", "validations": [{ "name": "isLike", "value": "projects seen" }], "indexed": true, "save": true }
+        ]
+      }
+    ],
+    "After": [
+      {
+        "title": "discard the context's scope (world)",
+        "namespace": { "serviceId": "AutobotShell", "moduleName": "Console", "methodName": "run" },
+        "args": [
+          { "name": "arg1", "input": { "script": "return 'cleared'", "fresh": true }, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true }
+        ]
+      }
+    ]
+  }
+]

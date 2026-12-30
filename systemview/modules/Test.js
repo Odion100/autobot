@@ -3259,4 +3259,48 @@ export default {
       bodiesLeaked: bodies.filter((b) => b && block.includes(b)),
     };
   },
+
+  // ── RFC-105: two TRANSCRIPTION doors for what the sequential runner cannot express ────────────
+  // Both load AutobotShell through the real client and hand back verbatim what the real doors
+  // answered — they decide nothing, which is what keeps the judgment in the spec's evaluations.
+  //
+  // consoleProbeQueue fires TWO Console.run calls at ONE context AT ONCE. The queue claim's
+  // observable: in either arrival order, a's reply is exactly ["a1","a2"] — an interleave would
+  // put "b" between them or grow the array. A red here is ambiguous between the queue failing and
+  // this probe's own concurrent dispatch; that one sentence is the rung-4 price, stated.
+  async consoleProbeQueue({ shellUrl = "http://localhost:6110/autobotshell/api" } = {}) {
+    const { createClient } = require("systemlynx");
+    const svc = await Promise.race([
+      createClient().loadService(shellUrl),
+      new Promise((_, rej) => setTimeout(() => rej(new Error(`no shell service answered at ${shellUrl} within 10s`)), 10_000)),
+    ]);
+    const [a, b] = await Promise.all([
+      svc.Console.run({ script: "scope.seq = ['a1']; await new Promise(r => setTimeout(r, 300)); scope.seq.push('a2'); return scope.seq" }),
+      // b is defensive about ARRIVAL order (either call may reach the wire first) and assertive
+      // about interleaving: a push landing mid-a would surface in a's own reply.
+      svc.Console.run({ script: "scope.seq = scope.seq || []; scope.seq.push('b'); return scope.seq" }),
+    ]);
+    return { a, b };
+  },
+
+  // consoleProbeHidden runs a script, then reads the tab strip through the same service's own
+  // Window.tabs — the shell-observable half of never-his-window: a console context exists and no
+  // tab carries it. The counts are measuring reads; a red is ambiguous between the view leaking
+  // into the strip and this probe's url/title match.
+  async consoleProbeHidden({ shellUrl = "http://localhost:6110/autobotshell/api" } = {}) {
+    const { createClient } = require("systemlynx");
+    const svc = await Promise.race([
+      createClient().loadService(shellUrl),
+      new Promise((_, rej) => setTimeout(() => rej(new Error(`no shell service answered at ${shellUrl} within 10s`)), 10_000)),
+    ]);
+    const ran = await svc.Console.run({ script: "return 'alive'" });
+    const tabs = await svc.Window.tabs();
+    const list = (tabs && tabs.tabs) || [];
+    return {
+      ranOk: !!(ran && ran.ok && ran.result === "alive"),
+      tabCount: list.length,
+      consoleTabs: list.filter((t) => /console\.html/.test(String(t.url || ""))).length,
+      consoleTitled: list.filter((t) => /console context/i.test(String(t.title || ""))).length,
+    };
+  },
 };

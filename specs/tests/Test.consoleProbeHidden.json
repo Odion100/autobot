@@ -1,0 +1,21 @@
+[
+  {
+    "title": "a console context exists and no tab carries it — a script runs, then the same service's own tab strip is read: zero console tabs, zero console-titled tabs",
+    "namespace": { "serviceId": "Autobot", "moduleName": "Test", "methodName": "consoleProbeHidden" },
+    "Main": [
+      {
+        "title": "run a script, then read Window.tabs through the real door (measuring read: the probe counts, the strip is the evidence)",
+        "namespace": { "serviceId": "Autobot", "moduleName": "Test", "methodName": "consoleProbeHidden" },
+        "args": [
+          { "name": "arg1", "input": {}, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.ranOk", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true },
+          { "namespace": "results.consoleTabs", "expected_type": "number", "validations": [{ "name": "numEquals", "value": 0 }], "save": true },
+          { "namespace": "results.consoleTitled", "expected_type": "number", "validations": [{ "name": "numEquals", "value": 0 }], "save": true },
+          { "namespace": "results.tabCount", "expected_type": "number", "validations": [{ "name": "min", "value": 1 }], "save": true }
+        ]
+      }
+    ]
+  }
+]

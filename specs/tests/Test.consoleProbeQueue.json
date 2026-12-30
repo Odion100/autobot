@@ -1,0 +1,23 @@
+[
+  {
+    "title": "two scripts at one context never interleave — fired AT ONCE through the real client, a's reply is exactly [a1, a2] in either arrival order; an interleave would put b between them",
+    "namespace": { "serviceId": "Autobot", "moduleName": "Test", "methodName": "consoleProbeQueue" },
+    "Main": [
+      {
+        "title": "fire two Console.run calls concurrently at the systemview context (world: the probe only dispatches and transcribes — the replies are the real door's own)",
+        "namespace": { "serviceId": "Autobot", "moduleName": "Test", "methodName": "consoleProbeQueue" },
+        "args": [
+          { "name": "arg1", "input": {}, "input_type": "object", "data_type": "", "targetValues": [] }
+        ],
+        "savedEvaluations": [
+          { "namespace": "results.a.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true },
+          { "namespace": "results.b.ok", "expected_type": "boolean", "validations": [{ "name": "boolEquals", "value": true }], "save": true },
+          { "namespace": "results.a.result", "expected_type": "array", "validations": [{ "name": "lengthEquals", "value": 2 }], "save": true },
+          { "namespace": "results.a.result[0]", "expected_type": "string", "validations": [{ "name": "strEquals", "value": "a1" }], "indexed": true, "save": true },
+          { "namespace": "results.a.result[1]", "expected_type": "string", "validations": [{ "name": "strEquals", "value": "a2" }], "indexed": true, "save": true },
+          { "namespace": "results.b.result", "expected_type": "array", "validations": [{ "name": "includes", "value": "b" }], "save": true }
+        ]
+      }
+    ]
+  }
+]
