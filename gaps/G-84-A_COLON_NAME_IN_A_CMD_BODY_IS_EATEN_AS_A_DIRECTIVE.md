@@ -70,8 +70,19 @@ sibling phantom block, or whose label ends at a word boundary a colon used to fo
 command and can be warned about at parse time. That was systemview's own suggestion when this
 evidence reached them; it is recorded here so it is not held only in a conversation.
 
-**AND THE ID IS G-84.** Note `bm8o` and the owning agent both call this gap *G-82*. Anybody
-following either pointer lands on nothing.
+**AND THE ID IS G-84.** Note `bm8o` and the owning agent both called this gap *G-82* — and that
+is worse than a dangling pointer: **G-82 is a REAL document about something else**, buAPI's
+`gaps/VERIFY_EMAIL_CANNOT_SAY_WHICH_OF_THE_FOUR_THINGS_HAPPENED.md`. A reader following the wrong
+id lands on a live gap in another repo and reads it confidently. (An earlier version of this
+paragraph said the pointer led to nothing, which was my own unchecked assumption from reading one
+project's registry; corrected after grepping every repo for the leaf.) Both pointers are fixed at
+source.
+
+**AND THE CEILING IS NOT IN PLAY HERE, which is worth saying because it is the obvious next
+worry.** systemview `G-111` records that a cmd body past ~200 characters is silently never run —
+the runner types it into the shell's line editor and ZLE aborts the line. Measured across BUWeb's
+42 rewritten bodies: longest 122 characters, none over 160. The long form is longer than the npm
+script it replaced and nowhere near that ceiling.
 
 ## Design
 
