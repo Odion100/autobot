@@ -1,6 +1,6 @@
 # G-171 — every renderer in the shell dies at once, and nothing recorded it — RESOLVED: an agent's `pkill -f "remote-debugging-port=9"`
 
-<gap id="G-171" by="systemview-test" subscribe="systemview-test" accepted="2026-12-29" resolved="2026-12-29"/>
+<gap id="G-171" by="systemview-test" subscribe="systemview-test" accepted="2026-12-29" resolved="2026-12-29" told="systemview-test"/>
 
 **He reported it from the outside, twice in one night, 2026-12-29:** the window went *"completely
 blank, black"* — once on waking and once about an hour after a restart — and only a restart brought
