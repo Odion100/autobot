@@ -146,6 +146,9 @@ const standingRows = (run) => concepts.heldSets({ by: BY, run }).runs.flatMap((r
       // not keep this row alive — sources are global strings and two agents really do run one
       // skill at once, which is why source-alone matching was the over-correction.
       { id: "g", scope: "system", run: "skill:still-open", by: "someone-else", session: "session:another-agent:their-life" },
+      // A SESSION THAT NAMES NO PLACE (the MCP hold door stamps the bare tail where run records
+      // carry session:<place>:<id>) is judged on its source alone, like a session-less row.
+      { id: "h", scope: "system", run: "skill:still-open", by: BY, session: "agent" },
     ],
     drops: [{ id: "e", scope: "system", run: "skill:deleted-long-ago", by: null }],
     standing,

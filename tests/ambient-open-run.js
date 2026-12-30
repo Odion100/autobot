@@ -24,6 +24,13 @@ const require = createRequire(import.meta.url);
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "autobot-ambient-open-run-"));
 process.env.AUTOBOT_WORKLISTS_DIR = path.join(scratch, "worklists");
 fs.mkdirSync(process.env.AUTOBOT_WORKLISTS_DIR, { recursive: true });
+// AND THE CONTEXT STORE IS SCRATCH TOO — measured 2026-12-30: this suite pinned worklists alone,
+// so every run it opened had its hold COLLECTION written into the REAL ~/.autobot/context store
+// (12 skill:rfc-execution holds re-minted on every gate run, session tail = this suite's name),
+// which is exactly the live-state leak hold-endings' gate check exists to catch. A world is every
+// store the doors under test can reach, not the one the suite is about.
+process.env.AUTOBOT_CONTEXT_DIR = path.join(scratch, "context");
+fs.mkdirSync(process.env.AUTOBOT_CONTEXT_DIR, { recursive: true });
 
 const worklist = require("../electron/agents/worklist.cjs");
 const hooks = require("../electron/agents/hooks.cjs");

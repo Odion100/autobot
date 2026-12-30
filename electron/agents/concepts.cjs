@@ -2019,8 +2019,15 @@ function orphanedHolds({ holds = [], drops = [], standing = new Set() } = {}) {
     const [src, ...sess] = String(k).split(" ");
     return `${src} ${placeOf(sess.join(" "))}`;
   }));
-  const orphan = (r) =>
-    isSourcedRun(r.run) && (r.session ? !placePairs.has(`${r.run} ${placeOf(r.session)}`) : !sources.has(r.run));
+  // A session that names NO PLACE (the MCP hold door stamps the bare tail, "agent", where run
+  // records carry "session:<place>:<id>" — two writers, two formats, measured 2026-12-30) is
+  // judged on its source alone, exactly like a session-less row: an unattributable place is not a
+  // licence to stand forever, and not a reason to orphan a row whose source still stands.
+  const orphan = (r) => {
+    if (!isSourcedRun(r.run)) return false;
+    const place = placeOf(r.session);
+    return r.session && place ? !placePairs.has(`${r.run} ${place}`) : !sources.has(r.run);
+  };
   return { holds: holds.filter(orphan), drops: drops.filter(orphan) };
 }
 
