@@ -2279,9 +2279,15 @@ function toolsFor(onSet, getList = () => [], onBoard = null, getBoard = () => ""
                   ? "."
                   : srcBefore === src
                     ? ` — the previous one (${runBefore}) is no longer open, so THIS SOURCE'S record is now split across two run ids.`
+                    // "CLOSED TO MAKE WAY" WAS A LIE, measured by buapi-c6 2026-12-31: the displaced
+                    // run is NOT closed — `currentRun` is a single in-memory LIVE SLOT, the on-disk
+                    // run stays open and chased (openRunsFor reads disk), and a set under its source
+                    // resumes it by the same id, which is exactly how they recovered. The old wording
+                    // reported a closure that never happened, directly contradicting the hold door's
+                    // truthful "N sourced runs open" — two surfaces, one lying.
                     : srcBefore
-                      ? ` — a different run closed to make way (${runBefore}, under ${srcBefore}), which is the ordinary thing when a new procedure starts; nothing of this source's record is split.`
-                      : ` — the previous one (${runBefore}) is no longer open, and its source could not be read here, so whether this source's record is split is unknown.`)
+                      ? ` — the live slot moved off ${runBefore} (under ${srcBefore}), which is the ordinary thing when a new procedure starts. That run is NOT closed: it stands open and chased, and a set under its source resumes it by the same id. Nothing of either source's record is split.`
+                      : ` — the live slot moved off ${runBefore}, whose source could not be read here. That run is not closed by this write; whether this source's record is split is unknown.`)
               : ""
             : "";
           const done = list.filter((i) => i.state === "done").length;

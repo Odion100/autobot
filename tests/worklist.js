@@ -1006,22 +1006,30 @@ await sessions.kill(s.key, { forget: false }).catch(() => sessions.kill(s.key));
   assert.match(second, /split across two run ids/);
   ok("...and when a write REOPENS a source whose run had closed, it says so and names both — the split is visible at the moment it happens instead of by `ls -lt` days later");
 
-  // A DIFFERENT PROCEDURE'S RUN CLOSING IS THE ORDINARY CASE AND MUST NOT READ AS A SPLIT. This is
-  // the branch the old wording got wrong for every agent that ever started a second procedure: the
-  // sentence claimed THIS source's history was fragmented while naming a run belonging to another.
+  // A DIFFERENT PROCEDURE'S RUN BEING DISPLACED IS THE ORDINARY CASE, AND THE REPLY MUST NOT CALL
+  // IT A CLOSE. The old sentence said "closed to make way" about a run that stays OPEN on disk —
+  // `currentRun` is a single in-memory live slot; the chaser and openRunsFor read disk — and buapi-c6
+  // measured the cost 2026-12-31: told their run had closed mid-walk at 1/6, they recovered only by
+  // discovering empirically that a set under the same source resumes the same id. The reply now says
+  // the slot moved, says the run is NOT closed, and says the resume move.
   current = { id: "run-elsewhere", source: "assignment:some-other-work" };
   const other = text(await setTool.handler({ items: one, source: "skill:a-procedure" }, {}));
   assert.match(other, /OPENED run run-second under skill:a-procedure/);
-  assert.match(other, /a different run closed to make way \(run-elsewhere, under assignment:some-other-work\)/);
-  assert.ok(!/split across two run ids/.test(other), `a benign close was reported as a split: ${other}`);
-  assert.match(other, /nothing of this source's record is split/);
-  ok("...and a DIFFERENT source's run closing is said as exactly that, naming whose it was — the claim about a split is about ONE SOURCE, and the reply no longer makes it about any run that happened to be open");
+  assert.match(other, /the live slot moved off run-elsewhere \(under assignment:some-other-work\)/);
+  assert.match(other, /NOT closed: it stands open and chased/);
+  assert.match(other, /a set under its source resumes it by the same id/);
+  assert.ok(!/closed to make way/.test(other), `the displaced run was reported closed: ${other}`);
+  assert.ok(!/split across two run ids/.test(other), `a benign displacement was reported as a split: ${other}`);
+  assert.match(other, /Nothing of either source's record is split/);
+  ok("...and a DIFFERENT source's run being displaced is said as a SLOT MOVE naming whose it was — not a close, because the run stays open on disk, chased, and resumable by the same id");
 
   // AND WHERE THE SOURCE CANNOT BE READ, THE ANSWER IS "UNKNOWN" — not the reassurance and not the
   // alarm. A reply that guessed either way would be the same defect with a different default.
   current = { id: "run-nameless" };
   const unknown = text(await setTool.handler({ items: one, source: "skill:a-procedure" }, {}));
-  assert.match(unknown, /its source could not be read here/);
+  assert.match(unknown, /the live slot moved off run-nameless/);
+  assert.match(unknown, /source could not be read here/);
+  assert.match(unknown, /not closed by this write/);
   assert.ok(!/split across two run ids/.test(unknown) && !/nothing of this source's record is split/.test(unknown), unknown);
   ok("...and an unreadable source answers UNKNOWN rather than defaulting to either story");
 
