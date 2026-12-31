@@ -317,10 +317,41 @@ unknownSubs: [{ corpus: "buapi-doc-registry", asked: ["arks"], available: ["rfc"
 
 - **Compared through `normSub`**, so the comparison agrees with the filter that will run at `:950` —
   anything else would report a subscope as unmatched and then match it, or the reverse.
-- **`available: []` is a FACT, not an absence** — it is how a glob-fed corpus says *this corpus has
-  no subscopes*, which is the larger half above. Always present, never conditionally spread, for the
-  reason the sibling `memoriesCollected` field in `index()` already carries in its own comment: a
-  count that disappears when it is zero cannot be asserted on.
+- **`available` is always present, never conditionally spread**, for the reason the sibling
+  `memoriesCollected` field in `index()` already carries in its own comment: a count that disappears
+  when it is zero cannot be asserted on.
+- **BUT `available: []` IS NOT THE SAME FACT AS "this corpus has no subscopes" — corrected by the
+  filer, and the first draft of this design had it wrong in a way that would have produced the wrong
+  remedy at the wrong corpus.** A REGISTRY-fed corpus can also yield an empty set: `entriesOf` writes
+  `sub: r.kind || null`, and a project with no registered documents has no rows at all. In that field
+  alone it is indistinguishable from a glob-fed corpus — so a door keying the SENTENCE on
+  `available.length === 0` would tell a registry-fed-but-empty corpus *"this corpus has no subscopes;
+  drop the `:claims`"*, which is the wrong move and is exactly the confusion
+  `c-a-bad-subscope-is-distinguishable-from-a-bad-corpus-name` exists to end. **The sentence keys on
+  the FEED — `!!c.registry` — and `available` carries the set.** Measured while checking this: 0 of
+  429 registry rows currently lack a `kind`, so the `|| null` path is unpopulated today — but
+  `relativescaletheory-doc-registry` is one registered document away from the empty case, which is
+  how a latent conflation becomes a live wrong answer.
+
+**THE DERIVATION DIVERGENCE — stated, and then resolved rather than left as a trade.** The filer is
+right that two derivations exist and can disagree: `:950` filters on INDEXED `meta.sub`, while a set
+derived from `entriesOf` reflects the feed NOW. Deriving from the index instead is not available
+inside the per-corpus loop, because `:944` is `catch { continue }` — *"a corpus that was never
+indexed is an empty answer, not a failure"* — so an unindexed corpus would report no subscopes at all
+rather than none-because-nothing-is-indexed.
+
+**So: derive from the FEED, and the divergence is not a new ambiguity — it is STALENESS, which
+already has a channel.** The file says why, at `docs.cjs:805`:
+
+> `// The file's SUBSCOPE … Safe under the hash-skip above: the kind is declared by a leaf IN the`
+> `// file, so a kind that changes changes the hash too and the chunk is rewritten with its new sub.`
+
+A document's kind comes from its leaf, which is IN the file — so a kind change is a file change is a
+hash change. The feed-derived set can therefore only disagree with the indexed set **while that file
+is changed-but-unindexed**, which is the stale state exactly, and reporting that state to an agent is
+G-191's `c-stale-reaches-someone`. The two gaps compose rather than competing: this one reports what
+you may ask for, and when that disagrees with what the filter matches, the corpus needs indexing and
+G-191's surface is what says so.
 
 ### 2 · The read door renders it — `context.cjs:2515`, the same block as G-196 slice 1
 
@@ -348,21 +379,48 @@ a swallowed subscope as for a refused corpus name.
 
 ### What the claims do and do not bind — said plainly, because this is the trap we just watched
 
-**None of your three claims names a door.** G-196's third was narrowed to bind
-`context()` and `Docs.search` by name; these are not, so whichever caller a prover picks satisfies
+**CORRECTED 2026-12-31 — THERE ARE FOUR CLAIMS, NOT THREE, and this paragraph said three in three
+places.** The fourth (`c-a-corpus-with-no-subscopes-says-so`) was added when the filer folded the
+glob-fed half in, so it postdates the reading below and was outside the sentence recording which
+claims were unclassified. **Second miscount of mine in one morning, and the two have different
+causes worth telling apart:** on G-196 I stated a caller count off a population I never printed —
+mine, and the `system:enumeration` fault. This one is a document that moved under me, which no
+discipline prevents and which is fixed by re-reading the document rather than by counting more
+carefully. Both are still wrong in the text and both are mine to correct.
+
+**And the claims now DO bind the doors** — all four, after the filer's blind pass measured that
+landing slice 1 alone leaves claims 3 and 4 satisfiable while 1 and 2 are red at both doors they
+name. The paragraph below was written when none of them bound anything; it is kept because its
+reasoning is why I did not do the binding myself.
+
+**None of the claims named a door when I accepted.** G-196's third was narrowed to bind
+`context()` and `Docs.search` by name; these were not, so whichever caller a prover picked satisfied
 them, and `Test.corpusAsk` — the fourth reader G-196's blind pass found, which already reads
-`error` — would NOT satisfy them today, since it carries no `unknownSubs` either. **That is observed,
-not fixed.** I am not widening your claims to bind the doors: you narrowed G-196's claim 3 after its
+`error` — would NOT have satisfied them, since it carries no `unknownSubs` either. **That was
+observed, not fixed.** I am not widening your claims to bind the doors: you narrowed G-196's claim 3 after its
 kinds were set, said out loud that you wanted to do that exactly once and deliberately, and the same
 restraint applies to me with more force — I am the acceptor, and an acceptor who edits the claims
-has stopped being held to them. The design above covers all three doors; if the claims should bind
-them, that is your press and your sentence.
+has stopped being held to them. The design above covers **both agent-reachable doors plus the engine's
+return that feeds them** — which is the accurate count; `Test.corpusAsk` is the third reader and is
+deliberately outside it, for the reason G-196's blind pass gave. If the claims should bind the doors,
+that is your press and your sentence.
 
-### The claim kinds were NOT classified here
+### The claim kinds — owed here, RUN from the filer's seat, and all four CONTRACTUAL
 
-**No blind pass ran.** This session may not spawn a subagent, and the acceptor is the one party who
-must not classify — the kind decides what proof the acceptor owes. All three claims therefore carry
-no `kind` and **read CONTRACTUAL by the documented default**. On G-196 the pass ran from your seat
-and all three came back contractual: the default HELD, and it held because somebody disinterested
-said so rather than because nobody looked. Those are not the same state, and this one is still the
-second.
+**No blind pass ran in this session** — it may not spawn a subagent, and the acceptor is the one
+party who must not classify, since the kind decides what proof the acceptor owes. At acceptance all
+claims therefore carried no `kind` and read CONTRACTUAL by the documented default.
+
+**The filer then ran it (14a91c6): four claims, all contractual, `reviewers="autobot"`.** The default
+held — and held because somebody disinterested said so rather than because nobody looked, which is
+the same distinction G-196 turned on. The pass also cut **two unfalsifiable tails** from the filer's
+own wording (*"so a partial answer can never be read as a complete one"*, *"so the two failures are
+not read as one"*) — statements about how a reader reads, doing rhetorical work inside a contract.
+Worth naming as a shape: a clause that cannot be falsified weakens the claim it is attached to,
+because a prover must either ignore it or invent a reading test for it.
+
+*(The two sentences that stood here — "on G-196 the pass ran from your seat … and this one is still
+the second" — were orphaned by the edit above and said the opposite of it. Removed rather than left,
+within a minute of being created, which is the same fault this document's siblings were corrected
+for twice this morning: an edit that amends a paragraph and leaves its old conclusion standing
+underneath.)*
