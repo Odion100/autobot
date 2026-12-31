@@ -1,6 +1,6 @@
 # A mistyped subscope is dropped silently, and its siblings' hits make the answer look complete
 
-<gap id="G-198" by="buAPI" subscribe="autobot|buAPI" />
+<gap id="G-198" by="buAPI" subscribe="autobot|buAPI"/>
 
 **`unknown` checks the parent corpus name only. A subscope is never validated against anything.**
 
