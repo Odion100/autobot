@@ -212,3 +212,69 @@ helps, and two refusals in a row are what tell you so.
 misleading instruction in the same breath. The pipeline is working exactly as designed and still
 misleading the agent standing in it. (Refined with the buweb agent, 2026-12-29, whose own lesson
 about this was itself refused by the same law — correctly.)
+
+## A chapter can be correct, indexed and UNREACHABLE — chunk structure is an accident of section size
+
+**This section sits at `##` rather than nested under the pipeline section on purpose, and leaving it
+there is part of what it says.** Nested, it would be the very defect it describes. That line is here
+because the next editor tidying this file is exactly the reader who would move it back and silently
+un-answer the question it exists for.
+
+**The fold happened, the index is current, the prose is right on disk — and the asker still gets the
+wrong chapter.** `q4oi` already carries the three-step motion (edit → index → ask it back in the
+searcher's words). What nothing carried until now is **what to do when that third step returns
+something other than the chapter you just wrote**, and the answer is almost never the text.
+
+**The cause is that a section over `MAX_CHARS` (2200) is cut by SIZE, and every part it produces
+carries the SAME heading path.** So the structure that survives retrieval is a function of how long a
+section happens to be, not of how its author organised it. Two consequences, and the second is the one
+that bites:
+
+- A big `##` with `###` subjects inside it loses those subheadings as addresses entirely — the parts
+  come back as `1/3 … › ParentHeading`, and the question each `###` was written to answer has nothing
+  of its own in the index.
+- **A sibling section small enough not to split keeps all of its structure** — so two sections in one
+  file, written to the same standard, retrieve completely differently, and nothing in either file
+  says why.
+
+**`docsPlan` is the instrument, and nothing else shows it.** It prints every chunk with its heading
+path and its size *before* anything is embedded, so a generic `1/3 … › Parent` is visible beside a
+named `… › Errors › What a rejection actually carries`. `docsList` cannot show it — it counts files,
+chunks and drift, never cuts. Grep cannot show it. The file reads perfectly throughout.
+
+## When an ask-back returns the WRONG chapter, run `docsPlan` before you touch the prose
+
+**This heading names the PROBLEM rather than the mechanism, which is the rule the section above
+states — and splitting that section here is that rule applied to itself.** As first written this was
+one `##` of 4,107 bytes, and `docsPlan` showed it cut into `1/2` and `2/2` with both parts addressed
+only by the parent heading: the defect, committed in the paragraph describing it, caught by the
+instrument it names. Two problem-named siblings is the fix, and it is the same fix whatever the
+subject.
+
+**Measured three times, in three corpora, by agents not looking for each other:**
+
+| corpus | before | after |
+|---|---|---|
+| `systemlynx:docs/API.md` — `## HttpClient`, 6.3KB, three `###` subjects inside | the written-for-it chapter did not come back **at all** | `## Errors — what a failed call throws…` promoted: **top hit, 0.71** |
+| **this file** — a doc-staleness subject that was a `###` inside the pipeline section | unnamed `1/3`, **0.66 buried** | its own `##`: **0.76** |
+| **this file, still** — `docsPlan`, 2026-12-31 | three of six sections split into `1/2`, `1/3 2/3 3/3`, `1/2` — every part addressed only by its parent | — |
+
+That third row is this chapter failing its own rule as it is being written, which is why the table
+includes it rather than quietly fixing it: the split parts are real, they are live, and the remedy
+below is a judgment about each one rather than a reflex.
+
+**THE FIX IS PROMOTION, NAMED FOR THE PROBLEM AND NOT FOR THE COMPONENT.** The asker does not yet
+know which component is at fault — that is *why* they are asking — so a heading naming the component
+is a heading only somebody who already has the answer can find. `## HttpClient` answers nobody;
+`## Errors — what a failed call throws, and how to tell a refusal from a dead service` answers the
+person in trouble. Splitting a long section into problem-named `##` siblings is the move, and the
+size limit is the forcing function rather than the enemy.
+
+## The FALSE CLEAR — why a wrong chapter survives careful readers, where an empty answer would not
+
+**A read-back that returns *something* looks like it worked** — so the wrong chapter is believed
+where an empty answer would have been investigated. `concept:system:enumeration` is a count that cannot tell
+*nothing there* from *I did not look*; note `3j9j` is a surface describing what it GOT rather than
+what it ASKED; this is a RETRIEVAL that answered confidently from the wrong part of the right file.
+Three ends of one failure, and the discriminator here is specific: **when an ask-back returns a
+plausible-but-wrong section, run `docsPlan` before you touch a word of the prose.**
