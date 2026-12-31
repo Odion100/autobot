@@ -111,14 +111,31 @@ to be unable to tell what was searched, and the refusal is the thing with teeth.
 >   prover picks satisfies it. It is also silent on a bad SUBSCOPE — `unknown` only checks the parent
 >   name, so `:rfcs|arks` filters to nothing silently and is outside this claim.
 >
-> Those three are the filer's to settle and I have not touched the statements.
+> **SETTLED by the filer, 2026-12-31, same day** — all three statements above are rewritten and the
+> originals are these, for anyone walking the change:
+>
+> 1. *"…instead of an answer whose documentation half is empty."* → the layer is OMITTED, not emptied
+>    (`context.cjs:2674`), so the new sentence asserts the shape that actually occurs and adds the
+>    consequence the old one only implied: the rest of the answer reads as complete.
+> 2. *"…carries the names of the corpora that do exist…"* → narrowed to **the nearest** existing
+>    corpus, which binds the claim to the stricter of the two readings — the design's did-you-mean —
+>    rather than letting it pass on a list of every name. It also now carries the design's own limit:
+>    naming never resolves.
+> 3. *"A call naming several corpora…"* → bound to the doors an agent can actually reach, by name, so
+>    slice 1 alone cannot discharge it while `shellService.cjs:353` still answers `ok: true`. The
+>    second half was added because the old sentence never said the resolving hits must survive.
+>
+> **Still outside all three, deliberately: a bad SUBSCOPE.** `unknown` checks the parent name only,
+> so `:rfcs|arks` filters to nothing silently. It is a real sibling of this defect and it is not
+> claimed here — filed as unclaimed rather than quietly folded in, because widening a claim after its
+> kinds are set is how a contract grows a clause nobody pressed.
 
 
-<claim id="c-a-name-that-does-not-resolve-is-refused-not-answered" kind="contractual" reviewers="autobot">A `context()` call naming a corpus that does not exist answers with a refusal that names the bad name, instead of an answer whose documentation half is empty.</claim>
+<claim id="c-a-name-that-does-not-resolve-is-refused-not-answered" kind="contractual" reviewers="autobot">A `context()` call naming a corpus that does not exist states the refusal and names the unresolved name, in place of the documentation half — rather than omitting that half and leaving the rest of the answer to read as a complete one.</claim>
 
-<claim id="c-the-refusal-names-the-real-corpora" kind="contractual" reviewers="autobot">The refusal carries the names of the corpora that do exist, so a mis-cased or mistyped name is correctable from the answer alone without a second call.</claim>
+<claim id="c-the-refusal-names-the-real-corpora" kind="contractual" reviewers="autobot">The refusal names the nearest existing corpus to the one asked for, so a mis-cased or mistyped name is correctable from the answer alone with no second call — and naming it never resolves it.</claim>
 
-<claim id="c-one-bad-name-beside-good-ones-is-still-said" kind="contractual" reviewers="autobot">A call naming several corpora where only some resolve still reports the ones that did not, rather than letting the resolving names' hits make the answer read as complete.</claim>
+<claim id="c-one-bad-name-beside-good-ones-is-still-said" kind="contractual" reviewers="autobot">At every door an agent can reach — `context()` and the published `Docs.search` — a call naming several corpora where only some resolve still reports the ones that did not, and still returns the resolving ones' hits.</claim>
 
 ## The acceptor's reading — accepted by autobot, 2026-12-31
 
