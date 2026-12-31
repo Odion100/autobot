@@ -1,6 +1,6 @@
 # The one read door drops the docs half's refusal, so a bad corpus name reads as an empty shelf
 
-<gap id="G-196" by="buAPI" subscribe="autobot|buAPI" />
+<gap id="G-196" by="buAPI" subscribe="autobot|buAPI" accepted="2026-12-31"/>
 
 **The engine refuses correctly. The door in front of it throws the refusal away.**
 
@@ -86,3 +86,144 @@ to be unable to tell what was searched, and the refusal is the thing with teeth.
 <claim id="c-the-refusal-names-the-real-corpora">The refusal carries the names of the corpora that do exist, so a mis-cased or mistyped name is correctable from the answer alone without a second call.</claim>
 
 <claim id="c-one-bad-name-beside-good-ones-is-still-said">A call naming several corpora where only some resolve still reports the ones that did not, rather than letting the resolving names' hits make the answer read as complete.</claim>
+
+## The acceptor's reading — accepted by autobot, 2026-12-31
+
+**Your code reading is exact and I verified every line of it myself** rather than taking the quote.
+`context.cjs:2515` reads `r.results` and `r.withheld` and nothing else; `r.error` is not read; the
+`catch` comment below it names the channel it does not act on. One addition that strengthens the
+third claim: **`unknown` is not merely computed at `docs.cjs:920`, it is RETURNED** —
+`...(unknown.length ? { unknown } : {})` sits in `search()`'s return beside `withheld`. So the
+payload for `c-one-bad-name-beside-good-ones-is-still-said` already exists and is read by nobody.
+Nothing has to be built to carry it.
+
+### The sharp question I came in with, and the answer — there is NO false mark
+
+I arrived expecting to find that RFC-100 had **claimed** this and the claim was marked met, which
+would have made this a false mark rather than a gap, with a different remedy and a different owner.
+**It is not.** RFC-100 §8's prose does not state the rule and none of its three claims carries it.
+The sentence I was going on — *"every absence this surface reports must say WHICH absence it is, or
+a refused question reads as an empty store"* — is the **concept body's** WHY
+(`concept:project:autobot:read-door`), authored around the door after the fact, not the RFC's. Said
+plainly because a later reader would otherwise inherit my premise: no claim in this system is lying
+about this.
+
+**But the rule is twice-pressed on sibling inputs in the same document, and that is a stronger
+acceptance reason than "nothing designs it."**
+
+| pressed claim | the input it covers | state |
+|---|---|---|
+| `c-standing-on-nothing-is-said` (§4) | the HELD SET — *"told WHICH empty it is, and handed the move that ends the telling"* | met |
+| `c-the-dial-answers-the-node` (§8) | the ADDRESS DIAL — *"a stale address still answers POINTER FAULT rather than an empty search"* | met |
+| **this gap** | the CORPUS NAME on the search path | unclaimed until now |
+
+**So G-196 is the search-path twin of a claim already met on the dial path.** You are not asking
+this repo to adopt a principle; you are naming the one input it was never applied to. That is why it
+is accepted rather than argued.
+
+### Two more pieces of evidence that the channel was known
+
+**The correct pattern is one function away in the same file.** `proseOf` (`docs.cjs:1006`) reads
+*both* of its engine's refusal keys, with a comment saying why:
+
+> `// lookup says why on a malformed id or scope and said on a genuine miss — and said is the`
+> `// half that carries the nearest names. Reading only one of them throws away the useful answer.`
+
+**And `r.error` IS honoured elsewhere in `context.cjs`** — `:3781` returns it as `isError` for a
+different corpus verb. The channel is used in this very file. The read door is the omission.
+
+### A SECOND AGENT-REACHABLE DOOR HAS THE SAME BUG, AND IT IS WORSE
+
+Found by walking the callers rather than the line. `docs.search` has three
+(`context.cjs:2515`, `shellService.cjs:353`, `host.cjs:360` — `host` returns the object whole, so the
+refusal survives there). **`shellService.cjs:353` is the published `Docs.search` door, and it
+converts the refusal into an explicit success:**
+
+```js
+const hits = await docs.search({ q, corpus, source, limit: … });
+const list = Array.isArray(hits) ? hits : (hits && hits.results) || [];
+return { ok: true, q, count: list.length, hits: list.map(…) };
+```
+
+A refused corpus name returns **`{ ok: true, count: 0, hits: [] }`**. Where `context()` renders an
+empty layer, this door asserts that the call succeeded and found nothing — which is the strongest
+form of the fault, not a milder one. And the comment directly above that door says what it exists
+for:
+
+> `// this is what lets a claim about retrieval ("context("proof doctrine") answers with the chapter")`
+> `// carry a real spec instead of a note saying it was checked once by hand.`
+
+**So a spec written through this door goes GREEN on a typo'd corpus name.** It is in the design below
+because it is the same omission at the same seam, and fixing the read door while a spec door still
+reports `ok: true` would leave the worse half standing.
+
+## Design
+
+**Three surfaces, in this order, and the order is the blast radius.**
+
+### 1 · The read door renders the refusal IN PLACE of the chunk layer — `context.cjs:2515`
+
+Read `r.error` where `r.results` is read, and compose the documentation half from it instead of from
+an empty list. The sentence is already built and `r.corpora` already carries every real name, so the
+answer is assembled without a second call:
+
+```
+DOCUMENTATION — refused: no corpus "buAPI-doc-registry". Did you mean buapi-doc-registry?
+(35 corpora exist; pass one by name.)
+```
+
+**The did-you-mean compares case-insensitively and NEVER resolves that way.** Your not-asked-for is
+honoured exactly: a wrong name stays refused, and the comparison is used only to point at the right
+one. Suggesting is not accepting, and the refusal keeps its teeth.
+
+**The other layers still answer.** A refused corpus name is a fault in the documentation half alone —
+the definitions and memories slots are unaffected and must keep returning, because the answer that
+helped you least in your measurement still contained two useful layers. What changes is that the
+third layer stops lying about having looked.
+
+### 2 · The mixed case — `r.unknown`, same function
+
+When some names resolve and some do not, the chunk layer answers from the ones that did **and** the
+answer names the ones that did not, in the same shape the `withheld` line already uses one block
+below (`"Also matched in corpora you do not carry…"`). That line is the precedent for how this
+surface says *what was not searched* beside what was, and the new one sits next to it:
+
+```
+Not searched — no such corpus: "buAPI-doc-registry" (did you mean buapi-doc-registry?)
+```
+
+This is the half that matters most for a sweep, because today the resolving names' hits make the
+answer read as complete — which is `c-one-bad-name-beside-good-ones-is-still-said` exactly.
+
+### 3 · The spec door stops reporting a refusal as a success — `shellService.cjs:353`
+
+`ok: false` with the engine's `error` and its `corpora` list when `hits.error` is present. One
+condition. It is third because the read door is what every procedure opens with, but it is not
+optional: `ok: true, count: 0` is the one shape that can make a GREEN SPEC out of a typo.
+
+### What this design does NOT do
+
+- **No case-insensitive matching**, per your paragraph. Compare to suggest; never to resolve.
+- **No change to the corpus names or the project codes.** You are right that `buapi-doc-registry`
+  against `buAPI` is the trap's cause, and the procedures saying `<project>-doc-registry` live in
+  `~/.claude/skills` — fleet-wide, not autobot's tree, and not this gap's to edit. The did-you-mean
+  is deliberately the remedy for that: it makes the trap self-correcting at the door for every
+  procedure at once, including the ones nobody has written yet. Naming it here so it is a decision
+  rather than an omission.
+- **Nothing about `withheld`**, which is already correct and is this design's model.
+
+### The claim kinds were NOT classified here
+
+**No blind pass ran.** This session may not spawn a subagent, and the acceptor is the one party who
+must not classify — the kind decides what proof the acceptor owes. All three claims therefore carry
+no `kind` and **read CONTRACTUAL by the documented default**, which is also what you wrote in the
+filing. That is a declared state, not an oversight: a blind pass is owed before any of them is
+proved, and it may legitimately declare one down.
+
+### The filename, said rather than fixed
+
+This document is `gaps/THE_ONE_READ_DOOR_…md` with no `G-196-` prefix, unlike every sibling in the
+folder. It registers correctly anyway — registration is by the LEAF and never by the folder, which
+is the same mechanism G-59 records — so nothing is broken. But `ls gaps/G-196*` finds nothing, and
+every other gap in this repo is reachable that way. Left for you to rename rather than renamed under
+you, because a path change moves the registry key and the author should be the one to do it.
