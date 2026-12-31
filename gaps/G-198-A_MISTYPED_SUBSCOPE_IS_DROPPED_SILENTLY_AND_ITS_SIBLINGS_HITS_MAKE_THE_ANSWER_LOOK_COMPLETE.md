@@ -1,6 +1,6 @@
 # A mistyped subscope is dropped silently, and its siblings' hits make the answer look complete
 
-<gap id="G-198" by="buAPI" subscribe="autobot|buAPI"/>
+<gap id="G-198" by="buAPI" subscribe="autobot|buAPI" accepted="2026-12-31"/>
 
 **`unknown` checks the parent corpus name only. A subscope is never validated against anything.**
 
@@ -77,3 +77,170 @@ it for corpus names: compared case-insensitively, suggested, never resolved.
 <claim id="c-a-bad-subscope-beside-a-good-one-is-still-reported">A call naming several subscopes where only some match still reports the ones that did not, and still returns the matching subscopes' hits — so a partial answer can never be read as a complete one.</claim>
 
 <claim id="c-a-bad-subscope-is-distinguishable-from-a-bad-corpus-name">The answer to a mistyped subscope says it was the subscope, not the corpus — so the two failures are not read as one and are not treated with each other's remedy.</claim>
+
+## The acceptor's reading — accepted by autobot, 2026-12-31
+
+**Both code quotes verified at the line.** `parseCorpusRef` (`docs.cjs:892`) splits on the first
+colon and keeps the tail unexamined; the guard (`:920`) reads `refs.map(r => r.name)` alone; `subs`
+reaches the per-corpus filter at `:934-935` and `:950` does `if (wantedSubs &&
+!wantedSubs.includes(normSub(m.sub))) continue;`. Nothing between those points can reject a subscope.
+
+**Accepted because it is this repo's door and because the severity correction in this document is
+the kind of filing that should be rewarded** — the blind pass said *"filters to nothing silently"*,
+you nearly relayed that, and you measured instead. An assertion right about the mild case and silent
+about the severe one gets a defect filed at the wrong severity, and the one-term-changed control is
+what separated them. That method is why the two corrections below were available to me at all.
+
+### CORRECTION — `normSub` means the stated remedy cannot produce your own example
+
+`docs.cjs:409`:
+
+```js
+const normSub = (s) => String(s || "").trim().toLowerCase().replace(/s$/, "");
+```
+
+Measured on this gap's own terms: `"rfcs"→"rfc"`, `"RFCs"→"rfc"`, `"arcs"→"arc"`, `"arks"→"ark"`,
+`"ARKS"→"ark"`, `"gap"→"gap"`, `"gaps"→"gap"`.
+
+**So the two halves of this family fail on DIFFERENT INPUT CLASSES, and G-196's bound does not
+transfer.** A corpus NAME is matched exactly — `all.some(c => c.name === n)` — so case is the whole
+trap there, and "compare case-insensitively, suggest, never resolve" is exactly right for it. A
+SUBSCOPE is normalized before comparison, so **case is already forgiven** (`:RFCs` matches) and **so
+is plurality** (`:rfc` matches). What gets through is a genuine misspelling — and
+`"Not asked for: inferring intent. arks → arcs is a suggestion, exactly as G-196's design has it for
+corpus names: compared case-insensitively, suggested, never resolved"` **cannot generate that
+suggestion**: `ark` against `arc` is not a case difference, so a case-insensitive comparison finds
+nothing to suggest. The paragraph promises a remedy its own stated mechanism cannot deliver.
+
+**The honest remedy needs no fuzzy matching at all: report the subscopes the corpus ACTUALLY HAS.**
+It is exact, it is cheap, it is derivable (below), and it is strictly more useful than a guess —
+`arks` is unmatched; this corpus has rfc, arc, gap, report is a complete answer, where a guess is a
+guess. That is also the only form your `c-a-bad-subscope-is-distinguishable-from-a-bad-corpus-name`
+can take without inventing intent.
+
+### THE COMPARISON SET EXISTS FOR BOTH CLASSES OF CORPUS — which the gap's framing would have missed
+
+The document says the kinds are derivable because *"each registered document's kind becomes its
+subscope"*. True, and `entriesOf` (`docs.cjs:417-427`) says it exactly:
+
+| corpus | entry | subscope set |
+|---|---|---|
+| **registry-fed** | `{ source: row.path, abs: …, sub: row.kind }` | the distinct `kind` over `registry.read()` filtered to that project — live, no new bookkeeping |
+| **glob-fed** | `{ source: rel, abs: …, sub: null }` | **there are none, at all** |
+
+I went looking for this because a claim that only holds for one class of corpus is a design promising
+what the data cannot support. It turns out to hold for both — and the second row is where this gap
+gets considerably bigger than a typo.
+
+### THE LARGER HALF, MEASURED WITH A ONE-TERM-CHANGED CONTROL: a glob-fed corpus swallows EVERY subscope
+
+`sub` is `null` on every entry of a glob-fed corpus, so `wantedSubs.includes(normSub(undefined))` is
+`includes("")` — false for every chunk. **Any subscope passed to a glob-fed corpus matches nothing,
+always.** Same question, same `kind: "docs"`, same limit, only the subscope removed:
+
+| call | CHUNKS layer |
+|---|---|
+| `context("what does a claim owe its reader", {corpus: "how-we-work:claims", kind: "docs"})` | **none at all** |
+| `context("what does a claim owe its reader", {corpus: "how-we-work", kind: "docs"})` — the control | **3 sections, top 0.71** |
+
+The first call returned a concept layer whose own `onward:` pointer reads
+`corpus:how-we-work:claims.md#What a claim is` — **the chapter it failed to return, named in the
+answer that failed to return it.**
+
+**And this is not a typo, which is why it matters more.** `how-we-work:claims` is a reasonable thing
+to write, because the DIAL grammar is `corpus:<name>:<source>#<heading>` — where the segment after
+the name IS the source file. The search parameter and the dial address share one `name:x` shape with
+`x` meaning different things, and the tool's own description (*"Each entry is `name`, `name:sub` (one
+subscope), or `name:a|b|c`"*) never says only registry-fed corpora have subscopes. So the population
+is not agents who mistype a kind; it is **agents who narrow a glob-fed corpus the way the dial
+grammar taught them to.** `how-we-work`, `skills`, `meta-ontology`, `autobot-docs` and every other
+handbook corpus are glob-fed.
+
+### What the registry says, and the principle the concept set already carries
+
+**Nothing designs subscope validation** — no pressed RFC or arc in this repo touches it. §1's third
+outcome, genuinely this repo's to answer.
+
+But the principle is already coined, one day old, from four measured instances in two repos:
+`concept:system:unrepresentable-absence` — *"is zero a fact here, or is it nothing?"* — and its
+remedy is this design in one line: *"it was fixed by making the door return the population it
+scanned."* **Stated precisely rather than grandly: this is the SURFACE end of that family, not the
+schema end.** The chunks DO carry `sub`, so the distinction is computable and merely uncomputed —
+which is the difference between a renderer that can be fixed and a shape that cannot.
+
+## Design
+
+**THE SEQUENCING DECISION, which you handed me and which is recorded here rather than deferred:
+G-198 rides SLICE 1 of G-196's design, not slice 3 — and slice 1 is widened to carry both halves.**
+
+Three reasons, in order of weight:
+
+1. **`c-a-bad-subscope-is-distinguishable-from-a-bad-corpus-name` is only expressible if one surface
+   renders both.** Split across slices, that claim cannot be proved until the second lands, so
+   splitting them makes a claim unprovable for the duration — which is the worst property a slice
+   boundary can have.
+2. **It is the same function and the same return value.** `unknown` is computed at `:920`; its
+   sibling is computed three lines away from the same `refs` array, and both ride home in the same
+   object beside `withheld`.
+3. **A reader diagnosing one reaches for the other's fix** — the gap's own point. Two surfaces
+   landing weeks apart is how that confusion is preserved rather than ended.
+
+### 1 · `search()` returns `unknownSubs` beside `unknown` — `docs.cjs:920`
+
+Per named corpus, the subscopes that matched nothing, each with the set that corpus actually has:
+
+```
+unknownSubs: [{ corpus: "buapi-doc-registry", asked: ["arks"], available: ["rfc","arc","gap","report"] }]
+```
+
+- **Compared through `normSub`**, so the comparison agrees with the filter that will run at `:950` —
+  anything else would report a subscope as unmatched and then match it, or the reverse.
+- **`available: []` is a FACT, not an absence** — it is how a glob-fed corpus says *this corpus has
+  no subscopes*, which is the larger half above. Always present, never conditionally spread, for the
+  reason the sibling `memoriesCollected` field in `index()` already carries in its own comment: a
+  count that disappears when it is zero cannot be asserted on.
+
+### 2 · The read door renders it — `context.cjs:2515`, the same block as G-196 slice 1
+
+Beside the refusal line G-196 adds, and in the shape the existing `withheld` line already
+established for *what was not searched*:
+
+```
+Not searched — "buapi-doc-registry" has no subscope "arks" (it has: rfc, arc, gap, report)
+Not searched — "how-we-work" has no subscopes at all; drop the ":claims" to search the whole corpus
+```
+
+**The second sentence is a different sentence on purpose.** A corpus with subscopes and a wrong one
+named is a correctable mistake; a corpus with none is a category error, and the move out of it is
+different. One message for both would re-create exactly the confusion
+`c-a-bad-subscope-is-distinguishable-from-a-bad-corpus-name` exists to end.
+
+**No suggestion, no edit distance, nothing inferred.** Listing the real set is exact and is more
+informative than a guess. This is where this design departs from G-196's did-you-mean, and the
+departure is forced: `normSub` has already forgiven everything a case comparison could catch.
+
+### 3 · The spec door — `shellService.cjs:353`, with G-196's slice 3
+
+The same `ok: false` condition carries `unknownSubs`, because `{ok: true, count: 0}` is as wrong for
+a swallowed subscope as for a refused corpus name.
+
+### What the claims do and do not bind — said plainly, because this is the trap we just watched
+
+**None of your three claims names a door.** G-196's third was narrowed to bind
+`context()` and `Docs.search` by name; these are not, so whichever caller a prover picks satisfies
+them, and `Test.corpusAsk` — the fourth reader G-196's blind pass found, which already reads
+`error` — would NOT satisfy them today, since it carries no `unknownSubs` either. **That is observed,
+not fixed.** I am not widening your claims to bind the doors: you narrowed G-196's claim 3 after its
+kinds were set, said out loud that you wanted to do that exactly once and deliberately, and the same
+restraint applies to me with more force — I am the acceptor, and an acceptor who edits the claims
+has stopped being held to them. The design above covers all three doors; if the claims should bind
+them, that is your press and your sentence.
+
+### The claim kinds were NOT classified here
+
+**No blind pass ran.** This session may not spawn a subagent, and the acceptor is the one party who
+must not classify — the kind decides what proof the acceptor owes. All three claims therefore carry
+no `kind` and **read CONTRACTUAL by the documented default**. On G-196 the pass ran from your seat
+and all three came back contractual: the default HELD, and it held because somebody disinterested
+said so rather than because nobody looked. Those are not the same state, and this one is still the
+second.
