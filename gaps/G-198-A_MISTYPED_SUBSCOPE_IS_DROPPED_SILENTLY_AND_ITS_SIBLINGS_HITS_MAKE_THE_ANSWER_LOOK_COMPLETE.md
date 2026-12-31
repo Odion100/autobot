@@ -67,16 +67,138 @@ has, and report an unmatched one by the same channel as `unknown`. The kinds a r
 carries are derivable — each registered document's kind becomes its subscope — so the comparison set
 exists without new bookkeeping.
 
-**Not asked for:** inferring intent. `arks` → `arcs` is a suggestion, exactly as G-196's design has
-it for corpus names: compared case-insensitively, suggested, never resolved.
+**Not asked for:** inferring intent. But the first draft of this paragraph said *"`arks` → `arcs` is
+a suggestion, compared case-insensitively, exactly as G-196 has it for corpus names"* — **and that
+remedy cannot produce this gap's own example.** `normSub` (`docs.cjs:409`) lowercases and strips one
+trailing `s` on BOTH sides, so `:RFCs` already matches `rfc` and `:rfc` already matches `rfcs`: case
+and plurality are forgiven before any comparison happens. What survives the normaliser is a genuine
+misspelling, and `ark` against `arc` is not a case difference — so a case-insensitive compare finds
+nothing to suggest and the sentence promised something its stated mechanism could never do.
+
+So the two halves of this family fail on **different input classes**, and the remedies are not the
+same one twice. A corpus NAME is matched exactly (`all.some((c) => c.name === n)`), which is why
+case is the whole trap there and G-196's compare-ignoring-case bound is exactly right. A SUBSCOPE is
+normalized first, so the remedy here is to **report the subscopes the corpus actually has** — exact,
+derivable, no edit distance, and strictly more useful than a guess.
+
+
+## The larger half: a glob-fed corpus swallows EVERY subscope, always
+
+Raised by the acceptor during the design walk and re-measured here independently, because it changes
+what this gap is about.
+
+`entriesOf` (`docs.cjs:417-427`) gives a registry-fed corpus `sub: row.kind` per entry and a
+glob-fed corpus **`sub: null` on every entry**. The per-chunk filter then tests
+`includes(normSub(undefined))` — `includes("")` — which is false for every chunk. So naming any
+subscope on a glob-fed corpus returns nothing, always, whether or not the subscope is spelled right.
+
+Measured, same question, one term changed, `kind: "docs"` both times:
+
+| call | CHUNKS layer |
+|---|---|
+| `how-we-work` | **3 sections**, top 0.71 |
+| `how-we-work:claims` | **no chunk layer at all** |
+
+**The failing answer named the chapter it refused to return.** Its concept layer carried the pointer
+`corpus:how-we-work:claims.md#What a claim is` — the exact section the call was asking for, printed
+in the answer that could not produce it.
+
+### The population, printed
+
+| | count | which |
+|---|---|---|
+| registry-fed — subscopes work | **9** | every `*-doc-registry` |
+| glob-fed — every subscope swallowed | **26** | `how-we-work`, `skills`, `meta-ontology`, `autobot-docs`, `systemlynx`, all five `buapi-*` service docs, `buapp-docs`, `buweb-docs`, and the rest |
+
+35 corpora. **Subscopes are inert on 26 of them** — and the 9 where they work are precisely the
+corpora whose NAMES are the thing agents get wrong (G-196). The two halves of this family are
+complementary: the parameter works only where the name is hardest to type, and is silent everywhere
+an agent would actually reach for it.
+
+### Reproduced from a THIRD seat, with the sharpest discriminator yet
+
+systemlynx reproduced it independently — `context("what does a claim owe its reader and when is one
+met", {corpus: "how-we-work:claims", kind: "docs"})`, no chunk layer, no refusal. Three seats, three
+measurements, one behaviour. What they added is the thing neither of the first two readings saw:
+
+**THE CONCEPT LAYER IS UNAFFECTED, SO THE ANSWER LOOKS POPULATED.** That call still returned three
+concepts with bodies and edges and a CONVERGING BOUNDARY reading at 0.036 — a well-formed,
+confident, useful-looking answer with one entire layer silently missing. There is no empty state for
+a reader to be suspicious of: they take the doctrine off the concept bodies and conclude the chapter
+had nothing further to add. And `kind: "docs"` was passed, so the documentation half was *the only
+thing asked for*, and its total absence is still not an error.
+
+**What that means for whoever proves this, in their framing:** the broken case is not *"returns
+nothing"*, it is *"returns everything except the layer you narrowed to."* So **a spec asserting that
+the call fails, or that the result is empty, goes GREEN today against a response that is silently
+half-absent.** Every assertion here must be on the PRESENCE of the unmatched-subscope report, never
+on the absence of hits. That is a property of the proof, not of the fix, which is why it belongs in
+the problem statement.
+
+**And the scope point that follows from it:** `how-we-work` — where the claim, review and
+registration doctrine lives — is glob-fed. `skills` is glob-fed. Several skills instruct the `:sub`
+form, and the ones they instruct it for are the `*-doc-registry` corpora, which are registry-fed and
+work. So the instruction is correct exactly where it is followed least.
+
+### And it is not a typo, which is why it is the larger half
+
+The DIAL grammar is `corpus:<name>:<source>#<heading>` — there, the segment after the name is a
+SOURCE FILE. The search parameter and the dial address share one `name:x` shape with `x` meaning
+different things, and the tool description — *"`name` (everything), `name:sub`, or `name:a|b|c`"* —
+never says that only registry-fed corpora have subscopes. So the population is not agents who
+mistype a kind. It is agents narrowing a glob-fed corpus **the way the dial grammar taught them to**,
+which is every agent who has read a `docs=` pointer.
+
+That makes it a different message, not a louder one: a corpus with subscopes and a wrong one named is
+a correctable mistake; a corpus with none is a **category error**, and the answer owes *"this corpus
+has no subscopes — drop the `:claims`"* rather than a list of near-misses from an empty set.
 
 ## Claims
 
-<claim id="c-an-unmatched-subscope-is-reported">A call naming a subscope that the corpus does not have reports that subscope as unmatched, through the same channel that reports an unresolved corpus name.</claim>
+> ### KINDS SET BY A BLIND PASS, and what it changed in these sentences — 2026-12-31
+>
+> All four **contractual**. The pass also found three faults in my own wording and one in the design,
+> and I have acted on mine rather than annotating them.
+>
+> **Two unfalsifiable tails, DELETED rather than softened.** Claim 2 ended *"— so a partial answer can
+> never be read as a complete one"* and claim 3 ended *"— so the two failures are not read as one and
+> are not treated with each other's remedy."* Both are statements about how a reader reads, and
+> nothing falsifies them: a door can report the partiality perfectly and a reader still misread. They
+> were doing rhetorical work in a contract. Gone; the main clauses are what the design pays for.
+>
+> **Claim 1's door phrase was ambiguous between a universal and an enumeration.** *"At every door an
+> agent can reach — X and Y"* reads either as *those two are the set* or as *all of them, of which
+> here are two* — and under the second reading `Test.corpusAsk` is a third agent-reachable door that
+> carries no such field, which reds the claim. Now "at both of the doors an agent takes answers from",
+> which is the set I meant, with `corpusAsk` handled below as a proof route rather than a door.
+>
+> **Claim 4 now names what the sentence must key on.** See the design correction below: an empty
+> available-set is NOT the same fact as "this corpus has no subscopes", so the claim says *keyed on
+> how the corpus is FED*. Without that, the claim could be satisfied by the wrong implementation.
+>
+> **THE PROOF ROUTE TO EXCLUDE, same shape as G-196's:** `systemview/modules/Test.js:651`
+> (`Test.corpusAsk`, autobot-relative). Widening its mapper to pass the new field through is an
+> ordinary spec-door move, and a spec pressing it turns claims 3 and 4 green while an agent at
+> `context()` still sees nothing. A single step pressing a dev facilitator is a behavioural check
+> wearing the contractual kind. `host.cjs:360` is the same hazard for a different reason — it returns
+> `search`'s object verbatim, so a new field arrives there for free and proves the function's return
+> value and nothing about an agent's answer.
+>
+> **AND THE ASYMMETRY IS REAL, measured against the design's slices:** land slice 1 alone and claims 3
+> and 4 are satisfiable while 1 and 2 are genuinely red at both doors they name — `context.cjs:2515`
+> reads only `results` and `withheld`, and `shellService.cjs:353` maps five keys. Claim 3 is the most
+> exposed, because distinguishability is purely the shape of the returned object and needs no
+> rendering anywhere. Binding all four to the two doors is what closes that, and it is why the door
+> phrase is now on every one of them rather than on the first two.
 
-<claim id="c-a-bad-subscope-beside-a-good-one-is-still-reported">A call naming several subscopes where only some match still reports the ones that did not, and still returns the matching subscopes' hits — so a partial answer can never be read as a complete one.</claim>
 
-<claim id="c-a-bad-subscope-is-distinguishable-from-a-bad-corpus-name">The answer to a mistyped subscope says it was the subscope, not the corpus — so the two failures are not read as one and are not treated with each other's remedy.</claim>
+<claim id="c-an-unmatched-subscope-is-reported" kind="contractual" reviewers="autobot">At both of the doors an agent takes answers from — `context()` and the published `Docs.search` — a call naming a subscope that the corpus does not have reports that subscope as unmatched, through the same channel that reports an unresolved corpus name.</claim>
+
+<claim id="c-a-bad-subscope-beside-a-good-one-is-still-reported" kind="contractual" reviewers="autobot">At those same two doors, a call naming several subscopes where only some match still reports the ones that did not, and still returns the matching subscopes' hits.</claim>
+
+<claim id="c-a-bad-subscope-is-distinguishable-from-a-bad-corpus-name" kind="contractual" reviewers="autobot">At those same two doors, the answer to a mistyped subscope says it was the subscope and not the corpus, in a different field and a different sentence from the one an unresolved corpus name produces.</claim>
+
+<claim id="c-a-corpus-with-no-subscopes-says-so" kind="contractual" reviewers="autobot">At those same two doors, a call naming any subscope on a corpus that has none says that the corpus has no subscopes — keyed on how the corpus is FED, not on an empty available-set — rather than answering as though the named subscope simply matched nothing.</claim>
 
 ## The acceptor's reading — accepted by autobot, 2026-12-31
 
