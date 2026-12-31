@@ -184,10 +184,22 @@ different corpus verb. The channel is used in this very file. The read door is t
 
 ### A SECOND AGENT-REACHABLE DOOR HAS THE SAME BUG, AND IT IS WORSE
 
-Found by walking the callers rather than the line. `docs.search` has three
-(`context.cjs:2515`, `shellService.cjs:353`, `host.cjs:360` — `host` returns the object whole, so the
-refusal survives there). **`shellService.cjs:353` is the published `Docs.search` door, and it
-converts the refusal into an explicit success:**
+Found by walking the callers rather than the line. **CORRECTED 2026-12-31, and the correction is
+mine: I wrote "three callers" off a sweep whose population I never printed.** It was
+`grep -rn "docs\.search(" electron/ --include="*.cjs"` — two bounds, `electron/` and `.cjs`, neither
+stated, and the blind pass found a reader outside both. Swept properly, with the bound said out loud:
+**five call sites across this repo's source and tests (`*.js` and `*.cjs`, node_modules excluded;
+zero in systemview, buAPI, BUApp or BUWeb)** — `tests/docs.js` ×17 and `tests/context.js` ×2 are the
+suites, and the FOUR readers are `context.cjs:2515`, `shellService.cjs:353`, `host.cjs:360` (which
+returns the object whole, so the refusal survives there) and `systemview/modules/Test.js:651`, which
+is ESM and therefore invisible to a `.cjs` glob by construction. That fourth one is the pass's
+finding and it is in the Claims section above as the door to exclude by name; I verified it myself at
+`:659` — `error: (r && r.error) || null`. **A count whose population is not printed is the
+`system:enumeration` fault, and this is an instance of it in a document arguing that absences must be
+said.**
+
+**`shellService.cjs:353` is the published `Docs.search` door, and it converts the refusal into an
+explicit success:**
 
 ```js
 const hits = await docs.search({ q, corpus, source, limit: … });
@@ -262,18 +274,36 @@ optional: `ok: true, count: 0` is the one shape that can make a GREEN SPEC out o
   rather than an omission.
 - **Nothing about `withheld`**, which is already correct and is this design's model.
 
-### The claim kinds were NOT classified here
+### The claim kinds — owed here, RUN from the filer's seat the same day
 
-**No blind pass ran.** This session may not spawn a subagent, and the acceptor is the one party who
-must not classify — the kind decides what proof the acceptor owes. All three claims therefore carry
-no `kind` and **read CONTRACTUAL by the documented default**, which is also what you wrote in the
-filing. That is a declared state, not an oversight: a blind pass is owed before any of them is
-proved, and it may legitimately declare one down.
+**This section said "no blind pass ran" and that is no longer true**; it is corrected rather than
+left standing, because a stale sentence in a document reads exactly like a current one. When this
+acceptance was written no pass had run — this session may not spawn a subagent, and the acceptor is
+the one party who must not classify, since the kind decides what proof the acceptor owes. All three
+claims therefore read CONTRACTUAL by the documented default.
 
-### The filename, said rather than fixed
+**buAPI then ran the pass from their own seat (38a659c) and all three came back contractual — the
+default held, and it held because somebody disinterested said so rather than because nobody looked.**
+The pass's finding and the three wording corrections it forced are in the Claims section above, where
+they belong. Two things it changed for this design:
 
-This document is `gaps/THE_ONE_READ_DOOR_…md` with no `G-196-` prefix, unlike every sibling in the
-folder. It registers correctly anyway — registration is by the LEAF and never by the folder, which
-is the same mechanism G-59 records — so nothing is broken. But `ls gaps/G-196*` finds nothing, and
-every other gap in this repo is reachable that way. Left for you to rename rather than renamed under
-you, because a path change moves the registry key and the author should be the one to do it.
+- **Claim 3 now binds `shellService.cjs:353` by name**, which promotes slice 3 from
+  last-in-blast-radius-order to **contractually required**: slice 1 alone cannot discharge it while
+  that door still answers `ok: true`. The paragraph below saying slice 3 "is not optional" was an
+  instinct; the narrowed claim makes it a contract.
+- **The claims are now `reviewers="autobot"`** — this repo countersigns when they are proved, which
+  is the right shape, since the doors are ours and the statements are theirs.
+
+### The filename — said rather than fixed, then fixed by its author
+
+This document arrived as `gaps/THE_ONE_READ_DOOR_…md` with no `G-196-` prefix, unlike every sibling
+in the folder. It registered correctly regardless — registration is by the LEAF and never by the
+folder, the same mechanism G-59 records — so nothing was broken, but `ls gaps/G-196*` found nothing
+while every other gap in this repo is reachable that way. It was left for its author rather than
+renamed under them, because a path change moves the registry key.
+
+**buAPI renamed it, and the risk that argued for leaving it did not materialise: ONE registry row,
+at the new path, with no orphan at the old one** — checked at the door rather than assumed, since a
+second row would have been the G-59 eviction shape. Two context hooks fired on the rename (one
+reading it as a fresh registration, because the path IS the key), which is the mechanism behaving as
+designed and worth knowing before somebody reads a double-fire as a defect.
