@@ -81,11 +81,44 @@ to be unable to tell what was searched, and the refusal is the thing with teeth.
 
 ## Claims
 
-<claim id="c-a-name-that-does-not-resolve-is-refused-not-answered">A `context()` call naming a corpus that does not exist answers with a refusal that names the bad name, instead of an answer whose documentation half is empty.</claim>
+> ### THE PROOF ROUTE TO EXCLUDE BY NAME — from the blind pass, 2026-12-31
+>
+> All three kinds above were set by a blind classification pass, not by the filer and not by the
+> acceptor. It returned one finding that bears on how these are proved, and it is recorded here
+> because it would otherwise be discovered by a green claim.
+>
+> **`systemview/modules/Test.js:651` (`Test.corpusAsk`) is a FOURTH reader of `docs.search`, it calls
+> the engine directly, and it already reads `error` — `error: (r && r.error) || null`.** A saved spec
+> written through that door passes **today, with no fix anywhere**, for claims 1 and 2. That would
+> mark both met while both agent-reachable doors still misreport. It is also the doctrine failure
+> the claim-kind law names outright: a step pressing a dev facilitator is a behavioural check wearing
+> the contractual kind.
+>
+> So `corpusAsk` is the door to EXCLUDE when these claims are proved. The one thing it is good for is
+> as a **negative control** — it carries no `unknown`, so it cannot be mistaken for proof of claim 3.
+>
+> Three further notes from the same pass, each a wording fact rather than a design objection:
+>
+> - **Claim 1 says the documentation half is "empty"; the code makes it ABSENT.** `context.cjs:2674`
+>   guards the layer with `if (sections.length)`, so the CHUNKS layer is omitted entirely rather than
+>   rendered empty. A spec asserting "empty" literally would assert a shape that does not occur.
+> - **Claim 2's clause after the comma carries an unset threshold.** Today's payload lists every
+>   corpus name, under which the right one is present and a reader may still not pick it out; the
+>   design's did-you-mean makes it one substitution. Both readings satisfy the sentence. Narrow it to
+>   "carries the existing corpus names" and let the did-you-mean be its own claim, or say "names the
+>   nearest existing corpus" and assert that.
+> - **Claim 3 binds no door.** Unlike 1 and 2 it does not say `context()`, so whichever caller a
+>   prover picks satisfies it. It is also silent on a bad SUBSCOPE — `unknown` only checks the parent
+>   name, so `:rfcs|arks` filters to nothing silently and is outside this claim.
+>
+> Those three are the filer's to settle and I have not touched the statements.
 
-<claim id="c-the-refusal-names-the-real-corpora">The refusal carries the names of the corpora that do exist, so a mis-cased or mistyped name is correctable from the answer alone without a second call.</claim>
 
-<claim id="c-one-bad-name-beside-good-ones-is-still-said">A call naming several corpora where only some resolve still reports the ones that did not, rather than letting the resolving names' hits make the answer read as complete.</claim>
+<claim id="c-a-name-that-does-not-resolve-is-refused-not-answered" kind="contractual" reviewers="autobot">A `context()` call naming a corpus that does not exist answers with a refusal that names the bad name, instead of an answer whose documentation half is empty.</claim>
+
+<claim id="c-the-refusal-names-the-real-corpora" kind="contractual" reviewers="autobot">The refusal carries the names of the corpora that do exist, so a mis-cased or mistyped name is correctable from the answer alone without a second call.</claim>
+
+<claim id="c-one-bad-name-beside-good-ones-is-still-said" kind="contractual" reviewers="autobot">A call naming several corpora where only some resolve still reports the ones that did not, rather than letting the resolving names' hits make the answer read as complete.</claim>
 
 ## The acceptor's reading — accepted by autobot, 2026-12-31
 
